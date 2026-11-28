@@ -151,6 +151,7 @@ function moSquash(prog) {   /* 공격 진행(0~1) → 예비 움츠림 → 뻗�
   return [1 - k * 0.025, 1 + k * 0.035];
 }
 const dirN = (a, n) => ((Math.round((a * 180 / Math.PI - 90) / (360 / n)) % n) + n) % n;
+const WR3 = [0, 3, 6, 1, 4, 7, 2, 5], WR2 = [0, 4, 1, 5, 2, 6, 3, 7], WREMAP = { peasant: WR3, archer: WR3, spear: WR3, yangban: WR3, munsin: WR3, zwaegun: WR3, zsamurai: WR3, zmonk: WR3, mudang: WR3, mujang: WR2, king: WR2, zbear: WR2, zgrand: WR2, zqueen2: WR2, boss_sacheon: WR2 };   /* MV3a 걷기 칸 위상 순서(원본 동작이 3·2주기를 8칸에 섞어 찍음 → 파닥거림) */
 function drawSprite(key, x, y, o) {
   const sp = SPR[key]; if (!sp) { need(key); return false; } o = o || {};
   if (o.anim && sp.anims && !sp.A[o.anim]) { needAnim(sp, o.anim); if (o.anim !== 'walk') { needAnim(sp, 'walk'); o = Object.assign({}, o, { anim: sp.A.walk ? 'walk' : null, at: null }); } }
@@ -159,6 +160,7 @@ function drawSprite(key, x, y, o) {
   const FR = A ? A.frames : sp.frames, src = A ? A.img : sp.img;
   let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75)) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low)) { const fr0 = o.ph != null ? o.ph : (o.t || 0) * (o.fps || sp.fps * 0.75); fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
   if (o.rev) f = FR - 1 - f;
+  if (FR === 8 && WREMAP[key] && (!A || (sp.A && A === sp.A.walk))) { const RM = WREMAP[key]; f = RM[f]; f2 = RM[f2]; }   /* MV3b */
   const k = hh / (sp.cell * (sp.ch || 0.62)), w = sp.cell * k;
   ctx.save(); ctx.translate(x, y);
   if (o.rot) ctx.rotate(o.rot);
@@ -2532,6 +2534,7 @@ function drawEnemy(e) {
     else if (e.atkT > 0) { an = 'atk'; at = 1 - e.atkT / 0.5; }
     else { an = e.frenzy ? 'run' : (ZVAR[e.var] ? ZVAR[e.var].anim : 'walk'); fps = an === 'run' ? Math.max(6, Math.min(9, e.sp / 60 * 7.5)) : Math.max(4.2, Math.min(7, e.sp / 60 * 5.6)); /* MV2b 좀비 느린 비틀걸음 */ }
     if (an && !spA[an]) an = an === 'run' ? 'walk' : (spA.walk ? 'walk' : null);
+    if (an === 'walk' && fps && (e.boss || e.nem)) { fps *= 0.72; if (!(e.frzT > 0 || e.stunT > 0)) { const st = Math.floor(walkT * fps / 4); if (e.__st != null && st !== e.__st && onScreen(e) && G.t - (G.__thud || 0) > 0.25) { G.__thud = G.t; FX.shake = Math.max(FX.shake || 0, G.low ? 0.04 : 0.08); if (FX.vfx && !G.low) FX.vfx('vfx_dust', e.x, e.y + 6, Math.max(40, e.r * 2.2), 0.45); } e.__st = st; } }   /* MV3c 보스 무게감 걸음 */
     py = -e.pile * 14;
   }
   const tw = e.twA > 0 ? e.twR * (e.twA / 0.18) : 0;
