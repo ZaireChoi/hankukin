@@ -499,6 +499,7 @@ function hurtT(tg, dmg) {
     if (fxN('dodge10') && Math.random() < 0.1 * fxN('dodge10')) { FX.num(p.x, p.y - 70, '회피', false, '#9fe8ff'); return; }
     sfx('hurt', 0.8); dmg *= Math.pow(0.9, fxN('dmgCut10')) * (p.moving ? Math.pow(0.8, fxN('moveCut20')) : 1);
     if (G.tonicT > 0) dmg *= 0.6;
+    { const cap = p.max * (G.nem && !G.nem.dead ? 0.15 : 0.11); if (dmg > cap) dmg = cap; }   /* BR1 한 방 상한(억울함 방지) */
     if (G.shield > 0) { const a = Math.min(G.shield, dmg); G.shield -= a; dmg -= a; if (dmg <= 0) return; }
     if (fxN('lastStand') && !G.lastStandUsed && p.hp - dmg < p.max * 0.3) { G.lastStandUsed = true; p.invT = 2; FX.ring(p.x, p.y, 90, '255,240,160', 0.5, 8); G.banner = { s: '흑립의 가호! 잠시 무적', t: 1.6, kind: 'win' }; }
   }
@@ -640,7 +641,7 @@ function spawnEnemy(type, x, y, o) {
   if (o.small) { hp *= 0.25; sc = 0.6; }
   if (o.boss) { hp = type === 'king' ? d.hp * (1 + 0.3 * (G.ch - 1)) : d.hp * N.hp * (type === 'mujang' ? 2.4 : 4.5); sc = type === 'king' ? 2.0 : d.bh ? Math.min(3.6, d.bh / (d.h || 100)) : Math.min(2.9, 290 / (d.h || 100)); hp *= 1.35 * (1 + 0.8 * HK); if (type !== 'king' && !(G.cfg && G.cfg.wbBoss) && !o.nem) hp *= ((G.mode || 'adventure') === 'adventure' && (!G.nm || nemA()) && NEM_CH[G.ch] ? 1.8 : (G.ch >= 18 ? 3.0 : G.ch >= 12 ? 2.4 : 2.0)); }   /* 3차 시뮬 보정(11-29) */   /* 마지막 우두머리 강화(사용자 11-29: 너무 약함) */   /* 우두머리: 화면 키 최대 약 290, 체력 1.7배 더(사용자 11-27) */   /* 우두머리 화면 키 최대 약 220 */
   if (o.boss && G.cfg && G.cfg.wbBoss) { hp *= 60; sc *= 1.15; }
-  if (o.boss && !(G.cfg && G.cfg.wbBoss)) hp *= 1.25;   /* 보스 강화(11-30) */
+  if (o.boss && !(G.cfg && G.cfg.wbBoss)) hp *= 1.25 * bossTune(type);   /* 보스 강화(11-30) */
   const e = { type, x, y, r: d.r * sc, hp, max: hp, sp: d.sp * rnd(0.92, 1.08) * (o.boss ? 0.85 : 1), cd: rnd(0.3, 1), hitT: 0, wob: rnd(0, 6.28), turn: Math.random() < 0.5 ? 1 : -1,
     gx: rnd(-46, 46), hk: (o.elite || o.boss) ? HK : 0, elite: !!o.elite, boss: !!o.boss, small: !!o.small, armor: d.armor || 0, sc, charmT: 0, burnT: 0, jumpT: 0, var: 'shamble', st: 'move', stT: 0, twT: rnd(1, 5), twA: 0, screamed: false, d8: 0, pile: 0, atkT: 0, hh: (d.h || 60) * sc, slowT: 0, frzT: 0, stunT: 0, t1: rnd(3, 5), t2: 6, chg: 0, tele: 0, squash: 0, flip: false };
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
@@ -686,6 +687,9 @@ function mutate(e) {
 }
 /* 물량 개편(사용자 11-30: 너무 쉽다) — 한 마리는 약하고 떼로 몰려온다, 밤이 깊을수록 거세지고 끝 20초 대물결 */
 const HORDE_HP = 0.55;
+/* BR4 보스 배율 표 — 우두머리 체력은 여기서만 장별·종류별로 조정(첫 도전 승률 30~50% 목표, 11-29 시뮬 기준) */
+const BOSS_TUNE = { ch1: { 10: 1.8, 18: 0.85 }, type: {} };
+function bossTune(type) { const a1 = G && !G.nm && !(G.cfg && G.cfg.act) && (G.mode || 'adventure') === 'adventure'; return ((a1 && BOSS_TUNE.ch1[G.ch]) || 1) * (BOSS_TUNE.type[type] || 1); }
 function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' ? 60 : q === 'mid' ? 100 : 160;   /* HZ2 화질별 상한(높음 160/보통 100/낮음 60) */
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(), d = now - (G.hzT || now); G.hzT = now; G.hzK = G.hzK || 1;
   if (d > 0 && d < 500) { G.hzF = G.hzF ? G.hzF * 0.95 + (1000 / d) * 0.05 : 60; G.hzC = (G.hzC || 0) + d; if (G.hzC > 2000) { G.hzC = 0; if (G.hzF < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (G.hzF > 55) G.hzK = Math.min(1, G.hzK + 0.1); } }   /* 실측 fps<40 이면 2초마다 상한 -20%, 55 넘으면 되돌림 */
@@ -1341,7 +1345,7 @@ function movePlayer(dt) {
     let ax = 0, ay = 0;
     for (const e of G.enemies) { const rr = e.boss ? 230 : e.elite ? 170 : 130, d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d < rr) { const w = (rr - d) * (e.boss || e.elite ? 1.6 : 1); ax -= (e.x - p.x) / d * w; ay -= (e.y - p.y) / d * w; } }
     /* 11-28 자동 개선: 예고 고리·장판은 피하고, 체력 30% 아래면 사당 쪽으로 물러난다(사람처럼) */
-    for (const e of G.enemies) if (e.tele > 0 && !e.dead && e.ca != null) { const cx = Math.cos(e.ca), cy = Math.sin(e.ca), rx = p.x - e.x, ry = p.y - e.y, along = rx * cx + ry * cy, side = -rx * cy + ry * cx; if (along > -30 && along < 420 && Math.abs(side) < e.r + 60) { const sg = side >= 0 ? 1 : -1; ax += -cy * sg * 900; ay += cx * sg * 900; } }   /* BF2 자동: 돌진선 피하기 */
+    for (const e of G.enemies) if (((e.tele > 0 && e.ca != null) || (e.chAim > 0 && e.ca2 != null)) && !e.dead) { const A2 = e.chAim > 0 ? e.ca2 : e.ca, cx = Math.cos(A2), cy = Math.sin(A2), rx = p.x - e.x, ry = p.y - e.y, along = rx * cx + ry * cy, side = -rx * cy + ry * cx; if (along > -30 && along < 420 && Math.abs(side) < e.r + 60) { const sg = side >= 0 ? 1 : -1; ax += -cy * sg * 900; ay += cx * sg * 900; } }   /* BF2 자동: 돌진선 피하기 */
     for (const z of (G.tele || []).concat(G.pzs || [])) { const d = Math.hypot(z.x - p.x, (z.y - p.y) / 0.62) || 1, R = (z.r || 60) + 50; if (d < R) { ax -= (z.x - p.x) / d * (R - d) * 4; ay -= (z.y - p.y) / d * (R - d) * 4; } }
     const low = p.hp < p.max * 0.3; let near = null, nd = 360; if (!low) for (const e of G.enemies) { if (e.fly) continue; const d = Math.hypot(e.x - sh.x, e.y - sh.y); if (d < nd) { nd = d; near = e; } }   /* 사당에 붙은 적이 있으면 그쪽부터 막는다 */
     const tg = low ? null : near || densest(p.x, p.y, 600);
@@ -2284,7 +2288,8 @@ function enemies(dt) {
     /* 새 행동 (r4) */
     if (d.bomber) { if (e.fuse == null && dd < 64 + e.r) { e.fuse = 0.8; vib(15); } if (e.fuse != null) { e.fuse -= dt; e.hitT = Math.sin(G.t * 40) > 0 ? 0.06 : 0; if (e.fuse <= 0) { bombBlast(e, dmg, false); e.hp = 0; killEnemy(e); } continue; } }
     if (d.nest) { e.nT = (e.nT == null ? 4 : e.nT) - dt; if (e.nT <= 0) { e.nT = 6.5; e.atkT = 0.5; for (let i = 0; i < 2; i++) spawnEnemy('peasant', e.x + rnd(-40, 40), e.y + rnd(-20, 20), { small: true }); FX.smoke(e.x, e.y - 30, 4, '150,220,90', 14, 30); } }
-    if (d.chain && e.boss) { e.chT = (e.chT == null ? 5 : e.chT) - dt; if (e.chT <= 0 && dist(e, p) < 420) { e.chT = 7; e.atkT = 0.5; G.beams.push({ x1: e.x, y1: e.y - e.hh * 0.6, x2: p.x, y2: p.y - 40, c: '170,120,255', w: 6, t: 0.4, life: 0.4 }); const a = Math.atan2(e.y - p.y, e.x - p.x); p.x = clamp(p.x + Math.cos(a) * 90, 40, WW - 40); p.y += Math.sin(a) * 90; hurtT(p, dmg * 0.5); G.banner = { s: '염라의 사슬!', t: 1.1, kind: 'boss' }; vib([40, 30, 40]); } }
+    if (d.chain && e.boss) { e.chT = (e.chT == null ? 5 : e.chT) - dt; if (e.chT <= 0 && !(e.chAim > 0) && dist(e, p) < 420) { e.chT = 7; e.chAim = 0.75; e.ca2 = Math.atan2(p.y - e.y, p.x - e.x); G.banner = { s: window.IS_EN ? 'Yeomra\'s chain! Step aside' : '염라의 사슬! 옆으로 피하라', t: 1.1, kind: 'boss' }; }   /* BR3 사슬 예고 */
+      if (e.chAim > 0) { e.chAim -= dt; if (e.chAim <= 0) { const cx = Math.cos(e.ca2), cy = Math.sin(e.ca2), rx = p.x - e.x, ry = p.y - e.y, al = rx * cx + ry * cy, sd = Math.abs(-rx * cy + ry * cx); e.atkT = 0.5; G.beams.push({ x1: e.x, y1: e.y - e.hh * 0.6, x2: e.x + cx * 470, y2: e.y + cy * 470 - 40, c: '170,120,255', w: 6, t: 0.4, life: 0.4 }); if (al > 0 && al < 480 && sd < 55) { const a = Math.atan2(e.y - p.y, e.x - p.x); p.x = clamp(p.x + Math.cos(a) * 90, 40, WW - 40); p.y += Math.sin(a) * 90; hurtT(p, dmg * 0.5); vib([40, 30, 40]); } } } }
     if (d.breath && e.boss) { e.brT = (e.brT == null ? 5 : e.brT) - dt; if (e.brT <= 0 && dist(e, p) < 380) { e.brT = 6.5; e.atkT = 0.6; for (let i = 0; i < 4; i++) { const k = (i + 1) / 4, bx = e.x + (p.x - e.x) * k, by = e.y + (p.y - e.y) * k; G.tele.push({ x: bx, y: by, r: 54, t: 0.7, life: 0.7, c: '120,230,60' }); G.queue.push({ t: 0.7, fn: () => { if (G.pzs) G.pzs.push({ x: bx, y: by, r: 60, t: 4, life: 4, tick: 0 }); FX.smoke(bx, by, 4, '110,200,60', 16, 40); } }); } G.banner = { s: '독룡의 독숨!', t: 1.1, kind: 'boss' }; } }
     if (d.hop && e.boss) { e.hopCd = (e.hopCd == null ? 5 : e.hopCd) - dt;
       if (e.hopT > 0) { e.hopT -= dt; e.jumpT = Math.min(0.6, Math.max(0, e.hopT) * 0.66); const k = 1 - Math.max(0, e.hopT) / 0.9; e.x = e.hx0 + (e.hx1 - e.hx0) * k; e.y = e.hy0 + (e.hy1 - e.hy0) * k;
@@ -2558,13 +2563,15 @@ function drawEnemy(e) {
   if (e.charmT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - e.hh * 0.5, e.hh * 0.8, '255,100,180', 0.5); ctx.restore(); txt('♥', x, y - e.hh - 10 + Math.sin(G.t * 8 + x) * 3, 22, '#ff6fb5', 'center', '#3a0a20', 4); }
   if (!(G.enemies.length > 90 && !e.elite && !e.boss && !e.nem))   /* HZ2 */ shadowE(e.x, e.y + 2, e.r * (fly ? 0.8 : 1.15), fly ? 0.18 : 0.32);   /* 물량 최적화: 낮은 화질+떼일 때 작은 몹 그림자 생략 */
   /* 조준선 예고: 원거리 적이 쏘기 0.3초 전, 처용 쪽으로 붉은 점선 */
-  if (d.range && !d.caster && e.cd > 0 && e.cd < 0.32 && G.phase === 'night' && !e.dead) { const P = G.player, dd2 = Math.hypot(P.x - e.x, P.y - e.y); if (dd2 < d.range + 40) { const k = 1 - e.cd / 0.32; ctx.save(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60; ctx.strokeStyle = 'rgba(255,60,40,' + (0.35 + 0.5 * k) + ')'; ctx.lineWidth = 2 + 2 * k; ctx.beginPath(); ctx.moveTo(e.x, e.y - 40); ctx.lineTo(P.x, P.y - 40); ctx.stroke(); ctx.setLineDash([]); circle(P.x, P.y - 40, 10 + 10 * (1 - k)); ctx.strokeStyle = 'rgba(255,80,60,' + (0.4 + 0.5 * k) + ')'; ctx.stroke(); ctx.restore(); } }
+  const aimW = e.boss || e.elite || e.nem ? 0.65 : 0.32;   /* BR2 우두머리 조준선 0.65초 */
+  if (d.range && !d.caster && e.cd > 0 && e.cd < aimW && G.phase === 'night' && !e.dead) { const P = G.player, dd2 = Math.hypot(P.x - e.x, P.y - e.y); if (dd2 < d.range + 40) { const k = 1 - e.cd / aimW; ctx.save(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60; ctx.strokeStyle = 'rgba(255,60,40,' + (0.35 + 0.5 * k) + ')'; ctx.lineWidth = 2 + 2 * k; ctx.beginPath(); ctx.moveTo(e.x, e.y - 40); ctx.lineTo(P.x, P.y - 40); ctx.stroke(); ctx.setLineDash([]); circle(P.x, P.y - 40, 10 + 10 * (1 - k)); ctx.strokeStyle = 'rgba(255,80,60,' + (0.4 + 0.5 * k) + ')'; ctx.stroke(); ctx.restore(); } }
   if (d.tint && !(G.low)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - e.hh * 0.45, e.hh * 0.7, d.tint, 0.38 + 0.12 * Math.sin(G.t * 4 + e.wob)); ctx.restore(); }
   if (e.mut) { const M = MUT[e.mut]; ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - e.hh * 0.45, e.hh * (e.mut === 'giant' ? 0.75 : 0.6), M.c, 0.32 + 0.12 * Math.sin(G.t * 5 + e.wob)); ctx.restore(); if (e.mut === 'rage' && Math.random() < 0.15) FX.ember(x + rnd(-10, 10), y - e.hh * 0.8, '255,90,40', 1, 50); }
   if (e.elite || e.boss) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, 0.4); ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = e.boss ? 'rgba(255,60,60,.7)' : 'rgba(255,170,60,.6)'; ctx.lineWidth = 5; circle(0, 0, e.r * 1.6 + Math.sin(G.t * 6) * 3); ctx.stroke(); ctx.restore();
   }
+  if (e.chAim > 0 && e.ca2 != null) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ca2); ctx.fillStyle = 'rgba(170,120,255,' + (0.15 + 0.3 * (1 - e.chAim / 0.75)) + ')'; ctx.fillRect(0, -50, 470, 100); ctx.restore(); }   /* BR3b 사슬 예고 띠 */
   if (e.tele > 0) { /* 돌진 예고 */
     ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ca); const k = 1 - e.tele / (e.teleMax || 0.7);
     ctx.fillStyle = 'rgba(255,40,30,' + (0.18 + 0.2 * k) + ')'; ctx.fillRect(0, -e.r, 380, e.r * 2);
