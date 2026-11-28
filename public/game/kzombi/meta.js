@@ -404,6 +404,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     ['그러나 역신이 남긴 마지막 말. "어둠은 꿈속에도 있다." 악몽의 조선(2막)이 열렸다!', 'But the Plague God left a last whisper: "Darkness lives in dreams, too." Act 2, Nightmare Joseon, is open!']
   ];
   function storyOpening(done) { storyCuts(OP_CUTS, i => 'op' + (i + 1), done); }
+  function ocHand() { /* OC1-hand 조이스틱 손가락 몸짓(글 없음): 움직이면 사라짐 */ try { if (document.getElementById('ocHand')) return; const st = document.createElement('style'); st.textContent = '@keyframes ochm{0%{transform:translate(-50%,0)}25%{transform:translate(-20%,-30%)}50%{transform:translate(-50%,-55%)}75%{transform:translate(-80%,-30%)}100%{transform:translate(-50%,0)}}@keyframes ochr{0%,100%{opacity:.25;transform:translate(-50%,-50%) scale(.8)}50%{opacity:.6;transform:translate(-50%,-50%) scale(1.1)}}'; document.head.appendChild(st); const d = document.createElement('div'); d.id = 'ocHand'; d.style.cssText = 'position:fixed;left:50%;bottom:13%;width:0;height:0;z-index:9000;pointer-events:none'; d.innerHTML = '<div style="position:absolute;left:0;top:0;width:120px;height:120px;border-radius:50%;border:4px solid rgba(255,255,255,.7);animation:ochr 1.4s infinite"></div><div style="position:absolute;left:0;top:-10px;font-size:54px;filter:drop-shadow(0 3px 3px #000);animation:ochm 1.6s ease-in-out infinite">👆</div>'; document.body.appendChild(d); const t0 = Date.now(); const kill = () => { if (Date.now() - t0 < 500) return; d.remove(); removeEventListener('pointerdown', kill, true); removeEventListener('keydown', kill, true); }; addEventListener('pointerdown', kill, true); addEventListener('keydown', kill, true); setTimeout(() => d.remove(), 12000); } catch (e) {} }
   function storyCuts(CUTS, imgOf, done) {
     let i = 0; const ov = document.createElement('div'); ov.id = 'kzop';
     ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation';
@@ -847,6 +848,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
   }
   let lastWB = null;
   function onEnd(r) {
+    if (S.ocFirst && !(r && r.mode && r.mode !== 'adventure')) { /* OC1-end 첫 판 뒤에 오프닝 */ S.ocFirst = 0; S.seenOp = 1; save(); const r1 = r; try { storyOpening(() => onEnd(r1)); } catch (e) { onEnd(r1); } return; }
     if (r && r.mode === 'dungeon') { try { dgEnd(r); } catch (e) { console.warn(e); meta.classList.remove('off'); } return; }
     if (r && r.mode === 'arena') { try { arEnd(r); } catch (e) { console.warn(e); meta.classList.remove('off'); } return; }
     try { if (lastWB && r && r.mode === 'boss') { wbRecord(lastWB, Math.round(r.bossDmg || 0)); } } catch (e) { console.warn(e); } lastWB = null;
@@ -1918,7 +1920,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     const t = e.target.closest('[data-act]'); if (!t) return;
     const a = t.dataset.act, v = t.dataset.v;
     switch (a) {
-      case 'enter': { const go = () => { music('bgm_lobby'); tab = 'home'; renderLobby(); setTimeout(() => { refWelcome(); socialTick(true); try { rkSettle(); rkPost(false); } catch (e) {} }, 900); }; if (!S.seenOp) { S.seenOp = 1; save(); storyOpening(go); } else go(); break; }
+      case 'enter': { const go = () => { music('bgm_lobby'); tab = 'home'; renderLobby(); setTimeout(() => { refWelcome(); socialTick(true); try { rkSettle(); rkPost(false); } catch (e) {} }, 900); }; if (!S.seenOp && !(S.plays > 0) && (S.chap || 1) <= 1) { /* OC1-enter 첫 방문: 한 번 터치로 바로 1장 */ S.ocFirst = 1; S.dlg = S.dlg || {}; S.dlg[1] = 1; save(); startBattle(1); setTimeout(ocHand, 900); } else if (!S.seenOp) { S.seenOp = 1; save(); storyOpening(go); } else go(); break; }
       case 'opening': closeModal(); storyOpening(null); break;
       case 'dlg': closeModal(); chDlg(+v, null, true); break;
       case 'ending': closeModal(); storyCuts(END_CUTS, i => 'end' + (i + 1), null); break;
