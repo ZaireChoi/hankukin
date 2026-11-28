@@ -210,7 +210,7 @@ D.SOLDIER = {
   s_taoist:  { n: '도사', unlock: 4, range: 280, dmg: 16, rate: 1.4, hp: 55, sp: 100, chain: 1, col: '230,230,220' }
 };
 /* 본부(사당) 레벨: 시설 최대 레벨, 동료 칸, 밤마다 엽전 */
-D.HQ = [null, { max: 2, comps: 1, gold: 0, hp: 0 }, { max: 3, comps: 2, gold: 15, hp: 120, cost: 120 }, { max: 4, comps: 2, gold: 30, hp: 260, cost: 220 }, { max: 5, comps: 2, gold: 50, hp: 420, cost: 360 }, { max: 5, comps: 2, gold: 80, hp: 600, cost: 520 }];
+D.HQ = [null, { max: 2, comps: 2, gold: 0, hp: 0 }, { max: 3, comps: 2, gold: 15, hp: 120, cost: 120 }, { max: 4, comps: 2, gold: 30, hp: 260, cost: 220 }, { max: 5, comps: 2, gold: 50, hp: 420, cost: 360 }, { max: 5, comps: 2, gold: 80, hp: 600, cost: 520 }];
 D.WALLS = []; for (let k = -7; k <= 7; k++) D.WALLS.push(k ? { x: D.CX + k * 86 + (k > 0 ? 24 : -24) } : { x: D.CX, gate: 1 });   /* 넓은 판: 15칸 */
 
 D.WEAPON = {
