@@ -142,6 +142,7 @@ function mo(e, ax, ay, tgtAng, h) {
   const d = Math.hypot(ax - m.px, ay - m.py); m.px = ax; m.py = ay;
   { const rn = performance.now(), rdt = Math.min(0.1, Math.max(0, (rn - (m.rt || rn)) / 1000)); m.rt = rn; if (d < 60) m.ph += Math.min(d / Math.max(10, (h || 110) * 0.18), rdt * 10.4 + 0.02); }   /* MV2a 움직임 품질(11-30): 걸음 8칸 한 주기 = 키의 1.44배, 실제 시간 초당 1.3주기 상한(파닥거림 방지) */
   m.spd = d / Math.max(1e-3, dt);
+  if (dt > 0) { m.vs = (m.vs || 0) * 0.82 + Math.min(600, m.spd) * 0.18; m.wk = m.wk ? m.vs > 5 : m.vs > 12; }   /* DF1-vs 실제 속도(부드럽게) + 걷기 판정 되돌림 여유 */
   if (tgtAng != null) { let df = tgtAng - m.ang; df = Math.atan2(Math.sin(df), Math.cos(df)); const st = Math.min(1, dt * 16); m.ang += Math.abs(df) > 2.6 ? df : df * st; }
   return m;
 }
@@ -2676,8 +2677,8 @@ function drawComp(c) {
 }
 function drawCompBody(c, C, x, y, alpha) {
   if (c.id === 'haetae' && c.fire > 0 && c.atkK === 'atk') { const hk = Math.sin(Math.min(1, Math.max(0, 1 - c.fire / 0.45)) * Math.PI), ha = c.fdir || 0; x += Math.cos(ha) * 22 * hk; y += Math.sin(ha) * 12 * hk - 10 * hk; } /* 개처럼 짧게 뛰어들기 */
-  const can = c.fire > 0 ? (c.atkK || 'atk') : c.moving ? 'walk' : 'idle';
-  const cm = alpha < 1 ? null : mo(c, x, y, c.fdir != null ? c.fdir : Math.PI / 2, HOV[C.spr]);   /* 홍길동 분신은 각자 방향 그대로 */
+  const cm = alpha < 1 ? null : mo(c, x, y, c.fdir != null ? c.fdir : Math.PI / 2, HOV[C.spr]);
+  const can = c.fire > 0 ? (c.atkK || 'atk') : (cm ? cm.wk : c.moving) ? 'walk' : 'idle';   /* DF1-comp 낮에 맴돌 때 idle↔walk 깜빡임 방지: 실제 속도로 판정 */   /* 홍길동 분신은 각자 방향 그대로 */
   const cat = can !== 'walk' && can !== 'idle' ? Math.min(1, 0.3 + 0.7 * (1 - Math.max(0, c.fire) / (c.id === 'haetae' ? 0.45 : 0.35))) : null;
   const csq = cat != null ? moSquash(cat) : can === 'idle' ? [1 - Math.sin(G.t * 2.4 + c.id.length) * 0.008, 1 + Math.sin(G.t * 2.4 + c.id.length) * 0.018] : [1, 1];
   const ok = drawSprite(C.spr, x, y, { anim: can, at: cat, ph: can === 'walk' && cm ? cm.ph : null, dir: dir8(!cm || (c.fire > 0 && c.fdir != null) ? (c.fdir != null ? c.fdir : Math.PI / 2) : cm.ang), t: G.t + c.id.length, flip: c.flip, sx: csq[0], sy: csq[1], alpha, sc: c.dragonT > 0 ? 1.9 : 1, tf: C.tf, h: C.hh ? (HOV.player || 118) * C.hh / 118 : undefined }); if (c.id === 'heojun' && ok && alpha > 0.5) { const hh = HOV.heojun || 118, bx = x + (c.flip ? 16 : -16), by = y - hh * 0.55; ctx.save(); ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(bx - 11, by - 14, 22, 26); ctx.strokeRect(bx - 11, by - 14, 22, 26); ctx.fillStyle = '#d9b25a'; ctx.fillRect(bx - 11, by - 3, 22, 4); ctx.fillStyle = '#3f8a4a'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 16, 7, 4, -0.5, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(bx - 6 + k * 4, by - 14); ctx.lineTo(bx - 7 + k * 4, by - 24); ctx.stroke(); } ctx.restore(); } /* 허준 침통·약상자 */ if (c.dragonT > 0 && alpha > 0.9) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - 120, 120, '120,240,210', 0.35 + 0.15 * Math.sin(G.t * 6)); ctx.restore(); }
