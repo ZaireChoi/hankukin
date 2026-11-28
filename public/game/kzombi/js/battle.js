@@ -638,7 +638,8 @@ function varBlast(e) { const p = G.player, dm = (EN[e.type].dmg || 8) * 0.7 * (e
   if (Math.hypot(p.x - e.x, p.y - e.y) < 85) hurtT(p, dm); for (const t of G.turrets) if (Math.hypot(t.x - e.x, t.y - e.y) < 75) { hurtT(t, dm * 0.6); break; } }
 const MELEE_MIX = 0.3;
 const HARD_A1 = { hp: 1.9, dmg: 1.4 }, HARD_A1_LATE = { from: 25, hp: 1.75, dmg: 1.35 };   /* SF2 */
-const HARD_TBL = [[3, 3.0, 1.65], [10, 2.0, 1.42], [15, 2.3, 1.5], [25, 2.3, 1.5]];   /* TN1 1막 장별 몹 체력·공격 배율 [시작 장, 체력, 공격] — 첫 도전 30~50% */
+const HARD_TBL = [[3, 3.0, 1.65], [10, 1.95, 1.42], [13, 2.15, 1.46], [15, 2.3, 1.5]];   /* TN1 1막 장별 몹 체력·공격 배율 [시작 장, 체력, 공격] — 첫 도전 30~50% */
+const ACT_DMG = { 3: 1.3, 4: 1.3, 5: 1.35, 6: 1.4, 7: 1.45, 8: 1.5, 9: 1.55, 10: 1.6 };   /* TN5 막별 일반·정예 몹 공격 배율(근접 포함, dmgK) */
 function hardV() { const c = (G.cfg && G.cfg.chapter) || 1; let v = HARD_TBL[0]; for (const r of HARD_TBL) if (c >= r[0]) v = r; return { hp: v[1], dmg: v[2] }; }   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
 function hardA1() { const a1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure', c = (G.cfg && G.cfg.chapter) || 1; return a1 && c >= 3; }   /* MX1 원거리 일반 몹 중 근접으로 바꿔 내는 비율 */
 function spawnEnemy(type, x, y, o) {
@@ -657,6 +658,7 @@ function spawnEnemy(type, x, y, o) {
     gx: rnd(-46, 46), hk: (o.elite || o.boss) ? HK : 0, elite: !!o.elite, boss: !!o.boss, small: !!o.small, armor: d.armor || 0, sc, charmT: 0, burnT: 0, jumpT: 0, var: 'shamble', st: 'move', stT: 0, twT: rnd(1, 5), twA: 0, screamed: false, d8: 0, pile: 0, atkT: 0, hh: (d.h || 60) * sc, slowT: 0, frzT: 0, stunT: 0, t1: rnd(3, 5), t2: 6, chg: 0, tele: 0, squash: 0, flip: false };
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
   if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP; e.max = e.hp; }
+  if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1);   /* TN5 */
   if (!o.boss && !o.nem && hardA1()) { const HA = hardV();   /* TN1 */ e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
   mutate(e); actVar(e);
   if (!o.boss && G.C && G.C.fresh && G.C.fresh.includes(type)) { G.seenNew = G.seenNew || {}; if (!G.seenNew[type]) { G.seenNew[type] = 1; G.banner = { s: '새 좀비 등장: ' + vName(type, e), t: 2.2, kind: 'boss' }; FX.ring(e.x, e.y, 120, d.tint || '255,220,120', 0.5, 6); } }
