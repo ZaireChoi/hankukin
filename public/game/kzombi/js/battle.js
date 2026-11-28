@@ -3258,7 +3258,7 @@ function frame(now) {
   FT.avg = FT.avg * 0.92 + raw * 1000 * 0.08;
   if (G && !G.low && !G.lowOff && G.phase === 'night' && !paused) { if (FT.avg > 30) FT.badT += raw; else FT.badT = Math.max(0, FT.badT - raw * 0.5); if (FT.badT > 3) { G.low = true; FX.low = true; G.lowAuto = 1; FT.badT = 0; if (window.KZQ) KZQ.down(); const bl = $('btnLow'); if (bl) bl.textContent = window.IS_EN ? 'Smooth mode on' : '원활 모드 켬'; } }
   const steps = raw > 0.05 ? Math.min(3, Math.ceil(raw / 0.05)) : 1, dt = (steps === 1 ? Math.min(0.05, raw) : raw / steps);
-  for (let si = 0; si < steps; si++) { if (G && !paused && G.phase !== 'level' && G.phase !== 'guard') update(dt); else break; }
+  for (let si = 0; si < steps; si++) { if (G && !paused && !(window.__kzHold > 0) && G.phase !== 'level' && G.phase !== 'guard') update(dt); else break; }   /* HOLD1-loop */
   if (G && G.phase === 'guard') { FX.update(dt); }
   if (G && stage.style.display !== 'none') { if (G.banner && G.banner !== G._lbn) { G._lbn = G.banner; const bs = String(G.banner.s || ''); if (/숙적|NEMESIS/.test(bs)) sfx('nemIn'); else if (/우두머리|결전|보스|Boss|BOSS/.test(bs)) sfx('boss'); else if (G.banner.kind === 'elite') sfx('elite'); } setBgm(G.phase === 'win' || G.phase === 'lose' ? '' : (G.phase === 'day' || G.phase === 'guard') ? 'bgm_lobby' : (G.bossRef && !G.bossRef.dead ? 'bgm_boss' : 'bgm_battle')); draw(); }
   requestAnimationFrame(frame);
@@ -3295,7 +3295,7 @@ const JZB = window.JZB = {
   testUlt: () => { if (G) { G.ult = 0; G.cutin = null; useUlt(); } return 1; },   /* 시험용 */
   testFreeze: on => { paused = !!on; return paused; }, /* 시험용: 터지는 순간 멈추고 찍기(사용자 흐름에서는 안 씀) */
   testLevelUp: o => { if (!G) return 0; o = o || {}; if (o.build) { const em = PADS.map((q, i) => i).filter(i => !G.turrets.some(t => t.pad === i)); if (em.length) { G.gold += 9999; G._fb = 1; build(em[0], o.build); G._fb = 0; } } if (o.sk) G.sk = Object.assign({}, o.sk); if (o.legend) G.lgForce = 1; if (o.nm) G.nm = true; openLevel(); return 1; },   /* 시험용(화면 확인), 사용자 흐름에서는 안 불림 */
-  start: cfg => { newGame(cfg); try { if (cfg && cfg.storyLine) setTimeout(() => { if (G && G.phase !== 'win' && G.phase !== 'lose') G.banner = { s: cfg.storyName || '', sub: cfg.storyLine, t: 3.1, kind: 'win' }; }, 300); } catch (e) {} /* 판 시작 장 한 줄 이야기(세계관 11-29) */ try { setTrait(); } catch (e) {} try { kiunInit(); } catch (e) {} try { loadSkSet(); } catch (e) {} try { logInit(); } catch (e) {} try { newBuildIntro(); } catch (e) {} try { newSkillIntro(); } catch (e) {} },
+  start: cfg => { window.__kzHold = 0; /* HOLD1-reset */ newGame(cfg); try { if (cfg && cfg.storyLine) setTimeout(() => { if (G && G.phase !== 'win' && G.phase !== 'lose') G.banner = { s: cfg.storyName || '', sub: cfg.storyLine, t: 3.1, kind: 'win' }; }, 300); } catch (e) {} /* 판 시작 장 한 줄 이야기(세계관 11-29) */ try { setTrait(); } catch (e) {} try { kiunInit(); } catch (e) {} try { loadSkSet(); } catch (e) {} try { logInit(); } catch (e) {} try { newBuildIntro(); } catch (e) {} try { newSkillIntro(); } catch (e) {} },
   hide: () => { stage.style.display = 'none'; setBgm(''); G = null; },
   onEnd: defaultEnd,
   CHAPTERS: D.CHAPTERS.map(c => ({ n: c.n, name: c.name, theme: c.theme, waves: c.nights })),
@@ -3320,7 +3320,7 @@ function newSkillIntro() {
       show.map(s => '<div style="display:flex;gap:12px;align-items:center;text-align:left;margin:8px 0;background:rgba(255,255,255,.06);border-radius:14px;padding:8px"><img src="img/skills/' + s.id + '.webp" style="flex:0 0 64px;width:64px;height:64px;object-fit:cover;border-radius:12px" onerror="this.style.visibility=\'hidden\'"><div><b style="font-size:19px">' + s.n + '</b><div style="font-size:15px;color:#dfe6ff;line-height:1.3">' + s.d(1) + '</div></div></div>').join('') +
       '<div style="font-size:15px;color:#c8d0e8;margin-top:6px">신력이 차오를 때 카드로 나와요' + (nx ? ' · 다음 기술은 ' + D.SK_UNLOCK[nx] + '장' : '') + '<br>영웅을 데려가면 그 영웅 전용 카드도 나와요</div>' +
       '<div id="kzNewSok" style="margin-top:12px;display:inline-block;padding:10px 40px;border-radius:14px;background:linear-gradient(#bff8ec,#5fd0b8);color:#08302a;font-weight:900;font-size:20px;cursor:pointer">확인</div></div>';
-    document.body.appendChild(box); const close = () => box.remove(); box.querySelector('#kzNewSok').addEventListener('click', close); setTimeout(() => { if (box.parentNode) close(); }, 12000);
+    document.body.appendChild(box); window.__kzHold = (window.__kzHold || 0) + 1; let shut = false; const close = () => { if (shut) return; shut = true; box.remove(); window.__kzHold = Math.max(0, (window.__kzHold || 1) - 1); }; box.querySelector('#kzNewSok').addEventListener('click', close); /* HOLD1-s 안내 창 동안 일시정지, 확인으로만 닫기 */
   };
   if (document.getElementById('kzNewB')) { const iv = setInterval(() => { if (!document.getElementById('kzNewB')) { clearInterval(iv); pop(); } }, 300); } else pop();
 }
@@ -3336,7 +3336,7 @@ function newBuildIntro() {
     '<div style="font-size:24px;font-weight:900;color:#ffe08a;margin-bottom:10px">새 건물이 열렸어요!</div>' +
     show.map(k => '<div style="display:flex;gap:12px;align-items:center;text-align:left;margin:8px 0;background:rgba(255,255,255,.06);border-radius:14px;padding:8px"><div style="flex:0 0 72px;height:72px;background:#f4e6c0 url(sprites/' + TUR[k].spr + '.png) center/contain no-repeat;border-radius:10px"></div><div><b style="font-size:19px">' + TUR[k].name + '</b><div style="font-size:15px;color:#dfe6ff;line-height:1.35">' + TUR[k].d + '</div></div></div>').join('') +
     '<div id="kzNewBok" style="margin-top:12px;display:inline-block;padding:10px 40px;border-radius:14px;background:linear-gradient(#ffe48a,#f2b63a);color:#3a1a00;font-weight:900;font-size:20px;cursor:pointer">확인</div></div>';
-  document.body.appendChild(box); const close = () => box.remove(); box.querySelector('#kzNewBok').addEventListener('click', close); setTimeout(() => { if (box.parentNode) close(); }, 12000);
+  document.body.appendChild(box); window.__kzHold = (window.__kzHold || 0) + 1; let shut = false; const close = () => { if (shut) return; shut = true; box.remove(); window.__kzHold = Math.max(0, (window.__kzHold || 1) - 1); }; box.querySelector('#kzNewBok').addEventListener('click', close); /* HOLD1-b */
 }
 $('btnStart').addEventListener('click', () => { const ch = +($('selCh').value || 1); newGame({ chapter: ch, companions: ['dokkaebi', 'samjoko'] }); });
 setTimeout(() => { if (!window.JZMETA) $('ovTitle').classList.add('on'); }, 0);
