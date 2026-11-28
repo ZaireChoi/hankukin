@@ -707,7 +707,7 @@ function spawnWave() {
   if (type === 'zrat') { for (let i = 0; i < 2; i++) spawnEnemy('zrat', x + rnd(-30, 30), y + rnd(-20, 20)); return; }
   if (type === 'zcrow') { for (let i = 0; i < 3; i++) spawnEnemy('zcrow', x + rnd(-40, 40), y + rnd(-30, 30)); return; }
   if (EN[type] && EN[type].swarm) { for (let i = 0; i < EN[type].swarm; i++) spawnEnemy(type, x + rnd(-50, 50), y + rnd(-40, 40)); return; }
-  if (Math.random() < 0.28 && !EN[type].fly) { const gy = Math.max(camTop() + 60, Math.min(WALL_Y - 260, WALL_Y - 720 + rnd(40, 260))); spawnEnemy(type, x, gy, { rise: true }); }
+  if (Math.random() < ((G.time || 0) < 8 ? 0.7 : 0.28) && !EN[type].fly) { /* KD11 해 질 녘 깨어남 */ const gy = Math.max(camTop() + 60, Math.min(WALL_Y - 260, WALL_Y - 720 + rnd(40, 260))); spawnEnemy(type, x, gy, { rise: true }); }
   else spawnEnemy(type, x, y);
   { const tt = TIER[type] || 2; if (Math.random() < (tt <= 2 ? 0.35 : tt === 3 ? 0.15 : 0)) spawnEnemy(upgradeType(N.base), x + rnd(-40, 40), y - rnd(20, 60)); }
 }
@@ -2359,7 +2359,7 @@ function enemies(dt) {
   }
   /* 서로 밀어내기 */
   const es = G.enemies;
-  for (let i = 0; i < es.length; i++) { const a = es[i]; if (EN[a.type].fly) continue; for (let j = i + 1; j < es.length; j++) { const b = es[j]; if (EN[b.type].fly) continue; const dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * 0.9; if (Math.abs(dx) < m && Math.abs(dy) < m) { const d2 = Math.hypot(dx, dy) || 0.01; if (d2 < m) { const k = (m - d2) / d2 * 0.5, ka = a.boss ? 0 : (b.boss ? 1 : 0.5), kb = b.boss ? 0 : (a.boss ? 1 : 0.5); a.x -= dx * k * ka; a.y -= dy * k * ka; b.x += dx * k * kb; b.y += dy * k * kb; } } } }
+  for (let i = 0; i < es.length; i++) { const a = es[i]; if (EN[a.type].fly) continue; for (let j = i + 1; j < es.length; j++) { const b = es[j]; if (EN[b.type].fly) continue; const dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * (a.y > WALL_Y - 170 && b.y > WALL_Y - 170 && !a.passed && !b.passed ? 0.62 : 0.9); /* KD10 성벽 앞 몰림 */ if (Math.abs(dx) < m && Math.abs(dy) < m) { const d2 = Math.hypot(dx, dy) || 0.01; if (d2 < m) { const k = (m - d2) / d2 * 0.5, ka = a.boss ? 0 : (b.boss ? 1 : 0.5), kb = b.boss ? 0 : (a.boss ? 1 : 0.5); a.x -= dx * k * ka; a.y -= dy * k * ka; b.x += dx * k * kb; b.y += dy * k * kb; } } } }
   /* 성벽: 성문 밖은 막는다 */
   for (const e of es) { if (EN[e.type].fly || e.passed || e.jumpT > 0) continue; if (e.y > WALL_Y + 12) { e.passed = true; continue; } if (e.y > WALL_Y - 36 && wallAt(e.x)) e.y = WALL_Y - 36; }
   G.enemies = es.filter(e => !e.dead);
