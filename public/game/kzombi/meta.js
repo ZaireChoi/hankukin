@@ -114,6 +114,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   const SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s]));
   /* 영웅: g 는 등급 번호 (0 일반, 2 희귀, 3 영웅, 4 전설) */
   const COMPS = [
+    { id: 'haenyeo', n: '김현주 · 해녀', g: 1, el: 'elWater', eln: '물질 · 빗창', img: 'img/ui/hero_haenyeo.webp?v=1', role: '느리게 · 되돌이', ult: '물질', desc: '바다를 누비는 해녀예요. 빗창을 던지면 되돌아오고, 맞은 적은 물에 젖어 느려져요. 큰 기술 물질은 물살로 적을 띄워요.', bonus: 'hp' },
     { id: 'daejang', n: '최수열 · 대장장이', g: 1, el: 'elFire', eln: '망치 · 담금질', img: 'img/ui/hero_daejang.webp?v=1', role: '탑·병사 강화', ult: '담금질', desc: '마을 대장간의 장인이에요. 망치로 내려찍고, 곁의 탑과 병사를 단련해 공격을 높여요. 큰 기술 담금질은 8초 동안 탑·병사 공격을 크게 올려요.', bonus: 'atk' },
     { id: 'aegiho', n: '아기 호랑이 범이', g: 1, el: 'sword', eln: '할퀴기 · 포효', img: 'img/ui/hero_aegiho.webp?v=1', role: '근거리 돌격', ult: '어흥', desc: '산에서 내려온 아기 호랑이예요. 다칠수록 더 사나워져요. 큰 기술 어흥은 적을 겁주고 뛰어올라 내려찍어요.', bonus: 'atk' },
     { id: 'jindo', n: '진돗개 백구', g: 0, el: 'sword', eln: '물기 · 충견', img: 'img/ui/hero_jindo.webp?v=1', role: '빠른 공격', ult: '충견', desc: '처용을 따르는 하얀 진돗개예요. 처용 곁에서 더 용감하게 물어요. 큰 기술 충견은 크게 짖어 적을 달아나게 해요.', bonus: 'hp' },
