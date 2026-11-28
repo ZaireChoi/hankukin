@@ -2560,7 +2560,7 @@ function drawEnemy(e) {
     else if (e.st === 'climb') { an = 'climb'; }
     else if (e.st === 'jolt') { an = spA.scream ? 'scream' : 'hit'; at = Math.min(0.55, (1 - e.stT / 0.25) * 0.55); } /* KD6 */
     else if (e.atkT > 0) { an = 'atk'; at = 1 - e.atkT / 0.5; }
-    else { an = e.frenzy ? 'run' : (ZVAR[e.var] ? ZVAR[e.var].anim : 'walk'); fps = an === 'run' ? Math.max(6, Math.min(9, e.sp / 60 * 7.5)) : Math.max(4.2, Math.min(7, e.sp / 60 * 5.6)); /* MV2b 좀비 느린 비틀걸음 */ }
+    else { an = e.frenzy || (EN[e.type] && EN[e.type].run) ? 'run' : /* RD1-run */ (ZVAR[e.var] ? ZVAR[e.var].anim : 'walk'); fps = an === 'run' ? Math.max(6, Math.min(9, e.sp / 60 * 7.5)) : Math.max(4.2, Math.min(7, e.sp / 60 * 5.6)); /* MV2b 좀비 느린 비틀걸음 */ }
     if (an && !spA[an]) an = an === 'run' ? 'walk' : (spA.walk ? 'walk' : null);
     if (an === 'walk' && fps && (e.boss || e.nem)) { fps *= 0.72; if (!(e.frzT > 0 || e.stunT > 0)) { const st = Math.floor(walkT * fps / 4); if (e.__st != null && st !== e.__st && onScreen(e) && G.t - (G.__thud || 0) > 0.25) { G.__thud = G.t; FX.shake = Math.max(FX.shake || 0, G.low ? 0.04 : 0.08); if (FX.vfx && !G.low) FX.vfx('vfx_dust', e.x, e.y + 6, Math.max(40, e.r * 2.2), 0.45); } e.__st = st; } }   /* MV3c 보스 무게감 걸음 */
     py = -e.pile * 14;
