@@ -158,7 +158,7 @@ function drawSprite(key, x, y, o) {
   const hh = (o.h || HOV[key] || sp.height) * (o.sc || 1);
   const A = o.anim && sp.A ? (sp.A[o.anim] || (o.anim === 'run' || o.anim === 'idle' ? null : null)) : null;
   const FR = A ? A.frames : sp.frames, src = A ? A.img : sp.img;
-  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75)) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low)) { const fr0 = o.ph != null ? o.ph : (o.t || 0) * (o.fps || sp.fps * 0.75); fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
+  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75)) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low) && !o.nb) {   /* HZ2 o.nb: 떼 몹은 칸 섞기 생략 */ const fr0 = o.ph != null ? o.ph : (o.t || 0) * (o.fps || sp.fps * 0.75); fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
   if (o.rev) f = FR - 1 - f;
   if (FR === 8 && WREMAP[key] && (!A || (sp.A && A === sp.A.walk))) { const RM = WREMAP[key]; f = RM[f]; f2 = RM[f2]; }   /* MV3b */
   const k = hh / (sp.cell * (sp.ch || 0.62)), w = sp.cell * k;
@@ -678,8 +678,11 @@ function mutate(e) {
 }
 /* 물량 개편(사용자 11-30: 너무 쉽다) — 한 마리는 약하고 떼로 몰려온다, 밤이 깊을수록 거세지고 끝 20초 대물결 */
 const HORDE_HP = 0.55;
-function hordeCap() { const q = window.KZQ && window.KZQ.lv; return q === 'low' ? 80 : q === 'mid' ? 120 : 160; }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
-function hordeK(prog, N) { let k = 2.2 * (0.5 + 1.1 * prog); const left = N.dur - G.time; if (left <= 20 && left > 0) { k *= 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
+function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' ? 60 : q === 'mid' ? 100 : 160;   /* HZ2 화질별 상한(높음 160/보통 100/낮음 60) */
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(), d = now - (G.hzT || now); G.hzT = now; G.hzK = G.hzK || 1;
+  if (d > 0 && d < 500) { G.hzF = G.hzF ? G.hzF * 0.95 + (1000 / d) * 0.05 : 60; G.hzC = (G.hzC || 0) + d; if (G.hzC > 2000) { G.hzC = 0; if (G.hzF < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (G.hzF > 55) G.hzK = Math.min(1, G.hzK + 0.1); } }   /* 실측 fps<40 이면 2초마다 상한 -20%, 55 넘으면 되돌림 */
+  return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
+function hordeK(prog, N) { let k = 2.2 * (0.5 + 1.1 * prog); if (G.cfg && !G.cfg.act && !G.nm && (G.cfg.chapter || 99) <= 5) k *= 0.8;   /* HZ2 초반 완화 */ const left = N.dur - G.time; if (left <= 20 && left > 0) { k *= 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
 function spawnWave() {
   const N = curN(), late = Math.min(1, G.time / N.dur);
   let type = N.base, acc = 0;
@@ -2358,6 +2361,7 @@ function collectAll(dt) {
     o.t += dt;
     if (o.z > 0 || o.vz > 0) { o.vz -= 700 * dt; o.z = Math.max(0, o.z + o.vz * dt); o.x += o.vx * dt; o.y += o.vy * dt * 0.4; if (o.z === 0) { o.vz = 0; o.vx *= 0.3; } }
     const d = Math.hypot(o.x - p.x, o.y - p.y);
+    if (o.t > 2.5) o.mag = true;   /* HZ2 구슬 자동 끌림 */
     if ((d < mag || o.mag) && o.t > 0.3) { const k = Math.min(1, (900 + o.t * 300) * dt / (d || 1)); o.x += (p.x - o.x) * k; o.y += (p.y - 30 - o.y) * k; }
     if (d < 30) { o.got = true; gainXp(o.v); sfx('gem'); FX.p({ kind: 'glow', x: p.x, y: p.y - 40, life: 0.15, s: 20, s2: 6, c: '120,255,210' }); }
   }
@@ -2507,7 +2511,7 @@ function drawEnemy(e) {
   const d = EN[e.type], fly = d.fly, x = e.x + (e.fearT > 0 ? Math.sin(G.t * 70 + (e.wob || 0)) * 2.5 : 0), y = e.y + (fly ? -36 + Math.sin(e.wob) * 6 : 0) - (e.jumpT > 0 ? Math.sin((1 - e.jumpT / 0.6) * Math.PI) * 70 : 0);
   if (e.evilT > 0) { e.evilT -= 1 / 60; txt('惡', x, y - e.hh - 16, 26, '#ff5a2a', 'center', '#2a0a00', 5); }
   if (e.charmT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - e.hh * 0.5, e.hh * 0.8, '255,100,180', 0.5); ctx.restore(); txt('♥', x, y - e.hh - 10 + Math.sin(G.t * 8 + x) * 3, 22, '#ff6fb5', 'center', '#3a0a20', 4); }
-  if (!(G.enemies.length > 90 && window.KZQ && window.KZQ.lv === 'low' && !e.elite && !e.boss)) shadowE(e.x, e.y + 2, e.r * (fly ? 0.8 : 1.15), fly ? 0.18 : 0.32);   /* 물량 최적화: 낮은 화질+떼일 때 작은 몹 그림자 생략 */
+  if (!(G.enemies.length > 90 && !e.elite && !e.boss && !e.nem))   /* HZ2 */ shadowE(e.x, e.y + 2, e.r * (fly ? 0.8 : 1.15), fly ? 0.18 : 0.32);   /* 물량 최적화: 낮은 화질+떼일 때 작은 몹 그림자 생략 */
   /* 조준선 예고: 원거리 적이 쏘기 0.3초 전, 처용 쪽으로 붉은 점선 */
   if (d.range && !d.caster && e.cd > 0 && e.cd < 0.32 && G.phase === 'night' && !e.dead) { const P = G.player, dd2 = Math.hypot(P.x - e.x, P.y - e.y); if (dd2 < d.range + 40) { const k = 1 - e.cd / 0.32; ctx.save(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60; ctx.strokeStyle = 'rgba(255,60,40,' + (0.35 + 0.5 * k) + ')'; ctx.lineWidth = 2 + 2 * k; ctx.beginPath(); ctx.moveTo(e.x, e.y - 40); ctx.lineTo(P.x, P.y - 40); ctx.stroke(); ctx.setLineDash([]); circle(P.x, P.y - 40, 10 + 10 * (1 - k)); ctx.strokeStyle = 'rgba(255,80,60,' + (0.4 + 0.5 * k) + ')'; ctx.stroke(); ctx.restore(); } }
   if (d.tint && !(G.low)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - e.hh * 0.45, e.hh * 0.7, d.tint, 0.38 + 0.12 * Math.sin(G.t * 4 + e.wob)); ctx.restore(); }
@@ -2539,7 +2543,7 @@ function drawEnemy(e) {
   }
   const tw = e.twA > 0 ? e.twR * (e.twA / 0.18) : 0;
   const TF = window.JZD && window.JZD.TINTF ? (e.vtf ? e.vtf : e.artKey ? enTF(e.artKey) || null : e.tf || enTF(e.type) || (G.C && G.C.tint && !e.nem && !enArt(e.type) ? window.JZD.TINTF[G.C.tint] : null)) : null;
-  const ok = drawSprite(EK(e.artKey || e.type), x + lun + (e.twA > 0 ? Math.sin(G.t * 90) * 3 : 0), y + py, { tf: TF, alpha: e.vGhost ? (e.ghostT > 0 ? 0.3 : 0.8) : 1, anim: an, at, fps, dir: spA || (SPR[EK(e.type)] && SPR[EK(e.type)].dirs > 1) ? e.d8 : null, t: walkT, flip: e.flip, sc: e.sc, mode, sx, sy, rot: tw + (SPR[EK(e.type)] && SPR[EK(e.type)].frames === 1 && !fly ? Math.sin(e.wob * 1.4) * 0.06 : 0) });
+  const ok = drawSprite(EK(e.artKey || e.type), x + lun + (e.twA > 0 ? Math.sin(G.t * 90) * 3 : 0), y + py, { nb: G.enemies.length > 60 && !e.elite && !e.boss && !e.nem, tf: TF, alpha: e.vGhost ? (e.ghostT > 0 ? 0.3 : 0.8) : 1, anim: an, at, fps, dir: spA || (SPR[EK(e.type)] && SPR[EK(e.type)].dirs > 1) ? e.d8 : null, t: walkT, flip: e.flip, sc: e.sc, mode, sx, sy, rot: tw + (SPR[EK(e.type)] && SPR[EK(e.type)].frames === 1 && !fly ? Math.sin(e.wob * 1.4) * 0.06 : 0) });
     if (e.abI && !G.low && !e.dead) txt(e.abI, x, y - e.hh - 6, 15, '#ffffff', 'center', '#1a1010', 3);   /* 좀비 능력 표시 */
   if (!ok) {
     const r = e.r; circle(x, y - r, r); ctx.fillStyle = mode === 'white' ? '#fff' : (e.boss ? '#8a2a3a' : '#8ac04a'); ctx.fill(); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 3; ctx.stroke();
