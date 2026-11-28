@@ -231,6 +231,7 @@ D.GUARD = {
 
 /* 동료: 처용을 따라다니며 싸운다 */
 D.COMP = {
+  haenyeo:     { n: '김현주', role: '해녀', el: 'ice', grade: 1, d: '빗창(작살)을 던졌다 되돌려 받고, 맞은 적은 물에 젖어 느려진다', spr: 'h_haenyeo', rate: 1.0, dmg: 25, range: 320, col: '120,200,255', ult: '물질', ultD: '물살이 두 번 솟아 둘레 적을 띄웠다 떨어뜨린다' },   /* 4차 영웅(사용자 11-29) */
   daejang:     { n: '최수열', role: '대장장이', el: 'fire', grade: 1, d: '망치로 내려찍고, 곁의 탑·병사를 단련해 더 세게 만든다', spr: 'h_daejang', rate: 0.85, dmg: 32, range: 130, col: '255,150,70', ult: '담금질', ultD: '8초 동안 탑·병사 공격 +30%, 불똥이 튄다' },
   aegiho:      { n: '범이', role: '아기 호랑이', el: 'metal', grade: 1, d: '앞발로 할퀴고, 다치면 더 사나워진다', spr: 'h_aegiho', hh: 74, rate: 1.25, dmg: 22, range: 120, col: '255,190,90', ult: '어흥', ultD: '포효로 적을 겁주고 뛰어올라 내려찍는다' },
   jindo:       { n: '백구', role: '진돗개', el: 'nature', grade: 0, d: '재빠르게 물고, 처용 곁에서는 더 용감해진다', spr: 'h_jindo', hh: 66, rate: 1.6, dmg: 13, range: 115, col: '240,240,230', ult: '충견', ultD: '크게 짖어 둘레 적을 겁먹고 달아나게 한다' },
