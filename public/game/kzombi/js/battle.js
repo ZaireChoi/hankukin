@@ -159,7 +159,8 @@ function drawSprite(key, x, y, o) {
   const hh = (o.h || HOV[key] || sp.height) * (o.sc || 1);
   const A = o.anim && sp.A ? (sp.A[o.anim] || (o.anim === 'run' || o.anim === 'idle' ? null : null)) : null;
   const FR = A ? A.frames : sp.frames, src = A ? A.img : sp.img;
-  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75)) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low) && !o.nb) {   /* HZ2 o.nb: 떼 몹은 칸 섞기 생략 */ const fr0 = o.ph != null ? o.ph : (o.t || 0) * (o.fps || sp.fps * 0.75); fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
+  const k8 = FR > 8 && (!A || (sp.A && A === sp.A.walk)) ? FR / 8 : 1;   /* WK12 12칸 걷기 = 8칸과 같은 걸음 속도 */
+  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph * k8) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75) * k8) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low) && !o.nb) {   /* HZ2 o.nb: 떼 몹은 칸 섞기 생략 */ const fr0 = o.ph != null ? o.ph * k8 : (o.t || 0) * (o.fps || sp.fps * 0.75) * k8; /* WK12b */ fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
   if (o.rev) f = FR - 1 - f;
   if (FR === 8 && WREMAP[key] && (!A || (sp.A && A === sp.A.walk))) { const RM = WREMAP[key]; f = RM[f]; f2 = RM[f2]; }   /* MV3b */
   const k = hh / (sp.cell * (sp.ch || 0.62)), w = sp.cell * k;
