@@ -264,7 +264,7 @@ const UI = {};   /* 캔버스 버튼 영역 */
 
 function newGame(cfg) {
   cfg = Object.assign({ chapter: 1, heroLv: 1, atk: 1, hp: 1, companions: ['dokkaebi'], skillStars: {}, weapon: 'bow', items: [], mode: 'adventure', hqLv: 1 }, cfg || {});
-  const ch = clamp(cfg.chapter | 0, 1, D.CHAPTERS.length), C = cfg.act >= 3 && D.actC && D.actC(cfg.act) ? D.actC(cfg.act)[ch - 1] : cfg.act === 3 && D.ACT3C ? D.ACT3C[ch - 1] : D.CHAPTERS[ch - 1];   /* 3~10막: 막 안 번호 1~30 */   /* 3막(61~90장): 막 안 번호 1~30 */
+  const ch = clamp(cfg.chapter | 0, 1, D.CHAPTERS.length), C = cfg.act >= 3 && D.actC && D.actC(cfg.act) ? D.actC(cfg.act)[ch - 1] : cfg.act === 3 && D.ACT3C ? D.ACT3C[ch - 1] : (cfg.nightmare && D.nmC ? D.nmC(ch) : D.CHAPTERS[ch - 1]);   /* 2막 악몽 새 얼굴 NMC1 */   /* 3~10막: 막 안 번호 1~30 */   /* 3막(61~90장): 막 안 번호 1~30 */
   /* 장비 합계 */
   const IS = window.JZI && cfg.items && cfg.items.length ? window.JZI.sum(cfg.items) : { atk: 0, hp: 0, speed: 0, fx: {}, weapon: null };
   if (IS.weapon) cfg.weapon = IS.weapon;

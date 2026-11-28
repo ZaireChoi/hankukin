@@ -96,11 +96,12 @@
     return L.map(l => { const p = P[l[0]] || ['img/story/op2.webp', l[0], '#cfe8b0']; return ['x', l[1], l[2] || l[1], [p[0], EN ? p[1] : l[0], p[2]]]; }); };
 })();
 
-
-
-
-
-
-
-
-
+/* 2막 악몽 새 얼굴(보스디테일 11-29): 악몽 장의 우두머리를 새 그림으로 바꿔 끼운다. battle.js 가 D.nmC(ch) 를 부른다 */
+(function () {
+  const D = window.JZD || (window.JZD = {}); const EN = !!window.IS_EN;
+  const NB = [{ ch: [5, 15, 25], spr: 'nb_goblin', el: 'dark', n: ['꿈 도깨비 두목', 'Dream Goblin Boss'], bh: 280, tf: 'hue-rotate(200deg) saturate(1.3) brightness(1.05)' },
+    { ch: [10, 20], spr: 'nb_cwolf', el: 'dark', n: ['악몽 늑대', 'Nightmare Wolf'], bh: 300, tf: 'hue-rotate(250deg) saturate(1.4) brightness(1.3)' }];
+  D.nmC = ch => { const c = D.CHAPTERS && D.CHAPTERS[ch - 1]; const a = NB.find(x => x.ch.indexOf(ch) >= 0); if (!c || !a || !D.EN) return c; const b = D.EN[c.boss]; if (!b) return c; const key = a.spr + '_2_' + ch;
+    if (!D.EN[key]) { D.EN[key] = Object.assign({}, b, { n: EN ? a.n[1] : a.n[0], spr: a.spr, sprPref: a.spr, tf: a.tf, tfArt: a.tf, bh: a.bh }); if (D.ENEL) D.ENEL[key] = a.el; }
+    return Object.assign({}, c, { boss: key }); };
+})();
