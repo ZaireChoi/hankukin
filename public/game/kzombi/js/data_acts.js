@@ -33,7 +33,7 @@
     for (let i = 1; i <= 30; i++) { if (i === 30) { out.push(finKey(N)); continue; } let k = N === 9 ? D.CHAPTERS[i - 1].boss : R[i - 1][4]; if (/^nem/.test(k)) k = N === 10 ? finKey(N) : 'yeoksin'; if (!D.EN[k]) k = 'mujang';
       out.push(N === 5 || N === 7 || N === 9 ? v2Key(N, k, i) : k); } return out; };
   /* 크레딧 0 재활용 보스(11-30 보스 디테일): 새보스 모델을 높은 해상도(칸 256~300)로 구워 막 보스 그림으로. 체력·피해는 원래 그 장 보스 값 그대로 */
-  const BART = {"5":[{"ch":[5,15,25],"spr":"nb_wolf","el":"wind","n":["모래 늑대인간 족장","Sand Werewolf Chief"],"bh":300},{"ch":[10,20],"spr":"nb_stone","el":"metal","n":["돌무덤 거인","Cairn Colossus"],"bh":340}]};
+  const BART = {"4":[{"ch":[5,25],"spr":"nb_lich","el":"dark","n":["장미회 대사제","High Priest of the Rose Order"],"bh":320}],"5":[{"ch":[5,15,25],"spr":"nb_wolf","el":"wind","n":["모래 늑대인간 족장","Sand Werewolf Chief"],"bh":300},{"ch":[10,20],"spr":"nb_stone","el":"metal","n":["돌무덤 거인","Cairn Colossus"],"bh":340}],"7":[{"ch":[5,15,25],"spr":"nb_warlock","el":"dark","n":["저승 흑주술사","Black Sorcerer of the Underworld"],"bh":320}]};
   const artSwap = (N, BP) => { (BART[N] || []).forEach(a => a.ch.forEach(c => { const b = D.EN[BP[c - 1]]; if (!b) return; const key = a.spr + '_' + N + '_' + c; if (!D.EN[key]) { D.EN[key] = Object.assign({}, b, { n: EN ? a.n[1] : a.n[0], spr: a.spr, sprPref: a.spr, tf: null, tfArt: null, bh: a.bh }); if (D.ENEL) D.ENEL[key] = a.el; } BP[c - 1] = key; })); return BP; };
   const artName = (N, n) => { for (const a of (BART[N] || [])) if (a.ch.includes(n)) return EN ? a.n[1] : a.n[0]; return null; };
   const built = {};
