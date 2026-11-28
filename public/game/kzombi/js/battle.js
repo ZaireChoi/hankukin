@@ -2363,13 +2363,13 @@ function collectAll(dt) {
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     if (o.t > 2.5) o.mag = true;   /* HZ2 구슬 자동 끌림 */
     if ((d < mag || o.mag) && o.t > 0.3) { const k = Math.min(1, (900 + o.t * 300) * dt / (d || 1)); o.x += (p.x - o.x) * k; o.y += (p.y - 30 - o.y) * k; }
-    if (d < 30) { o.got = true; gainXp(o.v); sfx('gem'); FX.p({ kind: 'glow', x: p.x, y: p.y - 40, life: 0.15, s: 20, s2: 6, c: '120,255,210' }); }
+    if (d < 36) { o.got = true; gainXp(o.v);   /* PK1 줍기 거리: 끌려온 구슬이 머리 위(30)에서 멈춰 못 줍던 버그 */ sfx('gem'); FX.p({ kind: 'glow', x: p.x, y: p.y - 40, life: 0.15, s: 20, s2: 6, c: '120,255,210' }); }
   }
   G.orbs = G.orbs.filter(o => !o.got);
   for (const c of G.coins) {
     c.t += dt;
     if (c.z > 0 || c.vz > 0) { c.vz -= 800 * dt; c.z = Math.max(0, c.z + c.vz * dt); c.x += c.vx * dt; c.y += c.vy * dt * 0.5; if (c.z === 0 && c.vz < 0) { c.vz = -c.vz * 0.35; if (c.vz < 40) c.vz = 0; c.vx *= 0.5; c.vy *= 0.5; } }
-    if (c.t > 0.45) { const d = Math.hypot(c.x - p.x, c.y - p.y), k = Math.min(1, (800 + c.t * 900) * dt / (d || 1)); c.x += (p.x - c.x) * k; c.y += (p.y - 30 - c.y) * k; if (d < 28) { c.got = true; G.gold += c.v; if (G.t - (G.coinSfxT || -9) > 0.05) { G.coinSfxT = G.t; sfx('coin'); } FX.p({ kind: 'glow', x: p.x + rnd(-8, 8), y: p.y - 34, vy: -60, life: 0.2, s: 18, s2: 3, c: '255,220,110' }); }   /* 엽전 흡수 반짝·소리 몰림 방지 */ }
+    if (c.t > 0.45) { const d = Math.hypot(c.x - p.x, c.y - p.y), k = Math.min(1, (800 + c.t * 900) * dt / (d || 1)); c.x += (p.x - c.x) * k; c.y += (p.y - 30 - c.y) * k; if (d < 36) { c.got = true;   /* PK1b 엽전도 같은 버그 */ G.gold += c.v; if (G.t - (G.coinSfxT || -9) > 0.05) { G.coinSfxT = G.t; sfx('coin'); } FX.p({ kind: 'glow', x: p.x + rnd(-8, 8), y: p.y - 34, vy: -60, life: 0.2, s: 18, s2: 3, c: '255,220,110' }); }   /* 엽전 흡수 반짝·소리 몰림 방지 */ }
   }
   G.coins = G.coins.filter(c => !c.got);
 }
