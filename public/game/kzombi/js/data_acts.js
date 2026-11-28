@@ -115,3 +115,6 @@
   const _ac = D.actC; if (_ac && !_ac.__mob1) { D.actC = function (N) { const L = _ac(N); if (L && !L.__mob1) { const k = mk(N); if (k) L.forEach(c => { if (c && c.pool && c.pool.indexOf(k) < 0) c.pool = c.pool.concat([k]); }); L.__mob1 = 1; } return L; }; D.actC.__mob1 = 1; }
   const _nm = D.nmC; if (_nm && !_nm.__mob1) { D.nmC = function (ch) { const c = _nm(ch); const k = mk(2); return c && k && c.pool ? Object.assign({}, c, { pool: c.pool.indexOf(k) < 0 ? c.pool.concat([k]) : c.pool }) : c; }; D.nmC.__mob1 = 1; }
 })();
+
+/* BH1 1막 보스 화면 키(보스디테일 11-29): bh 가 없어 키가 처용 1.2~1.4배뿐이었음 → 처용 약 1.6~2.3배(역신 2.3, 무당 1.9, 나머지 1.6~1.8). bh = 목표 그림 키 × h / 그림 키 */
+(function () { const D = window.JZD || (window.JZD = {}); const T = {"yeoksin":474,"mudang":392,"bdokryong":429,"bdukkeobi":368,"bheukryong":413,"byeomra":409,"bulgasari":371,"jangsanbeom":371}; if (!D.EN) return; for (const k in T) if (D.EN[k] && !D.EN[k].bh) D.EN[k].bh = T[k]; })();
