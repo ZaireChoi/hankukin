@@ -32,12 +32,16 @@
       for (let i = 1; i <= 30; i++) out.push(i === 30 ? finKey(N) : idx.includes(i) ? nemKey(N, idx.indexOf(i), idx.length) : (D.EN[R[i - 1][4]] ? R[i - 1][4] : 'mujang')); return out; }
     for (let i = 1; i <= 30; i++) { if (i === 30) { out.push(finKey(N)); continue; } let k = N === 9 ? D.CHAPTERS[i - 1].boss : R[i - 1][4]; if (/^nem/.test(k)) k = N === 10 ? finKey(N) : 'yeoksin'; if (!D.EN[k]) k = 'mujang';
       out.push(N === 5 || N === 7 || N === 9 ? v2Key(N, k, i) : k); } return out; };
+  /* 크레딧 0 재활용 보스(11-30 보스 디테일): 새보스 모델을 높은 해상도(칸 256~300)로 구워 막 보스 그림으로. 체력·피해는 원래 그 장 보스 값 그대로 */
+  const BART = {"5":[{"ch":[5,15,25],"spr":"nb_wolf","el":"wind","n":["모래 늑대인간 족장","Sand Werewolf Chief"],"bh":300},{"ch":[10,20],"spr":"nb_stone","el":"metal","n":["돌무덤 거인","Cairn Colossus"],"bh":340}]};
+  const artSwap = (N, BP) => { (BART[N] || []).forEach(a => a.ch.forEach(c => { const b = D.EN[BP[c - 1]]; if (!b) return; const key = a.spr + '_' + N + '_' + c; if (!D.EN[key]) { D.EN[key] = Object.assign({}, b, { n: EN ? a.n[1] : a.n[0], spr: a.spr, sprPref: a.spr, tf: null, tfArt: null, bh: a.bh }); if (D.ENEL) D.ENEL[key] = a.el; } BP[c - 1] = key; })); return BP; };
+  const artName = (N, n) => { for (const a of (BART[N] || [])) if (a.ch.includes(n)) return EN ? a.n[1] : a.n[0]; return null; };
   const built = {};
   D.actC = function (N) {
     N = N | 0; if (N === 3) return D.ACT3C || null; if (!ROWS[N] || !D.CHAPTERS || !D.EN || !D.EN.yeoksin) return null; if (built[N]) return built[N];
-    const A = ACT[N], BP = bossPlan(N); if (D.actArtPreload) D.actArtPreload(N);
+    const A = ACT[N], BP = artSwap(N, bossPlan(N)); if (D.actArtPreload) D.actArtPreload(N);
     built[N] = ROWS[N].map((r, i) => { const n = i + 1, t = D.CHAPTERS[tpl(n) - 1], th = A.themes ? A.themes[i % A.themes.length] : D.CHAPTERS[(N === 9 ? i : (i * 7) % 30)].theme;
-      return Object.assign({}, t, { n, tpl: tpl(n), gn: r[0], name: EN ? (EA[r[0]] ? EA[r[0]][0] : A.t[1] + ' ' + n) : r[1], nameKo: r[1], bossName: r[2], theme: th, boss: BP[i], tint: 'act' + N, act: N, rule: D.actRule ? D.actRule(N, n) : A.rule, mirror: N === 9, story: EN ? (EA[r[0]] ? EA[r[0]][1] : '') : r[3], fresh: [], objective: n === 30 || t.objective === 'survive' ? 'defend' : t.objective });   /* 막 결전(30장)은 지키기 */ });
+      return Object.assign({}, t, { n, tpl: tpl(n), gn: r[0], name: EN ? (EA[r[0]] ? EA[r[0]][0] : A.t[1] + ' ' + n) : r[1], nameKo: r[1], bossName: artName(N, n) || r[2], theme: th, boss: BP[i], tint: 'act' + N, act: N, rule: D.actRule ? D.actRule(N, n) : A.rule, mirror: N === 9, story: EN ? (EA[r[0]] ? EA[r[0]][1] : '') : r[3], fresh: [], objective: n === 30 || t.objective === 'survive' ? 'defend' : t.objective });   /* 막 결전(30장)은 지키기 */ });
     const L = built[N][29], nm = ACT[N].nem; L.finIn = [nm[0] + ' 강림', A.t[0] + '의 마지막 밤', nm[1] + ' Rises', 'Last night of ' + A.t[1]]; L.finP2 = [nm[0] + ' · 진노', ACT[N].L.again[0], nm[1] + ' · Wrath', ACT[N].L.again[1]];
     return built[N];
   };
