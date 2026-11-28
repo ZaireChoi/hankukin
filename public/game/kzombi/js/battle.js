@@ -140,7 +140,7 @@ function mo(e, ax, ay, tgtAng, h) {
   const m = e.__mo || (e.__mo = { px: ax, py: ay, ph: Math.random() * 8, ang: tgtAng == null ? Math.PI / 2 : tgtAng, t: G.t, hurt: 0 });
   const dt = Math.min(0.1, Math.max(0, G.t - m.t)); m.t = G.t;
   const d = Math.hypot(ax - m.px, ay - m.py); m.px = ax; m.py = ay;
-  if (d < 60) m.ph += d / Math.max(6, (h || 110) * 0.075);   /* 키의 약 7.5%를 한 걸음 칸으로 */
+  { const rn = performance.now(), rdt = Math.min(0.1, Math.max(0, (rn - (m.rt || rn)) / 1000)); m.rt = rn; if (d < 60) m.ph += Math.min(d / Math.max(10, (h || 110) * 0.18), rdt * 10.4 + 0.02); }   /* MV2a 움직임 품질(11-30): 걸음 8칸 한 주기 = 키의 1.44배, 실제 시간 초당 1.3주기 상한(파닥거림 방지) */
   m.spd = d / Math.max(1e-3, dt);
   if (tgtAng != null) { let df = tgtAng - m.ang; df = Math.atan2(Math.sin(df), Math.cos(df)); const st = Math.min(1, dt * 16); m.ang += Math.abs(df) > 2.6 ? df : df * st; }
   return m;
@@ -157,7 +157,7 @@ function drawSprite(key, x, y, o) {
   const hh = (o.h || HOV[key] || sp.height) * (o.sc || 1);
   const A = o.anim && sp.A ? (sp.A[o.anim] || (o.anim === 'run' || o.anim === 'idle' ? null : null)) : null;
   const FR = A ? A.frames : sp.frames, src = A ? A.img : sp.img;
-  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps)) % FR;   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
+  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75)) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low)) { const fr0 = o.ph != null ? o.ph : (o.t || 0) * (o.fps || sp.fps * 0.75); fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
   if (o.rev) f = FR - 1 - f;
   const k = hh / (sp.cell * (sp.ch || 0.62)), w = sp.cell * k;
   ctx.save(); ctx.translate(x, y);
@@ -166,11 +166,12 @@ function drawSprite(key, x, y, o) {
   if (o.sx) ctx.scale(o.sx, o.sy);
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
   let img = src;
-  { const row0 = sp.dirs > 1 && o.dir != null ? ((o.dir + (sp.rowOff || 0)) % sp.dirs + sp.dirs) % sp.dirs : 0, sm = o.mode && o.mode.indexOf('sp_') !== 0; if ((o.tf || sm) && src.width) { const cc = cellFx(src, f, row0, sp.cell, sm ? o.mode : null, sm ? null : o.tf); if (cc) { ctx.drawImage(cc, 0, 0, sp.cell, sp.cell, -w * sp.anchorX, -w * sp.anchorY, w, w); ctx.restore(); return true; } } }
+  { const row0 = sp.dirs > 1 && o.dir != null ? ((o.dir + (sp.rowOff || 0)) % sp.dirs + sp.dirs) % sp.dirs : 0, sm = o.mode && o.mode.indexOf('sp_') !== 0; if ((o.tf || sm) && src.width) { const cc = cellFx(src, f, row0, sp.cell, sm ? o.mode : null, sm ? null : o.tf); if (cc) { ctx.drawImage(cc, 0, 0, sp.cell, sp.cell, -w * sp.anchorX, -w * sp.anchorY, w, w); if (fb > 0.12) { const cc2 = cellFx(src, f2, row0, sp.cell, sm ? o.mode : null, sm ? null : o.tf); if (cc2) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * fb; ctx.drawImage(cc2, 0, 0, sp.cell, sp.cell, -w * sp.anchorX, -w * sp.anchorY, w, w); ctx.globalAlpha = ga; } } /* MV2d */ ctx.restore(); return true; } } }
   if (o.tf && src.width) { src.__f = src.__f || {}; if (!src.__f[o.tf]) { try { const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const c2 = cv.getContext('2d'); c2.filter = o.tf; c2.drawImage(src, 0, 0); src.__f[o.tf] = cv; } catch (e) { src.__f[o.tf] = src; } } img = src.__f[o.tf]; }   /* 색 바꾼 그림(3막 바다 좀비·숙적) 한 번만 만들어 둠 */
   if (o.mode) { const key2 = o.mode; src.__t = src.__t || {}; if (!src.__t[key2]) { try { src.__t[key2] = key2.indexOf('sp_') === 0 ? spiritTint(src, SPIRIT[key2.slice(3)].col, key2.slice(3)) : key2 === 'stone' ? tint(src, '#7d7a74', 0.62) : key2 === 'white' ? tint(src, '#fff', 0.85) : key2 === 'ice' ? tint(src, 'rgb(140,215,255)', 0.55) : tint(src, '#000', 0.9); } catch (e) { src.__t[key2] = src; } } img = src.__t[key2]; }
   const row = sp.dirs > 1 && o.dir != null ? ((o.dir + (sp.rowOff || 0)) % sp.dirs + sp.dirs) % sp.dirs : 0;
   ctx.drawImage(img, f * sp.cell, row * sp.cell, sp.cell, sp.cell, -w * sp.anchorX, -w * sp.anchorY, w, w);
+  if (fb > 0.12) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * fb; ctx.drawImage(img, f2 * sp.cell, row * sp.cell, sp.cell, sp.cell, -w * sp.anchorX, -w * sp.anchorY, w, w); ctx.globalAlpha = ga; } /* MV2e */
   ctx.restore(); return true;
 }
 
@@ -1362,12 +1363,12 @@ function updSoldier(a, dt) {
   let tx = a.rx, ty = a.ry;
   if (e) {
     const dx = e.x - a.x, dy = e.y - a.y, d = Math.hypot(dx, dy) || 1; a.fdir = Math.atan2(dy, dx);
-    if (S.range) { if (d > S.range) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.cd <= 0) { a.cd = S.rate; a.atk = 0.3; const dm = S.dmg * a.k * a.atkM * kimK(e) * (a.type === 's_archer' && actNum() >= 2 ? 1.2 : 1);   /* 2막부터 궁수 불화살 */
+    if (S.range) { if (d > S.range) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.cd <= 0) { a.cd = S.rate; a.atk = 0.42; const dm = S.dmg * a.k * a.atkM * kimK(e) * (a.type === 's_archer' && actNum() >= 2 ? 1.2 : 1);   /* 2막부터 궁수 불화살 */
       if (a.type === 's_archer' && actNum() >= 2) FX.p({ kind: 'glow', x: a.x, y: a.y - 38, life: 0.14, s: 12, s2: 3, c: '255,140,40' });
       if (S.chain) chainLightning(a.x, a.y - 40, e, dm, 3, '200,220,255', 'building');
       else shot({ kind: S.gun ? 'tracer' : 'tarrow', x: a.x, y: a.y - 36, vx: dx / d * (S.gun ? 1200 : 760), vy: (dy - 20) / d * (S.gun ? 1200 : 760), dmg: dm, pierce: S.gun ? (actNum() >= 4 ? 3 : 1) : 0, life: 0.6, src: 'building', r: 8 });
       if (S.gun) { FX.p({ kind: 'glow', x: a.x + dx / d * 18, y: a.y - 38 + dy / d * 18, life: 0.08, s: 28, s2: 8, c: '255,210,120', hard: 1 }); FX.smoke(a.x + dx / d * 20, a.y - 40, 2, '210,210,210', 8, 20); sfx('gun', 0.4); } } } }
-    else { const reach = S.reach + e.r; if (d > reach) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.cd <= 0) { a.cd = 0.6; a.atk = 0.3; const dm = S.dps * 0.6 * a.k * a.atkM * kimK(e);
+    else { const reach = S.reach + e.r; if (d > reach) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.cd <= 0) { a.cd = 0.6; a.atk = 0.42; const dm = S.dps * 0.6 * a.k * a.atkM * kimK(e);
       if (S.cleave) { for (const o of G.enemies) if (Math.hypot(o.x - a.x, o.y - a.y) < reach + 20) hurtEnemy(o, dm, 'building', { kb: 8, kx: a.x, ky: a.y }); }
       else hurtEnemy(e, dm * (S.charge && a.mvT > 0.6 ? 2.5 : 1) * (a.type === 's_spear' && actNum() >= 3 && /rider|cavalry|boar|ox/.test(e.type || '') ? 1.6 : 1), 'building', { kb: S.charge ? 16 : 5, kx: a.x, ky: a.y });
       if (S.heal) for (const o of G.allies) if (o.style === 'soldier' && o.hp < o.max && Math.hypot(o.x - a.x, o.y - a.y) < 120) o.hp = Math.min(o.max, o.hp + o.max * (actNum() >= 3 ? 0.09 : 0.06));
@@ -1385,7 +1386,7 @@ function updAllies(dt) {
     if (a.style === 'soldier') { updSoldier(a, dt); continue; }
     a.t -= dt; a.cd -= dt;
     const e = nearestEnemy(a.x, a.y, 420);
-    if (e) { const dx = e.x - a.x, dy = e.y - a.y, d = Math.hypot(dx, dy) || 1; a.fdir = Math.atan2(dy, dx); if (d > e.r + 22) { a.x += dx / d * 170 * dt; a.y += dy / d * 170 * dt; a.mv = true; } else { a.mv = false; if (a.cd <= 0) { a.cd = 0.5; a.atk = 0.3; hurtEnemy(e, a.dps * 0.5, 'hero', { kb: 6, kx: a.x, ky: a.y }); FX.hit(e.x, e.y - 30, a.style === 'ink' ? '120,120,160' : a.style === 'monk' ? '255,210,130' : '160,220,255'); if (a.style === 'monk' && Math.random() < 0.2) e.stunT = 0.6; } } }
+    if (e) { const dx = e.x - a.x, dy = e.y - a.y, d = Math.hypot(dx, dy) || 1; a.fdir = Math.atan2(dy, dx); if (d > e.r + 22) { a.x += dx / d * 170 * dt; a.y += dy / d * 170 * dt; a.mv = true; } else { a.mv = false; if (a.cd <= 0) { a.cd = 0.5; a.atk = 0.42; hurtEnemy(e, a.dps * 0.5, 'hero', { kb: 6, kx: a.x, ky: a.y }); FX.hit(e.x, e.y - 30, a.style === 'ink' ? '120,120,160' : a.style === 'monk' ? '255,210,130' : '160,220,255'); if (a.style === 'monk' && Math.random() < 0.2) e.stunT = 0.6; } } }
     else a.mv = false;
     if (a.atk > 0) a.atk -= dt;
   }
@@ -1395,7 +1396,7 @@ function drawAlly(a) {
   if (a.style === 'soldier') {
     const S = D.SOLDIER[a.type]; shadowE(a.x, a.y + 2, 14, 0.3);
     const spS = SPR[a.spr], still = spS && spS.still, gal = still && (a.mv || a.atk > 0) ? Math.abs(Math.sin(G.t * 11 + a.rx)) * 5 : (still ? Math.sin(G.t * 2 + a.rx) * 1 : 0); /* 기마병: 정지 그림이라 코드로 달리는 흔들림 */
-    const am = mo(a, a.x, a.y, a.fdir, (spS && spS.height) || 60), aan = a.hitT > 0 ? 'hit' : a.atk > 0 ? 'atk' : a.mv ? 'walk' : 'idle', aat = a.atk > 0 ? Math.min(1, 0.25 + 0.75 * (1 - a.atk / 0.3)) : null, asq = aat != null ? moSquash(aat) : aan === 'idle' ? [1, 1 + Math.sin(G.t * 2.6 + a.rx) * 0.016] : [1, 1];
+    const am = mo(a, a.x, a.y, a.fdir, (spS && spS.height) || 60), aan = a.hitT > 0 ? 'hit' : a.atk > 0 ? 'atk' : a.mv ? 'walk' : 'idle', aat = a.atk > 0 ? Math.min(1, 0.25 + 0.75 * (1 - a.atk / 0.42)) : null /* MV2f */, asq = aat != null ? moSquash(aat) : aan === 'idle' ? [1, 1 + Math.sin(G.t * 2.6 + a.rx) * 0.016] : [1, 1];
     const ok = drawSprite(a.spr, a.x, a.y - gal, { anim: aan, at: aat, ph: aan === 'walk' && !still ? am.ph : null, dir: dir8(a.atk > 0 ? a.fdir : am.ang), t: G.t + a.rx, h: (spS && spS.height) || 60, mode: a.hitT > 0 ? 'white' : null, sx: asq[0], sy: asq[1] });
     if (!ok) { const bob = a.mv ? Math.abs(Math.sin(G.t * 12 + a.rx)) * 3 : 0; rrPath(a.x - 11, a.y - 34 - bob, 22, 30, 8); ctx.fillStyle = 'rgb(' + S.col + ')'; ctx.fill(); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2.5; ctx.stroke(); circle(a.x, a.y - 44 - bob, 11); ctx.fillStyle = '#f2d2b0'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#17171a'; ctx.fillRect(a.x - 14, a.y - 56 - bob, 28, 4); ctx.fillRect(a.x - 7, a.y - 64 - bob, 14, 9); if (a.elite) { ctx.fillStyle = '#ffd34a'; ctx.fillRect(a.x - 11, a.y - 22 - bob, 22, 4); } txt(S.n[0], a.x, a.y - 20 - bob, 13, '#fff', 'center', '#1a1410', 3); }
     if (a.hp < a.max) hpBar(a.x - 14, a.y - 74, 28, 4, a.hp / a.max, '#6fdc6a');
@@ -2474,7 +2475,7 @@ function drawEnemy(e) {
     else if (e.st === 'hit') { an = 'hit'; at = 1 - e.stT / 0.28; }
     else if (e.st === 'climb') { an = 'climb'; }
     else if (e.atkT > 0) { an = 'atk'; at = 1 - e.atkT / 0.5; }
-    else { an = e.frenzy ? 'run' : (ZVAR[e.var] ? ZVAR[e.var].anim : 'walk'); fps = 10 * Math.max(0.6, Math.min(1.8, e.sp / 60)); }
+    else { an = e.frenzy ? 'run' : (ZVAR[e.var] ? ZVAR[e.var].anim : 'walk'); fps = an === 'run' ? Math.max(6, Math.min(9, e.sp / 60 * 7.5)) : Math.max(4.2, Math.min(7, e.sp / 60 * 5.6)); /* MV2b 좀비 느린 비틀걸음 */ }
     if (an && !spA[an]) an = an === 'run' ? 'walk' : (spA.walk ? 'walk' : null);
     py = -e.pile * 14;
   }
