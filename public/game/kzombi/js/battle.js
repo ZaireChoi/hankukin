@@ -305,7 +305,7 @@ function newGame(cfg) {
     gold: C.rule === 'nogold' ? 0 : Math.round((170 + 14 * (ch - 1) + 60 * (fx.startGold60 || 0)) * ((cfg.retryLv | 0) >= 1 ? 1.2 : 1)),   /* RT1 재도전 응원 */ kills: 0, startT: performance.now(), hq: clamp(cfg.hqLv | 0 || 1, 1, 5), coinAcc: 0, bossDmg: 0, linkBonus: 0, killHealN: 0, lastStandUsed: false, shield: 0, shotN: 0,
     walls: D.WALLS.map(w => ({ x: w.x, gate: !!w.gate, hp: 0, max: (w.gate ? 420 : 280) * (1 + 0.35 * (ch - 1)), hitT: 0, built: false })), wallLv: 0,
     pickups: [], waves: [], clones: [], missions: null,
-    shrine: { x: SHRINE.x, y: SHRINE.y, r: SHRINE.r, hp: shMax * ((cfg.retryLv | 0) >= 2 ? 1.1 : 1), max: shMax * ((cfg.retryLv | 0) >= 2 ? 1.1 : 1), hitT: 0 },   /* RT1b */
+    shrine: { x: SHRINE.x, y: SHRINE.y, r: SHRINE.r, hp: shMax * ((cfg.retryLv | 0) >= 2 ? 1.1 : 1) * (cfg.firstPlay && ch === 1 ? 1.3 : 1), max: shMax * ((cfg.retryLv | 0) >= 2 ? 1.1 : 1) * (cfg.firstPlay && ch === 1 ? 1.3 : 1), hitT: 0 },   /* RT1b · NB2 1장 첫 판 사당 +30% */
     player: { x: CX, y: WALL_Y - 80, r: 16, hp: hpMax, max: hpMax, sp: 215 * (C.rule === 'sandstorm' ? 0.8 : 1) * (1 + IS.speed + 0.1 * (fx.speed10 || 0)) * (1 + ({ pony: 0.1, tiger: 0.15, haetae: 0.15, crane: 0.2 }[cfg.mount] || 0)), cd: 0.3, rate: wp.rate * Math.pow(0.85, fx.haste15 || 0) * Math.pow(0.9, fx.haste10 || 0), dmg: wp.dmg * (C.rule === 'towers' ? 0.35 : 1), range: wp.range,
               face: -Math.PI / 2, hitT: 0, lv: 1, xp: 0, moving: false, recoil: 0, muzzle: 0, invT: 0 },
     weapon: cfg.weapon in WEAPON ? cfg.weapon : 'bow',
@@ -631,8 +631,12 @@ function abArrowHit(a, tg) {
 }
 function varBlast(e) { const p = G.player, dm = (EN[e.type].dmg || 8) * 0.7 * (e.dmgK || 1); FX.ring(e.x, e.y - 20, 80, e.vt === 8 ? '255,70,40' : '200,160,90', 0.35, 6); FX.smoke(e.x, e.y, 3, '90,40,30', 14, 30);
   if (Math.hypot(p.x - e.x, p.y - e.y) < 85) hurtT(p, dm); for (const t of G.turrets) if (Math.hypot(t.x - e.x, t.y - e.y) < 75) { hurtT(t, dm * 0.6); break; } }
+const MELEE_MIX = 0.3;
+const HARD_A1 = { hp: 1.6, dmg: 1.3 };   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
+function hardA1() { const a1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure', c = (G.cfg && G.cfg.chapter) || 1; return a1 && c >= 3; }   /* MX1 원거리 일반 몹 중 근접으로 바꿔 내는 비율 */
 function spawnEnemy(type, x, y, o) {
   o = o || {};
+  if (MELEE_MIX > 0 && !o.elite && !o.boss && !o.small && !o.nem && (G.mode || 'adventure') === 'adventure' && EN[type] && (EN[type].range || EN[type].caster || EN[type].gun) && Math.random() < MELEE_MIX) { const mp = ((G.C && G.C.pool) || []).filter(k => EN[k] && !EN[k].range && !EN[k].caster && !EN[k].gun && !EN[k].fly && !EN[k].boss); const nt = mp.length ? mp[(Math.random() * mp.length) | 0] : (EN.peasant ? 'peasant' : null); if (nt) type = nt; }   /* MX1 */
   const d = EN[type], N = curN();
   let hp = d.hp * N.hp * (G.tierK || 1), sc = 1;
   const tr = TIER[type] || 2; if (!o.elite && !o.boss) hp *= (D.TIERHP && D.TIERHP[tr]) || 1; if (d.sc) sc = d.sc;
@@ -645,7 +649,8 @@ function spawnEnemy(type, x, y, o) {
   const e = { type, x, y, r: d.r * sc, hp, max: hp, sp: d.sp * rnd(0.92, 1.08) * (o.boss ? 0.85 : 1), cd: rnd(0.3, 1), hitT: 0, wob: rnd(0, 6.28), turn: Math.random() < 0.5 ? 1 : -1,
     gx: rnd(-46, 46), hk: (o.elite || o.boss) ? HK : 0, elite: !!o.elite, boss: !!o.boss, small: !!o.small, armor: d.armor || 0, sc, charmT: 0, burnT: 0, jumpT: 0, var: 'shamble', st: 'move', stT: 0, twT: rnd(1, 5), twA: 0, screamed: false, d8: 0, pile: 0, atkT: 0, hh: (d.h || 60) * sc, slowT: 0, frzT: 0, stunT: 0, t1: rnd(3, 5), t2: 6, chg: 0, tele: 0, squash: 0, flip: false };
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
-  if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP; e.max = e.hp; }   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
+  if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP; e.max = e.hp; }
+  if (!o.boss && !o.nem && hardA1()) { e.hp *= HARD_A1.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HARD_A1.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
   mutate(e); actVar(e);
   if (!o.boss && G.C && G.C.fresh && G.C.fresh.includes(type)) { G.seenNew = G.seenNew || {}; if (!G.seenNew[type]) { G.seenNew[type] = 1; G.banner = { s: '새 좀비 등장: ' + vName(type, e), t: 2.2, kind: 'boss' }; FX.ring(e.x, e.y, 120, d.tint || '255,220,120', 0.5, 6); } }
   if (o.rise) { e.st = 'rise'; e.stT = 1.0; FX.debris(e.x, e.y, 8, '#4a3a2a', 160); FX.smoke(e.x, e.y, 4, '90,80,60', 16, 30); }
@@ -694,7 +699,8 @@ function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' 
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(), d = now - (G.hzT || now); G.hzT = now; G.hzK = G.hzK || 1;
   if (d > 0 && d < 500) { G.hzF = G.hzF ? G.hzF * 0.95 + (1000 / d) * 0.05 : 60; G.hzC = (G.hzC || 0) + d; if (G.hzC > 2000) { G.hzC = 0; if (G.hzF < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (G.hzF > 55) G.hzK = Math.min(1, G.hzK + 0.1); } }   /* 실측 fps<40 이면 2초마다 상한 -20%, 55 넘으면 되돌림 */
   return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
-function hordeK(prog, N) { let k = 2.2 * (0.5 + 1.1 * prog); if (G.cfg && !G.cfg.act && !G.nm && (G.cfg.chapter || 99) <= 2) k *= 0.8;   /* HZ2 초반 완화 */ const left = N.dur - G.time; if (left <= 20 && left > 0) { k *= 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
+function hordeK(prog, N) { const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
+  let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
 function spawnWave() {
   const N = curN(), late = Math.min(1, G.time / N.dur);
   let type = N.base, acc = 0;
