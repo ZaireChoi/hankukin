@@ -467,7 +467,7 @@ function hurtEnemy(e, dmg, src, o) {
   { const ael = o.el !== undefined ? o.el : G.curEl, ek = D.elVs ? D.elVs(ael, e.el) : 1; if (ek !== 1) { dmg *= ek; if (!(e.ekT > G.t)) { e.ekT = G.t + 1.2; if (e.boss || e.nem) FX.num(e.x, e.y - e.hh - 26, ek > 1 ? (window.IS_EN ? 'Weak!' : '약점!') : (window.IS_EN ? 'Resist' : '저항'), false, ek > 1 ? '#ffa040' : '#9a9a9a'); } o.ekCol = ek > 1 ? '#ffc890' : '#bdbdbd'; } else o.ekCol = null; }   /* 상성 글자는 보스만, 잡몹은 숫자 색만 은은하게(사용자 11-30) */   /* 계열 상성 ×1.5 / ×0.6 (사용자 11-28) */
   if (e.vulnUntil && G.t < e.vulnUntil) dmg *= 1.3;
   if ((e.elite || e.boss || e.nem) && src === 'hero' && G.comps && G.comps.some(c => c.id === 'haetae' && c.active)) { dmg *= 1.2; e.evilT = Math.max(e.evilT || 0, 1); } /* 해태 시비 판별: 강한 적에게 '악' 표식, 영웅 피해 +20% */ /* 구미호 홀림: 우두머리는 받는 피해 +30% */
-  if (src === 'skill') dmg *= 0.22 / ((1 + 0.03 * (G.ch - 1)) * (1 + 0.05 * Math.max(0, G.ch - 14)));   /* 뒤 장일수록 기술 비중을 낮춰 시설이 주력이 되게 */
+  if (src === 'skill') dmg *= 0.22 / ((1 + 0.02 * (G.ch - 1)) * (1 + 0.02 * Math.max(0, G.ch - 14)));   /* TN2 뒤 장 기술 피해 감소 완화(30장: 원래 대비 6.5% -> 10.5%, 손맛) */   /* 뒤 장일수록 기술 비중을 낮춰 시설이 주력이 되게 */
   dmg *= objBuildK(src, e);
   if (e.armor) dmg = Math.max(1, dmg - e.armor);
   if (EN[e.type] && EN[e.type].shield && src !== 'skill' && e.y < G.player.y - 20) { dmg *= 0.45; if (Math.random() < 0.15) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 1.6, '200,170,110', 0.15, 3); }
@@ -637,7 +637,9 @@ function abArrowHit(a, tg) {
 function varBlast(e) { const p = G.player, dm = (EN[e.type].dmg || 8) * 0.7 * (e.dmgK || 1); FX.ring(e.x, e.y - 20, 80, e.vt === 8 ? '255,70,40' : '200,160,90', 0.35, 6); FX.smoke(e.x, e.y, 3, '90,40,30', 14, 30);
   if (Math.hypot(p.x - e.x, p.y - e.y) < 85) hurtT(p, dm); for (const t of G.turrets) if (Math.hypot(t.x - e.x, t.y - e.y) < 75) { hurtT(t, dm * 0.6); break; } }
 const MELEE_MIX = 0.3;
-const HARD_A1 = { hp: 1.9, dmg: 1.4 }, HARD_A1_LATE = { from: 25, hp: 1.75, dmg: 1.35 };   /* SF2 */   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
+const HARD_A1 = { hp: 1.9, dmg: 1.4 }, HARD_A1_LATE = { from: 25, hp: 1.75, dmg: 1.35 };   /* SF2 */
+const HARD_TBL = [[3, 3.0, 1.65], [10, 2.0, 1.42], [15, 2.3, 1.5], [25, 2.3, 1.5]];   /* TN1 1막 장별 몹 체력·공격 배율 [시작 장, 체력, 공격] — 첫 도전 30~50% */
+function hardV() { const c = (G.cfg && G.cfg.chapter) || 1; let v = HARD_TBL[0]; for (const r of HARD_TBL) if (c >= r[0]) v = r; return { hp: v[1], dmg: v[2] }; }   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
 function hardA1() { const a1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure', c = (G.cfg && G.cfg.chapter) || 1; return a1 && c >= 3; }   /* MX1 원거리 일반 몹 중 근접으로 바꿔 내는 비율 */
 function spawnEnemy(type, x, y, o) {
   o = o || {};
@@ -655,7 +657,7 @@ function spawnEnemy(type, x, y, o) {
     gx: rnd(-46, 46), hk: (o.elite || o.boss) ? HK : 0, elite: !!o.elite, boss: !!o.boss, small: !!o.small, armor: d.armor || 0, sc, charmT: 0, burnT: 0, jumpT: 0, var: 'shamble', st: 'move', stT: 0, twT: rnd(1, 5), twA: 0, screamed: false, d8: 0, pile: 0, atkT: 0, hh: (d.h || 60) * sc, slowT: 0, frzT: 0, stunT: 0, t1: rnd(3, 5), t2: 6, chg: 0, tele: 0, squash: 0, flip: false };
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
   if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP; e.max = e.hp; }
-  if (!o.boss && !o.nem && hardA1()) { const HA = ((G.cfg && G.cfg.chapter) || 1) >= HARD_A1_LATE.from ? HARD_A1_LATE : HARD_A1; e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
+  if (!o.boss && !o.nem && hardA1()) { const HA = hardV();   /* TN1 */ e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
   mutate(e); actVar(e);
   if (!o.boss && G.C && G.C.fresh && G.C.fresh.includes(type)) { G.seenNew = G.seenNew || {}; if (!G.seenNew[type]) { G.seenNew[type] = 1; G.banner = { s: '새 좀비 등장: ' + vName(type, e), t: 2.2, kind: 'boss' }; FX.ring(e.x, e.y, 120, d.tint || '255,220,120', 0.5, 6); } }
   if (o.rise) { e.st = 'rise'; e.stT = 1.0; FX.debris(e.x, e.y, 8, '#4a3a2a', 160); FX.smoke(e.x, e.y, 4, '90,80,60', 16, 30); }
