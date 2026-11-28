@@ -17,7 +17,8 @@ const MOBILE = matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY = 'ascend-laststand-v1';
 
 // ───────── 설정 ─────────
-const ARENA_R = 230;          // 전장 반지름
+const ARENA_R = 322;          // 전장 반지름(1.4배로 넓힘)
+const AS = ARENA_R / 230;      // 예전 크기 기준 좌표를 넓힌 전장에 맞추는 배율
 const RUN_TIME = 300;         // 여왕 등장까지(초)
 const MAX_ALIVE = MOBILE ? 90 : 150;
 
@@ -2274,7 +2275,7 @@ function applyTheme(th, gc) {
 function windowTex() { const c = cvs(128, (x) => { x.fillStyle = '#1a1d24'; x.fillRect(0, 0, 128, 128); for (let X = 8; X < 128; X += 20) for (let Y = 8; Y < 128; Y += 18) { x.fillStyle = Math.random() < .35 ? '#ffd98a' : Math.random() < .3 ? '#7fb8ff' : '#262a34'; x.fillRect(X, Y, 11, 10); } }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 4); return t; }
 function buildDecor(th) {
   const grp = new THREE.Group(); grp.userData.spin = [];
-  const put = (m, r0, r1, y = 0) => { const a = rr(0, TAU), r = rr(r0, r1); m.position.set(Math.cos(a) * r, y, Math.sin(a) * r); m.rotation.y = rr(0, TAU); grp.add(m); return m; };
+  const put = (m, r0, r1, y = 0) => { const a = rr(0, TAU), r = rr(r0 * AS, r1 * AS); m.position.set(Math.cos(a) * r, y, Math.sin(a) * r); m.rotation.y = rr(0, TAU); grp.add(m); return m; };
   const lam = (c, e = 0, ei = 0) => new THREE.MeshLambertMaterial({ color: c, emissive: e, emissiveIntensity: ei });
   if (th === 'city') { const wt = windowTex(); for (let i = 0; i < 34; i++) { const w = rr(18, 38), hh = rr(40, 140), d = rr(18, 38); put(new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshLambertMaterial({ color: 0x9aa0aa, map: wt, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: .8 })), 252, 370, hh / 2 - 2); } }
   if (th === 'deck') { for (let i = 0; i < 18; i++) { const hh = rr(40, 95), p = put(new THREE.Mesh(new THREE.CylinderGeometry(3.5, 5, hh, 10), lam(0x6a7282, 0x10141a, 1)), 250, 340, hh / 2); const ring = new THREE.Mesh(new THREE.TorusGeometry(6, .8, 8, 24), new THREE.MeshBasicMaterial({ color: 0x3fd8ff, toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.y = hh / 2 - 4; p.add(ring); }
@@ -2305,7 +2306,7 @@ function barrelVis() { const grp = new THREE.Group(); const body = new THREE.Mes
 function clearHazards() { for (const z of HZ) if (z.mesh) scene.remove(z.mesh); HZ = []; for (const e of E) if (e.vis && e.T.stat) scene.remove(e.vis.wrap); if (G.storm > 0) { G.storm = 0; scene.fog.near = G.fogN ?? scene.fog.near; scene.fog.far = G.fogF ?? scene.fog.far; } }
 function initHazards(th) {
   clearHazards(); G.ashT = 32;
-  const spots = (n, r0, r1, minD = 70) => { const out = []; for (let k = 0; k < n * 30 && out.length < n; k++) { const a = rr(0, TAU), r = rr(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - P.x, z - P.z) < 55) continue; if (out.some((o) => Math.hypot(o[0] - x, o[1] - z) < minD)) continue; out.push([x, z]); } return out; };
+  const spots = (n, r0, r1, minD = 70) => { n = Math.round(n * AS); const out = []; for (let k = 0; k < n * 30 && out.length < n; k++) { const a = rr(0, TAU), r = rr(r0 * AS, r1 * AS), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - P.x, z - P.z) < 55) continue; if (out.some((o) => Math.hypot(o[0] - x, o[1] - z) < minD)) continue; out.push([x, z]); } return out; };
   const add = (k, x, z, r, extra = {}) => { const o = { k, x, z, r, ph: rr(0, 5), tk: 0, ...extra }; o.mesh = hzMesh(k, r); o.mesh.position.set(x, 0, z); HZ.push(o); };
   if (th === 'lava') for (const [x, z] of spots(5, 50, 195)) add('lava', x, z, rr(18, 26));
   if (th === 'snow') for (const [x, z] of spots(5, 40, 195)) add('ice', x, z, rr(30, 40));
@@ -2421,13 +2422,14 @@ function misMesh(kind, col) {
   }
   scene.add(grp); misObjs.push(grp); return grp;
 }
+const SHIP_X = Math.round(185 * AS);
 function initMission(C) {
   const ty = C.type || '생존', k = 1 + .3 * (G.threat - 1), M = { ty, obj: false }; G.mis = M; G.failMsg = null; G.rushI = 0;
   if (ty === '방어') { const o = { x: 0, z: -34, r: 11, hp: 1200 * k, kind: 'pylon' }; o.max = o.hp; o.mesh = misMesh('pylon', 0x9fd8ff); M.tgt = o; M.obj = true; M.until = 170; M.tgtP = .3; }
-  if (ty === '호위') { const o = { x: -185, z: 0, r: 12, hp: 1100 * k, kind: 'ship', vx: 370 / 150 }; o.max = o.hp; o.mesh = misMesh('ship'); M.tgt = o; M.obj = true; M.tgtP = .28; P.x = -160; P.z = 26; }
-  if (ty === '소탕' || ty === '시간제한') { const N = ty === '소탕' ? 6 : 5; M.nests = N; M.obj = true; if (ty === '시간제한') M.limit = 140;
-    for (let i = 0; i < N; i++) { const a = i / N * TAU + rand(-.3, .3), r = rand(115, 195); spawn('nest', Math.cos(a) * r, Math.sin(a) * r); } }
-  if (ty === '돌파' || ty === '탈출') { M.obj = true; M.wps = [[-55, 95], [75, -75], [175, 60]]; M.wi = 0; P.x = -175; P.z = -70; if (ty === '탈출') M.limit = 165; M.bea = misMesh('beacon', 0xffd166); }
+  if (ty === '호위') { const o = { x: -SHIP_X, z: 0, r: 12, hp: 1100 * k, kind: 'ship', vx: SHIP_X * 2 / 150 }; o.max = o.hp; o.mesh = misMesh('ship'); M.tgt = o; M.obj = true; M.tgtP = .28; P.x = -SHIP_X + 25; P.z = 26; }
+  if (ty === '소탕' || ty === '시간제한') { const N = ty === '소탕' ? 6 : 5; M.nests = N; M.obj = true; if (ty === '시간제한') M.limit = 170;
+    for (let i = 0; i < N; i++) { const a = i / N * TAU + rand(-.3, .3), r = rand(115, 195) * AS; spawn('nest', Math.cos(a) * r, Math.sin(a) * r); } }
+  if (ty === '돌파' || ty === '탈출') { M.obj = true; M.wps = [[-55, 95], [75, -75], [175, 60]].map(([x, z]) => [x * AS, z * AS]); M.wi = 0; P.x = -175 * AS; P.z = -70 * AS; if (ty === '탈출') M.limit = 190; M.bea = misMesh('beacon', 0xffd166); }
 }
 function misTarget() { const M = G.mis; if (!M || M.done) return null; if (M.tgt) return M.tgt; if (M.wps) return { x: M.wps[M.wi][0], z: M.wps[M.wi][1] };
   if (M.nests != null) { let b = null, bd = 1e9; for (const e of E) if (e.t === 'nest' && !e.dead) { const q = (e.x - P.x) ** 2 + (e.z - P.z) ** 2; if (q < bd) { bd = q; b = e; } } return b; } return null; }
@@ -2439,7 +2441,7 @@ function updMission(dt) {
   const M = G.mis; if (!M || G.won) return;
   for (const o of misObjs) { if (o.userData.spin) o.userData.spin.rotation.y += dt * 1.2; if (o.userData.ring) o.userData.ring.rotation.z += dt * .8; }
   if (M.tgt) { const o = M.tgt;
-    if (o.kind === 'ship' && !M.done) o.x = Math.min(185, o.x + o.vx * dt);
+    if (o.kind === 'ship' && !M.done) o.x = Math.min(SHIP_X, o.x + o.vx * dt);
     if (M.done && o.kind === 'ship') { o.lift = (o.lift || 0) + dt * 26; if (o.mesh.visible && o.lift > 120) o.mesh.visible = false; }
     o.mesh.position.set(o.x + (o.lift || 0) * .6, o.kind === 'ship' ? 10 + (o.lift || 0) + Math.sin(G.t * 1.6) * 1.2 : 0, o.z);
     if (o.hitT > 0) { o.hitT -= dt; if (Math.random() < .3) burst(o.x, 10, o.z, 2, 0xffa04a, 30, .3, 6); }
@@ -2447,7 +2449,7 @@ function updMission(dt) {
   if (M.done) return;
   if (M.limit && G.t > M.limit) { misFail('시간 초과'); return; }
   if (M.tgt && M.tgt.kind === 'pylon' && G.t >= M.until) misDone();
-  if (M.tgt && M.tgt.kind === 'ship' && M.tgt.x >= 185) misDone();
+  if (M.tgt && M.tgt.kind === 'ship' && M.tgt.x >= SHIP_X) misDone();
   if (M.nests != null) { let left = 0; for (const e of E) if (e.t === 'nest' && !e.dead) left++; M.left = left;
     if (left === 0) misDone(); else if ((M.spT = (M.spT || 0) + dt) > 6.5) { M.spT = 0; for (const e of E) if (e.t === 'nest' && !e.dead) for (let i = 0; i < 2; i++) spawn('ling', e.x + rand(-12, 12), e.z + rand(-12, 12)); } }
   if (M.wps) { const [wx, wz] = M.wps[M.wi]; M.bea.position.set(wx, 0, wz);
@@ -2457,7 +2459,7 @@ function misHud() {
   const M = G.mis, el = $('#mis'); if (!M || !M.obj || G.bossOn) { el.classList.add('hide'); $('#misArrow').classList.add('hide'); return; }
   el.classList.remove('hide'); let s = '';
   if (M.done) s = '임무 달성 · 결전';
-  else if (M.tgt) s = M.tgt.kind === 'ship' ? `피난선 ${Math.max(0, Math.ceil(M.tgt.hp / M.tgt.max * 100))}% · 남은 거리 ${Math.max(0, Math.round(185 - M.tgt.x))}` : `거점 ${Math.max(0, Math.ceil(M.tgt.hp / M.tgt.max * 100))}% · ${fmt(Math.max(0, M.until - G.t))}`;
+  else if (M.tgt) s = M.tgt.kind === 'ship' ? `피난선 ${Math.max(0, Math.ceil(M.tgt.hp / M.tgt.max * 100))}% · 남은 거리 ${Math.max(0, Math.round(SHIP_X - M.tgt.x))}` : `거점 ${Math.max(0, Math.ceil(M.tgt.hp / M.tgt.max * 100))}% · ${fmt(Math.max(0, M.until - G.t))}`;
   else if (M.nests != null) s = `${M.ty === '소탕' ? '둥지' : '장치'} ${M.left ?? M.nests} 남음`;
   else if (M.wps) s = `목표 ${M.wi + 1}/${M.wps.length} · ${Math.round(Math.hypot(P.x - M.wps[M.wi][0], P.z - M.wps[M.wi][1]))}m`;
   el.textContent = s;
