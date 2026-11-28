@@ -296,10 +296,10 @@ function newGame(cfg) {
   const shMax = Math.round((400 + (NMK ? ch + 29 : ch) * 60) * (1 + 0.2 * (fx.shrine20 || 0) + 0.15 * (fx.shrine15 || 0)));
   G = {
     cfg, ch, C, nights, chEl: D.chEl ? D.chEl(ch, !!cfg.nightmare, cfg.act >= 3 ? cfg.act : cfg.nightmare ? 2 : 1) : null, pkey: PKEY, nm: NMK, pzs: [], tierK: TIERK, night: 0, phase: 'day', t: 0, time: 0, spawnAcc: 0, dawnT: 0, slow: 1, mode, fx, atk0: atk0 * ((SB.cheoyong || 0) >= 2 ? 1.08 : 1), setBarracks: (SB.mugwan || 0) >= 6 ? 2 : 0, speed2: false, low: false,
-    gold: C.rule === 'nogold' ? 0 : 170 + 14 * (ch - 1) + 60 * (fx.startGold60 || 0), kills: 0, startT: performance.now(), hq: clamp(cfg.hqLv | 0 || 1, 1, 5), coinAcc: 0, bossDmg: 0, linkBonus: 0, killHealN: 0, lastStandUsed: false, shield: 0, shotN: 0,
+    gold: C.rule === 'nogold' ? 0 : Math.round((170 + 14 * (ch - 1) + 60 * (fx.startGold60 || 0)) * ((cfg.retryLv | 0) >= 1 ? 1.2 : 1)),   /* RT1 재도전 응원 */ kills: 0, startT: performance.now(), hq: clamp(cfg.hqLv | 0 || 1, 1, 5), coinAcc: 0, bossDmg: 0, linkBonus: 0, killHealN: 0, lastStandUsed: false, shield: 0, shotN: 0,
     walls: D.WALLS.map(w => ({ x: w.x, gate: !!w.gate, hp: 0, max: (w.gate ? 420 : 280) * (1 + 0.35 * (ch - 1)), hitT: 0, built: false })), wallLv: 0,
     pickups: [], waves: [], clones: [], missions: null,
-    shrine: { x: SHRINE.x, y: SHRINE.y, r: SHRINE.r, hp: shMax, max: shMax, hitT: 0 },
+    shrine: { x: SHRINE.x, y: SHRINE.y, r: SHRINE.r, hp: shMax * ((cfg.retryLv | 0) >= 2 ? 1.1 : 1), max: shMax * ((cfg.retryLv | 0) >= 2 ? 1.1 : 1), hitT: 0 },   /* RT1b */
     player: { x: CX, y: WALL_Y - 80, r: 16, hp: hpMax, max: hpMax, sp: 215 * (C.rule === 'sandstorm' ? 0.8 : 1) * (1 + IS.speed + 0.1 * (fx.speed10 || 0)) * (1 + ({ pony: 0.1, tiger: 0.15, haetae: 0.15, crane: 0.2 }[cfg.mount] || 0)), cd: 0.3, rate: wp.rate * Math.pow(0.85, fx.haste15 || 0) * Math.pow(0.9, fx.haste10 || 0), dmg: wp.dmg * (C.rule === 'towers' ? 0.35 : 1), range: wp.range,
               face: -Math.PI / 2, hitT: 0, lv: 1, xp: 0, moving: false, recoil: 0, muzzle: 0, invT: 0 },
     weapon: cfg.weapon in WEAPON ? cfg.weapon : 'bow',
@@ -682,7 +682,7 @@ function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' 
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(), d = now - (G.hzT || now); G.hzT = now; G.hzK = G.hzK || 1;
   if (d > 0 && d < 500) { G.hzF = G.hzF ? G.hzF * 0.95 + (1000 / d) * 0.05 : 60; G.hzC = (G.hzC || 0) + d; if (G.hzC > 2000) { G.hzC = 0; if (G.hzF < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (G.hzF > 55) G.hzK = Math.min(1, G.hzK + 0.1); } }   /* 실측 fps<40 이면 2초마다 상한 -20%, 55 넘으면 되돌림 */
   return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
-function hordeK(prog, N) { let k = 2.2 * (0.5 + 1.1 * prog); if (G.cfg && !G.cfg.act && !G.nm && (G.cfg.chapter || 99) <= 5) k *= 0.8;   /* HZ2 초반 완화 */ const left = N.dur - G.time; if (left <= 20 && left > 0) { k *= 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
+function hordeK(prog, N) { let k = 2.2 * (0.5 + 1.1 * prog); if (G.cfg && !G.cfg.act && !G.nm && (G.cfg.chapter || 99) <= 2) k *= 0.8;   /* HZ2 초반 완화 */ const left = N.dur - G.time; if (left <= 20 && left > 0) { k *= 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
 function spawnWave() {
   const N = curN(), late = Math.min(1, G.time / N.dur);
   let type = N.base, acc = 0;
@@ -2385,6 +2385,17 @@ function arenaTick() {
     const h = spawnEnemy(k, CX + (i ? 120 : -120), me.y - 320, { elite: true }); h.sc = 1; h.hh = EN[k].h; h.hp = h.max = Math.round(me.max * 6 * pw); h.dmgK = 0.45 * pw; h.arena = 1; });
   G.banner = { s: '결투 시작! ' + (A.name || '상대') + (A.ai ? ' (연습 상대)' : ''), t: 2, kind: 'boss' }; vib([60, 40, 60]);
 }
+/* RT2 패배 원인 힌트: 졌을 때 무엇을 바꿀지 한 줄 */
+function loseHint() { try {
+  const sh = G.shrine, p = G.player, b = G.bossRef && !G.bossRef.dead && G.bossRef.hp > 0 ? G.bossRef : null, nem = G.nem && !G.nem.dead && G.nem.hp > 0 ? G.nem : null;
+  const E = G.chEl && G.chEl.k > 0 && D.EL && D.EL[G.chEl.el] ? G.chEl.el : null;
+  const hasEl = E && (G.comps || []).some(c => { const cc = D.COMP && D.COMP[c.id]; return cc && (cc.el === E || cc.el2 === E); });
+  if (nem) return { k: 'nem', bhp: Math.round(nem.hp / nem.max * 100) };
+  if (sh && sh.hp <= 0) return { k: 'shrine', el: hasEl ? null : E };
+  if (b) return { k: b.hp / b.max < 0.35 ? 'bossClose' : 'boss', bhp: Math.round(b.hp / b.max * 100) };
+  if (E && !hasEl) return { k: 'el', el: E };
+  return { k: 'player' };
+} catch (e) { return null; } }
 function endGame(win) {
   if (G.phase === 'win' || G.phase === 'lose') return;
   if (G.log) G.log.end = logSnap('end');
@@ -2398,7 +2409,7 @@ function finish() {
   G.ended = true;
   const res = { win: G.phase === 'win', chapter: G.ch, wave: Math.min(G.night + 1, G.nights.length), waves: G.nights.length,
     dmg: { skill: Math.round(G.dmg.skill), hero: Math.round(G.dmg.hero), building: Math.round(G.dmg.building), player: Math.round(G.dmg.player) },
-    mode: G.mode, php: G.player ? Math.max(0, G.player.hp) / (G.player.max || 1) : 0, stars: G.missions ? G.missions.filter(m => m.ok()).length : null, bossDmg: Math.round(G.bossDmg), kills: G.kills, gold: G.gold, time: Math.round((performance.now() - G.startT) / 1000),
+    hint: G.phase === 'lose' ? loseHint() : null, mode: G.mode, php: G.player ? Math.max(0, G.player.hp) / (G.player.max || 1) : 0, stars: G.missions ? G.missions.filter(m => m.ok()).length : null, bossDmg: Math.round(G.bossDmg), kills: G.kills, gold: G.gold, time: Math.round((performance.now() - G.startT) / 1000),
     objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0 };
   try { res.log = logFinish(res); } catch (e) { console.warn(e); }
   if (typeof JZB.onEnd === 'function' && JZB.onEnd !== defaultEnd) JZB.onEnd(res); else defaultEnd(res);
