@@ -872,7 +872,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     try { window.JZB && window.JZB.hide && window.JZB.hide(); } catch (e) {}
     const RAN = r.act | 0, A3r = RAN >= 3, n = r.chapter || lastCh, C = A3r ? actChapters(RAN) : chapters(), c = C[n - 1] || C[0], waves = r.waves || c.waves, wave = Math.min(r.wave || 0, waves);
     const win = !!r.win, NMr = !!r.nightmare;
-    { const ckey = (r.nightmare ? 'n' : 'c') + (r.chapter || lastCh); if (win) S.loseSt = null; else { S.loseSt = S.loseSt && S.loseSt.k === ckey ? { k: ckey, n: S.loseSt.n + 1 } : { k: ckey, n: 1 }; if (S.loseSt.n >= 2 && !S.mbow && S.mbowAsk !== today()) { S.mbowAsk = today(); setTimeout(() => { try { mbowModal(true); } catch (e) {} }, 1600); } } }   /* 같은 장 2연패: 신화 활 제안(하루 1번) */ if (!S.nm) S.nm = { chap: 1, stars: {}, best: {}, first: {} }; if (!S.a3) S.a3 = { chap: 1, stars: {}, best: {}, first: {} }; const wasA3 = a3Open(), wasNext = A3r && RAN < 10 ? actOpen(RAN + 1) : true;
+    { const ckey = (r.nightmare ? 'n' : 'c') + (r.chapter || lastCh); if (win) S.loseSt = null; else { S.loseSt = S.loseSt && S.loseSt.k === ckey ? { k: ckey, n: S.loseSt.n + 1 } : { k: ckey, n: 1 }; if (S.loseSt.n >= 2 && !S.mbow && S.mbowAsk !== today()) { S.mbowAsk = today(); S.mbowPend = 1;   /* BF3 신화 활 창: 결과 화면을 가리지 않게 로비 복귀 때 */ } } }   /* 같은 장 2연패: 신화 활 제안(하루 1번) */ if (!S.nm) S.nm = { chap: 1, stars: {}, best: {}, first: {} }; if (!S.a3) S.a3 = { chap: 1, stars: {}, best: {}, first: {} }; const wasA3 = a3Open(), wasNext = A3r && RAN < 10 ? actOpen(RAN + 1) : true;
     const STb = A3r ? actSt(RAN).stars : NMr ? S.nm.stars : S.stars, BSb = A3r ? actSt(RAN).best : NMr ? S.nm.best : S.best, wasOpen = nmOpen();
     const stars = win ? (wave >= waves ? 3 : 2) : wave >= waves * 0.66 ? 2 : wave >= waves * 0.33 ? 1 : 0;
     if (stars > (STb[n] || 0)) STb[n] = stars;
@@ -2094,7 +2094,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'gclose': { const g = $('#gacha', root); if (g) g.remove(); refresh(); break; }
       case 'adx2': { if (!lastRw || lastRw.dbl) break; lastRw.dbl = true; S.gold += lastRw.gold; S.stone += lastRw.stone; save(); $('#rewl').innerHTML = rewHtml(lastRw); t.classList.add('dis'); toast('보상이 2배가 됐어요'); break; }
       case 'retryGo': tab = 'home'; renderLobby(); startBattle(+v); break;   /* RT3 */
-      case 'rok': tab = 'home'; renderLobby(); break;
+      case 'rok': tab = 'home'; renderLobby(); if (S.mbowPend) { S.mbowPend = 0; setTimeout(() => { try { if (!S.mbow) mbowModal(true); } catch (e) {} }, 500); } break;   /* BF3 */
     }
   }
 
