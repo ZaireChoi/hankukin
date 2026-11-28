@@ -839,7 +839,7 @@ function buildUI() {
   const p = G.player; let pad = -1, bd = 60;
   for (let i = 0; i < PADS.length; i++) { const dd = Math.hypot(PADS[i][0] - p.x, PADS[i][1] + 6 - p.y); if (dd < bd) { bd = dd; pad = i; } }
   const nearHQ = pad < 0 && Math.hypot(p.x - G.shrine.x, p.y - G.shrine.y) < 140;
-  const nearWall = pad < 0 && !nearHQ && Math.abs(p.y - WALL_Y) < 70;
+  const nearWall = pad < 0 && !nearHQ && Math.abs(p.y - WALL_Y) < 70 && !(G.turrets.length === 0 && (G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && window.JZMeta && JZMeta.save && (JZMeta.save().plays | 0) <= 1)); /* OC3-wall 첫 판: 첫 시설 전엔 성벽 단추 숨김 */
   const t = pad < 0 ? null : G.turrets.find(o => o.pad === pad);
   const key = pad + '|' + nearHQ + '|' + nearWall + '|' + G.wallLv + '|' + G.hq + '|' + (t ? t.type + t.lv : selBuild) + '|' + G.gold;
   if (key === G.padKey) return; G.padKey = key; G.nearPad = pad;
@@ -1278,7 +1278,8 @@ function update(dtr) {
   if (G.tonicT > 0) G.tonicT -= dt;
   G.t += dt;
   FX.update(dt);
-  if (G.banner) { G.banner.t -= dtr; if (G.banner.t <= 0) G.banner = null; }
+  if (!G.__bqI) { /* BQ1 화면 가운데 알림 줄 세우기 */ G.__bqI = 1; let bc = G.banner || null, tc = G.title || null; const q = []; const tBusy = () => tc && tc.t > 0.25 && (tc.big || tc.sub); Object.defineProperty(G, 'banner', { configurable: true, get() { return bc; }, set(v) { if (!v) { bc = null; return; } if (v.kind === 'boss' || v.urgent) { bc = v; return; } if (!bc && !tBusy()) { bc = v; return; } if (bc && bc.s === v.s) return; if (q.length < 3 && !q.some(o => o.s === v.s)) q.push(v); } }); Object.defineProperty(G, 'title', { configurable: true, get() { return tc; }, set(v) { tc = v; if (v && (v.big || G.phase === 'win' || G.phase === 'lose')) { bc = null; q.length = 0; } } }); G.__bqN = () => { if (!bc && q.length && !tBusy()) bc = q.shift(); }; }
+  if (G.banner) { G.banner.t -= dtr; if (G.banner.t <= 0) G.banner = null; } if (G.__bqN) G.__bqN();
   if (G.forgeT > 0) G.forgeT -= dtr;   /* 담금질 */ if (G.bossCam) { G.bossCam.t -= dtr; if (G.bossCam.t <= 0) G.bossCam = null; } if (G.bossDim > 0) G.bossDim -= dtr; if (G.nemVig > 0) G.nemVig -= dtr;
   if (G.title) { G.title.t -= dtr * (G.title.big ? 1 : 1.7); if (G.title.t <= 0) G.title = null; }
   if (G.bubble) { if (G.bubble.t > 3) G.bubble.t = 3; G.bubble.t -= dtr; if (G.bubble.t <= 0) G.bubble = null; }
