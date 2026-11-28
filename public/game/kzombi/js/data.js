@@ -231,6 +231,7 @@ D.GUARD = {
 
 /* 동료: 처용을 따라다니며 싸운다 */
 D.COMP = {
+  heojun:      { n: '허준', role: '의원', el: 'nature', el2: 'qi', grade: 4, d: '금빛 침을 부채꼴로 날려 적을 늦추고 아군을 치료한다', spr: 'player_seonbi', tf: 'sepia(.45) hue-rotate(100deg) saturate(1.7) brightness(.96)', rate: 1.1, dmg: 22, range: 330, col: '120,230,150', ult: '동의보감: 역병 치료', ultD: '넓은 범위 좀비를 치료해 사람으로 되돌리고 아군을 회복한다' },   /* 허준(사용자 11-27) */
   yisunsin:    { n: '이순신', role: '원거리', el: 'metal', el2: 'ice', grade: 4, d: '화살 다섯 대를 부채꼴로 쏜다', spr: 'yisunsin', rate: 1.1, dmg: 16, range: 380, col: '255,90,70', ult: '학익진', ultD: '거북선이 나타나 포탄을 퍼붓는다' },
   eulji:       { n: '을지문덕', role: '근거리', el: 'ice', grade: 4, d: '적에게 뛰어들어 회전 베기', spr: 'eulji', rate: 1.3, dmg: 34, range: 230, col: '120,200,255', ult: '살수대첩', ultD: '거대한 물결이 적을 쓸어 간다' },
   wonhyo:      { n: '원효대사', role: '법사', el: 'qi', el2: 'dark', grade: 4, d: '염주에서 금빛 광선을 쏜다', spr: 'wonhyo', rate: 0.1, dmg: 26, range: 330, col: '255,210,120', ult: '정화 결계', ultD: '큰 결계로 적을 태우고 아군을 치유' },
