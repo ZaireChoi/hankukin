@@ -231,6 +231,9 @@ D.GUARD = {
 
 /* 동료: 처용을 따라다니며 싸운다 */
 D.COMP = {
+  sumunjang:   { n: '강쇠', role: '수문장', el: 'metal', grade: 2, d: '극을 크게 휘둘러 앞의 적을 베고, 받는 피해가 줄어든다', spr: 'h_sumunjang', rate: 0.9, dmg: 34, range: 140, col: '240,200,90', ult: '철벽', ultD: '앞에 큰 방패 벽을 세워 적 화살을 막고 둘레 적을 밀어낸다' },
+  hwawon:      { n: '단원', role: '화원', el: 'nature', grade: 2, d: '먹물 붓 획을 날리고, 그림 병사가 가끔 튀어나와 돕는다', spr: 'h_hwawon', rate: 1.0, dmg: 28, range: 340, col: '80,80,110', ult: '풍속화', ultD: '그림 속 장터 사람 여섯이 튀어나와 함께 싸운다' },
+  uibyeong:    { n: '곽재', role: '의병장', el: 'fire', grade: 2, d: '칼로 베며 돌진하고, 사당이 위험할수록 더 세진다', spr: 'h_uibyeong', rate: 1.05, dmg: 30, range: 150, col: '240,240,230', ult: '홍의장군', ultD: '의병 여섯과 함께 앞으로 돌격한다' },   /* 희귀 1차(사용자 11-29) */
   haenyeo:     { n: '김현주', role: '해녀', el: 'ice', grade: 1, d: '빗창(작살)을 던졌다 되돌려 받고, 맞은 적은 물에 젖어 느려진다', spr: 'h_haenyeo', rate: 1.0, dmg: 25, range: 320, col: '120,200,255', ult: '물질', ultD: '물살이 두 번 솟아 둘레 적을 띄웠다 떨어뜨린다' },   /* 4차 영웅(사용자 11-29) */
   daejang:     { n: '최수열', role: '대장장이', el: 'fire', grade: 1, d: '망치로 내려찍고, 곁의 탑·병사를 단련해 더 세게 만든다', spr: 'h_daejang', rate: 0.85, dmg: 32, range: 130, col: '255,150,70', ult: '담금질', ultD: '8초 동안 탑·병사 공격 +30%, 불똥이 튄다' },
   aegiho:      { n: '범이', role: '아기 호랑이', el: 'metal', grade: 1, d: '앞발로 할퀴고, 다치면 더 사나워진다', spr: 'h_aegiho', hh: 56, rate: 1.25, dmg: 22, range: 120, col: '255,190,90', ult: '어흥', ultD: '포효로 적을 겁주고 뛰어올라 내려찍는다' },
