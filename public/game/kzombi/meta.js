@@ -114,6 +114,9 @@ if (window.IS_EN) document.title = 'K Zombi';
   const SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s]));
   /* 영웅: g 는 등급 번호 (0 일반, 2 희귀, 3 영웅, 4 전설) */
   const COMPS = [
+    { id: 'posu', n: '김정민 · 포수', g: 1, el: 'skGun', eln: '사냥 · 화승총', img: 'img/ui/hero_posu.webp?v=1', role: '원거리 저격', ult: '호랑이 사냥', desc: '산을 누비는 사냥꾼이에요. 화승총은 멀리 있는 적일수록 더 아프게 맞혀요. 큰 기술 호랑이 사냥은 가장 강한 적에게 큰 한 발을 쏴요.', bonus: 'atk' },
+    { id: 'dosa', n: '백종인 · 견습 도사', g: 1, el: 'skFan', eln: '부적 · 바람', img: 'img/ui/hero_dosa.webp?v=1', role: '밀어내기', ult: '회오리 부적', desc: '도를 닦는 젊은 도사예요. 부적이 붙은 적은 2초 뒤 바람에 밀려나요. 큰 기술 회오리 부적은 회오리 셋이 적을 쫓아다녀요.', bonus: 'hp' },
+    { id: 'gwangdae', n: '류희정 · 줄타기 광대', g: 1, el: 'skFan', eln: '부채 · 줄타기', img: 'img/ui/hero_gwangdae.webp?v=1', role: '회피 · 부메랑', ult: '줄타기', desc: '장터의 줄타기 광대예요. 부채를 던지면 되돌아오고, 날랜 몸으로 공격을 가끔 피해요. 큰 기술 줄타기는 공중 줄 위에서 부채 비를 내려요.', bonus: 'atk' },
     { id: 'bobusang', n: '이효준 · 보부상', g: 0, el: 'tPower', eln: '장사 · 엽전', img: 'img/ui/hero_bobusang.webp?v=1', role: '엽전 벌이', ult: '장날', desc: '장터를 누비는 보부상이에요. 엽전 꾸러미를 던져 적 사이를 튕기고, 맞힐 때 가끔 엽전을 얻어요. 큰 기술 장날은 엽전 비를 내려요.', bonus: 'atk' },
     { id: 'dongja', n: '무념 · 동자승', g: 0, el: 'tPower', eln: '목탁 · 염주', img: 'img/ui/hero_dongja.webp?v=1', role: '둘레 공격', ult: '백팔 염주', desc: '산사의 꼬마 스님이에요. 목탁 소리로 둘레의 적을 쳐요. 큰 기술 백팔 염주는 빛나는 염주 고리를 세 번 퍼뜨려요.', bonus: 'hp' },
     { id: 'podol', n: '권도영 · 포졸', g: 0, el: 'sword', eln: '포박 · 방망이', img: 'img/ui/hero_podol.webp?v=1', role: '포박', ult: '오랏줄', desc: '마을을 지키는 포졸이에요. 육모방망이로 찌르고, 가끔 포승줄로 적을 잠깐 묶어요. 큰 기술 오랏줄은 앞의 적 여럿을 3초 동안 묶어요.', bonus: 'hp' },
