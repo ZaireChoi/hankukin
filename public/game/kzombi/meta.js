@@ -249,7 +249,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   const BGM = {};
   let curBgm = null;
   /* 첫 화면·로비 음악: 직접 편곡한 아리랑 */
-  const BGM_FILE = { bgm_title: 'bgm_arirang', bgm_lobby: 'kz_lobby' };   /* 로비: 국악 합성곡 굿거리(11-27), 첫 화면은 아리랑 그대로 */
+  const BGM_FILE = { bgm_title: 'bgm_arirang', bgm_lobby: 'kz2_lobby' };   /* 로비: Suno 국악곡 반복 이음(11-30) */   /* 로비: 국악 합성곡 굿거리(11-27), 첫 화면은 아리랑 그대로 */
   function music(k) {
     const f = k && (BGM_FILE[k] || k);
     if (curBgm && curBgm !== f && BGM[curBgm]) { BGM[curBgm].pause(); }
