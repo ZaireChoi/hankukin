@@ -231,6 +231,9 @@ D.GUARD = {
 
 /* 동료: 처용을 따라다니며 싸운다 */
 D.COMP = {
+  posu:        { n: '김정민', role: '포수', el: 'fire', grade: 1, d: '화승총으로 멀리 있는 적일수록 세게 쏜다', spr: 'h_posu', rate: 0.8, dmg: 34, range: 420, col: '255,170,90', ult: '호랑이 사냥', ultD: '가장 강한 적에게 큰 한 발을 쏜다(정예·보스는 두 배)' },
+  dosa:        { n: '백종인', role: '견습 도사', el: 'wind', grade: 1, d: '부적을 날리고, 붙은 부적은 2초 뒤 바람이 되어 적을 밀어낸다', spr: 'h_dosa', rate: 1.0, dmg: 24, range: 330, col: '150,230,255', ult: '회오리 부적', ultD: '회오리 셋이 적을 쫓아다니며 휩쓸고 밀어낸다' },
+  gwangdae:    { n: '류희정', role: '줄타기 광대', el: 'wind', grade: 1, d: '부채를 던져 되돌아오게 하고, 적의 공격을 가끔 피한다', spr: 'h_gwangdae', rate: 1.1, dmg: 22, range: 300, col: '220,170,255', ult: '줄타기', ultD: '하늘에 줄을 걸고 건너며 아래 적에게 부채 비를 내린다' },   /* 고급 영웅 1차(사용자 11-29) */
   podol:       { n: '권도영', role: '포졸', el: 'metal', grade: 0, d: '육모방망이로 찌르고, 가끔 포승줄로 묶는다', spr: 'h_podol', rate: 0.95, dmg: 24, range: 130, col: '150,170,255', ult: '오랏줄', ultD: '앞의 적 여럿을 붉은 오랏줄로 묶어 3초 동안 꼼짝 못 하게 한다' },
   bobusang:    { n: '이효준', role: '보부상', el: 'nature', grade: 0, d: '엽전 꾸러미를 던져 튕기고, 맞힌 적에게서 엽전을 얻는다', spr: 'h_bobusang', rate: 1.15, dmg: 20, range: 310, col: '255,210,90', ult: '장날', ultD: '하늘에서 엽전 비가 쏟아져 적을 때리고 엽전을 듬뿍 얻는다' },
   dongja:      { n: '무념', role: '동자승', el: 'qi', grade: 0, d: '목탁을 두드려 둘레에 소리 고리를 퍼뜨린다', spr: 'h_dongja', rate: 1.3, dmg: 17, range: 170, col: '255,230,150', ult: '백팔 염주', ultD: '빛나는 염주알 고리가 세 번 크게 퍼져 둘레 적을 친다' },
