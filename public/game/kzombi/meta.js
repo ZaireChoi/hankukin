@@ -114,6 +114,10 @@ if (window.IS_EN) document.title = 'K Zombi';
   const SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s]));
   /* 영웅: g 는 등급 번호 (0 일반, 2 희귀, 3 영웅, 4 전설) */
   const COMPS = [
+    { id: 'daejang', n: '최수열 · 대장장이', g: 1, el: 'elFire', eln: '망치 · 담금질', img: 'img/ui/hero_daejang.webp?v=1', role: '탑·병사 강화', ult: '담금질', desc: '마을 대장간의 장인이에요. 망치로 내려찍고, 곁의 탑과 병사를 단련해 공격을 높여요. 큰 기술 담금질은 8초 동안 탑·병사 공격을 크게 올려요.', bonus: 'atk' },
+    { id: 'aegiho', n: '아기 호랑이 범이', g: 1, el: 'sword', eln: '할퀴기 · 포효', img: 'img/ui/hero_aegiho.webp?v=1', role: '근거리 돌격', ult: '어흥', desc: '산에서 내려온 아기 호랑이예요. 다칠수록 더 사나워져요. 큰 기술 어흥은 적을 겁주고 뛰어올라 내려찍어요.', bonus: 'atk' },
+    { id: 'jindo', n: '진돗개 백구', g: 0, el: 'sword', eln: '물기 · 충견', img: 'img/ui/hero_jindo.webp?v=1', role: '빠른 공격', ult: '충견', desc: '처용을 따르는 하얀 진돗개예요. 처용 곁에서 더 용감하게 물어요. 큰 기술 충견은 크게 짖어 적을 달아나게 해요.', bonus: 'hp' },
+    { id: 'kkachi', n: '까치', g: 0, el: 'skFan', eln: '쪼기 · 소식', img: 'img/ui/hero_kkachi.webp?v=1', role: '원거리 · 엽전', ult: '반가운 소식', desc: '좋은 소식을 물어 오는 까치예요. 날아가 쪼고, 가끔 엽전을 물어 와요. 큰 기술은 까치 떼를 불러요.', bonus: 'atk' },
     { id: 'posu', n: '김정민 · 포수', g: 1, el: 'skGun', eln: '사냥 · 화승총', img: 'img/ui/hero_posu.webp?v=1', role: '원거리 저격', ult: '호랑이 사냥', desc: '산을 누비는 사냥꾼이에요. 화승총은 멀리 있는 적일수록 더 아프게 맞혀요. 큰 기술 호랑이 사냥은 가장 강한 적에게 큰 한 발을 쏴요.', bonus: 'atk' },
     { id: 'dosa', n: '백종인 · 견습 도사', g: 1, el: 'skFan', eln: '부적 · 바람', img: 'img/ui/hero_dosa.webp?v=1', role: '밀어내기', ult: '회오리 부적', desc: '도를 닦는 젊은 도사예요. 부적이 붙은 적은 2초 뒤 바람에 밀려나요. 큰 기술 회오리 부적은 회오리 셋이 적을 쫓아다녀요.', bonus: 'hp' },
     { id: 'gwangdae', n: '류희정 · 줄타기 광대', g: 1, el: 'skFan', eln: '부채 · 줄타기', img: 'img/ui/hero_gwangdae.webp?v=1', role: '회피 · 부메랑', ult: '줄타기', desc: '장터의 줄타기 광대예요. 부채를 던지면 되돌아오고, 날랜 몸으로 공격을 가끔 피해요. 큰 기술 줄타기는 공중 줄 위에서 부채 비를 내려요.', bonus: 'atk' },
