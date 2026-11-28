@@ -106,6 +106,8 @@ const MECHS = [
 // 등급: 이름·색·능력 배율(내구·피해). 별(★)은 중복 획득마다 +1, 별당 +6%
 const RAR = { N: { nm: '일반', col: '#a7b0c2', mul: 1 }, R: { nm: '희귀', col: '#4fb6ff', mul: 1.06 }, SR: { nm: '영웅', col: '#b67bff', mul: 1.14 }, SSR: { nm: '전설', col: '#ffb84a', mul: 1.24 }, UR: { nm: '신화', col: '#ff5a7a', mul: 1.36 }, A: { nm: '고급', col: '#7df06a', mul: 1.03 }, UQ: { nm: '유니크', col: '#4cff9a', mul: 1.3 } };
 const RAR_ORDER = ['N', 'R', 'SR', 'SSR', 'UR'];
+const reqRank = (ci) => (ci < 4 ? 0 : ci < 24 ? 1 : ci < 48 ? 2 : 3);   // 1부 1막: 일반 · 1부 2막~: 희귀 · 2부: 영웅 · 3부~: 전설
+const rankGap = (m, ci) => Math.max(0, reqRank(ci) - Math.max(0, RAR_ORDER.indexOf(m.rar || 'N')));
 const MECH = (id) => MECHS.find((m) => m.id === id) || MECHS[0];
 // 기종 분류: 장마다 추천 기종이 있고, 맞춰 출격하면 보너스
 const CLS = { 근접: { k: 'katana', ds: '가까이 붙어 베는 기체' }, 사격: { k: 'rifle', ds: '멀리서 쏘는 기체' }, 기동: { k: 'dash', ds: '빠르게 움직이는 기체' }, 중장: { k: 'armor', ds: '튼튼하고 묵직한 기체' } };
@@ -2159,7 +2161,7 @@ function bossPhase(e, th) {
   const n = th < .5 ? 10 : 7; for (let i = 0; i < n; i++) { const a = i / n * TAU, ty = pickType(); spawn(ty === 'jet' ? 'robo' : ty, e.x + Math.cos(a) * 40, e.z + Math.sin(a) * 40); }
 }
 function spawnFinal() {
-  if (G.bossOn || G.won) return; G.finalT = G.t; const bk = CH().boss; later(1.4, () => radio('boss', 1));
+  if (G.bossOn || G.won) return; G.finalT = G.t; const bk = CH().rush ? CH().rush[0] : CH().boss; if (CH().rush) later(.1, () => banner(`연전 1/${CH().rush.length} · ${ET[bk].boss}`, 2600)); later(1.4, () => radio('boss', 1));
   const [x, z] = spawnPos(150, 170);
   if (bk && ET[bk]) {
     banner(`결전 · ${ET[bk].boss}`, 3000); sfx.warn(); screenFlash('#c9a8ff', .3, .8);
@@ -2278,7 +2280,7 @@ function applyTheme(th, gc) {
   if (!terrainMat) return; _sandMap ??= terrainMat.map;
   const GK = .78;
   if (!th || th === 'sand') { terrainMat.map = _sandMap; terrainMat.emissiveMap = null; terrainMat.emissive.setRGB(0, 0, 0); terrainMat.color.setRGB(gc[0] * GK, gc[1] * GK, gc[2] * GK); }
-  else { const T = themeTex(th); terrainMat.map = T.map; terrainMat.emissiveMap = T.glow; terrainMat.emissive.setRGB(T.glow ? 1 : 0, T.glow ? 1 : 0, T.glow ? 1 : 0); const DK = { snow: .7, lava: .55, void: .7, hive: .7 }[th] || GK; terrainMat.emissiveIntensity = T.gi * (th === 'lava' ? .3 : .45); terrainMat.color.setRGB(lerp(1, gc[0], .3) * DK, lerp(1, gc[1], .3) * DK, lerp(1, gc[2], .3) * (th === 'snow' ? .74 : DK)); }
+  else { const T = themeTex(th); terrainMat.map = T.map; terrainMat.emissiveMap = T.glow; terrainMat.emissive.setRGB(T.glow ? 1 : 0, T.glow ? 1 : 0, T.glow ? 1 : 0); const DK = { snow: .58, lava: .55, void: .7, hive: .7 }[th] || GK; terrainMat.emissiveIntensity = T.gi * (th === 'lava' ? .3 : .45); terrainMat.color.setRGB(lerp(1, gc[0], .3) * DK, lerp(1, gc[1], .3) * DK, lerp(1, gc[2], .3) * (th === 'snow' ? DK * 1.06 : DK)); }
   terrainMat.needsUpdate = true;
   if (th && th !== 'sand' && !DECOR[th]) DECOR[th] = buildDecor(th);
   for (const k in DECOR) DECOR[k].visible = k === th;
@@ -2808,8 +2810,10 @@ async function startRun() {
   applyMech(MECH(save.mech)); applyChapterLook(CHAPTERS[G.chi]); P.rr = 2;
   if (G.chal) { if (G.chal.pDmg) P.dmgMul *= G.chal.pDmg; if (G.chal.pHp) { P.maxHp = Math.round(P.maxHp * G.chal.pHp); P.hp = P.maxHp; } if (G.chal.noRegen) P.regen = 0; }
   G.recOk = (CHAPTERS[G.chi].rec || []).includes(MECH(save.mech).cls) || !!MECH(save.mech).allCls; if (G.recOk) { P.dmgMul *= 1.15; P.maxHp = Math.round(P.maxHp * 1.1); P.hp = P.maxHp; }
-  { const m = MECH(save.mech), ci = G.chi, eD = 1.25 + ci * .045, eH = 1.2 + ci * .04, rD = P.dmgMul / (G.recOk ? 1.15 : 1) / (m.dmg * eD), rH = P.maxHp / (G.recOk ? 1.1 : 1) / (100 * m.hp * eH);
-    G.eHpAdj = rD > 1 ? Math.pow(rD, .9) : Math.max(.85, Math.pow(rD, .5)); G.bHpAdj = rD > 1 ? rD : Math.max(.85, Math.pow(rD, .5)); G.eDmgAdj = rH > 1 ? Math.pow(rH, .9) : 1; }
+  // 등급 관문: 1막을 지나면 장마다 요구 등급이 있다. 등급이 모자란 기체는 아무리 강화해도 적이 그만큼 따라 강해져 오래 걸린다
+  { const m = MECH(save.mech), ci = G.chi, gap = rankGap(m, ci), eD = 1.25 + ci * .045, eH = 1.2 + ci * .04, rD = P.dmgMul / (G.recOk ? 1.15 : 1) / eD, rH = P.maxHp / (G.recOk ? 1.1 : 1) / (100 * eH), ex = gap ? .95 : .6;
+    G.rkGap = gap; G.eHpAdj = (rD > 1 ? Math.pow(rD, ex) : 1) * (1 + .9 * gap); G.bHpAdj = (rD > 1 ? Math.pow(rD, ex + .1) : 1) * (1 + 1.1 * gap); G.eDmgAdj = (rH > 1 ? Math.pow(rH, ex * .9) : 1) * (1 + .35 * gap);
+    if (gap) later(3, () => banner(`권장 등급 미달 · ${RAR[RAR_ORDER[reqRank(ci)]].nm} 이상 권장 · 적이 훨씬 강합니다`, 3000)); }
   { const m = MECH(save.mech); $('#bUlt').firstElementChild.innerHTML = ico2('sk:' + m.id + ':q', '#ffd98a'); const EL0 = ELEM[m.el]; $('#bElem').firstElementChild.innerHTML = ico2('el_' + m.el, EL0.col); $('#bElem').style.setProperty('--ec', EL0.col); $('#bElem').title = `${EL0.sk.nm} · 계열 기술 (R)`; $('#bAuto').style.setProperty('--ec', EL0.col); UP.elemUp.nm = `${EL0.nm} 각성`; $('#bUlt').title = `${m.ult.nm} (Q)`; $('#bAuto').firstElementChild.innerHTML = ico2('sk:' + m.id + ':e', '#ffffff'); $('#bAuto').title = `${m.auto.nm} · 스킬 (E)`;
     $('#bFly').firstElementChild.innerHTML = ico('fly'); $('#pfp').style.backgroundImage = `url(img/${m.id}.jpg?v=15)`; $('#chLabel').textContent = `${G.chal ? (G.chal.label || '도전') : stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}`; }
   save.stat.runs++; const D = save.daily; if (D.mechs && !D.mechs.includes(save.mech)) D.mechs.push(save.mech); persist();
@@ -4188,7 +4192,7 @@ const PX_ACTS = [], PX_STG = [], PX_DEB = [];
       PX_ACTS.push({ part: P.no, x: PX_POS[ai][0], y: PX_POS[ai][1], nm: A.place, st: A.title, col: C.col, story: A.story, ...R });
       A.ch.forEach(([nm, ds, rec, type], ci) => { const rush = type === '연전';
         PX_STG.push({ part: P.no, nm, ds, rec, type: rush ? '연전' : type, boss: type === '보스' || rush ? bk : gk, mix: C.mix, mids: ['goliath', 'scorp', 'brood'], g: C.g, sky: C.sky, c: C.c, theme: C.th[ai], ai,
-          rush: rush ? ['mb_p4_6', 'mb_p6_6', 'mb_p7_6', bk].slice(0, 2 + ci) : null });
+          rush: rush ? ['mb_p4_6', 'mb_p6_6', 'mb_p7_6'].slice(0, 1 + ci).concat(bk) : null });
         const who = ['세라', '민재', '루나', '이그니', '라인하르트', '세라'][(gi + ci) % 6];
         PX_DEB.push([who, ci === 3 ? `${bossNm} 격파. ${A.title}의 막이 내렸습니다.` : [`「${nm}」 확보. 다음 좌표로 이동합니다.`, `${nm}, 정리 끝. 아직 숨 돌릴 때는 아니야.`, `방금 그 움직임, 기록해 둘게요. 「${nm}」 클리어!`, `${nm}… 생각보다 뜨거웠군. 다음 가자.`][(gi + ci) % 4]]);
         gi++; });
@@ -4486,7 +4490,7 @@ function drawTitle() {
   // 챕터
   save.ch = clamp(save.ch, 1, save.chMax); const ci = save.ch - 1, C0 = CHAPTERS[ci];
   $('#chNo').textContent = `${stLabel(ci)} · ${ACTS[C0.a].nm}`; $('#chNm').textContent = C0.nm; $('#chStars').textContent = chStarsTxt(ci);
-  { const cl = MECH(save.mech).cls, ok = C0.rec.includes(cl); $('#chRec').innerHTML = `<small>추천</small>${recHtml(C0, cl)}<em class="${ok ? 'ok' : ''}">${ok ? '보너스 적용 · 화력 +15% 내구 +10%' : '추천 기종이면 화력 +15% 내구 +10%'}</em>`; }
+  { const cl = MECH(save.mech).cls, ok = C0.rec.includes(cl); const gp = rankGap(MECH(save.mech), CHAPTERS.indexOf(C0)), rq = RAR[RAR_ORDER[reqRank(CHAPTERS.indexOf(C0))]].nm; $('#chRec').innerHTML = `<small>추천</small>${recHtml(C0, cl)}<em class="${ok ? 'ok' : ''}">${ok ? '보너스 적용 · 화력 +15% 내구 +10%' : '추천 기종이면 화력 +15% 내구 +10%'}</em>${gp ? `<em class="warn" style="color:#ff8a7a"> · 권장 등급 ${rq} 이상 · 지금 기체는 매우 어렵습니다</em>` : `<em> · 권장 등급 ${rq} 이상</em>`}`; }
   $('#chPrev').disabled = save.ch <= 1; $('#chNext').disabled = save.ch >= save.chMax; $('#chPrev').style.opacity = save.ch <= 1 ? .3 : 1; $('#chNext').style.opacity = save.ch >= save.chMax ? .3 : 1;
 }
 let mapAct = null, mapPart = null;
