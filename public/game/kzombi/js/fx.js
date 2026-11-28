@@ -114,9 +114,10 @@ FX.skyBolt = function (x, y, c, w) {
 FX.fmt = v => typeof v === 'string' ? v : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v));
 FX.num = function (x, y, v, crit, col) {
   /* 같은 적 근처 0.2초 안 숫자는 하나로 합친다 */
-  if (typeof v === 'number') for (let i = nums.length - 1; i >= 0 && i >= nums.length - 24; i--) { const n = nums[i]; if (typeof n.v === 'number' && !!n.crit === !!crit && n.col === col && n.life - n.t < 0.2 && Math.abs(n.ox - x) < 34 && Math.abs(n.oy - y) < 50) { n.v += v; n.t = Math.max(n.t, n.life - 0.1); return; } }
-  if (nums.length > 60) nums.shift();
-  nums.push({ x: x + rnd(-8, 8), y, ox: x, oy: y, v, crit, col, t: 0.8, life: 0.8, vy: -rnd(70, 100) });
+  if (typeof v === 'number') for (let i = nums.length - 1; i >= 0 && i >= nums.length - 24; i--) { const n = nums[i]; if (typeof n.v === 'number' && !!n.crit === !!crit && n.col === col && n.life - n.t < 0.35 && Math.abs(n.ox - x) < 40 && Math.abs(n.oy - y) < 56) { n.v += v; if ((n.rf = (n.rf || 0) + 1) <= 3) n.t = Math.max(n.t, n.life - 0.1); return; } }   /* DN3 같은 자리 묶기, 갱신 3번까지 */
+  { const B = window.JZB && window.JZB.G, cap = B && B.low ? 12 : 24; while (nums.length >= cap) { let k = nums.findIndex(q => typeof q.v === 'number'); if (k < 0) k = 0; nums.splice(k, 1); } }   /* DN4 화면 숫자 상한 24(원활 12), 치명 0.6초 */
+  const lf = crit && typeof v === 'number' ? 0.6 : 0.8;
+  nums.push({ x: x + rnd(-8, 8), y, ox: x, oy: y, v, crit, col, t: lf, life: lf, vy: -rnd(70, 100) });
 };
 
 /* 크고 깔끔한 초승달 베기 한 번 (영웅·처용 근접 공통) */

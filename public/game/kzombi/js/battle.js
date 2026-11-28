@@ -486,7 +486,9 @@ function hurtEnemy(e, dmg, src, o) {
   if (fxN('execute') && !e.elite && !e.boss && e.hp > 0 && e.hp < e.max * 0.1) { e.hp = 0; FX.num(e.x, e.y - e.hh, '처형', false, '#ffd04a'); }
   if (src === 'player' && e.hp <= 0) e.byPlayer = true;
   if (!o.silent) {
-    if (o.acc) { e.accD = (e.accD || 0) + dmg; if (!(e.accT > 0)) { e.accT = 0.3; } }
+    const dnBig = e.boss || e.nem;   /* DN1 일반 몹 작은 피해 숫자 묶기 */
+    if (o.acc) { e.accD = (e.accD || 0) + dmg; if (!(e.accT > 0)) { e.accT = dnBig ? 0.3 : 0.5; } }
+    else if (!dnBig && !crit && dmg < e.max * 0.05) { e.smD = (e.smD || 0) + dmg; if (!(e.smT > 0)) e.smT = 0.5; (G.dnS = G.dnS || {})[src || 'player'] = (G.dnS[src || 'player'] || 0) + 1; }
     else FX.num(e.x, e.y - e.hh * 0.9, dmg, crit, o.col || o.ekCol);
   }
   if (!o.kb && !e.boss && e.hp > 0 && (dmg > e.max * 0.06 || crit) && (e.hitCd || 0) <= G.t && e.st !== 'rise' && e.st !== 'climb' && e.st !== 'hit') { e.hitCd = G.t + 0.55; const a = Math.atan2(e.y - G.player.y, e.x - G.player.x); if (SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.hit) { e.st = 'hit'; e.stT = 0.18; e.kbx = Math.cos(a) * 40; e.kby = Math.sin(a) * 40; } else { e.x += Math.cos(a) * 4; e.y += Math.sin(a) * 4; } }
@@ -2255,7 +2257,8 @@ function enemies(dt) {
     if (e.boss && !e.enr && e !== G.nem && e.hp > 0 && e.hp < e.max * 0.5) { e.enr = 1; e.sc = (e.sc || 1) * 1.12; e.sp *= 1.15; FX.ring(e.x, e.y - 30, 220, '255,60,30', 0.7, 12); FX.num(e.x, e.y - (e.hh || 120) - 40, window.IS_EN ? 'ROAR!' : '크아앙!', true, '#ff5a3a'); FX.shake = Math.max(FX.shake || 0, 0.5); sfx('warn'); }
     if (e.boss && e !== G.nem && !(G.cfg && G.cfg.wbBoss) && e.hp > 0) { const f = e.hp / e.max, nb1 = (G.nights[G.night] || {}).base; const call = n => { if (NEM_CH[G.ch] && (G.mode || 'adventure') === 'adventure') n = Math.ceil(n / 2); if (nb1 && EN[nb1]) for (let q = 0; q < n; q++) if (G.enemies.length < 60) spawnEnemy(nb1, e.x + rnd(-130, 130), e.y + rnd(-40, 60)); }; if (!e.ph70 && f < 0.7) { e.ph70 = 1; call(6); FX.ring(e.x, e.y - 30, 200, '255,160,60', 0.6, 10); G.banner = { s: window.IS_EN ? 'The boss calls its horde!' : '우두머리가 졸개를 부른다!', t: 1.6, kind: 'boss' }; } if (!e.ph35 && f < 0.35) { e.ph35 = 1; e.sp *= 1.1; e.dmgK = (e.dmgK || 1) * 1.15; call(8); FX.ring(e.x, e.y - 30, 280, '255,40,20', 0.8, 14); FX.shake = Math.max(FX.shake || 0, 0.7); G.banner = { s: window.IS_EN ? 'Last stand — the boss goes berserk!' : '우두머리 광폭화!', t: 1.8, kind: 'boss' }; } if (!e.ph15 && f < 0.15) { e.ph15 = 1; e.sp *= 1.35; e.dmgK = (e.dmgK || 1) * 1.2; call(6); FX.shake = Math.max(FX.shake || 0, 0.9); G.flash = { c: '255,30,20', t: 0.4 }; G.banner = { s: window.IS_EN ? 'Desperate charge!' : '필사의 돌진!', t: 1.6, kind: 'boss' }; } }   /* 체력 단계별 패턴(사용자 11-29) */
     e.hitT -= dt; e.squash = Math.max(0, e.squash - dt * 6); e.slowT -= dt; e.frzT -= dt; e.stunT -= dt; if (e.vt) varTick(e, dt);
-    if (e.accT > 0) { e.accT -= dt; if (e.accT <= 0 && e.accD > 0.5) { FX.num(e.x, e.y - e.hh * 0.9, e.accD, false); e.accD = 0; } }
+    if (e.accT > 0) { e.accT -= dt; if (e.accT <= 0 && e.accD > 0.5) { if (e.boss || e.nem || e.accD >= e.max * 0.05) FX.num(e.x, e.y - e.hh * 0.9, e.accD, false); e.accD = 0; } }
+    if (e.smT > 0) { e.smT -= dt; if (e.smT <= 0) { if (e.smD >= e.max * 0.05) FX.num(e.x, e.y - e.hh * 0.9, e.smD, false); e.smD = 0; } }   /* DN2 묶은 작은 피해: 합이 5% 이상일 때만 */
     if (e.burnT > 0) { e.burnT -= dt; hurtEnemy(e, e.burnD * dt, 'skill', { acc: 1, nocrit: 1, col: '#ff9a50' }); if (Math.random() < dt * 12) FX.ember(e.x, e.y - e.hh * 0.5, '255,130,40', 1, 80); if (e.dead) continue; }
     if (e.charmT > 0) {
       e.charmT -= dt; e.cd -= dt;
