@@ -35,16 +35,16 @@ const MECHS = [
   { id: 'm_striker', nm: '오리온', ty: '사격형 · 레이저 소총', hp: .95, dmg: 1.1, spd: 1.1, cd: .95, arm: 'rifle', prim: 'rifle', cost: 0, rar: 'N',
     pass: '치명타 +10% · 소총 2단계로 시작', auto: { k: 'overdrive', nm: '과충전', ic: '🔋', cd: 9 }, ult: { k: 'laserstorm', nm: '레이저 폭풍', ic: '✴️' },
     init(p) { p.w.rifle = 2; p.crit += .1; } },
-  { id: 'mech3', nm: '세이버 「불사조」', ty: '균형형 · 빔 세이버', hp: 1, dmg: 1, spd: 1, cd: 1, arm: 'saber', prim: 'saber', cost: 500, rar: 'R',
+  { id: 'mech3', nm: '세이버 「불사조」', ty: '균형형 · 빔 세이버', hp: 1, dmg: 1, spd: 1, cd: 1, arm: 'saber', prim: 'saber', cost: 500, rar: 'A',
     pass: '가까이선 베고 멀면 손바닥 레이저 · 필살 게이지 +20%', auto: { k: 'palm', nm: '손바닥 레이저', ic: '✋', cd: 5 }, ult: { k: 'phoenix', nm: '불사조 일섬', ic: '🔥' },
     init(p) { p.ultGain = 1.2; } },
-  { id: 'm_guardian', nm: '가디언', ty: '방어형 · 산탄 캐논', hp: 1.35, dmg: .92, spd: .9, cd: 1, arm: 'cannon', off: 'shield', prim: 'shotgun', cost: 400, rar: 'R',
+  { id: 'm_guardian', nm: '가디언', ty: '방어형 · 산탄 캐논', hp: 1.35, dmg: .92, spd: .9, cd: 1, arm: 'cannon', off: 'shield', prim: 'shotgun', cost: 400, rar: 'A',
     pass: '받는 피해 -20% · 가까울수록 강함', auto: { k: 'bash', nm: '방패 돌진', ic: '🛡️', cd: 6 }, ult: { k: 'aegis', nm: '수호 결계', ic: '💠' },
     init(p) { p.taken = .8; } },
   { id: 'm_titan', nm: '타이탄', ty: '초중량형 · 회전 기관포', hp: 1.5, dmg: 1.05, spd: .8, cd: 1.05, arm: 'gatling', prim: 'gatling', cost: 400, rar: 'R',
     pass: '초당 내구 1% 회복 · 쏘수록 빨라짐', auto: { k: 'quake', nm: '지면 강타', ic: '🌋', cd: 6 }, ult: { k: 'titanfall', nm: '타이탄 낙하', ic: '☄️' },
     init(p) { p.regen += p.maxHp * .01; } },
-  { id: 'm_ranger', nm: '레인저', ty: '저격형 · 레일 저격총', hp: .85, dmg: 1.12, spd: 1, cd: 1, arm: 'rail', prim: 'rail', cost: 600, rar: 'R',
+  { id: 'm_ranger', nm: '레인저', ty: '저격형 · 레일 저격총', hp: .85, dmg: 1.12, spd: 1, cd: 1, arm: 'rail', prim: 'rail', cost: 600, rar: 'A',
     pass: '멈춰 있으면 피해 +30% · 한 줄을 모두 꾰뚫는다', auto: { k: 'backstep', nm: '후방 도약', ic: '↩️', cd: 7 }, ult: { k: 'satsnipe', nm: '위성 저격', ic: '🛰️' },
     init(p) { p.stillMul = 1.3; } },
   { id: 'm_artillery', nm: '아틸러리', ty: '포격형 · 곡사포·해머', hp: 1.1, dmg: 1.1, spd: .85, cd: 1, arm: 'hammer', prim: 'mortar', cost: 600, rar: 'R',
@@ -105,9 +105,10 @@ const MECHS = [
 ];
 // 등급: 이름·색·능력 배율(내구·피해). 별(★)은 중복 획득마다 +1, 별당 +6%
 const RAR = { N: { nm: '일반', col: '#a7b0c2', mul: 1 }, R: { nm: '희귀', col: '#4fb6ff', mul: 1.06 }, SR: { nm: '영웅', col: '#b67bff', mul: 1.14 }, SSR: { nm: '전설', col: '#ffb84a', mul: 1.24 }, UR: { nm: '신화', col: '#ff5a7a', mul: 1.36 }, A: { nm: '고급', col: '#7df06a', mul: 1.03 }, UQ: { nm: '유니크', col: '#4cff9a', mul: 1.3 } };
-const RAR_ORDER = ['N', 'R', 'SR', 'SSR', 'UR'];
-const reqRank = (ci) => (ci < 4 ? 0 : ci < 24 ? 1 : ci < 48 ? 2 : 3);   // 1부 1막: 일반 · 1부 2막~: 희귀 · 2부: 영웅 · 3부~: 전설
+const RAR_ORDER = ['N', 'A', 'R', 'SR', 'SSR', 'UR'];
+const reqRank = (ci) => (ci < 4 ? 0 : ci < 8 ? 1 : ci < 12 ? 2 : ci < 16 ? 3 : ci < 144 ? 4 : 5);   // 1부 1막 일반 · 2막 고급 · 3막 희귀 · 4막 영웅 · 5막~6부 전설 · 7부~ 신화
 const rankGap = (m, ci) => Math.max(0, reqRank(ci) - Math.max(0, RAR_ORDER.indexOf(m.rar || 'N')));
+const reqPow = (ci) => (ci < 24 ? .9 + Math.max(0, ci) * .2 : 5.5 * Math.pow(355 / 5.5, Math.pow((ci - 23) / 216, .42)));   // 장별 요구 화력: 1부는 완만(0.9→5.5), 2부부터 최종장 355까지(최대 성장 381의 93%). 최상위 유저 기준 약 3개월
 const MECH = (id) => MECHS.find((m) => m.id === id) || MECHS[0];
 // 기종 분류: 장마다 추천 기종이 있고, 맞춰 출격하면 보너스
 const CLS = { 근접: { k: 'katana', ds: '가까이 붙어 베는 기체' }, 사격: { k: 'rifle', ds: '멀리서 쏘는 기체' }, 기동: { k: 'dash', ds: '빠르게 움직이는 기체' }, 중장: { k: 'armor', ds: '튼튼하고 묵직한 기체' } };
@@ -142,9 +143,9 @@ const ET = {
   behemoth: { file: 'zbehemoth', h: 27, r: 12,  hp: 760,  spd: 21, dmg: 22, xp: 0,  max: 3,   yaw: 0, col: 0xffb04a },
   queen:    { file: 'zqueen',    h: 46, r: 15,  hp: 5200, spd: 25, dmg: 25, xp: 0, max: 1,   yaw: 0, col: 0xff7ac4 },
   // ASCEND 본편 유닛: 보병(달리기 동작 4장면을 굳혀 번갈아 보인다)·공중·중간 보스
-  aat:      { file: 'emp_trooper', h: 14, r: 3.6, hp: 40, spd: 28, dmg: 11, xp: 3, max: 16, yaw: 0, col: 0xff9a6a, anim: 'run', frames: 4, mech: 1 },
+  aat:      { file: 'emp_trooper', h: 14, r: 3.6, hp: 40, spd: 28, dmg: 11, xp: 3, max: 16, yaw: 0, col: 0xff9a6a, anim: 'run', frames: 4, mech: 1, gun: 1 },
   aagun:    { file: 'v_aa', h: 22, fit: 1, r: 8, hp: 230, spd: 16, dmg: 0, xp: 8, max: 4, yaw: 0, col: 0xffc07a, mech: 1 },
-  trooper:  { file: 'fed_trooper', h: 14, r: 3.6, hp: 34, spd: 30, dmg: 9, xp: 2, max: 30, yaw: 0, col: 0x9bc06a, anim: 'run', frames: 4, mech: 1 },
+  trooper:  { file: 'fed_trooper', h: 14, r: 3.6, hp: 34, spd: 30, dmg: 9, xp: 2, max: 30, yaw: 0, col: 0x9bc06a, anim: 'run', frames: 4, mech: 1, gun: 1 },
   robo:     { file: 'robo', h: 14.5, r: 3.6, hp: 28, spd: 54, dmg: 12, xp: 2, max: 30, yaw: 0, col: 0x7fd8ff, anim: 'run', frames: 4, mech: 1 },
   spit:     { file: 'zspit', h: 15, r: 4.2, hp: 46, spd: 27, dmg: 12, xp: 3, max: 16, yaw: 0, col: 0xb06bff },
   wing:     { file: 'zwing', h: 12, fit: 1, rx: -Math.PI / 2, r: 4.5, hp: 24, spd: 50, dmg: 12, xp: 2, max: 18, yaw: Math.PI, col: 0xff6a8a, fly: 18 },
@@ -169,6 +170,13 @@ const ET = {
   mb_proto:     { virt: 1, h: 31, r: 12, hp: 12500, spd: 34, dmg: 32, xp: 0, max: 1, yaw: 0, col: 0xffb04a, mech: 1, boss: '렉스 시험기' },
   mb_spy:       { virt: 1, h: 28, r: 11, hp: 13000, spd: 44, dmg: 32, xp: 0, max: 1, yaw: 0, col: 0xb48cff, mech: 1, boss: '위장한 오메가 근위' },
   mb_rex:       { virt: 1, h: 36, r: 13, hp: 15500, spd: 34, dmg: 34, xp: 0, max: 1, yaw: 0, col: 0xffd36b, mech: 1, boss: '황제 근위기 아우렐리안 렉스' },
+  fighter:  { file: 'a_fighter', h: 14, fit: 1, r: 6, hp: 110, spd: 112, dmg: 0, xp: 5, max: 12, yaw: 0, col: 0xff9a7a, fly: 32, mech: 1, as: 'jet', lazy: 1 },
+  bomber:   { file: 'a_bomber', h: 20, fit: 1, r: 8, hp: 280, spd: 74, dmg: 0, xp: 9, max: 4, yaw: 0, col: 0xffb07a, fly: 38, mech: 1, lazy: 1 },
+  dropship: { file: 'a_dropship', h: 22, fit: 1, r: 9, hp: 420, spd: 62, dmg: 0, xp: 10, max: 3, yaw: 0, col: 0xc8d8ff, fly: 30, mech: 1, lazy: 1 },
+  frigate:  { file: 's_frigate', h: 46, fit: 1, r: 16, hp: 900, spd: 16, dmg: 0, xp: 0, max: 2, yaw: 0, col: 0xff8a6a, fly: 18, mech: 1, ship: 1, lazy: 1 },
+  destroyer:{ file: 's_destroyer', h: 54, fit: 1, r: 18, hp: 1600, spd: 15, dmg: 0, xp: 0, max: 2, yaw: 0, col: 0xff7a5a, fly: 20, mech: 1, ship: 1, lazy: 1 },
+  battleship:{ file: 's_battleship', h: 66, fit: 1, r: 22, hp: 3200, spd: 12, dmg: 0, xp: 0, max: 1, yaw: 0, col: 0xff6a4a, fly: 22, mech: 1, ship: 1, lazy: 1 },
+  carrier:  { file: 's_carrier', h: 66, fit: 1, r: 22, hp: 2600, spd: 12, dmg: 0, xp: 0, max: 1, yaw: 0, col: 0xffa06a, fly: 22, mech: 1, ship: 1, lazy: 1 },
   brood:    { file: 'z_broodlord', h: 38, fit: 1, r: 14, hp: 3000, spd: 24, dmg: 0, xp: 0, max: 1, yaw: 0, col: 0xc07aff, fly: 30, boss: '브루드로드' },
 };
 
@@ -300,6 +308,23 @@ async function buildTerrain() {
 // ───────── 자료 불러오기 ─────────
 const gltfL = new GLTFLoader();
 const MODELS = {};     // 적·소품: { geo, map }
+// 소총병 모델에는 총이 없어서, 두 손 사이에 소총을 만들어 붙인다(개머리·몸통·총열·탄창·조준경·손잡이)
+const GUN_PARTS = [[.1, 0, 0, .24, .055, .04], [-.07, -.012, 0, .13, .065, .032], [.34, .008, 0, .22, .02, .02], [.1, -.055, 0, .045, .075, .028], [.12, .046, 0, .09, .022, .022], [.015, -.045, 0, .028, .055, .024], [.46, .008, 0, .03, .03, .03]];
+function darkUV(tex) {   // 텍스처에서 총 색으로 쓸 어두운 쇳빛 한 점
+  try { const im = tex.image, c = document.createElement('canvas'), W = 64; c.width = W; c.height = W; const x = c.getContext('2d'); x.drawImage(im, 0, 0, W, W); const d = x.getImageData(0, 0, W, W).data; let best = 0, bd = 9;
+    for (let i = 0; i < W * W; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], l = (r + gg + b) / 765, s = (Math.max(r, gg, b) - Math.min(r, gg, b)) / 255, sc = Math.abs(l - .16) + s * .8; if (sc < bd) { bd = sc; best = i; } }
+    const u = (best % W + .5) / W, v = Math.floor(best / W + .5) / W; return [u, tex.flipY === false ? v : 1 - v]; } catch (e) { return [0, 0]; }
+}
+function addGun(g, R, L, H, uvc) {
+  const dir = L.clone().sub(R); if (dir.length() < H * .06) dir.set(0, 0, 1); dir.normalize(); const up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3().crossVectors(dir, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); up.crossVectors(side, dir).normalize();
+  const P0 = g.attributes.position.array, U0 = g.attributes.uv ? g.attributes.uv.array : null, I0 = g.index.array, pos = [], uv = [], idx = []; let base = P0.length / 3;
+  for (const [cx, cy, cz, sx, sy, sz] of GUN_PARTS) { const bx = new THREE.BoxGeometry(sx * H, sy * H, sz * H), bp = bx.attributes.position;
+    for (let i = 0; i < bp.count; i++) { const x = bp.getX(i) + cx * H, y = bp.getY(i) + cy * H, z = bp.getZ(i) + cz * H; pos.push(R.x + dir.x * x + up.x * y + side.x * z, R.y + dir.y * x + up.y * y + side.y * z, R.z + dir.z * x + up.z * y + side.z * z); uv.push(uvc[0], uvc[1]); }
+    for (const k of bx.index.array) idx.push(base + k); base += bp.count; bx.dispose(); }
+  const NP = new Float32Array(P0.length + pos.length); NP.set(P0); NP.set(pos, P0.length); g.setAttribute('position', new THREE.BufferAttribute(NP, 3));
+  if (U0) { const NU = new Float32Array(U0.length + uv.length); NU.set(U0); NU.set(uv, U0.length); g.setAttribute('uv', new THREE.BufferAttribute(NU, 2)); }
+  const NI = new Uint32Array(I0.length + idx.length); NI.set(I0); NI.set(idx, I0.length); g.setIndex(new THREE.BufferAttribute(NI, 1));
+}
 function bake(gltf, height, yaw, T = {}) {
   gltf.scene.updateMatrixWorld(true);
   let mesh = null; gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
@@ -309,13 +334,15 @@ function bake(gltf, height, yaw, T = {}) {
     const src = gltf.animations.find((a) => a.name === T.anim) || gltf.animations.find((a) => /run|walk/i.test(a.name)) || gltf.animations[0], clip = src.clone();
     clip.tracks = clip.tracks.filter((t) => !t.name.endsWith('.position'));
     const mixer = new THREE.AnimationMixer(gltf.scene); mixer.clipAction(clip).play();
-    const pos = mesh.geometry.attributes.position, v = new THREE.Vector3();
+    const pos = mesh.geometry.attributes.position, v = new THREE.Vector3(), bR = T.gun && mesh.skeleton.getBoneByName('RightHand'), bL = T.gun && mesh.skeleton.getBoneByName('LeftHand'), uvc = T.gun && mesh.material.map ? darkUV(mesh.material.map) : [0, 0];
     for (let f = 0; f < T.frames; f++) {
       mixer.setTime(clip.duration * f / T.frames); gltf.scene.updateMatrixWorld(true); mesh.skeleton.update();
       const g = new THREE.BufferGeometry(), arr = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); mesh.applyBoneTransform(i, v); v.applyMatrix4(mesh.matrixWorld); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; }
       g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); if (mesh.geometry.attributes.uv) g.setAttribute('uv', mesh.geometry.attributes.uv.clone());
-      if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone()); geos.push(g);
+      if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone());
+      if (bR && bL && g.index) { let y0 = 1e9, y1 = -1e9; for (let i = 1; i < arr.length; i += 3) { if (arr[i] < y0) y0 = arr[i]; if (arr[i] > y1) y1 = arr[i]; } addGun(g, bR.getWorldPosition(new THREE.Vector3()), bL.getWorldPosition(new THREE.Vector3()), y1 - y0, uvc); }
+      geos.push(g);
     }
   } else {
     const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld);
@@ -779,9 +806,17 @@ let imShadow, imShot, imEB, imGem, imBlade, imRock, imWave, imMsl, imFlame, imPo
 const flatMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
 const addMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 
+// 함선·공중 모델은 필요할 때 불러온다(첫 화면 불러오기를 가볍게)
+const LZ = {};
+function ensureLazy(k) { if (LZ[k] || !ET[k] || !ET[k].lazy) return LZ[k]; return (LZ[k] = loadModel(k, ET[k].file, ET[k].h, 0, ET[k]).then(() => poolFor(k)).catch((e) => { console.warn('lazy', k, e); delete LZ[k]; })); }
 function buildPools() {
   for (const k in ET) {
-    if (ET[k].virt) { IM[k] = []; continue; }
+    if (ET[k].virt || (ET[k].lazy && !MODELS[k])) { IM[k] = []; continue; }
+    poolFor(k);
+  }
+}
+function poolFor(k) {
+  {
     const m = new THREE.MeshLambertMaterial({ map: MODELS[k].map, emissiveMap: MODELS[k].map, emissive: new THREE.Color(ET[k].col).lerp(new THREE.Color(0xffffff), .45), emissiveIntensity: .95 });
     if (ET[k].mech) m.emissiveIntensity = .55;
     m.color.setScalar(1.7); addRim(m, 0xff5030, 1.3); IM[k] = MODELS[k].geos.map((g) => instanced(g, m, ET[k].max));
@@ -1182,6 +1217,7 @@ const RADIO = {
   lvl: ['출력 상승 확인.', '몸이 가벼워졌어.', '좋아, 손에 익는다.', '새 장비 연결 완료.'],
   idle: ['조용하네… 너무 조용해.', '끝나면 국밥 한 그릇 어때?', '세라, 이 기체 에어컨 안 돼?', '하윤이었으면 벌써 농담 세 개는 했겠다.', '레이더 깨끗. 그래도 방심 금지.'],
   win: ['목표 격파! 임무 완료!', '해냈다! 본부, 들리나?', '오늘도 살아서 돌아간다.'],
+  sera: ['좋아, 세라. 맡긴다!', '역시 세라야. 손이 빠르네.', '고마워, 세라. 다음은 내가 끝낸다!', '세라, 그 판단 마음에 든다.'],
 };
 // 파일럿마다 목소리 높낮이·빠르기(남녀·나이 느낌)
 const PVOICE = [{ p: .82, r: 1.05 }, { p: 1.18, r: 1 }, { p: .72, r: .95 }, { p: 1.25, r: 1.05 }, { p: 1, r: 1.14 }, { p: 1.08, r: .96 }, { p: .6, r: .9 }, { p: 1.38, r: 1.12 }];
@@ -1200,6 +1236,61 @@ function radio(kind, force) {
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(line), pv = PVOICE[((save.acc.pilot || 1) - 1) % PVOICE.length];
     u.voice = v; u.lang = v.lang; u.pitch = pv.p; u.rate = pv.r * 1.08; u.volume = .85; u.onend = () => { noise(.05, .045, 3600); tone(1900, 1900, .03, 'square', .01); };
     speechSynthesis.speak(u); } catch (e) { }
+}
+
+// ───────── 보조조정사 세라(링크 AI): 위기 판단 → 제안 → 실행. 왼쪽 모니터에 뜬다
+const SERA = {
+  dark: { pr: 3, al: 1, sit: (e) => `${e.T.boss} 접근. 조종사 뇌파가 오염돼 있어요. 정상 판단이 불가능한 상태입니다.`, act: '유도탄 전부 저 기체에 집중하겠습니다. 발사!', run: (e) => { seraMsl([e], 16, 1.8); later(2.4, () => { if (!e.dead) { e.groggy = Math.max(e.groggy || 0, 1.3); num(e.x, e.T.h + 8, e.z, '자세 붕괴', '#ff7a7a', 17); } }); } },
+  ship: { pr: 2, al: 1, sit: (e) => `적 ${SHIP_NM[e.t]} 상공 진입. 주포 충전 신호 감지했어요.`, act: '대함 유도탄으로 포대부터 노립니다.', run: (e) => seraMsl([e], 12, 1.6) },
+  bomb: { pr: 2, al: 1, sit: () => '폭격 경로 감지! 폭격기가 기체 바로 위를 지나갑니다.', act: '요격탄 발사합니다. 옆으로 빠지세요!', run: (L) => seraMsl(L, 10, 1.4) },
+  drop: { pr: 1, sit: () => '적 수송선 하강 중. 보병이 내립니다.', act: '착륙 지점에 유도탄을 미리 꽂아 둘게요.', run: (e) => seraMsl([e], 10, 1.4) },
+  swarm: { pr: 2, al: 1, sit: (n) => `포위 경보! 반경 안에 적 ${n}기. 장갑이 버티지 못해요.`, act: '전방위 전자기 충격파 방출. 2초 동안 적이 멈춥니다.', run: () => seraEmp() },
+  hp: { pr: 3, al: 1, sit: (p) => `장갑 손상 심각, 남은 내구 ${p}%. 냉각수가 새고 있어요.`, act: '비상 수리 나노봇 가동. 보호막 다시 엽니다.', run: () => { const a = Math.round(P.maxHp * .18); P.hp = Math.min(P.maxHp, P.hp + a); P.bar = Math.max(P.bar || 0, Math.round(P.maxHp * .15)); P.barT = Math.max(P.barT || 0, 6); num(P.x, 26 + P.alt, P.z, '+' + a, '#7dffb0', 18); ring(P.x, P.z, 6, 34, .4, 0x7dffb0); burst(P.x, 12 + P.alt, P.z, 26, 0x7dffb0, 70, .5, 8, .4); } },
+  hit: { pr: 1, al: 1, sit: () => ['직격! 좌측 어깨 장갑 관통.', '흉부 장갑 피탄! 충격 흡수재 한계.', '다리 관절에 직격. 균형 보정 중.'][Math.random() * 3 | 0], act: '손상 계통 우회 완료. 출력은 유지됩니다.' },
+  boss: { pr: 2, sit: (e) => `대형 반응 · ${e.T.boss || '제타 여왕'}. 약점 분석 중이에요.`, act: '관절 장갑이 얇습니다. 측면으로 돌면서 치세요. 유도탄으로 길을 열게요.', run: (e) => seraMsl([e], 8, 1.5) },
+  shield: { pr: 1, sit: () => '적 보호막 전개. 주파수 분석 중.', act: '4초 뒤에 풀려요. 그동안 호위기부터 정리하세요.' },
+  ult: { pr: 1, sit: () => '적 본대 진입. 필살 게이지 충전 완료.', act: '지금 필살기를 쓰시길 권합니다.' },
+  status: { pr: 0, sit: () => { const n = E.filter((e) => !e.dead && !e.ally && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 200 * 200).length; return `전황: 주변 적 ${n}기 · 장갑 ${Math.round(P.hp / P.maxHp * 100)}% · 콤보 ${G.combo || 0}`; },
+    act: () => { const n = E.filter((e) => !e.dead && !e.ally).length; return n > 90 ? '밀도가 너무 높아요. 바깥쪽으로 돌면서 끊어 치세요.' : P.hp < P.maxHp * .5 ? '무리하지 마세요. 회복 구슬 쪽으로 유도합니다.' : '좋은 흐름이에요. 이대로 밀어붙이세요.'; } },
+  darkKill: { pr: 3, sit: () => '흑화 기동전사 기능 정지.', act: '조종석 신호… 아직 살아 있어요. 회수 요청 보냈습니다.' },
+};
+const SHIP_NM = { frigate: '프리깃', destroyer: '구축함', battleship: '전함', carrier: '항공모함' };
+function seraMsl(L, n, k) {   // 세라가 대신 쏘는 유도탄: 목표에 몰아서
+  L = L.filter((e) => e && !e.dead); if (!L.length) return; const dmg = st('rifle', 'dmg') * k * (1 + .1 * (G.threat - 1));
+  if (!MSW) { homingShot(n, dmg); return; } const b = { x: P.x, y: 16 + P.alt, z: P.z };
+  for (let i = 0; i < n; i++) { const tg = L[i % L.length], side = i % 2 ? -1 : 1; MSLE.fire({ wh: 'he', profile: 'vertical', kind: 'micro', x: b.x / MK + rand(-1, 1), h: b.y / MK, y: b.z / MK + rand(-1, 1), dir: [side * rand(.2, .6), 1, rand(-.5, .5)], target: pxOf(tg), dmg, src: window.G.local, dt: 'x', splash: 12 / MK, team: 0, delay: .15 + i * .07 }); }
+  later(.1, () => sfx.launch()); flare(P.x, 18 + P.alt, P.z, 0x8fe4ff, 16, .15);
+}
+function seraEmp() {
+  ring(P.x, P.z, 8, 95, .55, 0x8fe4ff); ring(P.x, P.z, 4, 70, .4, 0xffffff); lightFlash(P.x, 14, P.z, 0x8fe4ff, 90, .35); screenFlash('#8fe4ff', .22, .4); G.shake = Math.max(G.shake, 3); tone(140, 1400, .4, 'sawtooth', .07);
+  const dmg = st('rifle', 'dmg') * 2.2; for (const e of E) if (!e.dead && !e.ally && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 95 * 95) { e.stun = Math.max(e.stun || 0, isBossy(e) ? .4 : 2); dealDmg(e, dmg, 0, 0, .3); }
+}
+function seraSay(k, ctx) {
+  const S = SERA[k], Z = G.sera; if (!S || !Z || G.state !== 'play' || (G.won && k !== 'darkKill')) return false;
+  const gap = G.t - Z.t; if (gap < (S.pr >= 3 ? 2.5 : S.pr === 2 ? 5 : 9)) return false; Z.t = G.t; Z.k[k] = G.t;
+  const sit = typeof S.sit === 'function' ? S.sit(ctx) : S.sit, act = typeof S.act === 'function' ? S.act(ctx) : S.act, el = $('#aiMon');
+  if (el) { el.classList.toggle('al', !!S.al); el.querySelector('.amS').textContent = sit; const A = el.querySelector('.amA'); A.textContent = ''; el.classList.add('on', 'tk');
+    let i = 0; clearInterval(seraSay.ty); later(.55, () => { seraSay.ty = setInterval(() => { A.textContent = '▶ ' + act.slice(0, ++i); if (i >= act.length) { clearInterval(seraSay.ty); el.classList.remove('tk'); } }, 28); });
+    clearTimeout(seraSay.tm); seraSay.tm = setTimeout(() => el.classList.remove('on'), 5200); }
+  noise(.05, .04, 5200); tone(1800, 2600, .05, 'sine', .02); tone(2600, 1800, .05, 'sine', .02, .07);
+  if (S.run) later(.95, () => { if (G.state === 'play') { S.run(ctx); num(P.x, 32 + P.alt, P.z, '세라 지원', '#8fe4ff', 15); } });
+  if (!save.radioOff && !muted) { const v = koVoice(); if (v) try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sit + ' ' + act); u.voice = v; u.lang = v.lang; u.pitch = 1.45; u.rate = 1.18; u.volume = .8; speechSynthesis.speak(u); RAD.t = performance.now() + 2500; } catch (e) { } }
+  if (S.run && Math.random() < .4) later(5.6, () => radio('sera', 1));
+  return true;
+}
+function seraTick(dt) {
+  const Z = G.sera; if (!Z || G.state !== 'play' || G.won || (Z.tk = (Z.tk || 0) - dt) > 0) return; Z.tk = .5;
+  const cd = (k, s) => G.t - (Z.k[k] ?? -999) >= s;
+  for (const e of E) if (!e.dead && e.T.dark && !e.seraK && G.t - (e.dkT || 0) > 1.6) { e.seraK = 1; if (seraSay('dark', e)) return; e.seraK = 0; }
+  if (P.hp < P.maxHp * .3 && cd('hp', 60) && seraSay('hp', Math.round(P.hp / P.maxHp * 100))) return;
+  const B = G.boss && !G.boss.dead ? G.boss : null; if (B && !B.seraK && G.t - (G.finalT || 0) > 2.5) { B.seraK = 1; if (seraSay('boss', B)) return; B.seraK = 0; }
+  for (const e of E) if (!e.dead && e.T.ship && !e.seraK && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 280 * 280) { e.seraK = 1; if (seraSay('ship', e)) return; e.seraK = 0; }
+  if (cd('bomb', 25)) { const L = E.filter((e) => !e.dead && (e.t === 'bomber' || e.t === 'fighter' || e.t === 'jet') && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 150 * 150); if (L.some((e) => e.t === 'bomber') && seraSay('bomb', L)) return; }
+  { let n = 0; for (const e of E) if (!e.dead && !e.ally && !e.T.fly && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 55 * 55) n++; if (n >= 22 && cd('swarm', 35) && seraSay('swarm', n)) return; }
+  for (const e of E) if (!e.dead && e.t === 'dropship' && !e.seraK && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 130 * 130) { e.seraK = 1; if (seraSay('drop', e)) return; e.seraK = 0; }
+  if (B && B.armT > 0 && cd('shield', 15) && seraSay('shield')) return;
+  if (G.t >= 240 && P.ult >= 100 && cd('ult', 999) && seraSay('ult')) return;
+  if (G.t - Z.t > 28 && G.t > 30 && cd('status', 40)) seraSay('status');
 }
 
 // ───────── 플레이어 ─────────
@@ -1979,7 +2070,7 @@ function hurtPlayer(d, air) {
     if (gate('barfx', 110)) { ring(P.x, P.z, 6, 24, .25, 0x9ff3ff); flare(P.x, 12 + P.alt, P.z, 0x9ff3ff, 14, .08); burst(P.x, 12 + P.alt, P.z, 5, 0xbff6ff, 80, .2, 4, .5); }
     if (d <= 0) { P.inv = .3; tone(1200, 700, .08, 'triangle', .05); return; }
   }
-  P.hp -= d; P.inv = .6; G.shake = Math.max(G.shake, 4); sfx.hurt();
+  P.hp -= d; P.inv = .6; G.shake = Math.max(G.shake, 4); sfx.hurt(); if (d > P.maxHp * .12 && G.sera && G.t - (G.sera.k.hit ?? -99) > 20) seraSay('hit');
   $('#hurt').style.opacity = .8; setTimeout(() => ($('#hurt').style.opacity = 0), 140);
   num(P.x, 22, P.z, '-' + d, '#ff6a5a', 18);
   { const y = 12 + P.alt; burst(P.x, y, P.z, 10, 0xffb060, 110, .3, 3.5, .9); burst(P.x, y, P.z, 4, 0xffffff, 150, .12, 2.5, .6); burst(P.x, y - 2, P.z, 5, 0x8a93a5, 60, .5, 4, 1.1); flare(P.x, y, P.z, 0xffd0a0, 12, .07);
@@ -2106,7 +2197,7 @@ function drawBuild() {
 
 // ───────── 적 ─────────
 function spawn(type, x, z) {
-  const T = ET[type]; let n = 0; for (const e of E) if (e.t === type) n++;
+  const T = ET[type]; if (T.lazy && !(IM[type] && IM[type].length)) { ensureLazy(type); return null; } let n = 0; for (const e of E) if (e.t === type) n++;
   if (n >= T.max) return null;
   const tm = Math.min(G.t, RUN_TIME) / 60, hs = (1 + .5 * tm + .13 * tm * tm) * (1 + .35 * (G.threat - 1));
   const e = { t: type, T, x, z, vx: 0, vz: 0, kx: 0, kz: 0, yaw: 0, hp: T.hp * (T.r > 10 ? 1 + .35 * (G.threat - 1) : hs), flash: 0, bladeT: 0,
@@ -2130,6 +2221,9 @@ function pickType() {
   if (t > 20) w.push(['trooper', 1.3]); if (t > 60) w.push(['wing', 1.1]); if (t > 90) w.push(['robo', 1.2]); if (t > 125) w.push(['spit', .9]);
   if (t > 140) w.push(['jet', .22]); if (t > 195) w.push(['heli', .18]); if (t > 40) w.push(['aat', .8]); if (t > 110) w.push(['aagun', .3]);
   if (G.t > 200) w.push(['behemoth', .06 * (1 + (G.t - 200) / 50)]);
+  { const ci = G.chi || 0, ap = Math.min(1, ci / 80), tk = 1 + Math.min(G.t, RUN_TIME) / 150;
+    if (ci >= 4 && t > 90) w.push(['fighter', (.25 + .6 * ap) * tk]); if (ci >= 8 && t > 150) w.push(['bomber', (.1 + .25 * ap) * tk]); if (ci >= 12 && t > 100) w.push(['dropship', (.08 + .15 * ap) * tk]);
+    for (const a of w) if (a[0] === 'jet' || a[0] === 'heli' || a[0] === 'wing') a[1] *= tk * (1 + ap); }
   const mix = CH().mix || {}; for (const a of w) a[1] *= mix[a[0]] ?? 1;
   if (G.t > 150) for (const a of w) if (a[0] !== 'ling' && a[0] !== 'wing') a[1] *= 1 + (Math.min(G.t, RUN_TIME) - 150) / 100;
   let tot = 0; for (const a of w) tot += a[1]; let r = Math.random() * tot;
@@ -2188,14 +2282,36 @@ const MB = {
   mb_spy: { mdl: 'm_phantom', pats: ['volley', 'lance', 'pillars', 'summon'] },
   mb_rex: { mdl: 'm_titan', pats: ['barrage2', 'volley', 'lance', 'pillars', 'nova', 'summon'] },
 };
+// ───────── 흑화 기동전사: 오염된 파일럿이 탄 여러 기동전사. 검은 장갑에 붉은 선이 조금. 힘은 세지만 파일럿·휴머노이드가 망가져 기술은 둘뿐
+const DK_PAINT = { sk: { acc: [356, .95, .75], lit: [226, .1, .5], drk: [228, .12, .3], cut: .3 } };
+// 붉은 빛 무늬: 원래 밝게 빛나던 부분과 채도가 높은 선만 골라 붉게(전체의 몇 %만)
+const _dkGlow = new Map();
+function dkGlowTex(tex) {
+  if (_dkGlow.has(tex)) return _dkGlow.get(tex); const im = tex.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const D = x.getImageData(0, 0, c.width, c.height), d = D.data, L = new Float32Array(d.length / 4); let hist = new Uint32Array(64);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), s = mx - mn; const v = mx * .55 + s * .9; L[j] = v; hist[Math.min(63, v * 40 | 0)]++; }
+  let cnt = 0, thr = 1.5; const want = L.length * .06; for (let k = 63; k >= 0; k--) { cnt += hist[k]; if (cnt >= want) { thr = k / 40; break; } }   // 가장 눈에 띄는 6%만
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const a = Math.min(1, Math.max(0, (L[j] - thr) / .12)); d[i] = 255 * a; d[i + 1] = 28 * a; d[i + 2] = 40 * a; }
+  x.putImageData(D, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.colorSpace = tex.colorSpace; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; _dkGlow.set(tex, t); return t;
+}
+const DKM = [['mech4', '칼릭스'], ['m_samurai', '무혼'], ['m_striker', '레이븐'], ['mech3', '재의 날개'], ['m_guardian', '철벽 모르드'], ['m_titan', '파쇄자 고르'], ['m_ranger', '흑안'], ['m_artillery', '붉은 비'],
+  ['m_sky', '추락천사'], ['m_phantom', '공허'], ['m_wizard', '흑마도 벨'], ['m_origin', '이클립스'], ['mech_leg', '타락한 왕관']];
+const DK_MELEE = ['katana', 'saber', 'great', 'spear', 'hammer', 'axe', 'mace'], DK_HEAVY = ['gatling', 'mortar', 'shotgun', 'cannon', 'howitzer'];
+for (const [id, pl] of DKM) {
+  const m = MECHS.find((x) => x.id === id); if (!m) continue; const k = 'dk_' + id;
+  const pats = ['m_wizard', 'm_origin', 'mech_leg', 'm_sky'].includes(id) ? ['pillars', 'volley'] : DK_MELEE.includes(m.prim) ? ['lance', 'volley'] : DK_HEAVY.includes(m.prim) ? ['barrage2', 'volley'] : ['volley', 'lance'];
+  ET[k] = { virt: 1, h: 25, r: 10.5, hp: 2600, spd: 46, dmg: 30, xp: 0, max: 1, yaw: 0, col: 0xff2a3a, mech: 1, dark: 1, boss: `흑화 · ${pl} 「${m.nm.replace(/「|」/g, '')}」` };
+  MB[k] = { mdl: id, pats, dark: 1 };
+}
 const MBV = {};
 function loadBossVis(k) {
   if (MBV[k]) return MBV[k];
   const T = ET[k], col = new THREE.Color(T.col);
   return (MBV[k] = gltfL.loadAsync(`models/${MB[k].mdl}.glb`).then((gl) => {
     const s = gl.scene; s.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(s), hh = bb.max.y - bb.min.y; if (hh > 0) s.scale.multiplyScalar(T.h / hh);
-    s.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; const m = o.material; m.metalness = Math.min(m.metalness ?? 0, .2); m.roughness = Math.max(m.roughness ?? 1, .5); m.metalnessMap = null; m.emissive = col.clone(); m.emissiveMap = m.map || null; m.emissiveIntensity = .85; m.color = col.clone().multiplyScalar(1.35); m.needsUpdate = true; } });
-    s.traverse((o) => { if (o.isMesh) addRim(o.material, 0xff5030, 1.2); });
+    s.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; const m = o.material; m.metalness = Math.min(m.metalness ?? 0, .2); m.roughness = Math.max(m.roughness ?? 1, .5); m.metalnessMap = null; m.emissive = col.clone(); m.emissiveMap = m.map || null; m.emissiveIntensity = .85; m.color = col.clone().multiplyScalar(1.35);
+      if (MB[k].dark) { const src = m.map; if (src && src.image) { m.map = repaintTex(src, DK_PAINT); m.emissiveMap = dkGlowTex(src); } else m.emissiveMap = null; m.color = new THREE.Color(1, .97, 1); m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 2.2; m.roughness = .35; m.metalness = .35; } m.needsUpdate = true; } });
+    s.traverse((o) => { if (o.isMesh) addRim(o.material, MB[k].dark ? 0x9aa6c4 : 0xff5030, MB[k].dark ? .3 : 1.2); });
     const inner = new THREE.Group(); inner.add(s); inner.rotation.y = -Math.PI / 2; const wrap = new THREE.Group(); wrap.add(inner);
     const aura = new THREE.Mesh(new THREE.RingGeometry(8, 11, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: T.col, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); aura.position.y = -1.5; wrap.add(aura);
     const mixer = new THREE.AnimationMixer(s), clip = gl.animations.find((c) => /hover|fly/i.test(c.name)) || gl.animations.find((c) => /idle/i.test(c.name)) || gl.animations[0];
@@ -2379,7 +2495,7 @@ function updEvents(dt) {
 }
 function mechBossAI(e, dt, d, dx, dz) {
   if (e.groggy > 0) { e.mv = 0; return 0; }
-  const T = e.T, toP = Math.atan2(dx, dz), rage = e.hp < e.max * .45, col = T.col, B = MB[e.t];
+  const T = e.T, K = T.dark ? 1.6 : 1, VS = T.dark ? 1.25 : 1, toP = Math.atan2(dx, dz), rage = e.hp < e.max * .45, col = T.col, B = MB[e.t];
   e.yaw = e.st === 'ldash' ? e.ang : toP;
   if (e.st === 'move') {
     e.side = e.side || (Math.random() < .5 ? 1 : -1);
@@ -2396,19 +2512,19 @@ function mechBossAI(e, dt, d, dx, dz) {
   e.ct -= dt;
   switch (e.st) {
     case 'volley':
-      if (e.ct <= 0 && e.cnt < 3) { e.ct = .45; e.cnt++; const n = rage ? 9 : 7; for (let i = 0; i < n; i++) eShot(e.x, e.z, toP + (i - (n - 1) / 2) * .14, 95, 12, 3, col); flare(e.x, T.h * .6, e.z, col, 14, .08); tone(700, 300, .08, 'triangle', .05); }
+      if (e.ct <= 0 && e.cnt < 3) { e.ct = .45; e.cnt++; const n = rage ? 9 : 7; for (let i = 0; i < n; i++) eShot(e.x, e.z, toP + (i - (n - 1) / 2) * .14, 95 * VS, 12 * K, 3, col); flare(e.x, T.h * .6, e.z, col, 14, .08); tone(700, 300, .08, 'triangle', .05); }
       if (e.tm <= 0) done(); return 0;
-    case 'lance': if (e.tm <= 0) { e.st = 'ldash'; e.tm = .6; sfx.dash(); } return 0;
-    case 'ldash': e.mv = e.ang; burst(e.x, 8, e.z, 3, col, 30, .4, 12); if (e.tm <= 0) { G.shake = 3; done(); } return 310;
+    case 'lance': if (e.tm <= 0) { e.st = 'ldash'; e.tm = .6; e.lhit = 0; sfx.dash(); } return 0;
+    case 'ldash': e.mv = e.ang; burst(e.x, 8, e.z, 3, col, 30, .4, 12); if (T.dark && !e.lhit && Math.hypot(P.x - e.x, P.z - e.z) < T.r + P.r + 6) { e.lhit = 1; hurtPlayer(22 * K); } if (e.tm <= 0) { G.shake = 3; done(); } return 310;
     case 'pillars':
       if (e.ct <= 0 && e.cnt < (rage ? 7 : 5)) { e.ct = .28; e.cnt++; const x = P.x + inp.x * 28 + rand(-20, 20), z = P.z + inp.z * 28 + rand(-20, 20);
-        decal(x, z, 18, .8, col, () => { ring(x, z, 4, 18, .3, col); beamFx(x, 120, z, x, 0, z, 2.4, col, .35); burst(x, 4, z, 16, col, 60, .4, 10); lightFlash(x, 12, z, col, 30, .25); sfx.boom(); if (Math.hypot(P.x - x, P.z - z) < 18 + P.r) hurtPlayer(16); }); }
+        decal(x, z, 18, .8, col, () => { ring(x, z, 4, 18, .3, col); beamFx(x, 120, z, x, 0, z, 2.4, col, .35); burst(x, 4, z, 16, col, 60, .4, 10); lightFlash(x, 12, z, col, 30, .25); sfx.boom(); if (Math.hypot(P.x - x, P.z - z) < 18 + P.r) hurtPlayer(16 * K); }); }
       if (e.tm <= 0) done(); return T.spd * .3;
     case 'summon': if (e.tm <= 0) { const n = rage ? 6 : 4; for (let i = 0; i < n; i++) { const a = i / n * TAU; spawn('robo', e.x + Math.cos(a) * 24, e.z + Math.sin(a) * 24); } ring(e.x, e.z, 8, 40, .4, col); done(); } return 0;
     case 'nova': if (e.tm <= 0) { const n = rage ? 28 : 20; for (let i = 0; i < n; i++) eShot(e.x, e.z, i / n * TAU, 70, 12, 5, col); ring(e.x, e.z, 8, 62, .5, col); lightFlash(e.x, 14, e.z, col, 60, .3); if (d < 62 + P.r) hurtPlayer(20); sfx.boom(); G.shake = 4; done(); } return 0;
     case 'barrage2':
       if (e.ct <= 0 && e.cnt < (rage ? 10 : 7)) { e.ct = .18; e.cnt++; const x = P.x + inp.x * 26 + rand(-26, 26), z = P.z + inp.z * 26 + rand(-26, 26); flare(e.x, T.h * .9, e.z, col, 10, .1);
-        decal(x, z, 17, .85, col, () => { ring(x, z, 4, 18, .3, col); burst(x, 4, z, 18, col, 70, .45, 10); mark(x, z, 12, 0x0e0805, 'scorch', 6, .55); sfx.boom(); if (Math.hypot(P.x - x, P.z - z) < 17 + P.r) hurtPlayer(16); }); }
+        decal(x, z, 17, .85, col, () => { ring(x, z, 4, 18, .3, col); burst(x, 4, z, 18, col, 70, .45, 10); mark(x, z, 12, 0x0e0805, 'scorch', 6, .55); sfx.boom(); if (Math.hypot(P.x - x, P.z - z) < 17 + P.r) hurtPlayer(16 * K); }); }
       if (e.tm <= 0) done(); return 0;
   }
   done(); return 0;
@@ -2493,7 +2609,25 @@ function swarm(n) {
     spawn('ling', x, z);
   }
 }
+function darkTick() {
+  const ci = G.chi || 0; if (ci < 8 || G.won || G.bossOn || G.state !== 'play' || (G.chal && G.chal.noDark)) return;
+  if (!G.dkPlan) { const n = ci < 24 ? 1 : ci < 72 ? 2 : 3; G.dkPlan = (n === 1 ? [165] : n === 2 ? [135, 230] : [110, 195, 262]).map((t) => ({ t: t + rand(-8, 8), pair: ci >= 144 && t === 262 })); }
+  for (const p of G.dkPlan) if (!p.done && G.t >= p.t) { p.done = 1; spawnDark(); if (p.pair) later(1.6, spawnDark); }
+}
+function spawnDark(kf) {
+  if (G.state !== 'play' || G.won) return; const ks = DKM.map((x) => 'dk_' + x[0]).filter((k) => ET[k] && !E.some((e) => e.t === k && !e.dead)); if (!ks.length) return;
+  const k = kf || ks[Math.random() * ks.length | 0], [x, z] = spawnPos(150, 175), e = spawn(k, x, z); if (!e) return null; e.dkT = G.t;
+  if (!G.mid || G.mid.dead) G.mid = e; banner(`경고 · ${ET[k].boss}`, 2600); sfx.warn(); screenFlash('#ff2a3a', .25, .6); G.shake = Math.max(G.shake, 3);
+  loadBossVis(k).then((v) => { if (!e.dead && G.state === 'play') { e.vis = v; scene.add(v.wrap); } }).catch(() => { }); return e;
+}
+function shipTick(dt) {   // 함선: 1부 6막부터, 2분 이후 주기적으로. 장이 오를수록 자주·큰 함선
+  const ci = G.chi || 0; if (ci < 20 || G.t < 120 || G.won || G.bossOn) return;
+  if ((G.shipT = (G.shipT ?? 0) - dt) > 0) return; G.shipT = Math.max(16, 42 - ci / 8) * (G.t > 240 ? .7 : 1);
+  const pool = ['frigate']; if (ci >= 48) pool.push('destroyer'); if (ci >= 96) pool.push('battleship'); if (ci >= 120) pool.push('carrier');
+  const k = pool[Math.random() * pool.length | 0], a = rand(0, TAU), e = spawn(k, Math.cos(a) * (ARENA_R + 20), Math.sin(a) * (ARENA_R + 20)); if (e) { banner(`적 함선 접근 · ${{ frigate: '프리깃', destroyer: '구축함', battleship: '전함', carrier: '항공모함' }[k]}`, 1800); sfx.warn(); }
+}
 function updSpawner(dt) {
+  shipTick(dt); darkTick(); seraTick(dt);
   while (G.ev < EVENTS.length && G.t >= EVENTS[G.ev][0]) EVENTS[G.ev++][1]();
   // 날고 있으면 날벌레·대공 보병이 더 몰려온다(하늘도 안전하지 않게)
   if (P.fly && !G.won && (G.flyAcc = (G.flyAcc || 0) + dt) > Math.max(.7, 1.6 - G.t / 300)) { G.flyAcc = 0; const [x, z] = spawnPos(120, 150); if (Math.random() < .55) { spawn('wing', x, z); spawn('wing', x + 8, z + 6); } else spawn('aat', x, z); }
@@ -2504,7 +2638,8 @@ function updSpawner(dt) {
     G.spawnAcc -= 1; if (E.length >= MAX_ALIVE) continue;
     const [x, z] = spawnPos(140, 175), ty = pickType();
     if (ty === 'ling' || ty === 'trooper') for (let i = 0; i < (ty === 'ling' ? 3 : 2) + (G.t > 180 ? 1 : 0) + (G.t > 250 ? 1 : 0); i++) spawn(ty, x + rand(-9, 9), z + rand(-9, 9));
-    else if (ty === 'jet') { const a = rand(0, TAU); spawn('jet', Math.cos(a) * (ARENA_R + 40), Math.sin(a) * (ARENA_R + 40)); }
+    else if (ty === 'jet' || ty === 'fighter' || ty === 'bomber') { const a = rand(0, TAU); for (let i = 0; i < (ty === 'fighter' && G.t > 180 ? 2 : 1); i++) spawn(ty, Math.cos(a) * (ARENA_R + 40) + i * 14, Math.sin(a) * (ARENA_R + 40)); }
+    else if (ty === 'dropship') { const a = rand(0, TAU); spawn('dropship', Math.cos(a) * (ARENA_R + 20), Math.sin(a) * (ARENA_R + 20)); }
     else spawn(ty, x, z);
   }
 }
@@ -2526,7 +2661,28 @@ function midBoss(k) {
 // 보병·공중·중간 보스의 행동. 이동 방향은 e.mv(각도)에, 속도는 돌려준다
 function unitAI(e, dt, d, dx, dz) {
   const T = e.T, toP = Math.atan2(dx, dz), rage = e.hp < e.max * .4; e.mv = toP;
-  switch (e.t) {
+  switch (T.as || e.t) {
+    case 'bomber': {   // 폭격기: 기체 위를 가로지르며 폭탄을 줄지어 떨어뜨린다
+      if (e.ang == null || (Math.hypot(e.x, e.z) > ARENA_R + 40 && Math.cos(e.ang - Math.atan2(-e.x, -e.z)) < .2)) { e.ang = toP + rand(-.15, .15); e.bombs = 6; }
+      e.mv = e.ang; e.yaw = e.ang; e.bank = 0; e.ct = (e.ct || 0) - dt;
+      if (e.bombs > 0 && d < 70 && e.ct <= 0) { e.ct = .22; e.bombs--; const bx = e.x, bz = e.z, rr = 18; decal(bx, bz, rr, .9, 0xff7a3a, () => { ring(bx, bz, 4, rr + 6, .3, 0xffa04a); burst(bx, 4, bz, 14, 0xff8a3a, 70, .4, 9); mark(bx, bz, rr * .7, 0x0e0805, 'scorch', 4, .5); if (gate('bmb', 60)) sfx.boom(); if (P.alt <= 10 && Math.hypot(P.x - bx, P.z - bz) < rr + P.r) hurtPlayer(T.xp * 3 + 14); }); }
+      return T.spd;
+    }
+    case 'dropship': {   // 수송선: 기체 근처에 내려와 보병을 떨구고 떠난다
+      if (e.leave) { e.mv = Math.atan2(e.x, e.z); if (Math.hypot(e.x, e.z) > ARENA_R + 30) { e.dead = true; } return T.spd * 1.3; }
+      if (e.st === 'drop') { if ((e.tm -= 0) <= 0) { for (let i = 0; i < 5; i++) spawn(i % 2 ? 'robo' : 'trooper', e.x + rand(-12, 12), e.z + rand(-12, 12)); burst(e.x, 6, e.z, 16, 0xc8d8ff, 60, .5, 9, .2); ring(e.x, e.z, 4, 24, .3, 0xc8d8ff); e.leave = 1; } return 0; }
+      if (d < 70) { e.st = 'drop'; e.tm = 1.2; banner('적 수송선 · 병력 투하', 1200); return 0; }
+      return T.spd;
+    }
+    case 'frigate': case 'destroyer': case 'battleship': case 'carrier': {   // 함선: 높이 떠서 거리를 두고 포격, 항공모함은 전투기를 띄운다
+      const want = 150, orb = Math.atan2(e.x - P.x, e.z - P.z) + .25; e.mv = d > want + 25 ? toP : d < want - 25 ? toP + Math.PI : Math.atan2(P.x + Math.sin(orb) * want - e.x, P.z + Math.cos(orb) * want - e.z); e.yaw = e.mv; e.bank = 0;
+      if (e.tm <= 0 && d < 260) { const k = e.t; e.tm = k === 'battleship' ? 3.2 : k === 'carrier' ? 8 : 3.8;
+        if (k === 'carrier') { for (let i = 0; i < 3; i++) spawn('fighter', e.x + rand(-20, 20), e.z + rand(-20, 20)); banner('항공모함 · 전투기 출격', 1200); }
+        const nm = k === 'battleship' ? 5 : k === 'destroyer' ? 3 : 0; for (let i = 0; i < nm; i++) { const tx = P.x + inp.x * 20 + rand(-26, 26), tz = P.z + inp.z * 20 + rand(-26, 26), eta = enemyMissile(e, tx, tz, 14 + nm * 2, .1 + i * .18); if (eta) decal(tx, tz, 17, eta, 0xff7a3a); }
+        e.cnt = k === 'frigate' ? 8 : 5; e.ct = 0; flare(e.x, T.fly, e.z, T.col, 18, .12); if (gate('ship', 400)) tone(120, 60, .35, 'sawtooth', .05); }
+      if (e.cnt > 0 && (e.ct -= dt) <= 0) { e.cnt--; e.ct = .1; if (P.fly) aaShot(e, 165, 9, .08, 0xffa070); else eShot(e.x, e.z, toP + rand(-.12, .12), 130, 10, 2.6, 0xffa070); flare(e.x + Math.sin(toP) * 8, T.fly, e.z + Math.cos(toP) * 8, 0xffd0a0, 9, .05); }
+      return T.spd;
+    }
     case 'trooper': {
       if (e.st === 'fire') { e.yaw = toP; e.ct -= dt; if (e.ct <= 0 && e.cnt > 0) { e.cnt--; e.ct = .13; const a = toP + rand(-.07, .07); eShot(e.x + Math.sin(a) * 4, e.z + Math.cos(a) * 4, a, 105, T.dmg, 2, 0xffc060); flare(e.x + Math.sin(a) * 5, 7, e.z + Math.cos(a) * 5, 0xffd27a, 6, .06); tone(900, 500, .04, 'square', .012); }
         if (e.cnt <= 0 && e.ct <= -.25) { e.st = 'move'; e.tm = rand(1.6, 2.4); } return 0; }
@@ -2630,6 +2786,7 @@ function kill(e) {
   if (e.dead) return; e.dead = true; cancelDecal(e.dec); e.dec = null;
   const T = e.T; G.kills++; comboKill(e); elemKill(e);
   if (e.t === 'barrel') later(.05, () => explode(e.x, e.z, 46, 160 * (1 + .25 * (G.threat - 1)), 0xff7a3a));
+  if (T.dark) { for (let i = 0; i < 12; i++) dropGem(e.x + rand(-14, 14), e.z + rand(-14, 14), 4); picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); G.bonusCore = (G.bonusCore || 0) + 160; G.st.dark = (G.st.dark || 0) + 1; later(.6, () => seraSay('darkKill', e)); }
   if (e.flee) { banner('보물 운반선 격추!', 1600); for (let i = 0; i < 18; i++) dropGem(e.x + rand(-16, 16), e.z + rand(-16, 16), 4); picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); G.bonusCore = (G.bonusCore || 0) + 120; }
   if (e.elite) { for (let i = 0; i < 5; i++) dropGem(e.x + rand(-10, 10), e.z + rand(-10, 10), 3); if (--G.elites <= 0) { picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); banner('정예 섬멸 · 전리품', 1600); } } if (P.lifesteal) P.hp = Math.min(P.maxHp, P.hp + P.lifesteal);
   burst(e.x, T.h * .5, e.z, T.r > 10 ? 70 : 12, T.col, T.r > 10 ? 130 : 60, T.r > 10 ? .9 : .45, T.r > 10 ? 14 : 9);
@@ -2708,7 +2865,7 @@ function updEnemies(dt) {
     }
     const sk = e.slowK || 1; e.slowK = 1; e.vx = mx * sp * sk; e.vz = mz * sp * sk;
     e.x += (e.vx + e.kx) * dt; e.z += (e.vz + e.kz) * dt; const kd = Math.max(0, 1 - 8 * dt); e.kx *= kd; e.kz *= kd;
-    const er = Math.hypot(e.x, e.z), lim = e.t === 'jet' ? ARENA_R + 70 : ARENA_R - 4; if (er > lim) { e.x *= lim / er; e.z *= lim / er; }
+    const er = Math.hypot(e.x, e.z), lim = (e.T.as || e.t) === 'jet' || e.t === 'bomber' || e.t === 'dropship' ? ARENA_R + 70 : e.T.ship ? ARENA_R + 40 : ARENA_R - 4; if (er > lim) { e.x *= lim / er; e.z *= lim / er; }
     if (e.st !== 'fuse' && e.st !== 'stomp' && sp > 0) { const want = Math.atan2(mx, mz); let da = want - e.yaw; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; e.yaw += da * Math.min(1, dt * 9); }
     // 접촉 피해
     if (TG.T) { if (d < T.r + TG.T.r + 3 && e.born <= 0 && !(e.frzT > 0)) unitHit(TG, Math.max(8, T.dmg) * 3 * dt * (1 + .35 * (G.threat - 1)), e); }
@@ -2770,6 +2927,7 @@ function win() {
   ring(P.x, P.z, 10, 260, 1.4, 0xffcf5a); G.endT = 2.2;
 }
 function endRun(won) {
+  { const am = $('#aiMon'); if (am) am.classList.remove('on'); clearInterval(seraSay.ty); }
   G.state = 'over'; music.pause(); stickEnd({ pointerId: stick.id }); $('#pause').classList.add('hide'); $('#lvl').classList.add('hide'); if (P.beamB) { P.beamB.m.visible = false; P.beamB = null; }
   if (!muted) { const j = jingle[won ? 'win' : 'lose']; j.currentTime = 0; j.volume = .6; j.play().catch(() => { }); }
   const key = `c${G.chi + 1}`, prev = save.best[key] || { t: 0, k: 0, w: 0 };
@@ -2811,13 +2969,17 @@ async function startRun() {
   if (G.chal) { if (G.chal.pDmg) P.dmgMul *= G.chal.pDmg; if (G.chal.pHp) { P.maxHp = Math.round(P.maxHp * G.chal.pHp); P.hp = P.maxHp; } if (G.chal.noRegen) P.regen = 0; }
   G.recOk = (CHAPTERS[G.chi].rec || []).includes(MECH(save.mech).cls) || !!MECH(save.mech).allCls; if (G.recOk) { P.dmgMul *= 1.15; P.maxHp = Math.round(P.maxHp * 1.1); P.hp = P.maxHp; }
   // 등급 관문: 1막을 지나면 장마다 요구 등급이 있다. 등급이 모자란 기체는 아무리 강화해도 적이 그만큼 따라 강해져 오래 걸린다
-  { const m = MECH(save.mech), ci = G.chi, gap = rankGap(m, ci), eD = 1.25 + ci * .045, eH = 1.2 + ci * .04, rD = P.dmgMul / (G.recOk ? 1.15 : 1) / eD, rH = P.maxHp / (G.recOk ? 1.1 : 1) / (100 * eH), ex = gap ? .95 : .6;
-    G.rkGap = gap; G.eHpAdj = (rD > 1 ? Math.pow(rD, ex) : 1) * (1 + .9 * gap); G.bHpAdj = (rD > 1 ? Math.pow(rD, ex + .1) : 1) * (1 + 1.1 * gap); G.eDmgAdj = (rH > 1 ? Math.pow(rH, ex * .9) : 1) * (1 + .35 * gap);
+  { const m = MECH(save.mech), ci = G.chi, gap = rankGap(m, ci), th = G.threat, rq = reqPow(ci), hpTh = 1 + .35 * (th - 1), dTh = 1 + .2 * (th - 1);
+    const esH = Math.max(1, rq / (1.15 * hpTh)), rqH = 132 * Math.pow(rq / 1.15, .895), esD = Math.max(1, rqH / (132 * dTh));
+    const rD = P.dmgMul / (G.recOk ? 1.15 : 1) / Math.max(1.15 * hpTh, rq), rH = P.maxHp / (G.recOk ? 1.1 : 1) / Math.max(132 * dTh, rqH), ex = gap ? .95 : .5;
+    G.rkGap = gap; G.eHpAdj = esH * (rD > 1 ? Math.pow(rD, ex) : 1) * (1 + .9 * gap); G.bHpAdj = esH * (rD > 1 ? Math.pow(rD, ex + .1) : 1) * (1 + 1.1 * gap); G.eDmgAdj = esD * (rH > 1 ? Math.pow(rH, ex * .9) : 1) * (1 + .35 * gap);
     if (gap) later(3, () => banner(`권장 등급 미달 · ${RAR[RAR_ORDER[reqRank(ci)]].nm} 이상 권장 · 적이 훨씬 강합니다`, 3000)); }
   { const m = MECH(save.mech); $('#bUlt').firstElementChild.innerHTML = ico2('sk:' + m.id + ':q', '#ffd98a'); const EL0 = ELEM[m.el]; $('#bElem').firstElementChild.innerHTML = ico2('el_' + m.el, EL0.col); $('#bElem').style.setProperty('--ec', EL0.col); $('#bElem').title = `${EL0.sk.nm} · 계열 기술 (R)`; $('#bAuto').style.setProperty('--ec', EL0.col); UP.elemUp.nm = `${EL0.nm} 각성`; $('#bUlt').title = `${m.ult.nm} (Q)`; $('#bAuto').firstElementChild.innerHTML = ico2('sk:' + m.id + ':e', '#ffffff'); $('#bAuto').title = `${m.auto.nm} · 스킬 (E)`;
     $('#bFly').firstElementChild.innerHTML = ico('fly'); $('#pfp').style.backgroundImage = `url(img/${m.id}.jpg?v=15)`; $('#chLabel').textContent = `${G.chal ? (G.chal.label || '도전') : stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}`; }
   save.stat.runs++; const D = save.daily; if (D.mechs && !D.mechs.includes(save.mech)) D.mechs.push(save.mech); persist();
   $('#title').classList.add('hide'); $('#over').classList.add('hide'); $('#lvl').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.remove('hide'); $('#boss').classList.add('hide');
+  G.shipT = null; G.dkPlan = null; G.sera = { t: -99, k: {} }; $('#aiMon') && $('#aiMon').classList.remove('on');
+  { const ci = G.chi; if (ci >= 4) ensureLazy('fighter'); if (ci >= 8) ensureLazy('bomber'); if (ci >= 12) ensureLazy('dropship'); if (ci >= 20) ensureLazy('frigate'); if (ci >= 48) ensureLazy('destroyer'); if (ci >= 96) ensureLazy('battleship'); if (ci >= 120) ensureLazy('carrier'); }
   initMission(CHAPTERS[G.chi]); initHazards(CHAPTERS[G.chi].theme); initEvents();
   if (THEME_HZ[CHAPTERS[G.chi].theme]) later(3, () => banner(THEME_HZ[CHAPTERS[G.chi].theme], 2800)); { const bk = CHAPTERS[G.chi].boss; if (bk && ET[bk] && ET[bk].virt) loadBossVis(bk).catch(() => { }); }
   $('#btns').style.display = ''; drawSlots(); if (!G.chal) await storyBefore(G.chi); G.state = 'play'; last = performance.now();
@@ -3820,7 +3982,7 @@ function addExp(e) { const A = save.acc; A.exp += e; let up = 0;
   return up; }
 function metaReward(won) {
   const ci = G.chi || 0, ex = Math.round((won ? 90 : 40) * (1 + ci * .06) * (won || G.t > 60 ? 1 : .3));
-  const ore = won ? 2 + Math.floor(ci / 6) : (G.t >= 120 ? 1 : 0), chip = won ? 2 + Math.floor(ci / 8) : (G.t >= 180 ? 1 : 0);
+  const ore = won ? Math.max(1, Math.round((2 + Math.floor(ci / 6)) * .38)) : (G.t >= 120 ? 1 : 0), chip = won ? Math.max(1, Math.round((2 + Math.floor(ci / 8)) * .38)) : (G.t >= 180 ? 1 : 0);
   save.ore += ore; save.chip += chip; const up = addExp(ex);
   return { html: `<div class="mrw">${ore ? `<span>${ico('ore')}정련 합금 <b class="num">+${ore}</b></span>` : ''}${chip ? `<span>${ico('chip')}강화 회로 <b class="num">+${chip}</b></span>` : ''}<span class="ex">계정 경험치 <b class="num">+${ex}</b>${up ? ` · <em>Lv ${save.acc.lv} 달성 · 우편함에 보상</em>` : ''}</span></div>` }; }
 
@@ -4313,7 +4475,7 @@ function chStarsTxt(i) { const s = save.stars[i + 1] || 0; return '★'.repeat(s
 // 판 정산: 코어 + 챕터 별·첫 클리어 결정 + 임무 진행
 function runReward(won) {
   const mul = 1 + .25 * (G.threat - 1), a = Math.round(G.kills / 9), b = Math.round(G.t / 5), c = won ? Math.round(120 * G.threat) : 0, d = G.st.big * 15;
-  let earned = Math.round((a + b + c + d) * mul) + (G.bonusCore || 0); save.core += earned; G.lastCore = earned;
+  let earned = Math.round((a + b + c + d) * mul * (G.chi < 24 ? 1 : .38)) + (G.bonusCore || 0); save.core += earned; G.lastCore = earned;
   save.stat.kills += G.kills; if (won) save.stat.wins++;
   // 별: 클리어 · 내구 50% 이상 · 여왕을 60초 안에
   const ci = G.chi, got = [won, won && P.hp >= P.maxHp * .5, won && G.t <= (G.finalT ?? RUN_TIME) + 60], n = got.filter(Boolean).length, prev = save.stars[ci + 1] || 0;
@@ -4343,13 +4505,13 @@ function runReward(won) {
 }
 
 // ── 뽑기(보급 신호): 확률 공개 · 10회 영웅 이상 1개 확정 · 60회 안에 신화 확정 · 중복은 별 +1
-const GACHA = { one: 100, ten: 900, pity: 60, rates: [['UR', 1.5], ['SSR', 3.5], ['SR', 10], ['R', 25], ['core', 60]] };
+const GACHA = { one: 100, ten: 900, pity: 60, rates: [['UR', 1.5], ['SSR', 3.5], ['SR', 10], ['R', 15], ['A', 15], ['core', 55]] };
 function gachaRoll(forceSR) {
   const P0 = save.pity; P0.n = (P0.n || 0) + 1;
   let tier;
   if (P0.n >= GACHA.pity) tier = 'UR';
   else { let r = Math.random() * 100; for (const [k, w] of GACHA.rates) { if ((r -= w) < 0) { tier = k; break; } } tier ||= 'core'; }
-  if (forceSR && (tier === 'R' || tier === 'core')) tier = 'SR';
+  if (forceSR && (tier === 'R' || tier === 'A' || tier === 'core')) tier = 'SR';
   if (tier === 'UR') P0.n = 0;
   if (tier === 'core') { const v = [80, 120, 200][(Math.random() * 3) | 0]; save.core += v; return { tier: 'core', v }; }
   const pool = MECHS.filter((m) => m.rar === tier), m = pool[(Math.random() * pool.length) | 0];
@@ -4363,7 +4525,7 @@ function doPull(n) {
   const cost = n === 10 ? GACHA.ten : GACHA.one; if (save.gem < cost) { flashMsg('결정이 부족합니다'); return; }
   save.gem -= cost; const out = []; for (let i = 0; i < n; i++) out.push(gachaRoll(n === 10 && i === n - 1 && !out.some((o) => ['SR', 'SSR', 'UR'].includes(o.tier))));
   persist(); sfx.lvl();
-  const best = out.reduce((a, o) => Math.max(a, RAR_ORDER.indexOf(o.tier)), -1); { const top = out.filter((o) => o.m).sort((a, b) => RAR_ORDER.indexOf(b.tier) - RAR_ORDER.indexOf(a.tier))[0]; if (top && RAR_ORDER.indexOf(top.tier) >= 3) gachaTop = top.m.id; } if (best >= 3) { screenFlash(best === 4 ? '#ff5a7a' : '#ffb84a', .5, .9); tone(400, 1600, .6, 'triangle', .1); }
+  const best = out.reduce((a, o) => Math.max(a, RAR_ORDER.indexOf(o.tier)), -1); { const top = out.filter((o) => o.m).sort((a, b) => RAR_ORDER.indexOf(b.tier) - RAR_ORDER.indexOf(a.tier))[0]; if (top && RAR_ORDER.indexOf(top.tier) >= 4) gachaTop = top.m.id; } if (best >= 4) { screenFlash(best === 5 ? '#ff5a7a' : best === 4 ? '#ff5a7a' : '#ffb84a', .5, .9); tone(400, 1600, .6, 'triangle', .1); }
   $('#gres').innerHTML = out.map((o, i) => { const R0 = RAR[o.tier] || { nm: '코어', col: '#5fe3ff' };
     return `<div class="gc" style="--rc:${R0.col};--rg:${R0.col}66;animation-delay:${i * .09}s">${o.m ? `<img src="img/${o.m.id}.jpg?v=15" alt="">` : `<div class="ic">${ico('core')}</div>`}`
       + `${o.isNew ? '<span class="new">NEW</span>' : ''}<b>${o.m ? o.m.nm : '코어 ' + o.v}</b><small>${o.m ? R0.nm + (o.up ? ' · ★' + o.up : o.back ? ' · ✦' + o.back : '') : '재화'}</small></div>`; }).join('');
@@ -4618,7 +4780,7 @@ window.LS = {
   drawStaticIcons(); drawTitle(); drawSkMode();
   const jobs = [buildTerrain(), ensureMech(save.mech), loadModel('rock', 'p_rock2', 22, 0), loadModel('crystal', 'p_crystal', 20, 0),
     loadMissile(), loadMoves(), loadWeapon('mpod', 'wm_mpod')];
-  for (const k in ET) if (!ET[k].virt) jobs.push(loadModel(k, ET[k].file, ET[k].h, 0, ET[k]));
+  for (const k in ET) if (!ET[k].virt && !ET[k].lazy) jobs.push(loadModel(k, ET[k].file, ET[k].h, 0, ET[k]));
   let done = 0; jobs.forEach((j) => j.then(() => ($('#load').textContent = `불러오는 중 ${Math.round(++done / jobs.length * 100)}%`)));
   try {
     await Promise.all(jobs); initXF(); buildVFX(); buildLobby(); buildPools(); buildParticles(); buildDrones(); buildBarrier(); buildBeams(); buildBits(); mslInit(); tfInit();
@@ -4654,4 +4816,4 @@ async function makeThumb(id, size = 512, bg = 0x0d1428) {
   thumbR.render(sc, cam2); const url = thumbR.domElement.toDataURL('image/jpeg', .9);
   par.add(P.wrap); extra.forEach((o) => scene.add(o)); G.state = st; save.mech = sm; return url;
 }
-if (location.search.includes('dev')) window.__g = { get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
+if (location.search.includes('dev')) window.__g = { spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
