@@ -569,6 +569,7 @@ async function loadMech(id) {
     if (o.isMesh) { o.frustumCulled = false; const m = o.material; if (m.map && !m.userData.map0) m.userData.map0 = m.map; { const P0 = paintOf(id); if (P0 && m.map) m.map = repaintTex(m.userData.map0, P0); } m.metalness = Math.min(m.metalness, .15); m.roughness = Math.max(m.roughness, .6); m.metalnessMap = null; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 1.05; m.color.setScalar(1.6); m.needsUpdate = true; }
   });
   try { await applyMarks(g, id); } catch (e) { console.warn('marks', e); }
+  g.scene.traverse((o) => { if (o.isMesh) for (const mm of Array.isArray(o.material) ? o.material : [o.material]) addRim(mm, 0x8fe4ff, 1.1); });
   // 달리기 동작에 섞인 전진 이동을 지워 제자리에서 뛰게 한다
   for (const clip of g.animations) for (const tr of clip.tracks) {
     if (!/^Hips\.position$/.test(tr.name)) continue;
@@ -756,6 +757,14 @@ const onlyBones = (clip, name, keep) => new THREE.AnimationClip(name, clip.durat
 
 // ───────── 그리기 풀 ─────────
 const dummy = new THREE.Object3D(), tmpC = new THREE.Color();
+function addRim(m, col, k) {
+  if (!m || m.userData.rim) return; m.userData.rim = 1; const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r);
+    sh.uniforms.uRimC = { value: new THREE.Color(col) }; sh.uniforms.uRimK = { value: k };
+    sh.fragmentShader = 'uniform vec3 uRimC; uniform float uRimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float rimF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRimC * pow(rimF, 2.4) * uRimK; }`); };
+  m.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|rim' + col + k; }; m.needsUpdate = true;
+}
 function instanced(geo, mat, max) {
   const m = new THREE.InstancedMesh(geo, mat, max);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0;
@@ -773,10 +782,10 @@ function buildPools() {
     if (ET[k].virt) { IM[k] = []; continue; }
     const m = new THREE.MeshLambertMaterial({ map: MODELS[k].map, emissiveMap: MODELS[k].map, emissive: new THREE.Color(ET[k].col).lerp(new THREE.Color(0xffffff), .45), emissiveIntensity: .95 });
     if (ET[k].mech) m.emissiveIntensity = .55;
-    m.color.setScalar(1.7); IM[k] = MODELS[k].geos.map((g) => instanced(g, m, ET[k].max));
+    m.color.setScalar(1.7); addRim(m, 0xff5030, 1.3); IM[k] = MODELS[k].geos.map((g) => instanced(g, m, ET[k].max));
   }
   imShadow = instanced(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .3, depthWrite: false }), 180);
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .5, depthWrite: false }), 180);
   imShadow.renderOrder = 2;
   imShot = instanced(new THREE.BoxGeometry(1.1, 1.1, 9), flatMat(), 260);
   imEB = instanced(new THREE.SphereGeometry(2.4, 12, 8), flatMat(), 280);
@@ -2184,6 +2193,7 @@ function loadBossVis(k) {
   return (MBV[k] = gltfL.loadAsync(`models/${MB[k].mdl}.glb`).then((gl) => {
     const s = gl.scene; s.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(s), hh = bb.max.y - bb.min.y; if (hh > 0) s.scale.multiplyScalar(T.h / hh);
     s.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; const m = o.material; m.metalness = Math.min(m.metalness ?? 0, .2); m.roughness = Math.max(m.roughness ?? 1, .5); m.metalnessMap = null; m.emissive = col.clone(); m.emissiveMap = m.map || null; m.emissiveIntensity = .85; m.color = col.clone().multiplyScalar(1.35); m.needsUpdate = true; } });
+    s.traverse((o) => { if (o.isMesh) addRim(o.material, 0xff5030, 1.2); });
     const inner = new THREE.Group(); inner.add(s); inner.rotation.y = -Math.PI / 2; const wrap = new THREE.Group(); wrap.add(inner);
     const aura = new THREE.Mesh(new THREE.RingGeometry(8, 11, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: T.col, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); aura.position.y = -1.5; wrap.add(aura);
     const mixer = new THREE.AnimationMixer(s), clip = gl.animations.find((c) => /hover|fly/i.test(c.name)) || gl.animations.find((c) => /idle/i.test(c.name)) || gl.animations[0];
@@ -2266,8 +2276,9 @@ function themeTex(th) {
 }
 function applyTheme(th, gc) {
   if (!terrainMat) return; _sandMap ??= terrainMat.map;
-  if (!th || th === 'sand') { terrainMat.map = _sandMap; terrainMat.emissiveMap = null; terrainMat.emissive.setRGB(0, 0, 0); terrainMat.color.setRGB(gc[0], gc[1], gc[2]); }
-  else { const T = themeTex(th); terrainMat.map = T.map; terrainMat.emissiveMap = T.glow; terrainMat.emissive.setRGB(T.glow ? 1 : 0, T.glow ? 1 : 0, T.glow ? 1 : 0); terrainMat.emissiveIntensity = T.gi; terrainMat.color.setRGB(lerp(1, gc[0], .3), lerp(1, gc[1], .3), lerp(1, gc[2], .3)); }
+  const GK = .78;
+  if (!th || th === 'sand') { terrainMat.map = _sandMap; terrainMat.emissiveMap = null; terrainMat.emissive.setRGB(0, 0, 0); terrainMat.color.setRGB(gc[0] * GK, gc[1] * GK, gc[2] * GK); }
+  else { const T = themeTex(th); terrainMat.map = T.map; terrainMat.emissiveMap = T.glow; terrainMat.emissive.setRGB(T.glow ? 1 : 0, T.glow ? 1 : 0, T.glow ? 1 : 0); const DK = { snow: .7, lava: .55, void: .7, hive: .7 }[th] || GK; terrainMat.emissiveIntensity = T.gi * (th === 'lava' ? .3 : .45); terrainMat.color.setRGB(lerp(1, gc[0], .3) * DK, lerp(1, gc[1], .3) * DK, lerp(1, gc[2], .3) * (th === 'snow' ? .74 : DK)); }
   terrainMat.needsUpdate = true;
   if (th && th !== 'sand' && !DECOR[th]) DECOR[th] = buildDecor(th);
   for (const k in DECOR) DECOR[k].visible = k === th;
@@ -2777,7 +2788,7 @@ function endRun(won) {
   lsEmit('runEnd', { won, ch: G.chi + 1, t: Math.round(G.t), kills: G.kills, mech: save.mech, maxCombo: G.st.maxCombo || 0, chal: G.chal, core: rw.earned, big: G.st.big || 0, ults: G.st.ults || 0, skills: G.st.skills || 0, flights: G.st.flights || 0, hpPct: +(Math.max(0, P.hp) / P.maxHp).toFixed(3), stars: (G.lastStars || []).slice() });
   { const dl = won && !G.chal && DEBRIEF[G.chi]; $('#ovLine').classList.toggle('hide', !dl); if (dl) $('#ovLine').innerHTML = `<b>${dl[0]}</b><span>${dl[1]}</span>`; }
   if (!won && G.failMsg) $('#ovSub').textContent += ` · ${G.failMsg}`;
-  $('#hud').classList.add('hide');
+  $('#hud').classList.add('hide'); { const el = $('#stStrip'); if (el) el.classList.remove('on'); }
 }
 function togglePause() {
   if (G.state === 'play') { G.state = 'pause'; drawBuild(); $('#pause').classList.remove('hide'); music.pause(); }
@@ -2786,6 +2797,7 @@ function togglePause() {
 function countUp(root) { root.querySelectorAll('[data-to]').forEach((el) => { const to = +el.dataset.to, t0 = performance.now(); const f = (now) => { const k = Math.min(1, (now - t0) / 900); el.textContent = '+' + Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+addEventListener('pointerdown', function firstTouch() { removeEventListener('pointerdown', firstTouch); audioInit(); if (G.state === 'play' && !muted) music.play().catch(() => { }); }, { once: false });
 async function startRun() {
   if (!save.own[save.mech]) return;
   audioInit(); $('#start').disabled = true; $('#retry').disabled = true; const st0 = $('#start').textContent; $('#start').textContent = '기체 준비 중…';
@@ -4517,8 +4529,14 @@ function showStory(kick, title, text) {
 async function storyBefore(ci) {
   const C = CHAPTERS[ci], A = ACTS[C.a], Pt = PARTS.find((p) => p.no === C.part); save.seen ??= {};
   if (C.n !== 1) return;
-  if (C.ai === 0 && Pt && !save.seen['p' + C.part]) { save.seen['p' + C.part] = 1; persist(); await showStory(`${C.part}부`, Pt.nm, Pt.syn); }
-  if (A && A.story && !save.seen['a' + C.a]) { save.seen['a' + C.a] = 1; persist(); await showStory(`${C.part}부 ${C.ai + 1}막 · ${A.nm}`, A.st, A.story); }
+  // 웹게임 원칙(클릭 한 번에 바로 전투): 이야기는 전투가 시작된 뒤 화면 아래 자막으로 흘려 보낸다
+  if (C.ai === 0 && Pt && !save.seen['p' + C.part]) { save.seen['p' + C.part] = 1; persist(); later(4, () => storyStrip(`${C.part}부 · ${Pt.nm}`, Pt.syn)); }
+  if (A && A.story && !save.seen['a' + C.a]) { save.seen['a' + C.a] = 1; persist(); later(C.ai === 0 && C.part === Pt?.no ? 16 : 4, () => storyStrip(`${C.part}부 ${C.ai + 1}막 · ${A.nm} 「${A.st}」`, A.story)); }
+}
+function storyStrip(kick, text) {
+  if (G.state !== 'play') return; const el = $('#stStrip'); if (!el) return;
+  el.innerHTML = `<small>${kick}</small><p>${text}</p>`; el.classList.add('on'); clearTimeout(storyStrip.t);
+  storyStrip.t = setTimeout(() => el.classList.remove('on'), Math.min(14000, 4200 + text.length * 70));
 }
 function storyAfter(ci) {
   const C = CHAPTERS[ci], Pt = PARTS.find((p) => p.no === C.part); save.seen ??= {};
@@ -4605,6 +4623,7 @@ window.LS = {
     $('#load').classList.add('hide'); booted = true; drawTitle(); await enterLobby();
     mailInit(); drawTitle(); if (new URLSearchParams(location.search).get('coupon')) openProf('cpn');
     window.dispatchEvent(new Event('ls:ready'));
+    if (!save.stat.runs && !new URLSearchParams(location.search).has('dev') && !new URLSearchParams(location.search).get('coupon')) { save.ch = 1; startRun(); }
   } catch (e) { $('#load').textContent = '자료를 불러오지 못했습니다. 새로고침해 주세요.' + (location.search.includes('dev') ? ' ' + e.message + ' @ ' + (e.stack || '').split('\n')[1] : ''); console.error(e); }
   requestAnimationFrame(frame);
 })();
