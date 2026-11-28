@@ -1321,6 +1321,7 @@ function movePlayer(dt) {
     let ax = 0, ay = 0;
     for (const e of G.enemies) { const rr = e.boss ? 230 : e.elite ? 170 : 130, d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d < rr) { const w = (rr - d) * (e.boss || e.elite ? 1.6 : 1); ax -= (e.x - p.x) / d * w; ay -= (e.y - p.y) / d * w; } }
     /* 11-28 자동 개선: 예고 고리·장판은 피하고, 체력 30% 아래면 사당 쪽으로 물러난다(사람처럼) */
+    for (const e of G.enemies) if (e.tele > 0 && !e.dead && e.ca != null) { const cx = Math.cos(e.ca), cy = Math.sin(e.ca), rx = p.x - e.x, ry = p.y - e.y, along = rx * cx + ry * cy, side = -rx * cy + ry * cx; if (along > -30 && along < 420 && Math.abs(side) < e.r + 60) { const sg = side >= 0 ? 1 : -1; ax += -cy * sg * 900; ay += cx * sg * 900; } }   /* BF2 자동: 돌진선 피하기 */
     for (const z of (G.tele || []).concat(G.pzs || [])) { const d = Math.hypot(z.x - p.x, (z.y - p.y) / 0.62) || 1, R = (z.r || 60) + 50; if (d < R) { ax -= (z.x - p.x) / d * (R - d) * 4; ay -= (z.y - p.y) / d * (R - d) * 4; } }
     const low = p.hp < p.max * 0.3; let near = null, nd = 360; if (!low) for (const e of G.enemies) { if (e.fly) continue; const d = Math.hypot(e.x - sh.x, e.y - sh.y); if (d < nd) { nd = d; near = e; } }   /* 사당에 붙은 적이 있으면 그쪽부터 막는다 */
     const tg = low ? null : near || densest(p.x, p.y, 600);
@@ -2236,7 +2237,7 @@ function enemies(dt) {
     /* 돌진: 붉은 선으로 미리 알린 뒤 달려든다 */
     if (d.charger && (e.elite || e.boss || e.type === 'zboar' || d.vtier)) {
       e.t1 -= dt;
-      if (e.t1 <= 0 && e.tele <= 0 && e.chg <= 0 && dd < 420) { e.tele = 0.7; e.ca = Math.atan2(dy, dx); }
+      if (e.t1 <= 0 && e.tele <= 0 && e.chg <= 0 && dd < 420) { e.tele = e.boss || e.nem ? 0.9 : 0.7; e.teleMax = e.tele; e.ca = Math.atan2(dy, dx); }   /* BF1 우두머리 돌진 예고 0.9초 */
       if (e.tele > 0) { e.tele -= dt; if (e.tele <= 0) { e.chg = 0.6; e.t1 = rnd(4, 6); } continue; }
       if (e.chg > 0) { e.chg -= dt; e.x += Math.cos(e.ca) * e.sp * 4.2 * dt; e.y += Math.sin(e.ca) * e.sp * 4.2 * dt;
         if (!e.passed && e.y > WALL_Y - 36 && e.y < WALL_Y + 10) { const w = wallAt(e.x); if (w) { e.y = WALL_Y - 36; e.chg = 0; w.hp -= dmg * 3 * (d.siege || 1); w.hitT = 0.15; FX.explode(e.x, WALL_Y - 26, 50); FX.shake = 0.25; if (w.hp <= 0) wallBreak(w); continue; } } if (Math.random() < 0.6) FX.smoke(e.x, e.y, 1, '160,140,110', 12, 20); for (const tt of [p, ...G.turrets]) if (Math.hypot(tt.x - e.x, tt.y - e.y) < e.r + 22 && !(e.chgHit && e.chgHit.has(tt))) { (e.chgHit = e.chgHit || new Set()).add(tt); hurtT(tt, dmg * 1.5); FX.hit(tt.x, tt.y - 30, '255,120,90', true); FX.shake = 0.2; } if (e.chg <= 0) e.chgHit = null; e.y = clamp(e.y, -200, H - 60); e.x = clamp(e.x, 40, WW - 40); continue; }
@@ -2534,7 +2535,7 @@ function drawEnemy(e) {
     ctx.strokeStyle = e.boss ? 'rgba(255,60,60,.7)' : 'rgba(255,170,60,.6)'; ctx.lineWidth = 5; circle(0, 0, e.r * 1.6 + Math.sin(G.t * 6) * 3); ctx.stroke(); ctx.restore();
   }
   if (e.tele > 0) { /* 돌진 예고 */
-    ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ca); const k = 1 - e.tele / 0.7;
+    ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ca); const k = 1 - e.tele / (e.teleMax || 0.7);
     ctx.fillStyle = 'rgba(255,40,30,' + (0.18 + 0.2 * k) + ')'; ctx.fillRect(0, -e.r, 380, e.r * 2);
     ctx.fillStyle = 'rgba(255,80,60,.6)'; ctx.fillRect(0, -e.r, 380 * k, e.r * 2); ctx.restore();
   }
