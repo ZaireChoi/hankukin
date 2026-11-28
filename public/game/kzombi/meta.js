@@ -114,6 +114,9 @@ if (window.IS_EN) document.title = 'K Zombi';
   const SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s]));
   /* 영웅: g 는 등급 번호 (0 일반, 2 희귀, 3 영웅, 4 전설) */
   const COMPS = [
+    { id: 'sumunjang', n: '강쇠 · 수문장', g: 2, el: 'sword', eln: '극 · 철벽', img: 'img/ui/hero_sumunjang.webp?v=1', role: '방어 · 막기', ult: '철벽', desc: '성문을 지키는 금빛 갑옷의 수문장이에요. 극을 크게 휘두르고 받는 피해가 적어요. 큰 기술 철벽은 방패 벽으로 적 화살을 막아요.', bonus: 'hp' },
+    { id: 'hwawon', n: '단원 · 화원', g: 2, el: 'tPower', eln: '붓 · 그림', img: 'img/ui/hero_hwawon.webp?v=1', role: '소환 · 원거리', ult: '풍속화', desc: '도화서의 화원이에요. 먹물 붓 획을 날리고, 그림 병사가 가끔 튀어나와 도와요. 큰 기술 풍속화는 그림 속 사람들을 불러내요.', bonus: 'atk' },
+    { id: 'uibyeong', n: '곽재 · 의병장', g: 2, el: 'elFire', eln: '칼 · 의병', img: 'img/ui/hero_uibyeong.webp?v=1', role: '돌격 · 역전', ult: '홍의장군', desc: '흰 머리띠를 맨 의병장이에요. 사당이 위험할수록 더 세게 싸워요. 큰 기술 홍의장군은 의병 여섯과 함께 돌격해요.', bonus: 'atk' },
     { id: 'haenyeo', n: '김현주 · 해녀', g: 1, el: 'elWater', eln: '물질 · 빗창', img: 'img/ui/hero_haenyeo.webp?v=1', role: '느리게 · 되돌이', ult: '물질', desc: '바다를 누비는 해녀예요. 빗창을 던지면 되돌아오고, 맞은 적은 물에 젖어 느려져요. 큰 기술 물질은 물살로 적을 띄워요.', bonus: 'hp' },
     { id: 'daejang', n: '최수열 · 대장장이', g: 1, el: 'elFire', eln: '망치 · 담금질', img: 'img/ui/hero_daejang.webp?v=1', role: '탑·병사 강화', ult: '담금질', desc: '마을 대장간의 장인이에요. 망치로 내려찍고, 곁의 탑과 병사를 단련해 공격을 높여요. 큰 기술 담금질은 8초 동안 탑·병사 공격을 크게 올려요.', bonus: 'atk' },
     { id: 'aegiho', n: '아기 호랑이 범이', g: 1, el: 'sword', eln: '할퀴기 · 포효', img: 'img/ui/hero_aegiho.webp?v=1', role: '근거리 돌격', ult: '어흥', desc: '산에서 내려온 아기 호랑이예요. 다칠수록 더 사나워져요. 큰 기술 어흥은 적을 겁주고 뛰어올라 내려찍어요.', bonus: 'atk' },
