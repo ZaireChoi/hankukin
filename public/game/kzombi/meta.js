@@ -114,10 +114,6 @@ if (window.IS_EN) document.title = 'K Zombi';
   const SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s]));
   /* 영웅: g 는 등급 번호 (0 일반, 2 희귀, 3 영웅, 4 전설) */
   const COMPS = [
-    { id: 'podol', n: '권도영 · 포졸', g: 0, el: 'sword', eln: '포박 · 방망이', img: 'img/ui/hero_podol.webp?v=1', role: '포박', ult: '오랏줄', desc: '마을을 지키는 포졸이에요. 육모방망이로 찌르고, 가끔 포승줄로 적을 잠깐 묶어요. 큰 기술 오랏줄은 앞의 적 여럿을 3초 동안 묶어요.', bonus: 'hp' },
-    { id: 'bobusang', n: '이효준 · 보부상', g: 0, el: 'tPower', eln: '장사 · 엽전', img: 'img/ui/hero_bobusang.webp?v=1', role: '엽전 벌이', ult: '장날', desc: '장터를 누비는 보부상이에요. 엽전 꾸러미를 던져 적 사이를 튕기고, 맞힐 때 가끔 엽전을 얻어요. 큰 기술 장날은 엽전 비를 내려요.', bonus: 'atk' },
-    { id: 'dongja', n: '무념 · 동자승', g: 0, el: 'tPower', eln: '목탁 · 염주', img: 'img/ui/hero_dongja.webp?v=1', role: '둘레 공격', ult: '백팔 염주', desc: '산사의 꼬마 스님이에요. 목탁 소리로 둘레의 적을 쳐요. 큰 기술 백팔 염주는 빛나는 염주 고리를 세 번 퍼뜨려요.', bonus: 'hp' },
-    { id: 'namukkun', n: '권용민 · 나무꾼', g: 0, el: 'sword', eln: '도끼 · 회전', img: 'img/ui/hero_namukkun.webp?v=1', role: '근거리', ult: '큰 도끼 회오리', desc: '힘센 나무꾼이에요. 큰 도끼를 빙글 돌려 둘레 적을 베요. 큰 기술 큰 도끼 회오리는 4초 동안 회오리처럼 돌아요.', bonus: 'atk' },
     { id: 'heojun', n: '허준', g: 4, el: 'tPower', eln: '의술 · 침', img: 'img/ui/hero_heojun.webp?v=1', role: '치유 · 침술', ult: '동의보감: 역병 치료', desc: '조선의 명의예요. 금빛 침을 부채꼴로 날려 적을 늦추고, 곁의 아군을 치료해요. 침을 여러 번 맞은 적은 맥이 짚혀 더 아파요. 큰 기술 역병 치료는 넓은 범위의 좀비를 치료해 사람으로 되돌려요.', bonus: 'hp' },
     { id: 'jangyeongsil', n: '장영실', g: 4, el: 'skGun', eln: '발명 · 화포', img: 'img/ui/hero_jangyeongsil.webp?v=4', role: '장치 설치', ult: '자격루의 종', desc: '조선 최고의 발명가예요. 작은 화포 장치를 세워 한동안 저절로 쏘게 해요. 큰 기술 자격루의 종은 아군 공격 속도를 크게 올려요. 화차와 짝이면 장치가 더 세고 오래가요.', bonus: 'atk' },
     { id: 'kimchungseon', n: '김충선', g: 4, el: 'sword', eln: '암살 · 왜검', img: 'img/ui/hero_kimchungseon.webp?v=4', role: '암살', ult: '귀순의 칼', desc: '임진왜란 때 조선에 귀화한 사무라이 사야가예요. 적진의 원거리·마법 좀비만 노려 뒤로 순간이동해 베어요. 큰 기술 귀순의 칼은 화면 안 원거리·마법 적을 차례로 벱니다.', bonus: 'atk' },
