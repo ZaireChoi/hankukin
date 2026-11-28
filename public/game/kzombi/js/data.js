@@ -231,7 +231,7 @@ D.GUARD = {
 
 /* 동료: 처용을 따라다니며 싸운다 */
 D.COMP = {
-  podol:       { n: '권도영', role: '포졸', el: 'metal', grade: 0, d: '육모방망이로 찌르고, 가끔 포승줄로 묶는다', spr: 's_spear', hh: 112, tf: 'saturate(1.25) brightness(1.05)', rate: 0.95, dmg: 24, range: 130, col: '150,170,255', ult: '오랏줄', ultD: '앞의 적 여럿을 붉은 오랏줄로 묶어 3초 동안 꼼짝 못 하게 한다' },
+  podol:       { n: '권도영', role: '포졸', el: 'metal', grade: 0, d: '육모방망이로 찌르고, 가끔 포승줄로 묶는다', spr: 'h_podol', rate: 0.95, dmg: 24, range: 130, col: '150,170,255', ult: '오랏줄', ultD: '앞의 적 여럿을 붉은 오랏줄로 묶어 3초 동안 꼼짝 못 하게 한다' },
   bobusang:    { n: '이효준', role: '보부상', el: 'nature', grade: 0, d: '엽전 꾸러미를 던져 튕기고, 맞힌 적에게서 엽전을 얻는다', spr: 's_sword', hh: 112, tf: 'sepia(.45) saturate(1.4) brightness(1.04)', rate: 1.15, dmg: 20, range: 310, col: '255,210,90', ult: '장날', ultD: '하늘에서 엽전 비가 쏟아져 적을 때리고 엽전을 듬뿍 얻는다' },
   dongja:      { n: '무념', role: '동자승', el: 'qi', grade: 0, d: '목탁을 두드려 둘레에 소리 고리를 퍼뜨린다', spr: 's_monk', hh: 100, tf: 'brightness(1.08)', rate: 1.3, dmg: 17, range: 170, col: '255,230,150', ult: '백팔 염주', ultD: '빛나는 염주알 고리가 세 번 크게 퍼져 둘레 적을 친다' },
   namukkun:    { n: '권용민', role: '나무꾼', el: 'nature', grade: 0, d: '큰 도끼를 빙글 돌려 둘레 적을 벤다', spr: 's_geuk', hh: 114, tf: 'sepia(.55) hue-rotate(-15deg) saturate(1.3)', rate: 1.05, dmg: 26, range: 125, col: '200,150,90', ult: '큰 도끼 회오리', ultD: '도끼를 들고 4초 동안 회오리처럼 돌며 둘레를 벤다' },   /* 일반 영웅 1차(사용자 11-28) */
