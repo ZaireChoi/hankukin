@@ -189,6 +189,11 @@ const SFX_GAP = { die: 0.07, thud: 0.06, hit: 0.05, crit: 0.09, shoot: 0.045, gu
 /* 실제 녹음 효과음(CC0, Kenney — 조선좀비게임\\소리_출처.md). 파일이 있으면 재생, 없으면 아래 합성 소리(사용자 11-30: 상업 수준 소리) */
 const SAMP = {}, SAMP_N = { hit: 3, thud: 2, crit: 2, die: 3, shoot: 2, boom: 3, gun: 2, zap: 2, coin: 2, gem: 1, build: 2, level: 1, card: 1, legend: 1, ult: 1, elite: 1, boss: 2, nemIn: 1, hurt: 1, warn: 1 }, SAMP_V = { hit: 1.6, thud: 1.8, crit: 1.7, die: 1.3, shoot: 1.2, boom: 1.9, gun: 1.5, zap: 1.2, coin: 1.1, gem: 1, build: 1.5, level: 1.6, card: 1.3, legend: 1.8, ult: 2, elite: 1.8, boss: 2.2, nemIn: 2.2, hurt: 1.4, warn: 1.2 }; let sampReq = 0;
 function sampLoad() { if (sampReq || !AC) return; sampReq = 1; for (const k in SAMP_N) for (let i = 0; i < SAMP_N[k]; i++) fetch('audio/sfx/' + k + '_' + i + '.ogg').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && AC.decodeAudioData(b)).then(buf => { if (buf) (SAMP[k] = SAMP[k] || []).push(buf); }).catch(() => {}); }
+/* KD1 킹덤 좀비 수치(물량 갈래와 공유: window.KDZ 로 덮어쓰기 가능) */
+const KDZ = Object.assign({ r: 420, sp: 2.0, lunge: 2.6, rv: 0.05, rvMax: 6 }, window.KDZ || {}); window.KDZ = KDZ;
+function kdRate() { const c = G.cfg || {}, ch = G.ch || 1; if (c.act >= 2 || G.nm) return 0.55; if (ch <= 2) return 0.10; return Math.min(0.5, 0.3 + (ch - 3) * 0.008); }
+let kdGrT = 0;
+function kdGrowl(v) { if (!sfxOn || !AC || G.t - kdGrT < 0.45) return; kdGrT = G.t; try { const t = AC.currentTime, d = 0.32, b = AC.createBuffer(1, Math.floor(AC.sampleRate * d), AC.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const src = AC.createBufferSource(); src.buffer = b; src.playbackRate.value = 0.85 + Math.random() * 0.3; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(260, t + d); const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * (v || 1), t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t); src.stop(t + d + 0.02); } catch (e) {} }
 function sfx(kind, vol, who) {
   if (!sfxOn) return;
   try {
@@ -535,6 +540,7 @@ function bombBlast(e, dmg, byFoe) {
 function killEnemy(e) {
   if (e.dead) return;
   if (e.nem) { e.hp = 1; nemRetreat(e); return; }
+  if (!e.kdRv && !e.boss && !e.elite && !e.arena && EN[e.type] && !EN[e.type].fly && !EN[e.type].bomber && (G.kdRvN || 0) < KDZ.rvMax && Math.random() < KDZ.rv && SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.rise) { e.kdRv = 1; G.kdRvN = (G.kdRvN || 0) + 1; e.hp = e.max * 0.25; e.st = 'rise'; e.stT = 1.0; e.frenzy = 1; e.kdR = 1; e.screamed = true; FX.debris(e.x, e.y, 6, '#4a3a2a', 120); return; }   /* KD8 죽은 줄 알았는데 다시 일어남 */
   killReact(e);
   if (EN[e.type] && EN[e.type].bomber && !e.blasted) bombBlast(e, 0, true);
   if (G.trT && G.trT.killHeal && G.player) G.player.hp = Math.min(G.player.max, G.player.hp + G.player.max * G.trT.killHeal);
@@ -2203,7 +2209,7 @@ function enemies(dt) {
     else if (e.type === 'peasant' || e.type === 'zdog' || e.type === 'zrat') { if (dist(e, p) < 170) tg = p; }
     else if (d.range) { let bd = dist(e, sh) - sh.r; const dp = dist(e, p); if (dp < bd) { bd = dp; tg = p; } for (const t of G.turrets) { const dd = dist(e, t); if (dd < bd) { bd = dd; tg = t; } } }
     else if (e.type === 'spear' || d.tank || e.type === 'mujang' || d.siege) { let bd = 420; for (const t of G.turrets) { const dd = dist(e, t); if (dd < bd) { bd = dd; tg = t; } } }
-    /* 우두머리·정예·거대 변이체는 사당을 노린다 */ if (e.boss || e.elite || e.mut === 'giant') tg = dist(e, p) < 90 ? p : sh; if (e.arena) tg = p;
+    /* 우두머리·정예·거대 변이체는 사당을 노린다 */ if (e.boss || e.elite || e.mut === 'giant') tg = dist(e, p) < 90 ? p : sh; if (e.arena) tg = p; if (e.kdR && e.frenzy && e.kdP && !e.boss && dist(e, p) < 600) tg = p; /* KD9 */
     if (G.allies && !d.fly && !e.boss && !e.elite) { let bs = 70; for (const a of G.allies) if (a.style === 'soldier') { const da = Math.hypot(a.x - e.x, a.y - e.y); if (da < bs) { bs = da; tg = a; } } }
     if (G.obj && !d.fly && !e.boss) { const O = G.obj; if (O.beacon && O.beacon.hp > 0 && dist(e, O.beacon) < 90 && !d.range) tg = O.beacon; if (O.refs) for (const r of O.refs) if (r.hp > 0 && dist(e, r) < 120) { tg = r; break; } }
     const dx = tg.x - e.x, dy = tg.y - e.y, dd = Math.hypot(dx, dy) || 1;
@@ -2211,13 +2217,16 @@ function enemies(dt) {
     if (e.st === 'climb') { e.stT -= dt; e.y = e.climbY0 + (1 - Math.max(0, e.stT) / 1.1) * 90; e.d8 = 4; if (e.stT <= 0) { e.st = 'move'; e.pile = 0; FX.smoke(e.x, e.y, 3, '120,100,80', 12, 20); } continue; }
     if (e.atkT > 0) e.atkT -= dt;
     /* 동작 상태: 일어나기, 비명, 피격 중에는 멈춘다 */
-    if (e.stT > 0) { e.stT -= dt; if (e.stT <= 0) e.st = 'move'; if (e.st === 'rise' || e.st === 'scream' || e.st === 'hit') { if (e.st === 'hit') { e.x += e.kbx * dt; e.y += e.kby * dt; } continue; } }
+    if (e.stT > 0) { e.stT -= dt; if (e.stT <= 0) e.st = 'move'; if (e.st === 'rise' || e.st === 'scream' || e.st === 'hit' || e.st === 'jolt') { /* KD4 */ if (e.st === 'hit') { e.x += e.kbx * dt; e.y += e.kby * dt; } continue; } }
     /* 부산행: 처용을 보면 비명을 지르고 달려든다 */
-    if (!e.screamed && !e.boss && !d.fly && Math.hypot(p.x - e.x, p.y - e.y) < 230) { e.screamed = true; if (Math.random() < 0.45 && SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.scream) { e.st = 'scream'; e.stT = 0.7; e.d8 = dir8(Math.atan2(p.y - e.y, p.x - e.x)); if (Math.random() < 0.5) e.frenzy = 1; continue; } }
+    if (e.kdR == null) e.kdR = !e.boss && !e.nem && !d.fly && !d.range && !d.siege && Math.random() < (e.elite ? 0.9 : kdRate()) ? 1 : 0;   /* KD2 달리는 몹 정하기 */
+    if (e.kdR && !e.screamed) { e.kdC = (e.kdC || Math.random() * 0.2) - dt; if (e.kdC <= 0) { e.kdC = 0.2; let seen = Math.hypot(p.x - e.x, p.y - e.y) < KDZ.r ? p : (Math.hypot(sh.x - e.x, sh.y - e.y) < KDZ.r ? sh : null); if (!seen && G.allies) for (const a of G.allies) if (a.style === 'soldier' && Math.hypot(a.x - e.x, a.y - e.y) < KDZ.r) { seen = a; break; } if (seen) { e.screamed = true; e.frenzy = 1; e.kdP = seen === p ? 1 : 0; e.d8 = dir8(Math.atan2(seen.y - e.y, seen.x - e.x)); e.twA = 0.25; e.twR = rnd(-0.55, 0.55); kdGrowl(e.elite ? 1 : 0.7); if (!G.low) { e.st = 'jolt'; e.stT = 0.25; continue; } } } }
+    if (!e.kdR && !e.screamed && !e.boss && !d.fly && Math.hypot(p.x - e.x, p.y - e.y) < 230) { e.screamed = true; if (Math.random() < 0.45 && SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.scream) { e.st = 'scream'; e.stT = 0.7; e.d8 = dir8(Math.atan2(p.y - e.y, p.x - e.x)); continue; } }
+    if (e.kdR && e.frenzy) { if (e.kdL > 0) e.kdL -= dt; if ((e.kdLc = (e.kdLc || 0) - dt) <= 0 && dd < 135 && dd > e.r + 14 && !(e.atkT > 0)) { e.kdL = 0.2; e.kdLc = rnd(1.4, 2.2); } }   /* KD3 가까우면 짧은 도약 */
     /* 킹덤: 가끔 몸이 꺾이는 발작 */
     e.twT -= dt; if (e.twT <= 0) { e.twT = rnd(1.5, 5); e.twA = 0.18; e.twR = rnd(-0.35, 0.35); }
     if (e.twA > 0) e.twA -= dt;
-    let sp = e.sp * (e.dashT > 0 ? 2.6 : 1) * (e.swarmK || 1) * (e.slowT > 0 ? (e.boss ? 0.7 : 0.5) : 1) * (e.frenzy ? 1.6 : 1) * (e.y < WALL_Y - 700 && !G.arFoe ? 3 : 1);
+    let sp = e.sp * (e.dashT > 0 ? 2.6 : 1) * (e.swarmK || 1) * (e.slowT > 0 ? (e.boss ? 0.7 : 0.5) : 1) * (e.frenzy ? (e.kdR ? KDZ.sp : 1.6) : 1) * (e.kdL > 0 ? KDZ.lunge : 1) /* KD5 */ * (e.y < WALL_Y - 700 && !G.arFoe ? 3 : 1);
     e.d8 = dir8(Math.atan2(dy, dx)); if (e.var === 'backward') e.d8 = (e.d8 + 4) % 8;
     /* 양반 기운: 주변을 빠르게 */
     if (e.hasteT > 0) { e.hasteT -= dt; sp *= 1.3; }
@@ -2549,6 +2558,7 @@ function drawEnemy(e) {
     else if (e.st === 'scream') { an = 'scream'; at = 1 - e.stT / 0.7; }
     else if (e.st === 'hit') { an = 'hit'; at = 1 - e.stT / 0.28; }
     else if (e.st === 'climb') { an = 'climb'; }
+    else if (e.st === 'jolt') { an = spA.scream ? 'scream' : 'hit'; at = Math.min(0.55, (1 - e.stT / 0.25) * 0.55); } /* KD6 */
     else if (e.atkT > 0) { an = 'atk'; at = 1 - e.atkT / 0.5; }
     else { an = e.frenzy ? 'run' : (ZVAR[e.var] ? ZVAR[e.var].anim : 'walk'); fps = an === 'run' ? Math.max(6, Math.min(9, e.sp / 60 * 7.5)) : Math.max(4.2, Math.min(7, e.sp / 60 * 5.6)); /* MV2b 좀비 느린 비틀걸음 */ }
     if (an && !spA[an]) an = an === 'run' ? 'walk' : (spA.walk ? 'walk' : null);
@@ -2557,7 +2567,7 @@ function drawEnemy(e) {
   }
   const tw = e.twA > 0 ? e.twR * (e.twA / 0.18) : 0;
   const TF = window.JZD && window.JZD.TINTF ? (e.vtf ? e.vtf : e.artKey ? enTF(e.artKey) || null : e.tf || enTF(e.type) || (G.C && G.C.tint && !e.nem && !enArt(e.type) ? window.JZD.TINTF[G.C.tint] : null)) : null;
-  const ok = drawSprite(EK(e.artKey || e.type), x + lun + (e.twA > 0 ? Math.sin(G.t * 90) * 3 : 0), y + py, { nb: G.enemies.length > 60 && !e.elite && !e.boss && !e.nem, tf: TF, alpha: e.vGhost ? (e.ghostT > 0 ? 0.3 : 0.8) : 1, anim: an, at, fps, dir: spA || (SPR[EK(e.type)] && SPR[EK(e.type)].dirs > 1) ? e.d8 : null, t: walkT, flip: e.flip, sc: e.sc, mode, sx, sy, rot: tw + (SPR[EK(e.type)] && SPR[EK(e.type)].frames === 1 && !fly ? Math.sin(e.wob * 1.4) * 0.06 : 0) });
+  const ok = drawSprite(EK(e.artKey || e.type), x + lun + (e.twA > 0 ? Math.sin(G.t * 90) * 3 : 0), y + py - (e.kdL > 0 ? Math.sin(Math.PI * (1 - e.kdL / 0.2)) * 12 : 0) /* KD7 */, { nb: G.enemies.length > 60 && !e.elite && !e.boss && !e.nem, tf: TF, alpha: e.vGhost ? (e.ghostT > 0 ? 0.3 : 0.8) : 1, anim: an, at, fps, dir: spA || (SPR[EK(e.type)] && SPR[EK(e.type)].dirs > 1) ? e.d8 : null, t: walkT, flip: e.flip, sc: e.sc, mode, sx, sy, rot: tw + (e.kdR && e.frenzy && !(e.atkT > 0) && e.st !== 'jolt' ? (e.flip ? -0.11 : 0.11) : 0) + (SPR[EK(e.type)] && SPR[EK(e.type)].frames === 1 && !fly ? Math.sin(e.wob * 1.4) * 0.06 : 0) });
     if (e.abI && !G.low && !e.dead) txt(e.abI, x, y - e.hh - 6, 15, '#ffffff', 'center', '#1a1010', 3);   /* 좀비 능력 표시 */
   if (!ok) {
     const r = e.r; circle(x, y - r, r); ctx.fillStyle = mode === 'white' ? '#fff' : (e.boss ? '#8a2a3a' : '#8ac04a'); ctx.fill(); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 3; ctx.stroke();
