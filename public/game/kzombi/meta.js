@@ -160,6 +160,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   function load() {
     try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { S = fresh(); }
     fixComps();
+    if (!S.paceV) { try { const g = {}, st = o => o || {}; if (!localStorage.getItem(KEY)) throw 0; let pv = (S.stars && S.stars[30] || 0) >= 2; if (pv) g.nm = 1; pv = pv && (st(S.nm && S.nm.stars)[30] || 0) >= 1; if (pv) g[3] = 1; for (let N = 4; N <= 10 && pv; N++) { const P = N - 1 === 3 ? S.a3 : S.ax && S.ax[N - 1]; pv = !!(P && (st(P.stars)[30] || 0) >= 1); if (pv) g[N] = 1; } S.gOld = g; } catch (e) { S.gOld = {}; } S.paceV = 1; }   /* PACE12: 진행 속도 개편 전 열린 막은 계속 열림(소급 금지) */
     if ((S.gearV || 0) < 2) { for (const i of (S.inv || [])) { if (i.g === 5) i.g = 6; if (i.t == null) i.t = 1; } S.gearV = 2; }   /* 장비 개편: 옛 신화(5)→새 신화(6), 가진 장비는 그대로(T1) */
     if (!S.mountRf) { let rf = 0; const MP = { pony: 800, haetae: 1500 }; for (const k in (S.mounts || {})) if (MP[k]) rf += MP[k]; if (rf) S.jade = (S.jade || 0) + rf; S.mountRf = 1; S.mount = null; }   /* 탈것 빼기(11-28): 옥으로 산 탈것은 옥 돌려주기 */
     if (!S.plans) S.plans = { weapon: 3, hat: 3, robe: 3, arm: 3, shoes: 3, norigae: 3 };
@@ -208,7 +209,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   function patrol() {
     const ms = Math.min(PATROL_MAX, now() - S.patrolT), h = ms / 3600000, c = Math.max(1, S.chap);
-    return { ms, h, gold: Math.floor(h * 240 * c), exp: Math.floor(h * 40 * c), stone: Math.floor(h * 1.5), jade: Math.floor(h * 3) };
+    return { ms, h, gold: Math.floor(h * 240 * c), exp: Math.floor(h * 40 * c), stone: Math.floor(h * 2.5), jade: Math.floor(h * 3) };
   }
   function dailyReset() {
     const d = today();
@@ -619,7 +620,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const box = () => $('#wbbox', root); const st = await socialReady(); if (!box()) return;
     if (st !== 'ok') { box().innerHTML = st === 'login' ? loginBox('구글 로그인하면 내 피해가 순위표에 올라가요.') : st === 'offline' ? offBox : errBox(); return; }
     try { const me = accUser().uid;
-      if (s.prev && !s.prev.got) { const pl = (await listBoard('kzwb-' + s.prev.wk, 300)).sort((a, b) => b.score - a.score); const rk = pl.findIndex(e => e.id === me) + 1; const j = rk === 1 ? 1000 : rk && rk <= 3 ? 600 : rk && rk <= 10 ? 300 : rk && rk <= 50 ? 150 : 50; S.jade += j; s.prev.got = true; save(); toast('지난주 월드 보스 ' + (rk ? rk + '위' : '참여') + ' 보상: 옥 ' + j); refresh(); }
+      if (s.prev && !s.prev.got) { const pl = (await listBoard('kzwb-' + s.prev.wk, 300)).sort((a, b) => b.score - a.score); const rk = pl.findIndex(e => e.id === me) + 1; const j = rk === 1 ? 1000 : rk && rk <= 3 ? 600 : rk && rk <= 10 ? 300 : rk && rk <= 50 ? 150 : 50; S.jade += j; S.stone += rk === 1 ? 60 : rk && rk <= 3 ? 45 : rk && rk <= 10 ? 35 : rk && rk <= 50 ? 25 : 15; s.prev.got = true; save(); toast('지난주 월드 보스 ' + (rk ? rk + '위' : '참여') + ' 보상: 옥 ' + j); refresh(); }
       if (s.best > 0) await putEntry('kzwb-' + S.wk.key, accName(), s.best);
       const L = (await listBoard('kzwb-' + S.wk.key, 300)).sort((a, b) => b.score - a.score).slice(0, 50); if (!box()) return;
       box().innerHTML = L.length ? L.map((e, i) => '<div class="xrk' + (e.id === me ? ' me' : '') + '"><b class="stroke-s">' + (i + 1) + '</b><span class="stroke-s">' + esc(e.name) + '</span><em class="stroke-s">' + fmt(e.score || 0) + '</em></div>').join('') : '<p style="text-align:center">아직 이번 주 기록이 없어요. 첫 번째가 되어 보세요!</p>';
@@ -724,12 +725,13 @@ if (window.IS_EN) document.title = 'K Zombi';
   /* ---------------- 지도 ---------------- */
   const NX = [360, 210, 490, 250, 480, 220, 470, 260, 470, 360];
   /* ---------------- 2막: 악몽의 조선 (노멀 30장을 깨면 열림) ---------------- */
-  const nmOpen = () => (S.stars[30] || 0) >= 2;
-  const a3Open = () => nmOpen() && !!(S.nm && S.nm.stars && (S.nm.stars[30] || 0) >= 1);   /* 3막 '바다 너머로': 악몽 30장을 깨면 열림 */
+  const STAR_GATE = 60, sumSt = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0), gOld = k => !!(S.gOld && S.gOld[k]);   /* PACE12: 다음 막 = 이전 막 30장 + 별 60/90 */
+  const nmOpen = () => (S.stars[30] || 0) >= 2 && (gOld('nm') || sumSt(S.stars) >= STAR_GATE);
+  const a3Open = () => nmOpen() && !!(S.nm && S.nm.stars && (S.nm.stars[30] || 0) >= 1) && (gOld(3) || sumSt(S.nm && S.nm.stars) >= STAR_GATE);   /* 3막 '바다 너머로': 악몽 30장을 깨면 열림 */
   const isA3 = () => curAct() >= 3;   /* 3~10막 중 아무 막(막확장 11-27) */
   const isNM = () => nmOpen() && S.mapNM === true && !isA3();
   const actSt = N => N === 3 ? (S.a3 = S.a3 || { chap: 1, stars: {}, best: {}, first: {} }) : ((S.ax = S.ax || {})[N] = S.ax[N] || { chap: 1, stars: {}, best: {}, first: {} });
-  const actOpen = N => N === 3 ? a3Open() : N >= 4 && N <= 10 && !!(window.JZD && window.JZD.actC) && actOpen(N - 1) && (actSt(N - 1).stars[30] || 0) >= 1;   /* 이전 막 30장 클리어 */
+  const actOpen = N => N === 3 ? a3Open() : N >= 4 && N <= 10 && !!(window.JZD && window.JZD.actC) && actOpen(N - 1) && (actSt(N - 1).stars[30] || 0) >= 1 && (gOld(N) || sumSt(actSt(N - 1).stars) >= STAR_GATE);   /* 이전 막 30장 클리어 */
   const curAct = () => { const a = (S.mapAct | 0) || (S.mapA3 === true ? 3 : 0); return a >= 3 && actOpen(a) ? a : 0; };
   const actChapters = N => { const D = window.JZD, L = D && D.actC ? D.actC(N) : N === 3 && D ? D.ACT3C : null; return (L || []).map(c => ({ n: c.n, gn: c.gn, name: c.name, theme: c.theme, waves: c.nights || 6, story: c.story })); };
   const actTT = N => { const D = window.JZD, t = D && D.actTitle ? D.actTitle(N) : ['3막 · 바다 너머로', 'Act 3 · Beyond the Sea']; return TT(t[0], t[1]); };
@@ -755,7 +757,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     $('#s-map').innerHTML = '<div class="mapscroll" id="mapscroll"><div class="mapbody"><svg class="mpath" width="720" height="' + HB + '"><path d="' + d + '" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#ffe9a8" stroke-width="10" stroke-dasharray="2 22" stroke-linecap="round"/></svg>' + nodes + '</div></div>' +
       '<div class="mapbar"><div class="btn b back" data-act="lobby">' + ic('back').replace('class="ic ', 'style="width:40px;height:40px" class="ic ') + '</div><div class="t stroke">' + (A3m ? actTT(AXN) : NMm ? '2막 · 악몽의 조선' : '모험 지도') + '</div>' +
       (nmOpen() ? '<div class="nmsw"><div class="' + (NMm || A3m ? '' : 'on') + '" data-act="mapNM" data-v="0">평범</div><div class="' + (NMm ? 'on nm' : '') + '" data-act="mapNM" data-v="1">악몽</div>' + (() => { const OA = [3, 4, 5, 6, 7, 8, 9, 10].filter(actOpen); if (!OA.length) return ''; const showN = AXN >= 3 ? AXN : OA[OA.length - 1]; return '<div class="' + (AXN >= 3 ? 'on a3' : '') + '" data-act="actPick" data-v="' + showN + '">' + TT(showN + '막', 'Act ' + showN) + (OA.length > 1 ? ' ▾' : '') + '</div>'; })() + '</div>' : '') +
-      '<div style="margin-left:auto" class="rpill stroke-s">' + ic('torch') + S.torch + '/' + TORCH_MAX + '</div></div>';
+      '<div style="margin-left:auto" class="rpill stroke-s">' + ic('torch') + S.torch + '/' + TORCH_MAX + '</div></div>' + (() => { const cur = A3m ? AXN : NMm ? 2 : 1; if (cur >= 10) return ''; const nx = cur + 1, open = nx === 2 ? nmOpen() : actOpen(nx); if (open) return ''; const P = A3m ? PST : NMm ? S.nm.stars : S.stars, have = sumSt(P), c30 = (P[30] || 0) >= (cur === 1 ? 2 : 1); return '<div class="stroke-s" style="position:absolute;left:50%;transform:translateX(-50%);top:150px;z-index:6;white-space:nowrap;padding:6px 16px;border-radius:16px;background:rgba(40,20,8,.88);border:2px solid #f3d27a;font-size:19px;color:#ffe9a8">' + TT((nx === 2 ? '악몽' : nx + '막') + ' 열기', 'Unlock ' + (nx === 2 ? 'Nightmare' : 'Act ' + nx)) + ' · ' + (c30 ? '✔ ' : '') + TT('30장' + (cur === 1 ? ' 별2' : ''), 'Ch.30' + (cur === 1 ? ' ★2' : '')) + ' · ' + (have >= STAR_GATE ? '✔ ' : '') + '★ ' + Math.min(have, 999) + '/' + STAR_GATE + '</div>'; })();
     $('#s-map').classList.toggle('nmmap', NMm); $('#s-map').classList.toggle('a3map', A3m); for (let N = 4; N <= 10; N++) $('#s-map').classList.toggle('actmap' + N, AXN === N);   /* 4~10막 지도 그림(css: data_acts.js) */
     show('s-map');
     const sc = $('#mapscroll'); const y = pos[Math.min(PCH, C.length) - 1][1]; sc.scrollTop = Math.max(0, y - 640);
@@ -887,7 +889,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     const act2 = !NMr && !wasOpen && nmOpen(), nmTitle = NMr && win && n === 30 && !S.title; if (nmTitle) S.title = '악몽을 넘은 자';
     const tk = Math.min(2.4, Math.max(1, +r.tierK || 1)) * (A3r ? 2.5 + 0.5 * (RAN - 3) : NMr ? 2 : 1), gold = Math.round(((r.gold || 0) + (win ? 400 : 150) * n + (r.kills || 0) * 2) * tk);   /* 판 등급만큼 보상도 */
     const exp = Math.round((win ? 90 : 40) * n * tk);
-    const stone = win ? 4 + n * 2 : Math.floor(n * wave / waves * 2);
+    const stone = win ? 3 + Math.round(n * 1.4) : Math.floor(n * wave / waves * 1.4);   /* PACE12: 판 신력석 -30%(시간형으로 이동) */
     ITEM_SRC = (NMr && !A3r ? '악몽 ' : '') + (A3r ? 30 * (RAN - 1) + n : n) + '장 우두머리 처치'; ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const capD = maxG(ITEM_CH), drop = win ? mkItem(rnd(SLOTS).id, rareUp(Math.min(capD, rollGrade(Math.max(0, capD - 2), capD) + (Math.random() < 0.3 ? 1 : 0)), ITEM_CH, 'box')) : null; ITEM_CH = 0; rareShow(drop);   /* 우두머리 상자: 그 장 문(GATE)을 넘지 않음, 확률만 조금 높음 */ ITEM_SRC = '';
     const ob = r.objective || null, obJade = ob && ob.ok ? 20 + 5 * n : 0;
     const rw = { gold, exp, stone, drop, jade: (win && unlocked ? 50 : 0) + obJade + nmFirst + a3First, dbl: false };
@@ -1190,7 +1192,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       '<div style="font-size:15px;margin:8px 0 4px">' + TT('갈림길 · 방 하나를 고르세요', 'Fork · choose a room') + '</div><div class="row" style="gap:8px">' + nodes + '</div>' +
       '<div class="row"><div class="btn" data-act="dgQuit" style="background:#555">' + TT('탐험 끝내고 보상 받기', 'End run & claim') + '</div></div>');
   }
-  function dgFloorLoot(run, f) { const L = run.loot; L.gold += 300 + 60 * f; L.ore += 2 + Math.floor(f / 2); if (f % 3 === 0) { L.stone += 5 + f; L.hsh += 1; } if (f % 6 === 0) L.lsh += 1; }
+  function dgFloorLoot(run, f) { const L = run.loot; L.gold += 300 + 60 * f; L.ore += Math.round((2 + Math.floor(f / 2)) * 1.6); if (f % 3 === 0) { L.stone += Math.round((5 + f) * 1.6); L.hsh += 1; } if (f % 6 === 0) L.lsh += 1; }
   function dgNext(run) { dgFloorLoot(run, run.f); run.f++; run.nodes = dgNodes(run.f); const d = dgSt(); d.best = Math.max(d.best || 0, run.f - 1); d.wkBest = Math.max(d.wkBest || 0, run.f - 1); save(); }
   function dgGo(i) {
     const d = dgSt(), run = d.run; if (!run) return; const nd = run.nodes[i]; if (!nd) return;
@@ -1996,8 +1998,8 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'achAll': { xinit(); const L = achReady(); for (const a of L) { S.ach[a.id] = 1; give(a.r[0], a.r[1]); } save(); toast('업적 보상 ' + L.length + '개를 받았어요'); try { refresh(); } catch (e2) {} achModal(); break; }
       case 'passAll': { xinit(); const L = passReady(); for (const k of L) { const i = +k.slice(1); if (k[0] === 'f') { const [a, b] = passFree(i); give(a, b); S.pass.f[i] = 1; } else { const [a, b] = passPaid(i); give(a, b); S.pass.p[i] = 1; } } save(); toast('패스 선물 ' + L.length + '개를 받았어요'); try { refresh(); } catch (e2) {} passModal(); break; }
       case 'cdAll': { xinit(); const L = cdReady(); let j = 0; for (const [t, x] of L) { S.codex[t][x.k] = 1; j += x.r; } S.jade += j; save(); toast('도감 보상 옥 ' + fmt(j)); try { refresh(); } catch (e2) {} codexModal(); break; }
-      case 'qAll': { const L = qReady(); S.quests.got = S.quests.got || {}; let j = 0; for (const q of L) { S.quests.got[q.id] = 1; j += q.r; } S.jade += j; qShard(); save(); toast('임무 보상 옥 ' + fmt(j)); try { refresh(); } catch (e2) {} questModal(); break; }
-      case 'qGet': { const q = QUESTS.find(x => x.id === v); S.quests.got = S.quests.got || {}; S.quests.got[v] = 1; S.jade += q.r; qShard(); save(); questModal(); refresh(); break; }
+      case 'qAll': { const L = qReady(); S.quests.got = S.quests.got || {}; let j = 0; for (const q of L) { S.quests.got[q.id] = 1; j += q.r; } S.jade += j; S.stone += 5 * L.length; qShard(); save(); toast('임무 보상 옥 ' + fmt(j)); try { refresh(); } catch (e2) {} questModal(); break; }
+      case 'qGet': { const q = QUESTS.find(x => x.id === v); S.quests.got = S.quests.got || {}; S.quests.got[v] = 1; S.jade += q.r; S.stone += 5; qShard(); save(); questModal(); refresh(); break; }
       case 'mailbox': mailModal(); break;
       case 'mailGet': S.mail = true; S.jade += 500; S.gold += 5000; S.stone += 30; closeModal(); toast('첫 선물을 받았어요'); refresh(); break;
       case 'settings': settingsModal(); break;
