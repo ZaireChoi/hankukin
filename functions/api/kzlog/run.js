@@ -32,7 +32,7 @@ const A = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map(x => S(Array.isArra
 
 function clean(b) {
   const base = { k: S(b.k, 6), did: S(b.did, 16), v: S(b.v, 16), app: S(b.app, 6), lang: S(b.lang, 4), q: S(b.q, 6), dev: S(b.dev, 60), w: N(b.w), h: N(b.h), t: new Date().toISOString() };
-  if (b.k === 'run') return Object.assign(base, { ch: N(b.ch), act: N(b.act), mode: S(b.mode, 12), nm: b.nm ? 1 : 0, win: b.win ? 1 : 0, why: S(b.why, 24), time: N(b.time), lv: N(b.lv), sh: N(b.sh), hp: N(b.hp), wave: N(b.wave), waves: N(b.waves), heroes: A(b.heroes, 2, 16), cards: A(b.cards, 30, 20), fps: N(b.fps), plays: N(b.plays), stars: N(b.stars), retry: N(b.retry) });
+  if (b.k === 'run') return Object.assign(base, { ch: N(b.ch), act: N(b.act), mode: S(b.mode, 12), nm: b.nm ? 1 : 0, win: b.win ? 1 : 0, why: S(b.why, 24), time: N(b.time), lv: N(b.lv), sh: N(b.sh), hp: N(b.hp), wave: N(b.wave), waves: N(b.waves), heroes: A(b.heroes, 2, 16), cards: A(b.cards, 30, 20), fps: N(b.fps), plays: N(b.plays), stars: N(b.stars), retry: N(b.retry), perf: (b.perf && typeof b.perf === 'object') ? Object.fromEntries(Object.entries(b.perf).filter(([k, v]) => /^[a-z_A-Z0-9]{1,16}$/.test(k) && typeof v === 'number' && isFinite(v)).slice(0, 60).map(([k, v]) => [k, Math.round(v * 10) / 10])) : null });   /* LAG6-store */
   if (b.k === 'step') return Object.assign(base, { s: S(b.s, 24), ch: N(b.ch), plays: N(b.plays) });
   if (b.k === 'fb') return Object.assign(base, { m: S(b.m, 400), ch: S(b.ch, 12), ph: S(b.ph, 10) });
   return null;
