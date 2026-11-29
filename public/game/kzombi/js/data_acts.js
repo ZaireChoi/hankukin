@@ -142,3 +142,5 @@
       L.__ani1 = 1; } return L; }; D.actC.__ani1 = 1; }
   const _nm = D.nmC; if (_nm && !_nm.__ani1) { D.nmC = function (ch) { const c = _nm(ch); if (!c || !c.pool) return c; const kk = keyFor('mob_kkachi', 2); const p = c.pool.filter(x => x !== k1); if (p.indexOf(kk) < 0) p.push(kk); return Object.assign({}, c, { pool: p }); }; D.nmC.__ani1 = 1; }
 })();
+
+/* NEM1-data 숙적 역신 타락 연출 */ (function () { const D = window.JZD; if (D && D.EN && D.EN.yeoksin) Object.assign(D.EN.yeoksin, { corrupt: 2, eyeY: 0.84, eyeX: 0.05 }); })();
