@@ -597,7 +597,7 @@ function pickVar(type) {
 function curAct() { return G && G.cfg && G.cfg.act >= 3 ? G.cfg.act : G && G.nm ? 2 : 1; }
 const VAR_TF10 = [2, 4, 6, 8];
 function actVar(e) {
-  const D2 = window.JZD; if (!D2 || !D2.VARIANT || e.boss || e.nem || (G.cfg && G.cfg.wbBoss)) return;
+  const D2 = window.JZD; if (!D2 || !D2.VARIANT || e.boss || e.nem || (G.cfg && G.cfg.wbBoss) || (EN[e.type] && EN[e.type].tfLock)) return;   /* TL1 막 졸개 고유 색은 막 변형 색으로 덮지 않음 */
   const a = curAct(); if (a < 2) return; let V = D2.VARIANT[a]; if (!V) return;
   e.vt = a; let tr = V;
   if (V.chaos) { const k = VAR_TF10[(Math.random() * 4) | 0]; tr = D2.VARIANT[k]; e.vtf = tr.tf; } else e.vtf = V.tf;
