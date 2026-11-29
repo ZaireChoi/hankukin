@@ -67,7 +67,7 @@ const pick = a => a[(Math.random() * a.length) | 0];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = id => document.getElementById(id);
-const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const stage = $('stage'), cv = $('cv'); let ctx = cv.getContext('2d');   /* LAG8-let HUD 캐시 때 잠깐 바꿔 그림 */
 let K = 1, camX = 0, camY = H - VH, zoom = 1;
 const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
@@ -3129,7 +3129,8 @@ function ocMine() { return G.turrets.filter(t => !t.free).length; }   /* OC4-hel
 function ocNeed() { return !!G && G.phase === 'day' && (G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && window.JZMeta && JZMeta.save && (JZMeta.save().plays | 0) <= 1) && ((G.night | 0) === 0 ? ocMine() === 0 : (G.night | 0) === 1 && ocMine() <= 1); }
 function ocPad() { let bi = -1, bd = 1e9; for (let i = 0; i < PADS.length; i++) { if (G.turrets.some(t => t.pad === i)) continue; const q = PADS[i], dd = Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y) * 0.6 + Math.hypot(q[0] - G.player.x, q[1] - G.player.y); if (dd < bd) { bd = dd; bi = i; } } return bi; }
 function padMinCost() { if (G.__pmcT === G.t) return G.__pmc; let m = 1e9; for (const k in TUR) { if (D.tUnlocked && !D.tUnlocked(k, G.ch, G.nm)) continue; if (TUR[k].cost < m) m = TUR[k].cost; } G.__pmcT = G.t; G.__pmc = m === 1e9 ? 0 : m; return G.__pmc; }
-function drawHUD(...a) { return __kzT('drawHUD', drawHUD__k, this, a); } /* LAG6-sec */ function drawHUD__k(day) {
+let HUDCV = null, HUDT = 0;   /* LAG8-hud */
+function drawHUD(...a) { const live = !G || G.banner || G.title || (G.C && (G.C.rule === 'mirror' || G.C.rule === 'sandstorm')) || G.phase !== 'night'; if (live) { HUDT = 0; return __kzT('drawHUD', drawHUD__k, this, a); } const nw = performance.now(); if (!HUDCV || HUDCV.width !== cv.width || HUDCV.height !== cv.height) { HUDCV = document.createElement('canvas'); HUDCV.width = cv.width; HUDCV.height = cv.height; HUDT = 0; } const mc = ctx; if (nw - HUDT > 66) { HUDT = nw; const hc = HUDCV.getContext('2d'); hc.setTransform(1, 0, 0, 1, 0, 0); hc.clearRect(0, 0, HUDCV.width, HUDCV.height); hc.setTransform(mc.getTransform()); ctx = hc; try { __kzT('drawHUD', drawHUD__k, this, a); } finally { ctx = mc; } } mc.save(); mc.setTransform(1, 0, 0, 1, 0, 0); mc.drawImage(HUDCV, 0, 0); mc.restore(); } /* LAG6-sec */ function drawHUD__k(day) {
   const p = G.player;
   /* 상단 어둡게 */
   const tg = ctx.createLinearGradient(0, 0, 0, 200); tg.addColorStop(0, 'rgba(6,8,12,.6)'); tg.addColorStop(1, 'rgba(6,8,12,0)'); ctx.fillStyle = tg; ctx.fillRect(0, 0, W, 200);
