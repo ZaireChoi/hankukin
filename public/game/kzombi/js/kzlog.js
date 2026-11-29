@@ -103,8 +103,8 @@
   var lastG = null, fr = 0, ft = 0, lt = 0;
   function tick(t) {
     var G = W.JZB && W.JZB.G;
-    if (G && G !== lastG) { lastG = G; fr = 0; ft = 0; var c = G.cfg || {}; if (!c.mode || c.mode === 'adventure') step('start', (c.act >= 3 ? 1000 * c.act : 0) + (c.chapter | 0)); else step('start_' + c.mode, 0); }
-    if (G && !document.hidden && lt && t - lt < 500 && G.phase === 'night') { fr++; ft += t - lt; }
+    if (G && G !== lastG) { lastG = G; fr = 0; ft = 0; if (W.__kzPerf) { W.__kzPerf.miss = 0; W.__kzPerf.skip = 0; W.__kzPerf.calls = 0; }   /* LAG5-reset */ var c = G.cfg || {}; if (!c.mode || c.mode === 'adventure') step('start', (c.act >= 3 ? 1000 * c.act : 0) + (c.chapter | 0)); else step('start_' + c.mode, 0); }
+    if (G && !document.hidden && lt && t - lt < 500 && G.phase !== 'day' && G.phase !== 'level' && G.phase !== 'guard') { fr++; ft += t - lt; if (fr > 20) { W.__kzLastFps = Math.round(1000 * fr / ft); var P = W.__kzPerf; if (P) W.__kzLastPerf = { cm: Math.round(P.miss * 1000 / ft), cs: Math.round(P.skip * 1000 / ft) }; } }   /* LAG5-fps */
     lt = document.hidden ? 0 : t; requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
@@ -117,7 +117,7 @@
         var a = JSON.parse(v), L = a[a.length - 1], G = W.JZB && W.JZB.G, nt = (L.nights || []), last = nt[nt.length - 1] || {}, c = (G && G.cfg) || {};
         post({ k: 'run', ch: L.ch, act: c.act | 0, mode: L.mode || 'adventure', nm: L.nm, win: L.win, why: L.why, time: L.time, wave: L.wave, waves: L.waves,
           lv: (G && G.player && G.player.lv) || last.lv || 0, sh: G && G.shrine ? Math.round(100 * Math.max(0, G.shrine.hp) / G.shrine.max) : last.sh, hp: G && G.player ? Math.round(100 * Math.max(0, G.player.hp) / G.player.max) : last.hp,
-          heroes: L.heroes, cards: (L.skills || []).map(function (x) { return x[0]; }).concat((L.cards || []).map(function (x) { return 'b:' + x[0]; })), /* KZRUN2: 레벨업 기술(skills)+낮 공짜 건설(cards) */ fps: ft > 0 ? Math.round(1000 * fr / ft) : 0, plays: plays(), stars: L.stars || 0 });
+          heroes: L.heroes, cards: (L.skills || []).map(function (x) { return x[0]; }).concat((L.cards || []).map(function (x) { return 'b:' + x[0]; })), /* KZRUN2: 레벨업 기술(skills)+낮 공짜 건설(cards) */ fps: ft > 0 && fr > 20 ? Math.round(1000 * fr / ft) : (W.__kzLastFps || 0), perf: W.__kzLastPerf || null,   /* LAG5-send */ plays: plays(), stars: L.stars || 0 });
       } catch (e) {} }
       return r;
     };
