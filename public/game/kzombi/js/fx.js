@@ -43,7 +43,7 @@ FX.low = false;
 const VIMG = {}; ['vfx_explode', 'vfx_fire', 'vfx_splash', 'vfx_zap', 'vfx_holy', 'vfx_leaf', 'vfx_ice', 'vfx_soul', 'vfx_ring', 'vfx_dust'].forEach(n => { const i = new Image(); i.src = 'img/fx/' + n + '.webp?v=1'; VIMG[n] = i; });   /* 그림체 통일: 그림 효과 소재(가산 합성) */
 let vN = 0;
 FX.vfx = function (n, x, y, r, life, rot) { const im = VIMG[n]; if (!im || !im.complete || !im.naturalWidth || vN >= (FX.low ? 6 : 22)) return; vN++; add({ kind: 'vimg', n, x, y, t: life || 0.4, life: life || 0.4, s: r, rot: rot == null ? rnd(-0.4, 0.4) : rot, vx: 0, vy: 0 }); };
-function add(p) { if (parts.length < (FX.low ? 400 : 1300)) parts.push(p); return p; }
+function add(p) { if (parts.length >= (FX.low ? 240 : 700)) return p; if ((p.kind === 'glow' || p.kind === 'ember') && (FX._gN | 0) >= (FX.low ? 30 : 90)) return p; if (p.kind === 'glow' || p.kind === 'ember') FX._gN = (FX._gN | 0) + 1; parts.push(p); return p; }   /* LAG1-cap 파티클·빛 상한 */
 /* kind: glow(가산) spark(가산 선) smoke(연기) debris(파편) ember(가산 작은 불티) leaf(낙엽) */
 FX.p = function (o) { o.t = o.life = o.life || 0.5; o.vx = o.vx || 0; o.vy = o.vy || 0; o.s = o.s || 6; o.s2 = o.s2 == null ? o.s : o.s2; return add(o); };
 
@@ -126,9 +126,9 @@ FX.reset = function () { parts = []; decals = []; nums = []; bolts = []; rings =
 FX.count = () => parts.length;
 
 FX.update = function (dt) {
-  vN = 0;
+  vN = 0; FX._gN = 0;
   for (const p of parts) {
-    p.t -= dt; if (p.kind === 'vimg' && p.t > 0) vN++;
+    p.t -= dt; if (p.kind === 'vimg' && p.t > 0) vN++; if ((p.kind === 'glow' || p.kind === 'ember') && p.t > 0) FX._gN++;   /* LAG1-gn */
     if (p.drag) { const k = Math.max(0, 1 - p.drag * dt); p.vx *= k; p.vy *= k; }
     p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.kind === 'debris') { p.vz -= 900 * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; } p.rot += p.vr * dt; }

@@ -3028,8 +3028,8 @@ function draw() {
   /* 빛: 등불 웅덩이와 가로등 원뿔 */
   ctx.globalCompositeOperation = 'lighter';
   const toS = (x, y) => [(x - camX) * zoom + shx, (y - camY) * zoom + shy];
-  for (const L of WORLD.lights) {
-    const s = toS(L.x, L.y); if (s[1] < -200 || s[1] > VH + 200) continue;
+  let __lc = 0; for (const L of WORLD.lights) {
+    const s = toS(L.x, L.y); if (s[1] < -200 || s[1] > VH + 200) continue; { const __lr = L.r * zoom * 1.1 * (1 + G.dark); if (s[0] < -__lr || s[0] > W + __lr) continue; if (++__lc > (G.low ? 24 : 60)) break; }   /* LAG1-lights 화면 밖 등불 빛 안 그림, 개수 상한 */
     const fl = 1 + Math.sin(G.t * 7 + L.x) * 0.04, r = L.r * zoom * fl * (1 + G.dark);
     FX.glow(ctx, s[0], s[1], r, L.c, (0.25 + G.dark * 0.9) * L.k);
     if (L.cone) { const gr = ctx.createLinearGradient(0, s[1], 0, s[1] + 90 * zoom); gr.addColorStop(0, 'rgba(' + L.c + ',' + (0.3 + G.dark * 0.4) + ')'); gr.addColorStop(1, 'rgba(' + L.c + ',0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(s[0] - 8 * zoom, s[1]); ctx.lineTo(s[0] + 8 * zoom, s[1]); ctx.lineTo(s[0] + 46 * zoom, s[1] + 90 * zoom); ctx.lineTo(s[0] - 46 * zoom, s[1] + 90 * zoom); ctx.closePath(); ctx.fill(); }
