@@ -337,7 +337,7 @@ const PNERF = 0.8;
 const atkMul = () => PNERF * G.atk0 * (1 + 0.08 * (G.cfg.heroLv - 1)) * (1 + 0.25 * skLv('power'));
 /* 시설은 적 체력에 맞춰 장별로 강해지고(위력·내구) 기술 피해는 0.72배 — 탑이 주력이 되게 */
 const tScale = () => { const N = G.nights && G.nights[Math.min(G.night, G.nights.length - 1)]; return Math.max(1, Math.pow((N && N.hp) || 1, 0.7)); };
-/* HB1 */ const HERO_CAL = {}; const ULT_G = { 0: 45, 1: 42, 2: 40, 3: 38, 4: 35 }; const heroK = id => (0.8 / PNERF) * (1 + 0.35 * skLv('h_' + id)) * gradeK(id) * (HERO_CAL[id] || 1);
+/* HB1 */ const HERO_CAL = {"posu":1.6,"heojun":1.6,"imugi":0.87,"wonhyo":1.6,"sumunjang":0.6,"dosa":1.6,"jangyeongsil":1.1,"sadaham":0.81,"gumiho":1.6,"hwawon":1.6,"gwangdae":1.58,"kimchungseon":1.47,"samyeong":0.6,"honggildong":0.6,"uibyeong":1.6,"bobusang":1.6,"daejanggeum":1.6,"yisunsin":0.6,"dokkaebi":0.9,"haenyeo":1.6,"dongja":1.15,"jeonwoochi":0.6,"gangamchan":0.72,"daejang":1.6,"podol":0.6,"bari":1.6,"eulji":0.83}; const ULT_G = { 0: 45, 1: 42, 2: 40, 3: 38, 4: 35 }; const heroK = id => (0.8 / PNERF) * (1 + 0.35 * skLv('h_' + id)) * gradeK(id) * (HERO_CAL[id] || 1);
 const HSK = id => (G && G.cfg && G.cfg.heroSk && G.cfg.heroSk[id]) || [1, 1];
 const GRK = { 0: 0.75, 1: 0.82, 2: 0.9, 3: 1.05, 4: 1.35 }; const gradeK = id => { const g = G && G.cfg && G.cfg.heroG ? G.cfg.heroG[id] : null; return g == null ? 1 : (GRK[g] || 1); }; /* 등급이 높을수록 확실히 세게: 일반 0.75 · 희귀 0.9 · 영웅 1.05 · 전설 1.35 (사용자 11-29) */ /* 영웅 고유 기술·궁극기 강화 Lv(사용자 11-29) */
 const skK = id => { const l = HSK(id)[0]; return (1 + 0.15 * (l - 1)) * (l >= 5 ? 1.2 : 1); };
