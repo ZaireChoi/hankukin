@@ -117,7 +117,7 @@
         var a = JSON.parse(v), L = a[a.length - 1], G = W.JZB && W.JZB.G, nt = (L.nights || []), last = nt[nt.length - 1] || {}, c = (G && G.cfg) || {};
         post({ k: 'run', ch: L.ch, act: c.act | 0, mode: L.mode || 'adventure', nm: L.nm, win: L.win, why: L.why, time: L.time, wave: L.wave, waves: L.waves,
           lv: (G && G.player && G.player.lv) || last.lv || 0, sh: G && G.shrine ? Math.round(100 * Math.max(0, G.shrine.hp) / G.shrine.max) : last.sh, hp: G && G.player ? Math.round(100 * Math.max(0, G.player.hp) / G.player.max) : last.hp,
-          heroes: L.heroes, cards: (L.cards || []).map(function (x) { return x[0]; }), fps: ft > 0 ? Math.round(1000 * fr / ft) : 0, plays: plays(), stars: L.stars || 0 });
+          heroes: L.heroes, cards: (L.skills || []).map(function (x) { return x[0]; }).concat((L.cards || []).map(function (x) { return 'b:' + x[0]; })), /* KZRUN2: 레벨업 기술(skills)+낮 공짜 건설(cards) */ fps: ft > 0 ? Math.round(1000 * fr / ft) : 0, plays: plays(), stars: L.stars || 0 });
       } catch (e) {} }
       return r;
     };
