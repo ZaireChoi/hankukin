@@ -207,7 +207,32 @@ const UP = {
   elemUp:   { ic: '◆', nm: '계열 각성', max: 5, kind: 'p', ds: ['계열 기술(R) 위력 +25% · 재사용 -8%'] },
   stunUp:   { ic: '✶', nm: '충격 탄두', max: 4, kind: 'p', ds: ['공격 6% 확률로 1초 기절', '기절 확률 +4%'] },
   aoeUp:    { ic: '✹', nm: '폭렬 탄두', max: 4, kind: 'p', ds: ['처치한 적이 12% 확률로 폭발', '폭발 확률 +8%'] },
+  areaUp:   { nm: '범위 증폭기', max: 5, kind: 'p', unl: 7, ds: ['모든 광역 무기의 범위 +12%'] },
+  // ───── 장을 깰수록 열리는 무기(대부분 광역기)
+  flame: { nm: '화염 방사', max: 5, kind: 'w', unl: 3, dmg: [6, 8, 10, 12, 16], rad: [55, 60, 66, 72, 80],
+    ds: ['앞쪽 부채꼴로 불길을 뿜어 태운다(화상)', '피해 +30% · 사거리 +10%', '피해 +25%', '피해 +20% · 사거리 +10%', '피해 +35% · 사거리 +10%'] },
+  chain: { nm: '연쇄 번개', max: 5, kind: 'w', unl: 5, n: [4, 5, 6, 8, 10], dmg: [30, 36, 44, 52, 64], cd: [2.2, 2.0, 1.8, 1.6, 1.3],
+    ds: ['번개가 적 4마리를 차례로 꿰뚫고 잠깐 멈춘다', '연쇄 +1 · 피해 +20%', '연쇄 +1 · 피해 +20%', '연쇄 +2 · 주기 단축', '연쇄 +2 · 피해 +25%'] },
+  frost: { nm: '빙결 폭풍', max: 5, kind: 'w', unl: 9, dmg: [10, 14, 18, 23, 30], rad: [40, 46, 52, 58, 66], cd: [1.6, 1.5, 1.4, 1.3, 1.1],
+    ds: ['기체 주위에 얼음 바람 · 적을 느리게 한다', '피해·범위 증가', '25% 확률로 얼려 멈춘다', '피해·범위 증가', '피해 +30% · 범위 +14%'] },
+  nova: { nm: '플라즈마 노바', max: 5, kind: 'w', unl: 12, dmg: [60, 80, 100, 130, 170], rad: [70, 80, 90, 100, 115], cd: [7, 6.5, 6, 5.5, 4.8],
+    ds: ['주변 전체를 날려 버리는 거대한 폭발', '피해 +33% · 범위 확대', '피해 +25% · 범위 확대', '피해 +30% · 주기 단축', '피해 +30% · 범위 +15%'] },
+  mine: { nm: '지뢰 살포', max: 5, kind: 'w', unl: 16, dmg: [45, 55, 68, 82, 100], rad: [22, 24, 27, 30, 34], cd: [1.4, 1.25, 1.1, .95, .8],
+    ds: ['지나간 자리에 지뢰를 깔고, 적이 밟으면 폭발', '피해 +20% · 더 자주', '피해 +25% · 폭발 범위 확대', '피해 +20% · 더 자주', '피해 +20% · 범위 확대'] },
+  tornado: { nm: '폭풍 회오리', max: 5, kind: 'w', unl: 20, n: [1, 1, 2, 2, 3], dmg: [8, 10, 12, 15, 20], rad: [26, 29, 30, 32, 34], cd: [6, 5.5, 5, 4.5, 4],
+    ds: ['적을 빨아들이며 떠도는 회오리', '피해 +25% · 범위 확대', '회오리 +1', '피해 +25% · 주기 단축', '회오리 +1 · 피해 +33%'] },
+  cluster: { nm: '집속탄', max: 5, kind: 'w', unl: 26, dmg: [40, 48, 58, 68, 80], rad: [22, 23, 25, 27, 30], n: [5, 6, 6, 7, 8], cd: [3.2, 3.0, 2.7, 2.5, 2.2],
+    ds: ['큰 포탄이 터지며 작은 폭탄 5개를 흩뿌린다', '자탄 +1 · 피해 +20%', '피해 +20% · 주기 단축', '자탄 +1 · 범위 확대', '자탄 +1 · 피해 +18%'] },
+  laser: { nm: '궤도 레이저', max: 5, kind: 'w', unl: 36, n: [1, 1, 2, 2, 3], dmg: [8, 10, 12, 14, 18], rad: [70, 80, 88, 96, 110],
+    ds: ['기체 둘레를 도는 레이저 빔이 닿는 적을 태운다', '길이·피해 증가', '빔 +1', '길이·피해 증가', '빔 +1 · 피해 +28%'] },
+  blackhole: { nm: '중력 특이점', max: 5, kind: 'w', unl: 50, dmg: [12, 15, 19, 24, 30], rad: [55, 60, 66, 72, 80], cd: [9, 8.5, 8, 7, 6],
+    ds: ['적이 가장 많은 곳에 블랙홀 · 빨아들여 짓누르고 마지막에 붕괴', '피해·범위 증가', '피해·범위 증가', '주기 단축', '피해 +25% · 범위 +11%'] },
+  meteor: { nm: '메테오 낙하', max: 5, kind: 'w', unl: 73, n: [2, 3, 3, 4, 5], dmg: [120, 140, 170, 210, 260], rad: [34, 35, 37, 39, 42], cd: [10, 9, 8, 7, 6],
+    ds: ['하늘에서 거대 운석을 떨어뜨린다(화상)', '운석 +1', '피해 +20% · 주기 단축', '운석 +1 · 피해 +23%', '운석 +1 · 피해 +24%'] },
+  barrage: { nm: '포병 탄막', max: 5, kind: 'w', unl: 97, n: [8, 9, 10, 12, 14], dmg: [50, 60, 72, 88, 110], rad: [18, 18, 20, 21, 23], cd: [8, 7.4, 6.8, 6, 5],
+    ds: ['적 무리를 가로지르는 일렬 융단 포격', '포탄 +1 · 피해 +20%', '포탄 +1 · 범위 확대', '포탄 +2 · 피해 +22%', '포탄 +2 · 피해 +25%'] },
 };
+const W_UNL = (k) => !UP[k].unl || (save.chMax || 1) >= UP[k].unl;
 
 // ───────── 화면 ─────────
 const canvas = $('#c');
@@ -1195,7 +1220,7 @@ function resetRun() {
     dashT: 0, dashCd: 0, dashMax: 2.6, dx: 0, dz: 1, ult: 0, flash: 0, bladeA: 0, sw: null, swN: 0, podT: 0, podK: 0, recoil: 0, ultT: 0, lunge: 0, pod: null, mz: null,
     fly: false, flyT: 0, flyCd: 0, tf: 0, tfUp: false, alt: 0, hd: 0, bank: 0, dT: 0,
     bar: 0, barMax: 0, barT: 0, barCd: 3, barHit: 0,
-    w: { rifle: 1, blade: 0, missile: 0, pulse: 0, strike: 0, armor: 0, thruster: 0, magnet: 0, reactor: 0, crit: 0, repair: 0, elemUp: 0, stunUp: 0, aoeUp: 0 },
+    w: { rifle: 1, blade: 0, missile: 0, pulse: 0, strike: 0, armor: 0, thruster: 0, magnet: 0, reactor: 0, crit: 0, repair: 0, elemUp: 0, stunUp: 0, aoeUp: 0, areaUp: 0, flame: 0, chain: 0, frost: 0, nova: 0, mine: 0, tornado: 0, cluster: 0, laser: 0, blackhole: 0, meteor: 0, barrage: 0 },
     cd: { rifle: .3, missile: 1, pulse: 2, strike: 1.5 },
     dmgMul: 1, meleeMul: 1, taken: 1, stillMul: 1, splash: 1, ultGain: 1, flyCdMul: 1, gSpin: 0, burstN: 0, burstT: 0, beamTk: 0, beamB: null,
     evo: {}, iceK: 1, burnT: 0, zapT: 0, el: 'fire', ekCd: 5, relT: 0, relEl: null, relTk: 0, rel: null, wo: {}, wAuto: [], elT: 0, healK: 1, wpn: null,
@@ -1349,7 +1374,7 @@ function animTick(dt, want, moving) {
     a.setEffectiveWeight(w);
   }
 }
-const lvOf = (k) => P.w[k], st = (k, f) => { let v = UP[k][f][P.w[k] - 1]; const X = P.evo && P.evo[k] && EVO[k]; if (X) { if (X.mul && X.mul[f]) v = f === 'n' ? Math.round(v * X.mul[f]) : v * X.mul[f]; if (X.add && X.add[f]) v += X.add[f]; } return v; };
+const lvOf = (k) => P.w[k], st = (k, f) => { let v = UP[k][f][P.w[k] - 1]; if (f === 'rad' && UP[k].kind === 'w') v *= 1 + .12 * (P.w.areaUp || 0); const X = P.evo && P.evo[k] && EVO[k]; if (X) { if (X.mul && X.mul[f]) v = f === 'n' ? Math.round(v * X.mul[f]) : v * X.mul[f]; if (X.add && X.add[f]) v += X.add[f]; } return v; };
 // 무기 진화: 무기를 최대로 키우고 짝 장비를 갖추면 강화 카드에 「무기 진화」가 뜬다
 const EVO = {
   rifle: { need: 'crit', nm: '섬멸 사격', ds: '주무기 진화 · 피해 +70% · 탄 +1 · 관통 +1 · 연사 +30%', mul: { dmg: 1.7, cd: .7 }, add: { n: 1, pierce: 1 } },
@@ -1357,6 +1382,17 @@ const EVO = {
   pulse: { need: 'magnet', nm: '중력 붕괴', ds: '충격파 범위 +50% · 피해 +80% · 주기 -25%', mul: { rad: 1.5, dmg: 1.8, cd: .75 } },
   strike: { need: 'thruster', nm: '궤도 융단 폭격', ds: '포격 2배 · 피해 +40% · 주기 -20%', mul: { n: 2, dmg: 1.4, cd: .8 } },
   blade: { need: 'armor', nm: '태양 드론', ds: '드론 피해 2배 · 회전 반경 +25%', mul: { dmg: 2, rad: 1.25 } },
+  flame: { need: 'armor', nm: '용의 숨결', ds: '불길 사거리 +40% · 피해 +80%', mul: { rad: 1.4, dmg: 1.8 } },
+  chain: { need: 'stunUp', nm: '뇌신의 심판', ds: '연쇄 2배 · 피해 +50%', mul: { n: 2, dmg: 1.5 } },
+  frost: { need: 'repair', nm: '절대영도', ds: '얼음 폭풍 범위 +30% · 피해 2배 · 반드시 얼림', mul: { rad: 1.3, dmg: 2 } },
+  nova: { need: 'aoeUp', nm: '초신성', ds: '노바 범위 +30% · 피해 +80% · 주기 -25%', mul: { rad: 1.3, dmg: 1.8, cd: .75 } },
+  mine: { need: 'magnet', nm: '연쇄 기뢰밭', ds: '지뢰 더 자주(+67%) · 피해 +50%', mul: { cd: .6, dmg: 1.5 } },
+  tornado: { need: 'thruster', nm: '대폭풍', ds: '회오리 2배 · 피해 +50%', mul: { n: 2, dmg: 1.5 } },
+  cluster: { need: 'reactor', nm: '융단 집속탄', ds: '자탄 2배 · 주기 -30%', mul: { n: 2, cd: .7 } },
+  laser: { need: 'crit', nm: '태양 광선', ds: '빔 2배 · 피해 +50%', mul: { n: 2, dmg: 1.5 } },
+  blackhole: { need: 'elemUp', nm: '사건의 지평선', ds: '특이점 범위 +30% · 피해 2배', mul: { rad: 1.3, dmg: 2 } },
+  meteor: { need: 'areaUp', nm: '천벌', ds: '운석 2배 · 피해 +30%', mul: { n: 2, dmg: 1.3 } },
+  barrage: { need: 'thruster', nm: '포병 대대', ds: '포탄 2배 · 주기 -25%', mul: { n: 2, cd: .75 } },
 };
 
 function nearest(x, z, range, skip) {
@@ -1406,6 +1442,56 @@ function explode(x, z, r, dmg, color) {
   sfx.boom(); G.shake = Math.max(G.shake, 2.2);
 }
 
+// ───────── 새 무기(광역기 위주)
+const cdOk = (k, dt, cd) => { P.cd[k] = (P.cd[k] ?? .5) - dt; if (P.cd[k] > 0) return false; P.cd[k] = cd * P.cdMul; return true; };
+const foes = (x, z, r) => E.filter((e) => !e.dead && !e.ally && !e.T.stat && (e.x - x) ** 2 + (e.z - z) ** 2 < (r + e.T.r) ** 2);
+function densest(r, range) { let best = null, bn = 0; const L = foes(P.x, P.z, range); for (let i = 0; i < L.length; i += Math.max(1, L.length / 24 | 0)) { const e = L[i]; let n = 0; for (const o of L) if ((o.x - e.x) ** 2 + (o.z - e.z) ** 2 < r * r) n++; if (n > bn) { bn = n; best = e; } } return best; }
+let _mineGeo = null, _mineMat = null;
+function newWeapons(dt) {
+  const evo = (k) => P.evo && P.evo[k];
+  if (lvOf('flame')) { const R = st('flame', 'rad'), tg = nearest(P.x, P.z, R); P.cd.flameFx = (P.cd.flameFx || 0) - dt;
+    if (tg && cdOk('flame', dt, .2)) { const a = Math.atan2(tg.x - P.x, tg.z - P.z), d0 = st('flame', 'dmg');
+      for (const e of foes(P.x, P.z, R)) { const da = Math.abs(((Math.atan2(e.x - P.x, e.z - P.z) - a + Math.PI * 3) % TAU) - Math.PI); if (da < .62) { dealDmg(e, d0, Math.sin(a) * .3, Math.cos(a) * .3, .3); applySt(e, 'burn', 2, 4 + d0 * .4); } }
+      for (let i = 0; i < 5; i++) { const q = rand(8, R), s = rand(-.5, .5); burst(P.x + Math.sin(a + s) * q, 8 + P.alt, P.z + Math.cos(a + s) * q, 2, i % 2 ? 0xff8a3a : 0xffd06a, 30, .35, 7 + q * .08, -.4); }
+      flare(P.x + Math.sin(a) * 10, 10 + P.alt, P.z + Math.cos(a) * 10, 0xffa04a, 12, .1); if (gate('flm', 180)) noise(.18, .025, 900); } }
+  if (lvOf('chain') && E.length && cdOk('chain', dt, st('chain', 'cd'))) { let cur = nearest(P.x, P.z, 150); if (cur) { const hit = new Set(); let px = P.x, py = 14 + P.alt, pz = P.z, d0 = st('chain', 'dmg');
+      for (let i = 0; i < st('chain', 'n') && cur; i++) { hit.add(cur); beamFx(px, py, pz, cur.x, cur.T.h * .5, cur.z, .8, 0xffe14a, .16); dealDmg(cur, d0, 0, 0, .3); applySt(cur, 'stun', .35); burst(cur.x, cur.T.h * .5, cur.z, 5, 0xfff07a, 60, .25, 6); px = cur.x; py = cur.T.h * .5; pz = cur.z;
+        let nx = null, bd = 70 * 70; for (const o of E) { if (o.dead || o.ally || hit.has(o)) continue; const q = (o.x - px) ** 2 + (o.z - pz) ** 2; if (q < bd) { bd = q; nx = o; } } cur = nx; d0 *= .94; }
+      tone(1800, 600, .12, 'sawtooth', .04); } }
+  if (lvOf('frost') && cdOk('frost', dt, st('frost', 'cd'))) { const R = st('frost', 'rad'), d0 = st('frost', 'dmg'), lv = lvOf('frost');
+    ring(P.x, P.z, 6, R, .45, 0x9fe8ff); for (let i = 0; i < 10; i++) { const a = rand(0, TAU), q = rand(10, R); burst(P.x + Math.cos(a) * q, 6, P.z + Math.sin(a) * q, 2, 0xdff8ff, 30, .5, 6, .2); }
+    for (const e of foes(P.x, P.z, R)) { dealDmg(e, d0, 0, 0, .1); applySt(e, 'slw', 1.8); if (evo('frost') || (lv >= 3 && Math.random() < .25)) applySt(e, 'frz', 1.2); } }
+  if (lvOf('nova') && E.length && cdOk('nova', dt, st('nova', 'cd'))) { const R = st('nova', 'rad'); if (foes(P.x, P.z, R).length) { const d0 = st('nova', 'dmg');
+      ring(P.x, P.z, 8, R, .55, 0xc9a8ff); ring(P.x, P.z, 4, R * .7, .4, 0xffffff); burst(P.x, 8, P.z, 40, 0xc9a8ff, 140, .6, 12); lightFlash(P.x, 16, P.z, 0xc9a8ff, 60 + R, .35); screenFlash('#c9a8ff', .12, .3); G.shake = Math.max(G.shake, 4); sfx.boom();
+      for (const e of foes(P.x, P.z, R)) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; dealDmg(e, d0, dx / d, dz / d, 3.5); } } }
+  if (lvOf('mine')) { G.mines ||= []; const moving = !!(inp.x || inp.z) || P.dashT > 0;
+    if (moving && !P.fly && G.mines.length < 14 && cdOk('mine', dt, st('mine', 'cd'))) { if (!_mineGeo) { _mineGeo = new THREE.CylinderGeometry(2.6, 3, 1.4, 10); _mineMat = new THREE.MeshBasicMaterial({ color: 0xffb04a, toneMapped: false }); }
+      const m = new THREE.Mesh(_mineGeo, _mineMat); m.position.set(P.x, .8, P.z); scene.add(m); misObjs.push(m); G.mines.push({ x: P.x, z: P.z, t: 0, m }); }
+    for (const M of G.mines) { M.t += dt; M.m.scale.setScalar(1 + Math.sin(M.t * 8) * .12); if (M.t < .5 || M.done) continue;
+      if (foes(M.x, M.z, 9).length || M.t > 25) { M.done = 1; scene.remove(M.m); explode(M.x, M.z, st('mine', 'rad'), st('mine', 'dmg'), 0xffb04a); } }
+    G.mines = G.mines.filter((M) => !M.done); }
+  if (lvOf('tornado')) { G.vtx ||= []; if (E.length && cdOk('tornado', dt, st('tornado', 'cd'))) for (let i = 0; i < st('tornado', 'n'); i++) { const a = rand(0, TAU); G.vtx.push({ x: P.x + Math.cos(a) * 20, z: P.z + Math.sin(a) * 20, a, t: 0, tk: 0 }); }
+    for (const V of G.vtx) { V.t += dt; V.a += rand(-1, 1) * dt; V.x += Math.cos(V.a) * 42 * dt; V.z += Math.sin(V.a) * 42 * dt; const R = st('tornado', 'rad');
+      for (let i = 0; i < 2; i++) { const q = rand(0, TAU), rr0 = rand(3, R * .8); burst(V.x + Math.cos(q + V.t * 6) * rr0, rand(2, 26), V.z + Math.sin(q + V.t * 6) * rr0, 1, 0xbfffe8, 40, .35, 5, -.6); }
+      for (const e of foes(V.x, V.z, R * 1.6)) { if (e.T.r > 10) continue; const dx = V.x - e.x, dz = V.z - e.z, d = Math.hypot(dx, dz) || 1; e.x += dx / d * 60 * dt; e.z += dz / d * 60 * dt; }
+      if ((V.tk -= dt) <= 0) { V.tk = .25; for (const e of foes(V.x, V.z, R)) dealDmg(e, st('tornado', 'dmg'), 0, 0, .05); } }
+    G.vtx = G.vtx.filter((V) => V.t < 4); }
+  if (lvOf('cluster') && E.length && cdOk('cluster', dt, st('cluster', 'cd'))) { const tg = densest(30, 150); if (tg) { const x = tg.x, z = tg.z, R = st('cluster', 'rad'), d0 = st('cluster', 'dmg'), n = st('cluster', 'n');
+      sfx.launch(); decal(x, z, R, .7, 0xffc060, () => { explode(x, z, R, d0, 0xffc060); for (let i = 0; i < n; i++) { const a = i / n * TAU + rand(-.2, .2), q = rand(18, 30), bx = x + Math.cos(a) * q, bz = z + Math.sin(a) * q; later(.12 + i * .05, () => explode(bx, bz, R * .6, d0 * .45, 0xffa040)); } }); } }
+  if (lvOf('laser')) { const n = st('laser', 'n'), L = st('laser', 'rad'); P.lzA = (P.lzA || 0) + dt * 1.7; P.cd.lzT = (P.cd.lzT || 0) - dt;
+    if (P.cd.lzT <= 0) { P.cd.lzT = .06; for (let i = 0; i < n; i++) { const a = P.lzA + i / n * TAU; beamFx(P.x, 10 + P.alt, P.z, P.x + Math.sin(a) * L, 6, P.z + Math.cos(a) * L, .7, 0xfff0a8, .07); } }
+    if (cdOk('laserHit', dt, .15)) for (let i = 0; i < n; i++) lineHit(P.x, P.z, P.lzA + i / n * TAU, L, 5, st('laser', 'dmg'), .1); }
+  if (lvOf('blackhole')) { G.bh ||= []; if (E.length && cdOk('blackhole', dt, st('blackhole', 'cd'))) { const tg = densest(40, 160); if (tg) { G.bh.push({ x: tg.x, z: tg.z, t: 0, tk: 0 }); tone(80, 40, .8, 'sine', .08); } }
+    for (const B of G.bh) { B.t += dt; const R = st('blackhole', 'rad'); if ((B.fx = (B.fx || 0) - dt) <= 0) { B.fx = .12; ring(B.x, B.z, R, 4, .3, 0x7a3aff); burst(B.x, 10, B.z, 3, 0x2a0a4a, 40, .4, 12, 0); flare(B.x, 10, B.z, 0x9a5aff, 20, .12); }
+      for (const e of foes(B.x, B.z, R * 1.4)) { if (e.T.r > 10) continue; const dx = B.x - e.x, dz = B.z - e.z, d = Math.hypot(dx, dz) || 1; e.x += dx / d * 80 * dt; e.z += dz / d * 80 * dt; }
+      if ((B.tk -= dt) <= 0) { B.tk = .25; for (const e of foes(B.x, B.z, R)) dealDmg(e, st('blackhole', 'dmg'), 0, 0, 0); }
+      if (B.t >= 3 && !B.done) { B.done = 1; explode(B.x, B.z, R * .9, st('blackhole', 'dmg') * 4, 0xb47aff); screenFlash('#b47aff', .15, .35); } }
+    G.bh = G.bh.filter((B) => !B.done); }
+  if (lvOf('meteor') && E.length && cdOk('meteor', dt, st('meteor', 'cd'))) { const L = foes(P.x, P.z, 170); for (let i = 0; i < st('meteor', 'n') && L.length; i++) { const e = L[Math.random() * L.length | 0], x = e.x, z = e.z, R = st('meteor', 'rad'), d0 = st('meteor', 'dmg');
+      later(i * .25, () => decal(x, z, R, 1, 0xff6a2a, () => { beamFx(x + 50, 260, z - 40, x, 0, z, 4.5, 0xffa04a, .35); explode(x, z, R, d0, 0xff6a2a); for (const o of foes(x, z, R)) applySt(o, 'burn', 3, 10); G.shake = Math.max(G.shake, 4); })); } }
+  if (lvOf('barrage') && E.length && cdOk('barrage', dt, st('barrage', 'cd'))) { const tg = densest(40, 170); if (tg) { const a = Math.atan2(tg.x - P.x, tg.z - P.z), n = st('barrage', 'n'), R = st('barrage', 'rad'), d0 = st('barrage', 'dmg');
+      for (let i = 0; i < n; i++) { const q = 40 + i * 12, x = P.x + Math.sin(a) * q + rand(-6, 6), z = P.z + Math.cos(a) * q + rand(-6, 6); later(i * .09, () => decal(x, z, R, .45, 0xffd27a, () => explode(x, z, R, d0, 0xffb84a))); } } }
+}
 function updPlayer(dt) {
   readMove(); tickLater(dt);
   const spd = 62 * P.spdMul * (P.iceK || 1);
@@ -1492,6 +1578,7 @@ function updPlayer(dt) {
       }
     }
   }
+  newWeapons(dt);
   // 불꽃 드론은 updDrones(그리기와 충돌을 함께)
   // 보호막 전개: 적이 가까우거나 내구가 줄면 스스로 펼친다
   P.barCd -= dt; P.barHit = Math.max(0, P.barHit - dt * 3);
@@ -2142,7 +2229,7 @@ function updPickups(dt) {
 // ───────── 강화 선택 ─────────
 let cardKeys = [];
 function buildCards() {
-  const pool = Object.keys(UP).filter((k) => P.w[k] < UP[k].max);
+  const pool = Object.keys(UP).filter((k) => P.w[k] < UP[k].max && W_UNL(k));
   cardKeys = [];
   while (cardKeys.length < 3 && pool.length) {
     let tot = 0; const wts = pool.map((k) => (tot += (P.w[k] > 0 ? 1.7 : 1) * (UP[k].kind === 'w' ? 1.25 : 1)));
@@ -3097,7 +3184,7 @@ async function startRun() {
     $('#bFly').firstElementChild.innerHTML = ico('fly'); $('#pfp').style.backgroundImage = `url(img/${m.id}.jpg?v=15)`; $('#chLabel').textContent = `${G.chal ? (G.chal.label || '도전') : stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}`; }
   save.stat.runs++; const D = save.daily; if (D.mechs && !D.mechs.includes(save.mech)) D.mechs.push(save.mech); persist();
   $('#title').classList.add('hide'); $('#over').classList.add('hide'); $('#lvl').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.remove('hide'); $('#boss').classList.add('hide');
-  G.shipT = null; G.dkPlan = null; G.sera = { t: -99, k: {} }; $('#aiMon') && $('#aiMon').classList.remove('on');
+  G.shipT = null; G.dkPlan = null; G.sera = { t: -99, k: {} }; G.mines = []; G.vtx = []; G.bh = []; $('#aiMon') && $('#aiMon').classList.remove('on');
   { const ci = G.chi; if (ci >= 4) ensureLazy('fighter'); if (ci >= 8) ensureLazy('bomber'); if (ci >= 12) ensureLazy('dropship'); if (ci >= 20) ensureLazy('frigate'); if (ci >= 48) ensureLazy('destroyer'); if (ci >= 96) ensureLazy('battleship'); if (ci >= 120) ensureLazy('carrier'); }
   initMission(CHAPTERS[G.chi]); initHazards(CHAPTERS[G.chi].theme); initEvents();
   if (THEME_HZ[CHAPTERS[G.chi].theme]) later(3, () => banner(THEME_HZ[CHAPTERS[G.chi].theme], 2800)); { const bk = CHAPTERS[G.chi].boss; if (bk && ET[bk] && ET[bk].virt) loadBossVis(bk).catch(() => { }); }
@@ -3693,7 +3780,7 @@ const IMGI = { core: 'u_core', gem: 'u_gem', ore: 'u_ore', chip: 'u_chip', mail:
   el_fire: 'e_fire', el_water: 'e_water', el_wind: 'e_wind', el_elec: 'e_elec', el_ice: 'e_ice', el_light: 'e_light', el_dark: 'e_dark',
   // 강화 카드·결과·메뉴의 남은 아이콘도 같은 화풍 그림으로
   missile: 'up_missile', pulse: 'up_pulse', strike: 'up_strike', blade: 'up_blade', armor: 'up_armor', thruster: 'up_thruster', thrust: 'up_thruster', magnet: 'up_magnet', reactor: 'up_reactor', cool: 'up_reactor', crit: 'up_crit', repair: 'up_repair', power: 'up_power',
-  elemUp: 'up_elem', stunUp: 'up_stun', aoeUp: 'up_aoe', release: 'up_release', heal: 'up_heal', _heal: 'up_heal', skull: 'u_skull', clock: 'u_clock', lv: 'u_lv', star: 'u_star', upgrade: 'u_upgrade', hangar: 'u_upgrade', pilot: 'u_pilot', lock: 'u_lock', calendar: 'u_calendar', reroll: 'u_reroll', wpn: 'u_wpn' };
+  elemUp: 'up_elem', stunUp: 'up_stun', aoeUp: 'up_aoe', areaUp: 'up_pulse', flame: 'e_fire', chain: 'e_elec', frost: 'e_ice', nova: 'up_release', mine: 'w_burst', tornado: 'e_wind', cluster: 'w_mortar', laser: 'e_light', blackhole: 'e_dark', meteor: 'up_power', barrage: 'up_strike', release: 'up_release', heal: 'up_heal', _heal: 'up_heal', skull: 'u_skull', clock: 'u_clock', lv: 'u_lv', star: 'u_star', upgrade: 'u_upgrade', hangar: 'u_upgrade', pilot: 'u_pilot', lock: 'u_lock', calendar: 'u_calendar', reroll: 'u_reroll', wpn: 'u_wpn' };
 const IMGI2 = { pistol: 'w_pistol', rifle: 'w_rifle', katana: 'w_katana', saber: 'w_saber', shotgun: 'w_shotgun', gatling: 'w_gatling', rail: 'w_rail', mortar: 'w_mortar', homing: 'w_homing', bits: 'w_bits', burst: 'w_burst', beam: 'w_beam', feather: 'w_feather' };
 for (const k of ['flash', 'iaido', 'overdrive', 'palm', 'bash', 'quake', 'backstep', 'mortar3', 'dive', 'cloak', 'bitstorm', 'blink', 'featherstorm', 'bladefall', 'tenzan', 'laserstorm', 'phoenix', 'aegis', 'titanfall', 'satsnipe', 'carpet', 'mstorm', 'execute', 'allrange', 'nova', 'descent']) IMGI2[k] = 's_' + k;
 const imgIco = (f, cls = '') => `<img class="ico ii ${/^(s_|e_)/.test(f) ? 'sq' : ''} ${cls}" src="img/icon/${f}.webp?v=1" alt="" draggable="false">`;
@@ -4602,7 +4689,7 @@ function runReward(won) {
   // 별: 클리어 · 내구 50% 이상 · 여왕을 60초 안에
   const ci = G.chi, got = [won, won && P.hp >= P.maxHp * .5, won && G.t <= (G.finalT ?? RUN_TIME) + 60], n = got.filter(Boolean).length, prev = save.stars[ci + 1] || 0;
   let gem = 0; const notes = [];
-  if (won && !prev && !G.chal) { gem += CH_CLEAR_GEM(ci); notes.push(`${stLabel(ci)} 첫 클리어 ✦${CH_CLEAR_GEM(ci)}`); if (ci + 2 <= CHAPTERS.length) { save.chMax = Math.max(save.chMax, ci + 2); notes.push(`${stLabel(ci + 1)} 「${CHAPTERS[ci + 1].nm}」 열림`); }
+  if (won && !prev && !G.chal) { gem += CH_CLEAR_GEM(ci); notes.push(`${stLabel(ci)} 첫 클리어 ✦${CH_CLEAR_GEM(ci)}`); if (ci + 2 <= CHAPTERS.length) { save.chMax = Math.max(save.chMax, ci + 2); notes.push(`${stLabel(ci + 1)} 「${CHAPTERS[ci + 1].nm}」 열림`); for (const k in UP) if (UP[k].unl === ci + 2) notes.push(`신기술 해금 · ${UP[k].nm} (다음 판부터 강화 카드에 나옵니다)`); }
     if (CHAPTERS[ci].n === 4) { const C = CHAPTERS[ci], A = ACTS[C.a], lab = `${C.part}부 ${C.ai + 1}막 완료 보상`;
       if (A.rw) { const rid = A.rw, rm = MECH(rid), s0 = starOf(rid); if (!s0) { save.own[rid] = 1; notes.push(`${lab} · ${rm.nm} 획득`); } else if (s0 < 5) { save.own[rid] = s0 + 1; notes.push(`${lab} · ${rm.nm} 별 +1`); } else { gem += 300; notes.push(`${lab} ✦300`); } }
       else { gem += A.gem || 150; save.core += A.core || 600; notes.push(`${lab} · ✦${A.gem || 150} · 코어 ${A.core || 600}`);
