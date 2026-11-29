@@ -3294,7 +3294,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.on =
 let paused = false;
 function pause(on) { if (!G) return; paused = on; $('ovPause').classList.toggle('on', on); joy.on = false; const bl = $('btnLow'); if (bl) bl.textContent = G.low ? '원활 모드 켬' : '원활 모드 끔'; }
 $('btnResume').addEventListener('click', () => pause(false));
-$('btnQuit').addEventListener('click', () => { pause(false); if (G) { G.phase = 'lose'; G.endT = 0; G.title = null; } });
+$('btnQuit').addEventListener('click', () => { pause(false); if (G) { G.loseWhy = window.IS_EN ? 'Gave up' : '포기하고 나감'; G.quit = 1; /* QUIT1 */ G.phase = 'lose'; G.endT = 0; G.title = null; } });
 { const bl = $('btnLow'); if (bl) bl.addEventListener('click', ev => { if (!G) return; G.low = !G.low; FX.low = G.low; G.lowOff = !G.low; /* 사용자가 끄면 자동으로 다시 켜지 않음 */ ev.currentTarget.textContent = G.low ? '원활 모드 켬' : '원활 모드 끔'; }); }
 $('btnSfx').addEventListener('click', ev => { sfxOn = !sfxOn; bgmOn = sfxOn; ev.currentTarget.textContent = sfxOn ? '소리 켬' : '소리 끔'; if (!bgmOn) setBgm(''); });
 $('btnRetry').addEventListener('click', () => { $('ovEnd').classList.remove('on'); newGame(G ? G.cfg : {}); });
