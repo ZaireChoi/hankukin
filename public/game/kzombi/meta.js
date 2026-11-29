@@ -1942,7 +1942,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     const t = e.target.closest('[data-act]'); if (!t) return;
     const a = t.dataset.act, v = t.dataset.v;
     switch (a) {
-      case 'enter': { const go = () => { music('bgm_lobby'); tab = 'home'; renderLobby(); setTimeout(() => { if ((S.plays | 0) >= 2) { refWelcome(); socialTick(true); } /* OC2-pop 환영·소셜 팝업은 2판 뒤부터 */ try { rkSettle(); rkPost(false); } catch (e) {} }, 900); }; if (!S.seenOp && !(S.plays > 0) && (S.chap || 1) <= 1) { /* OC1-enter 첫 방문: 한 번 터치로 바로 1장 */ S.ocFirst = 1; S.dlg = S.dlg || {}; S.dlg[1] = 1; save(); startBattle(1); setTimeout(ocHand, 900); } else if (!S.seenOp) { S.seenOp = 1; save(); storyOpening(go); } else go(); break; }
+      case 'enter': { if (window.__kzEnterT && Date.now() - window.__kzEnterT < 2500) break; window.__kzEnterT = Date.now(); /* EG1 두 번 처리 막기 */ const go = () => { music('bgm_lobby'); tab = 'home'; renderLobby(); setTimeout(() => { if ((S.plays | 0) >= 2) { refWelcome(); socialTick(true); } /* OC2-pop 환영·소셜 팝업은 2판 뒤부터 */ try { rkSettle(); rkPost(false); } catch (e) {} }, 900); }; if (!S.seenOp && !(S.plays > 0) && (S.chap || 1) <= 1) { /* OC1-enter 첫 방문: 한 번 터치로 바로 1장 */ S.ocFirst = 1; S.dlg = S.dlg || {}; S.dlg[1] = 1; save(); startBattle(1); setTimeout(ocHand, 900); } else if (!S.seenOp) { S.seenOp = 1; S.ocFirst = 0; save(); storyOpening(go); } else go(); break; }
       case 'opening': closeModal(); storyOpening(null); break;
       case 'dlg': closeModal(); chDlg(+v, null, true); break;
       case 'ending': closeModal(); storyCuts(END_CUTS, i => 'end' + (i + 1), null); break;
