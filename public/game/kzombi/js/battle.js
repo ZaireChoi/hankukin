@@ -854,7 +854,7 @@ function openGuard() {
 function enterDay() {
   G.phase = 'day'; G.padKey = '';
   $('btnBattle').classList.add('on');
-  { const k = rpFirst() ? 1 : 0.5; for (const t of G.turrets) t.hp = Math.min(t.max, t.hp + (t.max - t.hp) * k); for (const w of G.walls) if (w.built) w.hp = w.hp > 0 || rpFirst() ? Math.min(w.max, w.hp + (w.max - w.hp) * k) : 0; }   /* RPR1-day 밤새 일꾼이 잃은 체력 절반을 고친다(첫 판은 가득). 무너진 성벽·시설은 재건 */
+  { const k = rpFirst() ? 1 : 0.3; /* RPR2 */ for (const t of G.turrets) t.hp = Math.min(t.max, t.hp + (t.max - t.hp) * k); for (const w of G.walls) if (w.built) w.hp = w.hp > 0 || rpFirst() ? Math.min(w.max, w.hp + (w.max - w.hp) * k) : 0; }   /* RPR1-day 밤새 일꾼이 잃은 체력 절반을 고친다(첫 판은 가득). 무너진 성벽·시설은 재건 */
 }
 const bPanel = $('buildPanel'), bpTitle = $('bpTitle'), bpRow = $('bpRow');
 /* 건설 카드: 그림 칸 줄 + 설명 상자 + 건설 단추 (후더덕식) */
@@ -2528,12 +2528,12 @@ function tVal(t) { const d = TUR[t.type]; let v = d.cost; for (let l = 1; l < (t
 function wSegVal() { let v = 0; for (let l = 0; l < G.wallLv; l++) v += 80 + l * 70; return v / Math.max(1, G.walls.length); }
 function shVal() { let v = 240; for (let h = 2; h <= G.hq; h++) v += D.HQ[h].cost || 0; return v * 2; }   /* 사당은 값이 커서(지는 조건) 보수가 비싸다 */
 function rpSh() { return window.RP_SH != null ? +window.RP_SH : 0.2; }   /* 사당은 지는 조건이라 하루 한 번 최대 20%만(시뮬: 가득 고치면 22장 승률 25%→75%) */
-function rpC(v, lost) { return Math.max(5, Math.round(v * lost * 0.5 * rpDisc())); }
+function rpC(v, lost) { return Math.max(5, Math.round(v * lost * 0.6 * rpDisc())); }
 function rpCost(o) {
-  if (o === 'walls') { let c = 0; for (const w of G.walls) if (w.built && w.hp > 0 && w.hp < w.max - 0.5) c += Math.max(1, Math.round(wSegVal() * (1 - w.hp / w.max) * 0.5 * rpDisc())); return c ? Math.max(5, c) : 0; }
-  if (o === 'wallsRe') { let c = 0; for (const w of G.walls) if (w.built && w.hp <= 0) c += Math.round(wSegVal() * 0.6 * rpDisc()); return c ? Math.max(5, c) : 0; }
+  if (o === 'walls') { let c = 0; for (const w of G.walls) if (w.built && w.hp > 0 && w.hp < w.max - 0.5) c += Math.max(1, Math.round(wSegVal() * (1 - w.hp / w.max) * 0.6 * rpDisc())); return c ? Math.max(5, c) : 0; }
+  if (o === 'wallsRe') { let c = 0; for (const w of G.walls) if (w.built && w.hp <= 0) c += Math.round(wSegVal() * 0.8 * rpDisc()); return c ? Math.max(5, c) : 0; }
   if (o === G.shrine) return o.hp < o.max - 0.5 && G.rpShN !== G.night && rpSh() > 0 ? rpC(shVal(), Math.min(rpSh(), 1 - o.hp / o.max)) : 0;   /* 사당: 하루 한 번, 최대 rpSh 만큼 */
-  if (o.ruin) return Math.max(5, Math.round(tVal(o) * 0.6 * rpDisc()));
+  if (o.ruin) return Math.max(5, Math.round(tVal(o) * 0.8 * rpDisc()));
   return o.hp < o.max - 0.5 ? rpC(tVal(o), 1 - o.hp / o.max) : 0;
 }
 function rpHit(x, y) { /* 망치질: 탕·탕·탕 */ for (let i = 0; i < 3; i++) setTimeout(() => { if (!G) return; FX.spark(x + rnd(-14, 14), y - 30 + rnd(-10, 10), '255,230,150', 10, 220); FX.debris(x, y - 10, 3, '#8a7a60', 140); sfx('build', 0.55); }, i * 140); FX.ring(x, y, 70, '160,230,140', 0.5, 6); FX.num(x, y - 70, window.IS_EN ? 'Repaired!' : '보수 완료!', false, '#9ff07a'); }
@@ -3038,7 +3038,7 @@ function cgWorld(Wd, C) {
   let sl = 0, ss = 0, c = 0; for (let q = 0; q < p.length; q += 4) { if (p[q + 3] < 200) continue; const r = p[q] / 255, gg = p[q + 1] / 255, b = p[q + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); sl += 0.2126 * r + 0.7152 * gg + 0.0722 * b; ss += mx > 0 ? (mx - mn) / mx : 0; c++; }
   if (!c) return; const L = sl / c, S = ss / c; window.__cg = { act: C.act | 0, theme: C.theme, L: +L.toFixed(3), S: +S.toFixed(3) }; if (T.off) return;
   const bk = Math.min(1.25, Math.max(0.82, Math.pow(T.L / Math.max(0.05, L), T.k))), sk = Math.min(1.2, Math.max(0.8, Math.pow(T.S / Math.max(0.05, S), T.k)));
-  if (Math.abs(bk - 1) < 0.04 && Math.abs(sk - 1) < 0.04) return; const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const g2 = c2.getContext('2d'); g2.filter = 'brightness(' + bk.toFixed(3) + ') saturate(' + sk.toFixed(3) + ')'; g2.drawImage(cv, 0, 0); const g0 = cv.getContext('2d'); g0.clearRect(0, 0, cv.width, cv.height); g0.drawImage(c2, 0, 0); window.__cg.bk = +bk.toFixed(3); window.__cg.sk = +sk.toFixed(3);
+  if (Math.abs(bk - 1) < 0.04 && Math.abs(sk - 1) < 0.04) return; const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const g2 = c2.getContext('2d'); g2.filter = 'brightness(' + bk.toFixed(3) + ') saturate(' + sk.toFixed(3) + ')'; g2.drawImage(cv, 0, 0); const g0 = cv.getContext('2d'); g0.save(); g0.setTransform(1, 0, 0, 1, 0, 0); g0.clearRect(0, 0, cv.width, cv.height); g0.drawImage(c2, 0, 0); g0.restore(); /* CG1-fix */ window.__cg.bk = +bk.toFixed(3); window.__cg.sk = +sk.toFixed(3);
 }
 function shade(...a) { return __kzT('shade', shade__k, this, a); } /* LAG6-sec */ function shade__k(d) {
   /* COLOR_GRADE(11-25): 낮은 따뜻한 한 톤, 밤은 보라·남색 한 톤 */ { const w = Math.max(0, 1 - d / 0.3); if (w > 0.01) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(255 - 16 * w) + ',' + Math.round(255 - 42 * w) + ')'; ctx.fillRect(0, 0, W, VH); ctx.globalCompositeOperation = 'source-over'; } }
