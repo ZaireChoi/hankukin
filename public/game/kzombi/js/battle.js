@@ -2179,7 +2179,12 @@ function comps(dt) {
   }
 }
 
+const EGC = 64, EGM = new Map(); let EGN = 0;   /* LAG4-grid 살아 있는 적을 x 64px 칸으로 나눠 둠 */
+function egBuild() { EGM.clear(); EGN = 0; for (const e of G.enemies) { if (e.dead) continue; const c = Math.floor(e.x / EGC); let a = EGM.get(c); if (!a) { a = []; EGM.set(c, a); } a.push(e); EGN++; } }
+const EGT = [];
+function egNear(x, rr) { EGT.length = 0; const c0 = Math.floor((x - rr) / EGC), c1 = Math.floor((x + rr) / EGC); for (let c = c0; c <= c1; c++) { const a = EGM.get(c); if (a) for (const e of a) EGT.push(e); } return EGT; }
 function updShots(dt) {
+  egBuild();
   for (const b of G.shots) { G.curEl = b.el || null;
     b.t += dt; b.life -= dt;
     if (b.kind === 'meteor' || b.kind === 'shell') {
@@ -2218,7 +2223,7 @@ function updShots(dt) {
     else if (b.kind === 'ice') { if (Math.random() < 0.6) FX.p({ kind: 'glow', x: b.x, y: b.y, life: 0.25, s: 7, s2: 1, c: '200,245,255' }); }
     if (b.life <= 0) { if (b.R && !b.exploded) boomShot(b); continue; }
     if (b.nohit) continue;
-    for (const e of G.enemies) {
+    for (const e of (G.enemies.length > 24 ? egNear(b.x, (b.r || 0) + 96) : G.enemies)) {   /* LAG4-near */
       if (e.dead || b.life <= 0) continue;
       const hy = e.y - e.hh * 0.45;
       if (Math.abs(e.x - b.x) > e.r + b.r + 6 || Math.abs(hy - b.y) > e.hh * 0.55 + b.r) continue;
