@@ -1255,10 +1255,17 @@ const RADIO = {
   sera: ['좋아, 세라. 맡긴다!', '역시 세라야. 손이 빠르네.', '고마워, 세라. 다음은 내가 끝낸다!', '세라, 그 판단 마음에 든다.'],
 };
 // 파일럿마다 목소리 높낮이·빠르기(남녀·나이 느낌)
-const PVOICE = [{ p: .82, r: 1.05 }, { p: 1.18, r: 1 }, { p: .72, r: .95 }, { p: 1.25, r: 1.05 }, { p: 1, r: 1.14 }, { p: 1.08, r: .96 }, { p: .6, r: .9 }, { p: 1.38, r: 1.12 }];
+// 1 한결(남) 2 서린(여) 3 카이(남) 4 노아(여) 5 도윤(남) 6 레아(여) 7 강백호(남·중년) 8 하루(여)
+const PVOICE = [{ g: 'm', p: 1, r: 1.03 }, { g: 'f', p: 1, r: 1.02 }, { g: 'm', p: .96, r: 1 }, { g: 'f', p: 1.04, r: 1.04 }, { g: 'm', p: 1.03, r: 1.06 }, { g: 'f', p: .97, r: .99 }, { g: 'm', p: .92, r: .96 }, { g: 'f', p: 1.06, r: 1.06 }];
 const RAD = { t: 0, last: '', idleT: 0, voice: undefined };
-function koVoice() { if (!('speechSynthesis' in window)) return null; if (RAD.voice) return RAD.voice; const vs = speechSynthesis.getVoices(); RAD.voice = vs.find((v) => /^ko/i.test(v.lang)) || null; return RAD.voice; }
-if ('speechSynthesis' in window) { try { speechSynthesis.onvoiceschanged = () => { RAD.voice = undefined; koVoice(); }; } catch (e) { } }
+const V_MALE = /injoon|hyunsu|minsu|bongjin|gookmin|jinho|male|남성|남자|ko-kr-x-k[ocd]d|ko-kr-standard-c|ko-kr-standard-d|ko-kr-wavenet-c|ko-kr-wavenet-d|ko-kr-neural2-c/i;
+const vGender = (v) => (V_MALE.test(v.name) && !/female|여성/i.test(v.name) ? 'm' : 'f');
+const vScore = (v) => (/natural|neural|online|premium|enhanced|wavenet|google/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
+function koVoice(gd) { if (!('speechSynthesis' in window)) return null; const key = gd || 'f'; RAD.vc ||= {}; if (RAD.vc[key] !== undefined) return RAD.vc[key];
+  const vs = speechSynthesis.getVoices().filter((v) => /^ko/i.test(v.lang)); if (!vs.length) return null;
+  const L = vs.filter((v) => vGender(v) === key).sort((a, b) => vScore(b) - vScore(a)); RAD.vc[key] = L[0] || null; return RAD.vc[key]; }
+const pVoice = () => PVOICE[((save.acc.pilot || 1) - 1) % PVOICE.length];
+if ('speechSynthesis' in window) { try { speechSynthesis.onvoiceschanged = () => { RAD.vc = {}; }; } catch (e) { } }
 function radio(kind, force) {
   if (save.radioOff || G.state !== 'play') return;
   { const am = $('#aiMon'); if (am && am.classList.contains('on')) { if (force && !radio.wait) { radio.wait = 1; setTimeout(() => { radio.wait = 0; radio(kind, force); }, 5600); } return; } }   // 세라가 말하는 중이면 기다린다
@@ -1269,10 +1276,32 @@ function radio(kind, force) {
   const el = $('#radio'); if (el) { el.innerHTML = `<img src="${pilotImg(save.acc.pilot || 1)}" alt=""><span><small>${esc(pName())} · ${pilotOf().cs}</small><b>${esc(line)}</b></span>`; el.classList.add('on'); clearTimeout(radio.tm); radio.tm = setTimeout(() => el.classList.remove('on'), 2800); }
   if (muted) return;
   noise(.07, .05, 3800); tone(2300, 2300, .035, 'square', .012);         // 무전 켜는 잡음
-  const v = koVoice(); if (!v) { noise(.06, .04, 3500, .9); return; }
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(line), pv = PVOICE[((save.acc.pilot || 1) - 1) % PVOICE.length];
-    u.voice = v; u.lang = v.lang; u.pitch = pv.p; u.rate = pv.r * 1.08; u.volume = .85; u.onend = () => { noise(.05, .045, 3600); tone(1900, 1900, .03, 'square', .01); };
+  const pv = pVoice(), v = koVoice(pv.g); if (!v) { noise(.06, .04, 3500, .9); return; }
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(line);
+    u.voice = v; u.lang = v.lang; u.pitch = pv.p; u.rate = pv.r; u.volume = .85; u.onend = () => { noise(.05, .045, 3600); tone(1900, 1900, .03, 'square', .01); };
     speechSynthesis.speak(u); } catch (e) { }
+}
+
+// ───────── 노바베일 흥얼거리기: 전투가 잠잠할 때 가끔 파일럿이 무전기로 노바베일 노래를 틀어 놓고 따라 부른다
+const NVS = [
+  { k: 'starlight', f: 'audio/nv_starlight.mp3', nm: '별빛 착륙', l: ['♪ 돌아와 돌아와 별빛 따라서~', '♪ 너의 착륙등 내가 켜 둘게~ 흠흠', '♪ 돌아와~ 돌아와~ 별빛 따라서~ 음~'] },
+  { k: 'engine', f: 'audio/nv_engine.mp3', nm: '엔진 하트', l: ['♪ 두근두근 엔진 하트~ 쿵쿵 시동 걸어 지금~', '♪ 두근두근~ 엔진 하트~ 흐흥~'] },
+  { k: 'ping', f: 'audio/nv_ping.mp3', nm: '핑!', l: ['♪ 핑 핑 핑 레이더에 네가 떴어~', '♪ 핑 핑 핑~ 내 마음에 착 붙었어~ 흐흐'] },
+];
+const NV_TALK = ['노바베일 신곡 들었어? 이번 것도 명곡이야.', '역시 출격할 땐 노바베일이지.', '세라, 이번 출격 끝나면 노바베일 무대 같이 보자.', '하린 파트 나올 때마다 소름 돋는다니까.', '이 노래 들으면 손이 저절로 빨라져.', '노바베일 위문 공연, 이번엔 꼭 앞자리 잡는다.'];
+const NVA = {};
+function hum() {
+  if (save.radioOff || G.state !== 'play') return false;
+  const now = performance.now(); if (now - (RAD.humT || -1e9) < 75000 || now - RAD.t < 6000) return false;
+  { const am = $('#aiMon'); if (am && am.classList.contains('on')) return false; }
+  const S = NVS.filter((s) => s.k !== RAD.humK); const s = S[Math.random() * S.length | 0], line = s.l[Math.random() * s.l.length | 0];
+  RAD.humT = now; RAD.humK = s.k; RAD.t = now + 4000; RAD.idleT = 0;
+  const el = $('#radio'); if (el) { el.innerHTML = `<img src="${pilotImg(save.acc.pilot || 1)}" alt=""><span><small>${esc(pName())} · 흥얼흥얼 · 노바베일 「${s.nm}」</small><b>${esc(line)}</b></span>`; el.classList.add('on'); clearTimeout(radio.tm); radio.tm = setTimeout(() => el.classList.remove('on'), 6500); }
+  if (muted) return true;
+  noise(.07, .05, 3800); tone(2300, 2300, .035, 'square', .012);
+  try { const a = NVA[s.k] || (NVA[s.k] = new Audio(s.f)); a.currentTime = 0; a.volume = .42; const mv = music.volume; music.volume = Math.min(mv, .14); a.play().catch(() => { }); setTimeout(() => { music.volume = mv; }, 8200); } catch (e) { }
+  if (Math.random() < .45) setTimeout(() => { if (G.state === 'play') { RAD.t = 0; RADIO.nv = NV_TALK; radio('nv', 1); } }, 9000);
+  return true;
 }
 
 // ───────── 계속하게 만드는 장치
@@ -1340,6 +1369,7 @@ const LSLOG = (() => {
   let did = ''; try { did = localStorage.getItem('ls_did') || ''; if (!did) { did = Math.random().toString(36).slice(2, 12); localStorage.setItem('ls_did', did); } } catch (e) { }
   const V = (() => { try { const s = document.querySelector('script[src*="game.js"]'); const m = s && /v=(\w+)/.exec(s.src); return m ? m[1] : ''; } catch (e) { return ''; } })();
   return (k, o) => { const b = Object.assign({ k, did, v: V, w: innerWidth, h: innerHeight, mob: MOBILE ? 1 : 0, q: (typeof save !== 'undefined' && save.gq) || 'auto' }, o || {});
+    if (k !== 'fb' && typeof save !== 'undefined' && save.noLog) return;
     if (!on) { if (/logtest/.test(location.search)) console.log('[lslog]', JSON.stringify(b)); return; }
     try { const body = JSON.stringify(b).slice(0, 3800); if (navigator.sendBeacon) navigator.sendBeacon('/api/lslog/run', new Blob([body], { type: 'application/json' })); else fetch('/api/lslog/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }); } catch (e) { } };
 })();
@@ -1400,7 +1430,7 @@ function seraSay(k, ctx) {
     clearTimeout(seraSay.tm); seraSay.tm = setTimeout(() => el.classList.remove('on'), 5200); }
   noise(.05, .04, 5200); tone(1800, 2600, .05, 'sine', .02); tone(2600, 1800, .05, 'sine', .02, .07);
   if (S.run) later(.95, () => { if (G.state === 'play') { S.run(ctx); num(P.x, 32 + P.alt, P.z, '세라 지원', '#8fe4ff', 15); } });
-  if (!save.radioOff && !muted) { const v = koVoice(); if (v) try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sit + ' ' + act); u.voice = v; u.lang = v.lang; u.pitch = 1.45; u.rate = 1.18; u.volume = .8; speechSynthesis.speak(u); RAD.t = performance.now() + 2500; } catch (e) { } }
+  if (!save.radioOff && !muted) { const v = koVoice('f'); if (v) try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sit + ' ' + act); u.voice = v; u.lang = v.lang; u.pitch = 1.05; u.rate = 1.06; u.volume = .8; speechSynthesis.speak(u); RAD.t = performance.now() + 2500; } catch (e) { } }
   if (S.run && Math.random() < .4) later(5.6, () => radio('sera', 1));
   return true;
 }
@@ -2658,7 +2688,7 @@ function comboKill(e) {
   }
 }
 function updCombo(dt) {
-  if (G.state === 'play' && (RAD.idleT += dt) > 30) radio('idle'); G.hsCd = (G.hsCd || 0) - dt; G.pdCd = (G.pdCd || 0) - dt; if (G.combo > 0 && (G.comboT -= dt) <= 0) G.combo = 0; }
+  if (G.state === 'play' && (RAD.idleT += dt) > 30) { if (!(Math.random() < .5 && hum())) radio('idle'); } G.hsCd = (G.hsCd || 0) - dt; G.pdCd = (G.pdCd || 0) - dt; if (G.combo > 0 && (G.comboT -= dt) <= 0) G.combo = 0; }
 function checkPerfectDodge() {
   if ((G.pdCd || 0) > 0) return; let hit = 0;
   for (let i = ebs.length - 1; i >= 0; i--) { const b = ebs[i], dx = P.x - b.x, dz = P.z - b.z; if (dx * dx + dz * dz < 36 * 36 && b.vx * dx + b.vz * dz > 0) { hit++; burst(b.x, 6, b.z, 4, 0xbff6ff, 40, .3, 6); ebs.splice(i, 1); } }
@@ -4471,12 +4501,16 @@ function drawProfP() {
   } else {
     body.innerHTML = `<div class="stw"><div class="str"><span><b>소리</b><small>배경 음악과 효과음</small></span><button class="bs" id="stSnd">${muted ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
       <div class="str"><span><b>스킬 사용</b><small>자동: 적이 가까우면 E·R을 스스로 씀 · 수동: 버튼을 눌러야 씀 (전투 중 T 키)</small></span><button class="bs" id="stSk">${save.skMan ? '수동 · 자동으로' : '자동 · 수동으로'}</button></div>
-      <div class="str"><span><b>파일럿 무전</b><small>적을 부수거나 맞을 때 파일럿이 무전·농담을 합니다 (자막 + 음성)</small></span><button class="bs" id="stRad">${save.radioOff ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
+      <div class="str"><span><b>파일럿 무전</b><small>적을 부수거나 맞을 때 파일럿이 무전·농담을 합니다 (자막 + 음성)${koVoice(pVoice().g) ? '' : ' · 이 기기에는 ' + (pVoice().g === 'm' ? '남자' : '') + ' 한국어 목소리가 없어 자막으로만 나옵니다(엣지 브라우저나 휴대폰에서는 나올 수 있어요)'}</small></span><button class="bs" id="stRad">${save.radioOff ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
       <div class="str"><span><b>화질</b><small>자동: 느려지면 스스로 효과를 줄임 · 높음: 가장 화려하게 · 낮음: 보급형 휴대폰용(빛 번짐 끔, 입자 절반, 해상도 낮춤)</small></span><button class="bs" id="stGq">${GQN[save.gq || 'auto']} · 바꾸기</button></div>
-      <div class="str"><span><b>저장</b><small>진행은 이 기기의 브라우저에 저장됩니다. 브라우저 기록을 지우면 사라집니다.</small></span></div></div>`;
+      <div class="str"><span><b>플레이 기록 보내기</b><small>누구인지 알 수 없는 판 결과(장·시간·고른 카드 등)를 보내 난이도 조정에 씁니다. 이름·이메일·IP는 보내지 않습니다</small></span><button class="bs" id="stLog">${save.noLog ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
+      <div class="str"><span><b>저장</b><small>진행은 이 기기의 브라우저에 저장됩니다. 브라우저 기록을 지우면 사라집니다. 계정에 가입하면 다른 기기에서도 이어서 할 수 있습니다.</small></span></div>
+      <div class="str"><span><b>의견 · 개인정보</b><small>좋았던 점, 불편했던 점, 기록 삭제 요청을 보내 주세요</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="bs" id="stFb">의견 보내기</button><a class="bs" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none">개인정보 안내</a></span></div></div>`;
     $('#stSnd').onclick = () => { $('#bSound').click(); drawProfP(); };
     $('#stRad').onclick = () => { save.radioOff = !save.radioOff; persist(); if (save.radioOff && window.speechSynthesis) speechSynthesis.cancel(); drawProfP(); };
     $('#stSk').onclick = () => { save.skMan = !save.skMan; persist(); drawSkMode(); drawProfP(); };
+    $('#stLog').onclick = () => { save.noLog = !save.noLog; persist(); drawProfP(); };
+    $('#stFb').onclick = () => $('#fbBtn').click();
     $('#stGq').onclick = () => { const o = ['auto', 'high', 'low']; save.gq = o[(o.indexOf(save.gq || 'auto') + 1) % 3]; persist(); applyQ(); drawProfP(); };
   }
 }
@@ -4668,16 +4702,8 @@ function drawWpnTab(body, m) {
 // ───────── 쿠폰 ─────────
 const cpnNorm = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9가-힣]/g, '');
 const cpnHash = (s) => { let x = 5381; for (const c of cpnNorm(s)) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x.toString(36); };
+// 출시용: 시험 쿠폰은 모두 지웠다. 행사 쿠폰은 여기에 '해시': { nm, run() } 형식으로 넣는다(번호 → cpnHash)
 const COUPONS = {
-  // 시험용: 모든 기체 + 시험 재화 + 지금 기체의 전설 무기·전설 부품 5칸(그 기체 세트)
-  'khdqfh': { nm: '기체 시험 패키지', rep: 1, run() { let n = 0; for (const m of MECHS) if (!save.own[m.id]) { save.own[m.id] = 1; n++; }
-    give({ core: 100000, gem: 20000, ore: 3000, chip: 1000 }); const m0 = MECH(save.mech), w = mkWeapon('SSR', m0.el); save.wpn.inv.push(w);
-    for (const s of PSLOTS) save.wpn.inv.push(mkPart(s, 'SSR', m0.id));
-    return `기동전사 ${MECHS.length}기 모두 열림(새로 ${n}기) · 코어 100,000 · 결정 20,000 · 정련 합금 3,000 · 강화 회로 1,000 · ${m0.nm} 전설 무기 1개와 전설 부품 5개 지급`; } },
-  // 관리자 시험용: 모든 기동전사(영웅) 별 5개 각성 + 모든 도색. 여러 번 써도 된다
-  '14e9bwr': { nm: '모든 기동전사 사용(별 5개·도색 전부)', rep: 1, run() { let n = 0, up = 0; for (const m of MECHS) { if (!save.own[m.id]) n++; if ((save.own[m.id] || 0) < 5) { save.own[m.id] = 5; up++; } } let sk = 0; save.skins ||= []; for (const S of SKINS) if (!save.skins.includes(S.id)) { save.skins.push(S.id); sk++; }
-    return `기동전사 ${MECHS.length}기 모두 사용 가능 · 새로 ${n}기 · 별 5개 각성 ${up}기 · 도색 ${sk}종 추가`; } },
-  '1nc94ca': { nm: '모든 기동전사 해금', run() { let n = 0; for (const m of MECHS) if (!save.own[m.id]) { save.own[m.id] = 1; n++; } return n ? `기동전사 ${n}기를 새로 얻었습니다. 이제 ${MECHS.length}기 모두 쓸 수 있습니다.` : `이미 ${MECHS.length}기를 모두 가지고 있습니다.`; } },
 };
 function redeemCoupon(code) {
   const k = cpnHash(code), C = COUPONS[k]; save.cpn ??= [];
@@ -5260,4 +5286,4 @@ async function makeThumb(id, size = 512, bg = 0x0d1428) {
   thumbR.render(sc, cam2); const url = thumbR.domElement.toDataURL('image/jpeg', .9);
   par.add(P.wrap); extra.forEach((o) => scene.add(o)); G.state = st; save.mech = sm; return url;
 }
-if (location.search.includes('dev')) window.__g = { spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get UP() { return UP; }, get SGT() { return SGT; }, get SIG() { return SIG; }, setupSig: (m) => setupSig(m), reqPow: (c) => reqPow(c), get CHAPTERS() { return CHAPTERS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
+if (location.search.includes('dev')) window.__g = { hum: () => hum(), NVA, spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get UP() { return UP; }, get SGT() { return SGT; }, get SIG() { return SIG; }, setupSig: (m) => setupSig(m), reqPow: (c) => reqPow(c), get CHAPTERS() { return CHAPTERS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
