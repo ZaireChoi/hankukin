@@ -460,7 +460,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   function tabsBar() {
     const T = [['shop', '상점', 'tShop', false], ['equip', '장비', 'tEquip', false], ['home', '모험', 'tAdv', true], ['comp', '영웅', 'tComp', false], ['power', '신력', 'tPower', false]];
     const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false };
-    return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + ic(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot"></i>' : '') + '</div>').join('') + '</div>';
+    return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + icL(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot"></i>' : '') + '</div>').join('') + '</div>';
   }
   function renderLobby() {
     const el = $('#s-lobby');
@@ -488,18 +488,18 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="sb" data-act="att">' + icL('att') + '<div class="lb stroke-s">출석</div>' + (attDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="quest">' + icL('quest') + '<div class="lb stroke-s">임무</div>' + (qDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="pass">' + icL('pass') + '<div class="lb stroke-s">패스</div>' + (passDot() ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="event">' + ic('gift') + '<div class="lb stroke-s">이벤트</div>' + (evDot() || raceDot() ? '<i class="dot"></i>' : '') + (raceLeft().on ? '<i class="rcb stroke-s">레이스 ' + raceLeft().short + '</i>' : '') + '</div>' +
+      '<div class="sb" data-act="event">' + icL('event') + '<div class="lb stroke-s">이벤트</div>' + (evDot() || raceDot() ? '<i class="dot"></i>' : '') + (raceLeft().on ? '<i class="rcb stroke-s">레이스 ' + raceLeft().short + '</i>' : '') + '</div>' +
       '<div class="sb" data-act="rank">' + icL('rank') + '<div class="lb stroke-s">랭킹</div></div>' +
       '<div class="sb wbsb" data-act="wb">' + icL('wb') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb arsb" data-act="ar">' + icL('ar') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE ? '<i class="dot"></i>' : '') + '</div>' +
-      '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + ic('gift') + '<div class="lb stroke-s">스타트팩</div><i class="dot"></i><i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
+      '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + icL('starter') + '<div class="lb stroke-s">스타트팩</div><i class="dot"></i><i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
       '<div class="sb dgsb" data-act="dg">' + icL('dg') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="mailbox">' + ic('mail') + '<div class="lb stroke-s">우편</div>' + (!S.mail ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="settings">' + ic('gear') + '<div class="lb stroke-s">설정</div></div>' +
+      '<div class="sb" data-act="mailbox">' + icL('mailbox') + '<div class="lb stroke-s">우편</div>' + (!S.mail ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="settings">' + icL('settings') + '<div class="lb stroke-s">설정</div></div>' +
       '<div class="sb" data-act="ach">' + icL('ach') + '<div class="lb stroke-s">업적</div>' + (achDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="codex">' + icL('codex') + '<div class="lb stroke-s">도감</div>' + (cdDot() ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="friend">' + ic('heart') + '<div class="lb stroke-s">친구</div></div>' +
-      '<div class="sb" data-act="guild">' + ic('sword') + '<div class="lb stroke-s">문파</div></div>' +
+      '<div class="sb" data-act="friend">' + icL('friend') + '<div class="lb stroke-s">친구</div></div>' +
+      '<div class="sb" data-act="guild">' + icL('guild') + '<div class="lb stroke-s">문파</div></div>' +
       '</div>' +
       '<div class="herostage"><div class="glow"></div><div class="hero" data-act="tab" data-v="equip"' + skinFull() + '></div>' + loreLobbySay() + '</div>' +
       '<div class="statline"><div class="stat stroke-s">' + ic('sword') + fmt(st.atk) + '</div><div class="stat stroke-s">' + ic('heart') + fmt(st.hp) + '</div></div>' +
@@ -766,7 +766,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     $('#s-map').innerHTML = '<div class="mapscroll" id="mapscroll"><div class="mapbody"><svg class="mpath" width="720" height="' + HB + '"><path d="' + d + '" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#ffe9a8" stroke-width="10" stroke-dasharray="2 22" stroke-linecap="round"/></svg>' + nodes + '</div></div>' +
       '<div class="mapbar"><div class="btn b back" data-act="lobby">' + ic('back').replace('class="ic ', 'style="width:40px;height:40px" class="ic ') + '</div><div class="t stroke">' + (A3m ? actTT(AXN) : NMm ? '2막 · 악몽의 조선' : '모험 지도') + '</div>' +
       (nmOpen() ? '<div class="nmsw"><div class="' + (NMm || A3m ? '' : 'on') + '" data-act="mapNM" data-v="0">평범</div><div class="' + (NMm ? 'on nm' : '') + '" data-act="mapNM" data-v="1">악몽</div>' + (() => { const OA = [3, 4, 5, 6, 7, 8, 9, 10].filter(actOpen); if (!OA.length) return ''; const showN = AXN >= 3 ? AXN : OA[OA.length - 1]; return '<div class="' + (AXN >= 3 ? 'on a3' : '') + '" data-act="actPick" data-v="' + showN + '">' + TT(showN + '막', 'Act ' + showN) + (OA.length > 1 ? ' ▾' : '') + '</div>'; })() + '</div>' : '') +
-      '<div style="margin-left:auto" class="rpill stroke-s">' + ic('torch') + S.torch + '/' + TORCH_MAX + '</div></div>' + (() => { const cur = A3m ? AXN : NMm ? 2 : 1; if (cur >= 10) return ''; const nx = cur + 1, open = nx === 2 ? nmOpen() : actOpen(nx); if (open) return ''; const P = A3m ? PST : NMm ? S.nm.stars : S.stars, have = sumSt(P), c30 = (P[30] || 0) >= (cur === 1 ? 2 : 1); return '<div class="stroke-s" style="position:absolute;left:50%;transform:translateX(-50%);top:150px;z-index:6;white-space:nowrap;padding:6px 16px;border-radius:16px;background:rgba(40,20,8,.88);border:2px solid #f3d27a;font-size:19px;color:#ffe9a8">' + TT((nx === 2 ? '악몽' : nx + '막') + ' 열기', 'Unlock ' + (nx === 2 ? 'Nightmare' : 'Act ' + nx)) + ' · ' + (c30 ? '✔ ' : '') + TT('30장' + (cur === 1 ? ' 별2' : ''), 'Ch.30' + (cur === 1 ? ' ★2' : '')) + ' · ' + (have >= STAR_GATE ? '✔ ' : '') + '★ ' + Math.min(have, 999) + '/' + STAR_GATE + '</div>'; })();
+      '<div style="margin-left:auto" class="rpill stroke-s">' + ic('torch') + S.torch + '/' + TORCH_MAX + '</div></div>' + (() => { const cur = A3m ? AXN : NMm ? 2 : 1; if (cur >= 10) return ''; const nx = cur + 1, open = nx === 2 ? nmOpen() : actOpen(nx); if (open) return ''; const P = A3m ? PST : NMm ? S.nm.stars : S.stars, have = sumSt(P), c30 = (P[30] || 0) >= (cur === 1 ? 2 : 1); return '<div class="stroke-s" style="position:absolute;left:50%;transform:none;left:0;right:0;bottom:0;text-align:center;z-index:6;white-space:nowrap;padding:8px 10px 10px;border-radius:0;background:linear-gradient(180deg,rgba(40,20,8,.75),rgba(30,14,6,.97));border:0;border-top:2px solid #f3d27a;font-size:18px;pointer-events:none;color:#ffe9a8">' + TT((nx === 2 ? '악몽' : nx + '막') + ' 열기', 'Unlock ' + (nx === 2 ? 'Nightmare' : 'Act ' + nx)) + ' · ' + (c30 ? '✔ ' : '') + TT('30장' + (cur === 1 ? ' 별2' : ''), 'Ch.30' + (cur === 1 ? ' ★2' : '')) + ' · ' + (have >= STAR_GATE ? '✔ ' : '') + '★ ' + Math.min(have, 999) + '/' + STAR_GATE + '</div>'; })();
     $('#s-map').classList.toggle('nmmap', NMm); $('#s-map').classList.toggle('a3map', A3m); for (let N = 4; N <= 10; N++) $('#s-map').classList.toggle('actmap' + N, AXN === N);   /* 4~10막 지도 그림(css: data_acts.js) */
     show('s-map');
     const sc = $('#mapscroll'); const y = pos[Math.min(PCH, C.length) - 1][1]; sc.scrollTop = Math.max(0, y - 640);
