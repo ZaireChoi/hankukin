@@ -1260,7 +1260,8 @@ function koVoice() { if (!('speechSynthesis' in window)) return null; if (RAD.vo
 if ('speechSynthesis' in window) { try { speechSynthesis.onvoiceschanged = () => { RAD.voice = undefined; koVoice(); }; } catch (e) { } }
 function radio(kind, force) {
   if (save.radioOff || G.state !== 'play') return;
-  { const am = $('#aiMon'); if (am && am.classList.contains('on')) { if (force && !radio.wait) { radio.wait = 1; setTimeout(() => { radio.wait = 0; radio(kind, force); }, 5600); } return; } }   // 세라가 말하는 중이면 기다린다 const now = performance.now();
+  { const am = $('#aiMon'); if (am && am.classList.contains('on')) { if (force && !radio.wait) { radio.wait = 1; setTimeout(() => { radio.wait = 0; radio(kind, force); }, 5600); } return; } }   // 세라가 말하는 중이면 기다린다
+  const now = performance.now();
   if (now - RAD.t < (force ? 2600 : 7500)) return;
   const L = RADIO[kind]; if (!L) return; let line = L[Math.random() * L.length | 0]; if (line === RAD.last && L.length > 1) line = L[(L.indexOf(line) + 1) % L.length];
   RAD.t = now; RAD.last = line; RAD.idleT = 0;
@@ -1273,6 +1274,65 @@ function radio(kind, force) {
     speechSynthesis.speak(u); } catch (e) { }
 }
 
+// ───────── 계속하게 만드는 장치
+// (1) 다음 목표: 결과 화면에 가장 가까운 목표 몇 개를 진행 막대로
+function nextGoalsHtml() {
+  const L = [], cm = save.chMax || 1;
+  { const nx = Object.keys(UP).filter((k) => UP[k].unl && UP[k].unl > cm).sort((a, b) => UP[a].unl - UP[b].unl)[0]; if (nx) L.push(['새 기술 「' + UP[nx].nm + '」 해금', (UP[nx].unl - cm) + '장 남음', cm / UP[nx].unl]); }
+  { const m = MECHS.filter((x) => !save.own[x.id] && x.cost > 0).sort((a, b) => a.cost - b.cost)[0];
+    if (m) L.push([m.nm + ' 구매', '코어 ' + save.core.toLocaleString() + ' / ' + m.cost.toLocaleString(), save.core / m.cost]);
+    else L.push(['신화 확정 뽑기', (GACHA.pity - ((save.pity && save.pity.n) || 0)) + '회 남음', ((save.pity && save.pity.n) || 0) / GACHA.pity]); }
+  { const A = save.acc; L.push(['계정 Lv ' + (A.lv + 1), A.exp + ' / ' + needExp(A.lv), A.exp / needExp(A.lv)]); }
+  { let miss = 0; for (let i = 1; i < cm; i++) if ((save.stars[i] || 0) < 3) miss++; if (miss) L.push(['별 3개 못 받은 장', miss + '개 · 별마다 결정 ' + CH_STAR_GEM, 1 - miss / Math.max(1, cm - 1)]); }
+  { const cd = save.codex || {}, ne = Object.keys(cd.evo || {}).length, tot = Object.keys(EVO).length; L.push(['진화 도감', ne + ' / ' + tot + ' · 첫 진화마다 결정 50', ne / tot]); }
+  return '<div class="ngl"><b>다음 목표</b>' + L.slice(0, 4).map(([t, s, p]) => '<div class="ng"><span><em>' + t + '</em><small>' + s + '</small></span><i><u style="width:' + Math.round(Math.max(0, Math.min(1, p)) * 100) + '%"></u></i></div>').join('') + '</div>';
+}
+// (2) 아깝게 졌을 때: 얼마나 가까웠는지 알려 주고, 30분 안에 같은 장에 다시 나가면 황금 기술 하나를 미리 장착
+function nearMissHtml(won) {
+  if (won || G.chal) return ''; let msg = '', close = false; const B = G.boss && !G.boss.dead ? G.boss : null;
+  if (B) { const p = Math.max(1, Math.round(B.hp / B.max * 100)); msg = '아깝다! ' + (B.T.boss || '보스') + ' 체력 ' + p + '% 남았습니다'; close = p <= 45; }
+  else if (G.t >= 200) { msg = '결전까지 ' + Math.max(0, Math.round(RUN_TIME - G.t)) + '초 남기고 쓰러졌습니다'; close = true; }
+  if (!msg) return ''; if (close) save.retryBuff = { ch: G.chi + 1, until: Date.now() + 30 * 60e3 };
+  return '<div class="nmiss"><b>' + msg + '</b>' + (close ? '<small>30분 안에 같은 장에 다시 출격하면 세라가 <em>황금 기술 하나</em>를 미리 장착해 드립니다</small>' : '') + '</div>';
+}
+function applyRetryBuff() {
+  const R = save.retryBuff; if (!R || G.chal || R.ch !== G.chi + 1 || Date.now() > R.until) return; save.retryBuff = null;
+  const gk = Object.keys(UP).filter((k) => tierOf(k) === 'gold' && W_UNL(k) && UP[k].kind === 'w' && !UP[k].sig); if (!gk.length) return;
+  const k = gk[Math.random() * gk.length | 0]; P.w[k] = 1; later(2.2, () => { banner('재도전 지원 · 황금 기술 「' + UP[k].nm + '」 장착', 2600); drawSlots(); });
+}
+// (3) 연속 출격: 20분 안에 다시 나가면 코어가 더 붙는다(최대 +30%), 5판마다 결정
+function streakNote(earned) {
+  const S = (save.streak ||= { n: 0, last: 0 }), now = Date.now(); S.n = now - S.last < 20 * 60e3 ? S.n + 1 : 1; S.last = now; if (S.n < 2) return '';
+  const k = Math.min(.3, .1 * (S.n - 1)), add = Math.round(earned * k); save.core += add; let gem = 0; if (S.n % 5 === 0) { gem = 50; save.gem += gem; }
+  return '<div class="stk">연속 출격 <b>' + S.n + '판째</b> · 코어 +' + Math.round(k * 100) + '% (<b>+' + add + '</b>)' + (gem ? ' · 5연속 보너스 결정 +' + gem : '') + '<small>20분 안에 다시 출격하면 보너스가 커집니다 (최대 +30%, 5판마다 결정)</small></div>';
+}
+// (4) 기지 보급: 자리를 비운 동안 기지가 모은 보급품(최대 12시간)
+function idleCheck() {
+  if (G.state !== 'title' || $('#idleP')) return; const now = Date.now(); if (!save.idleT) { save.idleT = now; persist(); return; }
+  const hr = Math.min(12, (now - save.idleT) / 3.6e6); if (hr < .5) return;
+  const core = Math.round(hr * (40 + (save.chMax || 1) * 4)), ore = Math.floor(hr / 3);
+  const el = document.createElement('div'); el.id = 'idleP'; el.innerHTML = '<div class="idlb"><small>기지 보급 도착</small><b>' + (hr >= 12 ? '12시간(최대)' : hr.toFixed(1) + '시간') + ' 동안 기지가 모은 보급품</b><p>' + ico('core') + ' 코어 <em>' + core.toLocaleString() + '</em>' + (ore ? ' · ' + ico('ore') + ' 정련 합금 <em>' + ore + '</em>' : '') + '</p><button class="go" id="idleGo">받기</button><span>보급품은 최대 12시간까지 쌓입니다. 자주 들러 주세요!</span></div>';
+  document.body.appendChild(el); $('#idleGo').onclick = () => { save.core += core; save.ore += ore; save.idleT = Date.now(); persist(); el.remove(); sfx.lvl(); screenFlash('#ffcf5a', .2, .4); try { drawTitle(); } catch (e) { } };
+}
+// (5) 세라의 작전 제안: 판 중간에 세 가지 중 하나를 고른다
+const OPS = {
+  hunt: { nm: '정예 사냥', ic: 'skull', ds: '금빛 정예 5기가 나타납니다. 모두 잡으면 황금 기술 카드를 받습니다', run() { const ty = ['roach', 'robo', 'lurk', 'trooper'][Math.random() * 4 | 0], [x, z] = spawnPos(120, 150); G.elites = 0; G.huntGold = 1; for (let i = 0; i < 5; i++) { const e = spawn(ty, x + rand(-16, 16), z + rand(-16, 16)); if (e) { e.elite = 1; e.hp = e.max = e.hp * 6; e.sc = 1.45; G.elites++; } } } },
+  safe: { nm: '안전 우선', ic: 'heal', ds: '즉시 내구 35% 회복 · 보호막을 12초 동안 두릅니다', run() { const a = Math.round(P.maxHp * .35); P.hp = Math.min(P.maxHp, P.hp + a); P.bar = Math.max(P.bar || 0, Math.round(P.maxHp * .2)); P.barT = Math.max(P.barT || 0, 12); num(P.x, 26, P.z, '+' + a, '#7dff9a', 18); } },
+  fire: { nm: '화력 집중', ic: 'power', ds: '60초 동안 모든 공격 피해 +40%', run() { P.dmgMul *= 1.4; later(60, () => { P.dmgMul /= 1.4; banner('화력 집중 종료', 1200); }); } },
+  risk: { nm: '고위험 고수익', ic: 'core', ds: '이번 판 코어 +60% · 대신 적의 공격이 25% 더 아픕니다', run() { G.modCore = (G.modCore || 0) + .6; G.modDmg = (G.modDmg || 1) * 1.25; } },
+  supply: { nm: '보급 요청', ic: 'chest', ds: '보급 상자 2개가 곧 떨어집니다(강화 + 회복)', run() { runEvent('supply'); later(4, () => runEvent('supply')); } },
+  ally: { nm: '증원 요청', ic: 'bits', ds: '연맹 아군 로봇 3기가 40초 동안 함께 싸웁니다', run() { for (let i = 0; i < 3; i++) { const a = rand(0, TAU); mkAlly('robo', P.x + Math.cos(a) * 24, P.z + Math.sin(a) * 24, 40); } } },
+  data: { nm: '전투 데이터 해석', ic: 'upgrade', ds: '즉시 강화 2번 · 대신 내구 25%를 씁니다', run() { P.hp = Math.max(1, P.hp - P.maxHp * .25); G.pend += 2; } },
+};
+function choiceTick() { if (G.chal || G.won || G.bossOn || G.state !== 'play' || !G.chT || !G.chT.length) return; if (G.t >= G.chT[0]) { G.chT.shift(); openChoice(); } }
+function openChoice() {
+  const ks = Object.keys(OPS).sort(() => Math.random() - .5).slice(0, 3); G.choiceKs = ks; G.choiceOn = 1;
+  $('#lvlT').textContent = '작전 제안'; $('#lvlS').innerHTML = '<span style="color:#8fe4ff;font-weight:800">◈ 세라</span> · 지금 고를 수 있는 작전이에요. 하나를 골라 주세요.';
+  const box = $('#cards'); box.innerHTML = '';
+  ks.forEach((k, i) => { const O = OPS[k], b = document.createElement('button'); b.className = 'card op'; b.style.setProperty('--rc', '#5fe3ff'); b.style.setProperty('--rg', '#5fe3ff88');
+    b.innerHTML = '<span class="tag">세라의 작전</span><div class="med">' + ico2(O.ic, '#9ff3ff') + '</div><div class="nm">' + O.nm + '</div><div class="pips"></div><div class="ds">' + O.ds + '</div><kbd>' + (i + 1) + '</kbd>'; b.addEventListener('click', () => pickCard(i)); box.appendChild(b); });
+  $('#reroll').style.display = 'none'; G.state = 'levelup'; $('#lvl').classList.remove('hide'); sfx.lvl(); keys.clear(); stickEnd({ pointerId: stick.id });
+}
 // ───────── 시험 플레이 기록
 const LSLOG = (() => {
   const on = /hankuk-in\.com$/.test(location.hostname) && !/[?&]dev\b/.test(location.search) && (() => { try { return localStorage.getItem('hk_internal') !== '1'; } catch (e) { return true; } })();
@@ -2385,6 +2445,7 @@ function buildCards() {
   }
   if (!cardKeys.length) cardKeys = ['_heal'];
   if (G.onb === 2 && !G.goldGiven) { G.goldGiven = 1; const gk = Object.keys(UP).filter((k) => tierOf(k) === 'gold' && W_UNL(k) && P.w[k] < UP[k].max); if (gk.length && !cardKeys.some((k) => tierOf(k) === 'gold')) { cardKeys[cardKeys.length - 1] = gk[Math.random() * gk.length | 0]; G.goldTip = 1; } }
+  if (G.forceGold) { G.forceGold = 0; const gk = Object.keys(UP).filter((k) => tierOf(k) === 'gold' && W_UNL(k) && P.w[k] < UP[k].max && !cardKeys.includes(k)); if (gk.length && !cardKeys.some((k) => tierOf(k) === 'gold')) cardKeys[cardKeys.length - 1] = gk[Math.random() * gk.length | 0]; }
   cardKeys.sort((a, b) => TIER[tierOf(a)].o - TIER[tierOf(b)].o);
   { const ek = Object.keys(EVO).filter((k) => P.w[k] >= UP[k].max && P.w[EVO[k].need] > 0 && !(P.evo && P.evo[k])); if (ek.length) cardKeys[cardKeys.length - 1] = '_evo_' + ek[0]; cardKeys.sort((a, b) => (b.startsWith('_evo_') - a.startsWith('_evo_')) || TIER[tierOf(a)].o - TIER[tierOf(b)].o); }
   const box = $('#cards'); box.innerHTML = '';
@@ -2414,12 +2475,15 @@ function openLevelUp() {
 }
 $('#reroll').addEventListener('click', () => { if (G.state !== 'levelup' || !(P.rr > 0)) return; P.rr--; buildCards(); tone(600, 900, .12, 'triangle', .06); });
 function pickCard(i) {
+  if (G.choiceOn) { const ck = G.choiceKs[i]; if (!ck || G.state !== 'levelup') return; G.choiceOn = 0; OPS[ck].run(); banner('작전 · ' + OPS[ck].nm, 1800); (G.picks ||= []).push('op:' + ck);
+    $('#reroll').style.display = ''; $('#lvl').classList.add('hide'); G.state = 'play'; P.inv = Math.max(P.inv, .5); ring(P.x, P.z, 4, 40, .4, 0x5fe3ff); return; }
   const k = cardKeys[i]; if (!k || G.state !== 'levelup') return;
   (G.picks ||= []).push(k.startsWith('_evo_') ? 'evo:' + k.slice(5) : UP[k] && UP[k].sig ? 'sig:' + UP[k].ty : k);
-  if (k.startsWith('_evo_')) { const ek = k.slice(5); P.evo[ek] = 1; banner(`무기 진화 · ${EVO[ek].nm}`, 2200); screenFlash('#ff5a7a', .3, .7); ring(P.x, P.z, 6, 130, .6, 0xff5a7a); G.hstop = .12; tone(440, 1320, .4, 'triangle', .12); }
+  if (k.startsWith('_evo_')) { const ek = k.slice(5); P.evo[ek] = 1; { const cd = (save.codex ||= { evo: {}, sig: {} }); cd.evo ||= {}; if (!cd.evo[ek] && !G.chal) { cd.evo[ek] = 1; save.gem += 50; persist(); later(1.2, () => banner('첫 진화 발견 · 진화 도감 등록 · 결정 +50', 2400)); } } banner(`무기 진화 · ${EVO[ek].nm}`, 2200); screenFlash('#ff5a7a', .3, .7); ring(P.x, P.z, 6, 130, .6, 0xff5a7a); G.hstop = .12; tone(440, 1320, .4, 'triangle', .12); }
   else if (k === '_heal') P.hp = Math.min(P.maxHp, P.hp + 40);
   else {
     P.w[k]++;
+    if (UP[k] && UP[k].sig && P.w[k] >= UP[k].max && SGM && !G.chal) { const cd = (save.codex ||= { evo: {}, sig: {} }), id = SGM.id + ':' + UP[k].ty; cd.sig ||= {}; if (!cd.sig[id]) { cd.sig[id] = 1; save.gem += 30; persist(); later(1.2, () => banner('고유 기술 완성 · ' + UP[k].nm + ' · 결정 +30', 2400)); } }
     if (k === 'armor') { P.maxHp += 25; P.hp = Math.min(P.maxHp, P.hp + 25); }
     if (k === 'thruster') { P.spdMul *= 1.09; P.dashMax *= .9; }
     if (k === 'magnet') P.magnet *= 1.45;
@@ -2985,7 +3049,7 @@ function shipTick(dt) {   // 함선: 1부 6막부터, 2분 이후 주기적으�
   const k = pool[Math.random() * pool.length | 0], a = rand(0, TAU), e = spawn(k, Math.cos(a) * (ARENA_R + 20), Math.sin(a) * (ARENA_R + 20)); if (e) { banner(`적 함선 접근 · ${{ frigate: '프리깃', destroyer: '구축함', battleship: '전함', carrier: '항공모함' }[k]}`, 1800); sfx.warn(); }
 }
 function updSpawner(dt) {
-  shipTick(dt); darkTick(); seraTick(dt);
+  shipTick(dt); darkTick(); seraTick(dt); choiceTick();
   while (G.tl && G.ev < G.tl.length && G.t >= G.tl[G.ev][0]) G.tl[G.ev++][1]();
   modTick(dt); if ((G.bTk = (G.bTk || 0) - dt) <= 0) { G.bTk = .5; bonusTick(); }
   // 날고 있으면 날벌레·대공 보병이 더 몰려온다(하늘도 안전하지 않게)
@@ -3150,7 +3214,7 @@ function kill(e) {
   if (T.fly && !e.ally) G.st.air = (G.st.air || 0) + 1; if (P.fly && !e.ally) G.st.flyK = (G.st.flyK || 0) + 1;
   if (T.dark) { for (let i = 0; i < 12; i++) dropGem(e.x + rand(-14, 14), e.z + rand(-14, 14), 4); picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); G.bonusCore = (G.bonusCore || 0) + 160; G.st.dark = (G.st.dark || 0) + 1; later(.6, () => seraSay('darkKill', e)); }
   if (e.flee) { banner('보물 운반선 격추!', 1600); for (let i = 0; i < 18; i++) dropGem(e.x + rand(-16, 16), e.z + rand(-16, 16), 4); picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); G.bonusCore = (G.bonusCore || 0) + 120; }
-  if (e.elite) { for (let i = 0; i < 5; i++) dropGem(e.x + rand(-10, 10), e.z + rand(-10, 10), 3); if (--G.elites <= 0) { picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); banner('정예 섬멸 · 전리품', 1600); } } if (P.lifesteal) P.hp = Math.min(P.maxHp, P.hp + P.lifesteal);
+  if (e.elite) { for (let i = 0; i < 5; i++) dropGem(e.x + rand(-10, 10), e.z + rand(-10, 10), 3); if (--G.elites <= 0) { picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); banner('정예 섬멸 · 전리품', 1600); if (G.huntGold) { G.huntGold = 0; G.forceGold = 1; G.pend++; later(.4, () => banner('정예 사냥 성공 · 황금 기술 카드!', 2200)); } } } if (P.lifesteal) P.hp = Math.min(P.maxHp, P.hp + P.lifesteal);
   burst(e.x, T.h * .5, e.z, T.r > 10 ? 70 : 12, T.col, T.r > 10 ? 130 : 60, T.r > 10 ? .9 : .45, T.r > 10 ? 14 : 9);
   if (T.mech) { mark(e.x, e.z, T.r * (T.r > 10 ? 2 : 1.4), 0x0e0805, 'scorch', T.r > 10 ? 10 : 5, .55); burst(e.x, (T.fly ? T.fly : T.h * .5), e.z, 8, 0xffa04a, 60, .5, 9); if (T.fly || T.r > 10) xfBoom(e.x, e.z, T.r > 10 ? 'elite' : 'grunt', T.r * 1.1, 'emp'); }
   else mark(e.x, e.z, T.r * (T.r > 10 ? 1.9 : 1.35), e.t === 'plasma' || e.t === 'spit' ? 0x2a4a18 : 0x4a1430, 'splat', T.r > 10 ? 9 : 4, .42);
@@ -3302,7 +3366,7 @@ function endRun(won) {
   $('#ovStars').innerHTML = ['보스 격파', '내구 50% 이상', '결전 60초 안에'].map((s, i) => `<span class="${G.lastStars[i] ? 'on' : ''}"><i>★</i>${s}</span>`).join('');
   $('#newrec').classList.toggle('hide', !better || !!G.chal);
   $('#stats').innerHTML = [['clock', fmt(G.t), '생존 시간'], ['skull', G.kills, '격파'], ['lv', P.lvl, '레벨'], ['star', G.st.maxCombo || 0, '최고 콤보']].map(([i, v, l]) => `<div>${ico(i)}<b class="num">${v}</b><small>${l}</small></div>`).join('');
-  $('#reward').innerHTML = rw.html + mr.html + (wdrop ? wdropHtml(wdrop) : '');
+  $('#reward').innerHTML = (G.chal ? '' : nearMissHtml(won)) + rw.html + mr.html + (wdrop ? wdropHtml(wdrop) : '') + (G.chal ? '' : streakNote(rw.earned) + nextGoalsHtml()); persist();
   const nextOk = won && G.chi + 1 < CHAPTERS.length && !G.chal; $('#retry').classList.toggle('hide', !!G.chal); $('#nextThreat').classList.toggle('hide', !nextOk); $('#nextThreat').textContent = nextOk ? `다음 · ${stLabel(G.chi + 1)}` : '';
   ADS.offer('double', $('#adDouble'), `광고 보고 보상 2배`, () => { save.core += rw.earned; save.gem += rw.gem; persist(); $('#reward').insertAdjacentHTML('beforeend', '<div class="rwm">광고 보상 2배 지급 완료</div>'); });
   setTimeout(() => { $('#over').classList.remove('hide'); countUp($('#reward')); }, won ? 300 : 700);
@@ -3339,7 +3403,7 @@ async function startRun() {
     if (gap) later(3, () => banner(`권장 등급 미달 · ${RAR[RAR_ORDER[reqRank(ci)]].nm} 이상 권장 · 적이 훨씬 강합니다`, 3000)); }
   { const m = MECH(save.mech); $('#bUlt').firstElementChild.innerHTML = ico2('sk:' + m.id + ':q', '#ffd98a'); const EL0 = ELEM[m.el]; $('#bElem').firstElementChild.innerHTML = ico2('el_' + m.el, EL0.col); $('#bElem').style.setProperty('--ec', EL0.col); $('#bElem').title = `${EL0.sk.nm} · 계열 기술 (R)`; $('#bAuto').style.setProperty('--ec', EL0.col); UP.elemUp.nm = `${EL0.nm} 각성`; $('#bUlt').title = `${m.ult.nm} (Q)`; $('#bAuto').firstElementChild.innerHTML = ico2('sk:' + m.id + ':e', '#ffffff'); $('#bAuto').title = `${m.auto.nm} · 스킬 (E)`;
     $('#bFly').firstElementChild.innerHTML = ico('fly'); $('#pfp').style.backgroundImage = `url(img/${m.id}.jpg?v=15)`; $('#chLabel').textContent = `${G.chal ? (G.chal.label || '도전') : stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}`; }
-  save.stat.runs++; G.onb = G.chal ? 0 : save.stat.runs; G.picks = []; G.logged = 0; G.fpsT = 0; G.fpsN = 0; G.goldGiven = 0; G.goldTip = 0; G.cardTip = 0; G.onbDark = 0; G.slotsOpen = false; applyQ();
+  save.stat.runs++; G.onb = G.chal ? 0 : save.stat.runs; G.picks = []; G.logged = 0; G.fpsT = 0; G.fpsN = 0; G.goldGiven = 0; G.goldTip = 0; G.cardTip = 0; G.onbDark = 0; G.slotsOpen = false; applyQ(); G.choiceOn = 0; G.huntGold = 0; G.forceGold = 0; G.chT = G.chal ? null : (G.onb === 1 ? [rr(150, 170)] : [rr(95, 125), rr(185, 215)]); applyRetryBuff();
   LSLOG('step', { s: 'start', ch: G.chi + 1, plays: save.stat.runs, mech: save.mech, chal: G.chal ? 1 : 0 }); const D = save.daily; if (D.mechs && !D.mechs.includes(save.mech)) D.mechs.push(save.mech); persist();
   $('#title').classList.add('hide'); $('#over').classList.add('hide'); $('#lvl').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.remove('hide'); $('#boss').classList.add('hide');
   G.shipT = null; G.dkPlan = null; G.sera = { t: -99, k: {} }; G.mines = []; G.vtx = []; G.bh = []; for (const o of SGOB) scene.remove(o.grp); SGOB.length = 0; P.orbT = 0; P.bashT = 0; setupSig(MECH(save.mech)); $('#aiMon') && $('#aiMon').classList.remove('on');
@@ -4441,7 +4505,7 @@ function wUp(w, times) { let k = 0; while (k < times && w.lv < wCap(w)) { const 
 const SK_MAX = 5, skCost = (lv) => ({ chip: lv * 10, core: lv * 300 });
 const SK_FX = { e: (l) => `위력 +${(l - 1) * 20}% · 재사용 -${(l - 1) * 4}%`, r: (l) => `위력 +${(l - 1) * 20}%`, q: (l) => `위력 +${(l - 1) * 20}% · 필살 게이지 +${(l - 1) * 6}%` };
 function sigList(m) { const L = SIG[m.id] || []; if (!L.length) return '';
-  return `<p class="snote" style="margin-top:14px"><b>고유 기술 ${L.length}종</b> · 이 기체만 쓰는 기술입니다. 판 안에서 강화 카드(「고유 기술」)로 얻고 다섯 단계까지 올립니다</p><div class="sigL">${L.map(([ty, nm]) => `<div class="skc"><span class="skt lg">${ico2(SGT[ty].ic, '#ffb84a')}</span><div class="skx"><small>고유 기술 · <span style="color:${TIER[SG_TIER[ty] || 'rare'].col}">${TIER[SG_TIER[ty] || 'rare'].nm}</span></small><b>${nm}</b><p>${SGT[ty].ds}</p></div></div>`).join('')}</div>`; }
+  return `<p class="snote" style="margin-top:14px"><b>고유 기술 ${L.length}종</b> · 완성 ${L.filter(([ty]) => ((save.codex || {}).sig || {})[m.id + ':' + ty]).length}/${L.length} · 이 기체만 쓰는 기술입니다. 판 안에서 강화 카드(「고유 기술」)로 얻고 다섯 단계까지 올립니다</p><div class="sigL">${L.map(([ty, nm]) => `<div class="skc"><span class="skt lg">${ico2(SGT[ty].ic, '#ffb84a')}</span><div class="skx"><small>고유 기술 · <span style="color:${TIER[SG_TIER[ty] || 'rare'].col}">${TIER[SG_TIER[ty] || 'rare'].nm}</span></small><b>${nm}</b><p>${SGT[ty].ds}</p></div></div>`).join('')}</div>`; }
 function drawSkTab(body, m) {
   const S0 = (save.sk[m.id] ||= {}), X = ELEM[m.el];
   const rows = [['e', 'E · 스킬', m.auto.nm, AUTO_DS[m.auto.k], ico2('sk:' + m.id + ':e', '#9ff3ff')], ['r', 'R · 계열 기술', X.sk.nm, X.sk.ds, ico2('el_' + m.el, X.col)], ['q', 'Q · 필살기', m.ult.nm, ULT_DS[m.ult.k], ico2('sk:' + m.id + ':q', '#ffd98a')]];
@@ -4992,6 +5056,7 @@ function leaveLobby() {
 let viewMech = save.mech, booted = false;
 const statBar = (l, v, max, s) => `<div class="sb"><span>${l}</span><i><em style="width:${Math.round(clamp(v / max, .06, 1) * 100)}%"></em></i><b>${s}</b></div>`;
 function drawTitle() {
+  setTimeout(idleCheck, 700);
   try { lsEmit('lobby', {}); } catch (e) { }
   try { drawProf(); } catch (e) { }
   rollDaily();
