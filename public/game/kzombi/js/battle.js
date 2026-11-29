@@ -176,7 +176,7 @@ function drawSprite(...a) { return __kzT('drawSprite', drawSprite__k, this, a); 
   const A = o.anim && sp.A ? (sp.A[o.anim] || (o.anim === 'run' || o.anim === 'idle' ? null : null)) : null;
   const FR = A ? A.frames : sp.frames, src = A ? A.img : sp.img;
   const k8 = FR > 8 && (!A || (sp.A && A === sp.A.walk)) ? FR / 8 : 1;   /* WK12 12칸 걷기 = 8칸과 같은 걸음 속도 */
-  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph * k8) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75) * k8) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low) && !o.nb) {   /* HZ2 o.nb: 떼 몹은 칸 섞기 생략 */ const fr0 = o.ph != null ? o.ph * k8 : (o.t || 0) * (o.fps || sp.fps * 0.75) * k8; /* WK12b */ fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
+  let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph * k8) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75) * k8) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low) && !o.nb && !window.__kzMany) {   /* LAG7-many */   /* HZ2 o.nb: 떼 몹은 칸 섞기 생략 */ const fr0 = o.ph != null ? o.ph * k8 : (o.t || 0) * (o.fps || sp.fps * 0.75) * k8; /* WK12b */ fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
   if (o.rev) f = FR - 1 - f;
   if (FR === 8 && WREMAP[key] && (!A || (sp.A && A === sp.A.walk))) { const RM = WREMAP[key]; f = RM[f]; f2 = RM[f2]; }   /* MV3b */
   const k = hh / (sp.cell * (sp.ch || 0.62)), w = sp.cell * k;
@@ -582,7 +582,7 @@ function killEnemy(e) {
   if (d.split && !e.small) for (let i = 0; i < 3; i++) { const s = spawnEnemy('zrat', e.x + rnd(-20, 20), e.y + rnd(-14, 14), { small: true }); s.cd = 0.6; }
   if (e.byPlayer && fxN('killBlast')) { FX.explode(e.x, e.y - 20, 50); for (const o of G.enemies) if (o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 60) hurtEnemy(o, G.player.dmg * atkMul() * 0.8, 'player'); }
   if (fxN('killHeal')) { G.killHealN++; if (G.killHealN >= 50) { G.killHealN = 0; G.player.hp = Math.min(G.player.max, G.player.hp + G.player.max * 0.1); FX.num(G.player.x, G.player.y - 70, G.player.max * 0.1, false, '#7eff7e'); } }
-  if (G.corpses.length > 70) G.corpses.shift();
+  while (G.corpses.length > (G.low ? 14 : 36)) G.corpses.shift();   /* LAG7-corpse */
   G.corpses.push({ type: e.type, x: e.x, y: e.y, flip: e.flip, t: 0, sc: e.sc, dir: e.flip ? -1 : 1, d8: e.d8 || 0, hasDie: !!(SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.die), life: 2.6, var: e.var });
   FX.goo(e.x, e.y + 2, d.fly ? '60,40,70' : '110,180,60', e.r * (big ? 2 : 1.1));
   FX.p({ kind: 'glow', x: e.x, y: e.y - e.hh * 0.5, life: 0.18, s: e.r * 3, s2: e.r, c: '220,255,160' });
@@ -2832,8 +2832,9 @@ function drawComp(...a) { return __kzT('drawComp', drawComp__k, this, a); } /* L
   if (c.id === 'honggildong') for (const o of hgClones(c)) { const sv = { fdir: c.fdir, moving: c.moving, fire: c.fire, atkK: c.atkK }; c.fdir = o.fdir; c.moving = !!o.mv; c.fire = o.fireT > 0 ? o.fireT : 0; c.atkK = 'atk'; if (o.mv) drawCompBody(c, C, o.x - Math.cos(o.fdir) * 14, o.y - Math.sin(o.fdir) * 8, 0.18); drawCompBody(c, C, o.x, o.y, 0.55 + (o.fireT > 0 ? 0.2 : 0)); Object.assign(c, sv); }
   drawCompBody(c, C, c.x, c.y + fly, 1);
   /* 이름표 */
-  ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#0c1416'; ctx.strokeText(C.n, c.x, c.y + fly - (HOV[C.spr] || 70) - 12); ctx.fillStyle = 'rgb(' + C.col + ')'; ctx.fillText(C.n, c.x, c.y + fly - (HOV[C.spr] || 70) - 12);
+  { const lk = C.n + '|' + C.col; let im = NAMEC.get(lk); if (!im) { im = document.createElement('canvas'); const g = im.getContext('2d'), fn = '900 28px ' + FONT; g.font = fn; const tw = Math.ceil(g.measureText(C.n).width) + 16; im.width = tw; im.height = 40; g.font = fn; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#0c1416'; g.strokeText(C.n, tw / 2, 20); g.fillStyle = 'rgb(' + C.col + ')'; g.fillText(C.n, tw / 2, 20); NAMEC.set(lk, im); } ctx.drawImage(im, c.x - im.width / 4, c.y + fly - (HOV[C.spr] || 70) - 12 - 15, im.width / 2, im.height / 2); }   /* LAG7-name */
 }
+const NAMEC = new Map();   /* LAG7-namec */
 function drawCompBody(c, C, x, y, alpha) {
   if (c.id === 'haetae' && c.fire > 0 && c.atkK === 'atk') { const hk = Math.sin(Math.min(1, Math.max(0, 1 - c.fire / 0.45)) * Math.PI), ha = c.fdir || 0; x += Math.cos(ha) * 22 * hk; y += Math.sin(ha) * 12 * hk - 10 * hk; } /* 개처럼 짧게 뛰어들기 */
   const cm = alpha < 1 ? null : mo(c, x, y, c.fdir != null ? c.fdir : Math.PI / 2, HOV[C.spr]);
@@ -3031,7 +3032,7 @@ function draw() {
   for (const k of G.pickups) list.push([k.y, 9, k]);
   for (const id in GUARD) list.push([GUARD[id].y, 1, id]);
   for (const t of G.turrets) list.push([t.y, 2, t]);
-  for (const c of G.corpses) list.push([c.y - 1, 7, c]);
+  { const cn = G.corpses.length, c0 = Math.max(0, cn - (G.low ? 12 : 28)); for (let i = c0; i < cn; i++) { const c = G.corpses[i]; list.push([c.y - 1, 7, c]); } }   /* LAG7-cdraw */
   for (const e of G.enemies) if (e.y > -150) list.push([e.y + (EN[e.type].fly ? 400 : 0), 3, e]);   /* 화면 위 밖 적은 그리지 않음 */
   for (const c of G.comps) list.push([c.y, 8, c]);
   if (G.allies) for (const a of G.allies) list.push([a.y, 10, a]);
@@ -3335,7 +3336,7 @@ function frame(now) {
   if (G && !G.low && !G.lowOff && G.phase === 'night' && !paused) { if (FT.avg > 30) FT.badT += raw; else FT.badT = Math.max(0, FT.badT - raw * 0.5); if (FT.badT > 3) { G.low = true; FX.low = true; G.lowAuto = 1; FT.badT = 0; if (window.KZQ) KZQ.down(); const bl = $('btnLow'); if (bl) bl.textContent = window.IS_EN ? 'Smooth mode on' : '원활 모드 켬'; } }
   const steps = raw > 0.05 ? Math.min(FT.avg > 33 ? 2 : 3, Math.ceil(raw / 0.05)) : 1,   /* LAG2-steps 느린 기기는 몰아 계산 최대 2번 */
     dt = (steps === 1 ? Math.min(0.05, raw) : raw / steps);
-  if (!ctx.__kzW) __kzWrapCtx(ctx); KZPF.on = !!(G && G.phase === 'night' && !paused); const __u0 = performance.now();   /* LAG6-frame */
+  if (!ctx.__kzW) __kzWrapCtx(ctx); window.__kzMany = !!(G && G.enemies.length > 40);   /* LAG7-mflag */ KZPF.on = !!(G && G.phase === 'night' && !paused); const __u0 = performance.now();   /* LAG6-frame */
   for (let si = 0; si < steps; si++) { if (G && !paused && !(window.__kzHold > 0) && G.phase !== 'level' && G.phase !== 'guard') update(dt); else break; }   /* HOLD1-loop */
   const __u1 = performance.now();
   if (G && G.phase === 'guard') { FX.update(dt); }
