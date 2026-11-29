@@ -118,3 +118,27 @@
 
 /* BH1 1막 보스 화면 키(보스디테일 11-29): bh 가 없어 키가 처용 1.2~1.4배뿐이었음 → 처용 약 1.6~2.3배(역신 2.3, 무당 1.9, 나머지 1.6~1.8). bh = 목표 그림 키 × h / 그림 키 */
 (function () { const D = window.JZD || (window.JZD = {}); const T = {"yeoksin":474,"mudang":392,"bdokryong":429,"bdukkeobi":368,"bheukryong":413,"byeomra":409,"bulgasari":371,"jangsanbeom":371}; if (!D.EN) return; for (const k in T) if (D.EN[k] && !D.EN[k].bh) D.EN[k].bh = T[k]; })();
+
+/* ANI1 동물 적(사용자 11-29): 까치·백구·범이를 영웅에서 빼고 적으로. 영웅 때 구운 그림(h_kkachi/h_jindo/h_aegiho) 재사용 + 막 색. 생성부는 그대로 — 풀·정예 데이터만 */
+(function () {
+  const D = window.JZD || (window.JZD = {}); const EN = !!window.IS_EN; if (!D.EN) return;
+  const SH = 118;   /* 영웅 그림 키 */
+  const DEF = {
+    mob_kkachi: { b: 'zbat', spr: 'h_kkachi', h: 34, n: ['역병 까치', 'Plague Magpie'], x: { swarm: 4, fly: 1, flap: 1, sp: 165 } },
+    el_jindo: { b: 'zboar', spr: 'h_jindo', h: 64, n: ['역병 들개 대장', 'Plague Hound Leader'], x: { pack: 4, packType: 'zdog', sp: 105 } },
+    el_aegiho: { b: 'ztiger', spr: 'h_aegiho', h: 62, n: ['타락한 산군 새끼', 'Corrupted Tiger Cub'], x: { charger: 1, sp: 110 } }
+  };
+  for (const k in DEF) { const m = DEF[k], b0 = D.EN[m.b]; if (!b0 || D.EN[k]) continue; D.EN[k] = Object.assign({}, b0, m.x, { n: EN ? m.n[1] : m.n[0], spr: m.spr, sprPref: m.spr, h: SH, sc: m.h / SH, r: (b0.r || 12) * SH / m.h }); if (D.ENEL && D.ENEL[m.b]) D.ENEL[k] = D.ENEL[m.b]; }
+  /* 막 색(밝기 보존: 색상 돌리기·채도만) */
+  const TF = { 1: 'saturate(.85) sepia(.15)', 2: 'hue-rotate(200deg) saturate(1.1)', 3: 'saturate(.8) brightness(.95)', 4: 'sepia(.35) saturate(1.2)', 5: 'sepia(.45) hue-rotate(-10deg)', 6: 'hue-rotate(-20deg) saturate(1.25)' };
+  const ACT_OF = { mob_kkachi: [1, 2], el_jindo: [3, 5], el_aegiho: [4, 6] };
+  const keyFor = (k, N) => { const kk = k + '_a' + N; if (!D.EN[kk] && D.EN[k]) { D.EN[kk] = Object.assign({}, D.EN[k], { tf: TF[N] || null, tfArt: TF[N] || null }); if (D.ENEL && D.ENEL[k]) D.ENEL[kk] = D.ENEL[k]; } return kk; };
+  /* 1막: 2장부터 까치 떼 */
+  const k1 = keyFor('mob_kkachi', 1); if (D.CHAPTERS) D.CHAPTERS.forEach((c, i) => { if (i >= 1 && c && c.pool && c.pool.indexOf(k1) < 0) c.pool = c.pool.concat([k1]); });
+  const _ac = D.actC; if (_ac && !_ac.__ani1) { D.actC = function (N) { const L = _ac(N); if (L && !L.__ani1) { N = N | 0;
+      L.forEach((c, i) => { if (!c) return; if (c.pool) c.pool = c.pool.filter(x => x !== k1); if (N === 2 && c.pool) { const kk = keyFor('mob_kkachi', 2); if (c.pool.indexOf(kk) < 0) c.pool = c.pool.concat([kk]); }
+        if ((N === 3 || N === 5) && i % 2 === 1) c.elite = keyFor('el_jindo', N);
+        if ((N === 4 || N === 6) && i % 2 === 1) c.elite = keyFor('el_aegiho', N); });
+      L.__ani1 = 1; } return L; }; D.actC.__ani1 = 1; }
+  const _nm = D.nmC; if (_nm && !_nm.__ani1) { D.nmC = function (ch) { const c = _nm(ch); if (!c || !c.pool) return c; const kk = keyFor('mob_kkachi', 2); const p = c.pool.filter(x => x !== k1); if (p.indexOf(kk) < 0) p.push(kk); return Object.assign({}, c, { pool: p }); }; D.nmC.__ani1 = 1; }
+})();
