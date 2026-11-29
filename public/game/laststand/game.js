@@ -2339,6 +2339,14 @@ function updPickups(dt) {
 
 // ───────── 강화 선택 ─────────
 let cardKeys = [];
+// 기술 등급: 광역 파괴력이 큰 것·생존을 크게 바꾸는 것은 황금, 주력 화력·핵심 보조는 희귀, 기본 능력치는 일반
+const TIER = { gold: { nm: '황금 기술', col: '#ffcf4a', o: 0 }, rare: { nm: '희귀 기술', col: '#c08aff', o: 1 }, norm: { nm: '일반 기술', col: '#9fb4cc', o: 2 } };
+const W_TIER = { nova: 'gold', blackhole: 'gold', meteor: 'gold', barrage: 'gold', laser: 'gold', tornado: 'gold', strike: 'gold', guard: 'gold',
+  rifle: 'rare', missile: 'rare', pulse: 'rare', blade: 'rare', chain: 'rare', frost: 'rare', cluster: 'rare', mine: 'rare', flame: 'rare',
+  crit: 'rare', reactor: 'rare', elemUp: 'rare', aoeUp: 'rare', areaUp: 'rare', stunUp: 'rare', armor: 'norm', thruster: 'norm', magnet: 'norm', repair: 'norm', _heal: 'norm' };
+const SG_TIER = { gravity: 'gold', rain: 'gold', pillar: 'gold', storm: 'gold', sweep: 'gold', elem: 'gold', quake: 'gold', orbit: 'gold',
+  slash: 'rare', dash: 'rare', turret: 'rare', bash: 'rare', snipe: 'rare', clone: 'rare', over: 'rare', repair: 'rare' };
+const tierOf = (k) => (k.startsWith('_evo_') ? 'gold' : UP[k] && UP[k].sig ? SG_TIER[UP[k].ty] || 'rare' : W_TIER[k] || 'norm');
 function buildCards() {
   const pool = Object.keys(UP).filter((k) => P.w[k] < UP[k].max && W_UNL(k));
   cardKeys = [];
@@ -2347,19 +2355,20 @@ function buildCards() {
     const r = Math.random() * tot, i = wts.findIndex((w) => r < w); cardKeys.push(pool.splice(i, 1)[0]);
   }
   if (!cardKeys.length) cardKeys = ['_heal'];
-  { const ek = Object.keys(EVO).filter((k) => P.w[k] >= UP[k].max && P.w[EVO[k].need] > 0 && !(P.evo && P.evo[k])); if (ek.length) cardKeys[0] = '_evo_' + ek[0]; }
+  cardKeys.sort((a, b) => TIER[tierOf(a)].o - TIER[tierOf(b)].o);
+  { const ek = Object.keys(EVO).filter((k) => P.w[k] >= UP[k].max && P.w[EVO[k].need] > 0 && !(P.evo && P.evo[k])); if (ek.length) cardKeys[cardKeys.length - 1] = '_evo_' + ek[0]; cardKeys.sort((a, b) => (b.startsWith('_evo_') - a.startsWith('_evo_')) || TIER[tierOf(a)].o - TIER[tierOf(b)].o); }
   const box = $('#cards'); box.innerHTML = '';
   const hi = (s) => s.replace(/([+−-]?\d+(?:\.\d+)?%?)/g, '<em>$1</em>');
   cardKeys.forEach((k, i) => {
     if (k.startsWith('_evo_')) { const ek = k.slice(5), X = EVO[ek], b = document.createElement('button'); b.className = 'card evo'; b.style.setProperty('--rc', '#ff5a7a'); b.style.setProperty('--rg', '#ff5a7a88');
-      b.innerHTML = `<span class="tag">무기 진화</span><div class="med">${ico2(ek === 'rifle' ? PRIM : ek, '#ff9ab0')}</div><div class="nm">${X.nm}</div><div class="pips"></div><div class="ds">${hi(X.ds)}</div><kbd>${i + 1}</kbd>`; b.addEventListener('click', () => pickCard(i)); box.appendChild(b); return; }
+      b.classList.add('t-gold'); b.style.setProperty('--tc', TIER.gold.col); b.innerHTML = `<span class="tier">황금 기술</span><span class="tag">무기 진화</span><div class="med">${ico2(ek === 'rifle' ? PRIM : ek, '#ff9ab0')}</div><div class="nm">${X.nm}</div><div class="pips"></div><div class="ds">${hi(X.ds)}</div><kbd>${i + 1}</kbd>`; b.addEventListener('click', () => pickCard(i)); box.appendChild(b); return; }
     const u = UP[k], lv = k === '_heal' ? 0 : P.w[k], b = document.createElement('button'); b.className = 'card';
     const an = k === 'rifle' && ARM_NAME[PRIM], nm = k === '_heal' ? '긴급 수리' : an ? an.nm : u.nm;
     const ds = k === '_heal' ? '내구 40 회복' : (an && lv === 0 ? an.ds0 : u.ds[Math.min(lv, u.ds.length - 1)] + (an && ARM === 'katana' && /탄/.test(u.ds[Math.min(lv, u.ds.length - 1)]) ? ' (검기 +1)' : ''));
     const last = u && lv + 1 === u.max, col = u && u.sig ? '#ffb84a' : k === '_heal' ? '#7dff9a' : last ? '#ff5a7a' : lv === 0 ? '#ffcf5a' : u.kind === 'w' ? '#5fe3ff' : '#b67bff';
     const tag = u && u.sig ? (lv === 0 ? '고유 기술' : last ? '고유 기술 · 최종' : '고유 기술 강화') : k === '_heal' ? '회복' : last ? '최종 강화' : lv === 0 ? (u.kind === 'w' ? '새 무기' : '새 장비') : u.kind === 'w' ? '무기 강화' : '장비 강화';
-    b.style.setProperty('--rc', col); b.style.setProperty('--rg', col + '88');
-    b.innerHTML = `<span class="tag">${tag}</span><div class="med">${ico2(k === 'rifle' ? PRIM : k, col)}</div><div class="nm">${nm}</div>`
+    b.style.setProperty('--rc', col); b.style.setProperty('--rg', col + '88'); { const tr = tierOf(k); b.classList.add('t-' + tr); b.style.setProperty('--tc', TIER[tr].col); }
+    b.innerHTML = `<span class="tier">${TIER[tierOf(k)].nm}</span><span class="tag">${tag}</span><div class="med">${ico2(k === 'rifle' ? PRIM : k, col)}</div><div class="nm">${nm}</div>`
       + (u ? `<div class="pips">${Array.from({ length: u.max }, (_, j) => `<i class="${j < lv ? 'on' : j === lv ? 'nx' : ''}"></i>`).join('')}</div>` : '<div class="pips"></div>')
       + `<div class="ds">${hi(ds)}</div><kbd>${i + 1}</kbd>`;
     b.addEventListener('click', () => pickCard(i)); box.appendChild(b);
@@ -4391,7 +4400,7 @@ function wUp(w, times) { let k = 0; while (k < times && w.lv < wCap(w)) { const 
 const SK_MAX = 5, skCost = (lv) => ({ chip: lv * 10, core: lv * 300 });
 const SK_FX = { e: (l) => `위력 +${(l - 1) * 20}% · 재사용 -${(l - 1) * 4}%`, r: (l) => `위력 +${(l - 1) * 20}%`, q: (l) => `위력 +${(l - 1) * 20}% · 필살 게이지 +${(l - 1) * 6}%` };
 function sigList(m) { const L = SIG[m.id] || []; if (!L.length) return '';
-  return `<p class="snote" style="margin-top:14px"><b>고유 기술 ${L.length}종</b> · 이 기체만 쓰는 기술입니다. 판 안에서 강화 카드(「고유 기술」)로 얻고 다섯 단계까지 올립니다</p><div class="sigL">${L.map(([ty, nm]) => `<div class="skc"><span class="skt lg">${ico2(SGT[ty].ic, '#ffb84a')}</span><div class="skx"><small>고유 기술</small><b>${nm}</b><p>${SGT[ty].ds}</p></div></div>`).join('')}</div>`; }
+  return `<p class="snote" style="margin-top:14px"><b>고유 기술 ${L.length}종</b> · 이 기체만 쓰는 기술입니다. 판 안에서 강화 카드(「고유 기술」)로 얻고 다섯 단계까지 올립니다</p><div class="sigL">${L.map(([ty, nm]) => `<div class="skc"><span class="skt lg">${ico2(SGT[ty].ic, '#ffb84a')}</span><div class="skx"><small>고유 기술 · <span style="color:${TIER[SG_TIER[ty] || 'rare'].col}">${TIER[SG_TIER[ty] || 'rare'].nm}</span></small><b>${nm}</b><p>${SGT[ty].ds}</p></div></div>`).join('')}</div>`; }
 function drawSkTab(body, m) {
   const S0 = (save.sk[m.id] ||= {}), X = ELEM[m.el];
   const rows = [['e', 'E · 스킬', m.auto.nm, AUTO_DS[m.auto.k], ico2('sk:' + m.id + ':e', '#9ff3ff')], ['r', 'R · 계열 기술', X.sk.nm, X.sk.ds, ico2('el_' + m.el, X.col)], ['q', 'Q · 필살기', m.ult.nm, ULT_DS[m.ult.k], ico2('sk:' + m.id + ':q', '#ffd98a')]];
