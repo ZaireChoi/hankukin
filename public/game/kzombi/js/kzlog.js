@@ -144,3 +144,59 @@
     };
   };
 })();
+
+/* EXT1 */ (function () {
+  var W = window, N = navigator, ua = N.userAgent || '';
+  W.KZ_TWA_URL = W.KZ_TWA_URL || '';   /* 정식 출시 뒤 Play 주소를 넣으면 'Play 앱으로' 안내가 켜짐 */
+  var kind = /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/i.test(ua) ? 'insta' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'fb' : /NAVER\(inapp|NAVER/i.test(ua) && /inapp/i.test(ua) ? 'naver' : /\bLine\//i.test(ua) ? 'line' : '';
+  var android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+  function href() { return location.href.replace(/#.*$/, ''); }
+  function chromeIntent() { var u = href().replace(/^https?:\/\//, ''); return 'intent://' + u + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(href()) + ';end'; }
+  function extUrl() { if (kind === 'kakao') return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(href()); if (android) return chromeIntent(); return ''; }
+  W.KZ_EXT = { kind: kind, url: extUrl, intent: chromeIntent };
+  if (!kind && !(W.KZ_TWA_URL && android && !/wv\)/.test(ua))) return;
+  var EN = function () { return !!W.IS_EN; };
+  var K = 'kz_ext_hide', today = function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  function hidden() { try { var v = localStorage.getItem(K); return v === 'never' || v === today(); } catch (e) { return false; } }
+  function setHide(v) { try { localStorage.setItem(K, v); } catch (e) {} }
+  var el = null, lobbyShownAt = 0;
+  function build() {
+    el = document.createElement('div'); el.id = 'kzExt';
+    el.style.cssText = 'position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:99990;width:min(94vw,460px);box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;background:rgba(18,14,30,.92);border:1.5px solid #f3c552;color:#fff;font:700 13px/1.3 sans-serif;display:none;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)';
+    el.addEventListener('click', function (e) { e.stopPropagation(); }, true);
+    el.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    el.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    render(); document.body.appendChild(el);
+  }
+  function btn(t, bg, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'flex:0 0 auto;border:0;border-radius:9px;padding:6px 9px;font:800 12px sans-serif;color:#2a1600;background:' + bg + ';cursor:pointer'; b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); }); return b; }
+  function render() {
+    el.innerHTML = '';
+    var msg = document.createElement('span'); msg.style.cssText = 'flex:1 1 auto;min-width:0';
+    var u = extUrl();
+    if (kind) msg.textContent = EN() ? (u ? 'Runs slow in this in-app browser' : 'Slow here · open in Safari via ⋯ menu') : (u ? (kind === 'kakao' ? '카카오톡 안에서는 느릴 수 있어요' : '앱 안 브라우저는 느릴 수 있어요') : '여기선 느려요 · ⋯ 메뉴에서 Safari로 열기');
+    else msg.textContent = EN() ? 'Smoother in the Play app' : 'Play 스토어 앱으로 하면 더 빨라요';
+    el.appendChild(msg);
+    if (kind && u) el.appendChild(btn(EN() ? 'Open in Chrome' : (ios ? '브라우저로 열기' : '크롬으로 열기'), '#ffd34d', go));
+    if (!kind && W.KZ_TWA_URL) el.appendChild(btn(EN() ? 'Get app' : '앱 받기', '#9be37a', function () { location.href = W.KZ_TWA_URL; }));
+    el.appendChild(btn(EN() ? 'Today' : '오늘 닫기', '#cfd3e0', function () { setHide(today()); el.style.display = 'none'; }));
+    el.appendChild(btn('✕', '#cfd3e0', function () { setHide('never'); el.style.display = 'none'; }));
+  }
+  function go() {
+    var u = extUrl(); if (!u) return;
+    try { if (W.KZLOG && W.KZLOG.step) W.KZLOG.step('ext_open', kind); } catch (e) {}
+    location.href = u;
+    if (kind === 'kakao' && android) setTimeout(function () { if (!document.hidden) location.href = chromeIntent(); }, 1500);
+  }
+  function scr(id) { var e = document.getElementById(id); return !!(e && e.classList.contains('on')); }
+  function tick() {
+    if (!document.body) return;
+    if (!el) build();
+    if (hidden()) { el.style.display = 'none'; return; }
+    var t = scr('s-title'), l = scr('s-lobby');
+    if (l && !lobbyShownAt) lobbyShownAt = Date.now();
+    var showIt = t || (l && Date.now() - lobbyShownAt < 9000);
+    if (showIt && el.__en !== EN()) { el.__en = EN(); render(); }
+    el.style.display = showIt ? 'flex' : 'none';
+  }
+  setInterval(tick, 700);
+})();
