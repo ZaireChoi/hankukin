@@ -2130,7 +2130,7 @@ function comps(dt) {
     } else if (c.id === 'dosa') {   /* 백종인 견습 도사: 부적(따라감) → 2초 뒤 바람 밀기 */
       shot({ kind: 'talisman', x: c.x, y: c.y - 50, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, sp: 460, dmg: dm, pierce: 0, life: 2, src: 'hero', target: e, home: 6, r: 10, rot: 0, dosa: 1 }); sfx('shoot', 0.35);
     } else if (c.id === 'gwangdae') {   /* 류희정 광대: 부채 부메랑 */
-      const fan = (x0, y0, an, dl) => G.queue.push({ t: dl, fn: () => shot({ kind: 'knife', x: x0, y: y0, vx: Math.cos(an) * 640, vy: Math.sin(an) * 640, dmg: dm, pierce: 2, life: 0.45, src: 'hero', r: 11, rot: 0 }) });
+      const fan = (x0, y0, an, dl) => G.queue.push({ t: dl, fn: () => shot({ kind: 'knife', x: x0, y: y0, vx: Math.cos(an) * 640, vy: Math.sin(an) * 640, dmg: dm, pierce: 2, life: 0.45, src: 'hero', r: 11, rot: 0, fanS: 1 /* FANP1-gd */ }) });
       fan(c.x, c.y - 45, a, 0); fan(c.x + Math.cos(a) * 290, c.y - 45 + Math.sin(a) * 290, a + Math.PI, 0.45); if (HSK('gwangdae')[0] >= 3) fan(c.x, c.y - 45, a + 0.25, 0.1); sfx('shoot', 0.35);
     } else if (c.id === 'daejang') {   /* 최수열 대장장이: 망치 내려찍기(둘레) */
       const RR = 80 + (HSK('daejang')[0] >= 3 ? 20 : 0); for (const en of G.enemies) if (!en.dead && Math.hypot(en.x - e.x, en.y - e.y) < RR) hurtEnemy(en, en === e ? dm : dm * 0.5, 'hero', { kb: 10, kx: c.x, ky: c.y }); FX.ring(e.x, e.y, RR, '255,160,80', 0.35, 5); for (let k = 0; k < 6; k++) FX.p({ kind: 'glow', x: e.x, y: e.y - 10, vx: rnd(-160, 160), vy: rnd(-260, -80), life: 0.4, s: 4, s2: 1, c: '255,200,90' }); FX.shake = Math.max(FX.shake || 0, 0.06); sfx('hit');
@@ -2608,7 +2608,7 @@ function drawShot(b) {
     ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-4, 5); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
   } else if (b.kind === 'talisman') {
     ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, b.x, b.y, 28, '255,160,40', 0.8); ctx.globalCompositeOperation = 'source-over';
-    ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.fillStyle = '#ffe680'; ctx.fillRect(-7, -12, 14, 24); ctx.strokeStyle = '#c4122a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-3, -8); ctx.lineTo(3, -2); ctx.lineTo(-3, 3); ctx.lineTo(3, 8); ctx.stroke();
+    /* FANP1-tal */ const TI = projImg('tal'); if (TI) { ctx.translate(b.x, b.y); ctx.rotate(Math.sin(b.rot) * 0.5); const h = 34, w = h * TI.naturalWidth / TI.naturalHeight; ctx.drawImage(TI, -w / 2, -h / 2, w, h); } else { ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.fillStyle = '#ffe680'; ctx.fillRect(-7, -12, 14, 24); ctx.strokeStyle = '#c4122a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-3, -8); ctx.lineTo(3, -2); ctx.lineTo(-3, 3); ctx.lineTo(3, 8); ctx.stroke(); } /* FANP1-talend */
   } else if (b.kind === 'rocket') {
     ctx.translate(b.x, b.y); ctx.rotate(a); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-14, -2, 18, 4); ctx.fillStyle = '#c0392b'; ctx.fillRect(2, -3, 7, 6);
     ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, -16, 0, 12, '255,180,60', 1, 1);
@@ -2631,6 +2631,8 @@ function drawShot(b) {
     ctx.globalCompositeOperation = 'lighter'; ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
     ctx.strokeStyle = 'rgba(120,190,255,.55)'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-14, 0, 26, -1.1, 1.1); ctx.stroke();
     ctx.strokeStyle = 'rgba(240,250,255,.95)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(-14, 0, 26, -1.0, 1.0); ctx.stroke();
+  } else if (b.kind === 'knife' && b.fanS && projImg('fan')) { /* FANP1-knife */
+    const FI = projImg('fan'); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, b.x, b.y, 22, '255,80,120', 0.5); ctx.globalCompositeOperation = 'source-over'; ctx.translate(b.x, b.y); ctx.rotate(b.rot * 0.6); const w = 42, h = w * FI.naturalHeight / FI.naturalWidth; ctx.drawImage(FI, -w / 2, -h / 2, w, h);
   } else if (b.kind === 'knife') {
     ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, b.x, b.y, 14, '255,200,200', 0.6); ctx.globalCompositeOperation = 'source-over';
     ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.fillStyle = '#e8eef4'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-4, -4); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#7a1a1a'; ctx.fillRect(-10, -2, 6, 4);
@@ -2870,7 +2872,10 @@ function drawTele(t) {
   ctx.strokeStyle = 'rgba(' + t.c + ',.9)'; ctx.lineWidth = 4; circle(0, 0, t.r); ctx.stroke();
   ctx.restore();
 }
+/* FANP1-img */ const PROJ_IMG = (() => { const o = {}; for (const k of ['fan', 'tal']) { const im = new Image(); im.src = 'img/fx/proj_' + k + '.webp?v=1'; o[k] = im; } return o; })();
+function projImg(k) { const im = PROJ_IMG[k]; return im && im.complete && im.naturalWidth ? im : null; }
 function drawFan(x, y, a) {
+  { const FI = projImg('fan'); if (FI) { ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, 0, 0, 30, '255,80,120', 0.45); ctx.globalCompositeOperation = 'source-over'; ctx.rotate(a + Math.PI / 2); const w = 58, h = w * FI.naturalHeight / FI.naturalWidth; ctx.drawImage(FI, -w / 2, -h * 0.92, w, h); ctx.restore(); return; } }
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
   ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, 0, 0, 34, '255,90,140', 0.6); ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#ff6a8a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 24, -1.1, 1.1); ctx.closePath(); ctx.fill();
