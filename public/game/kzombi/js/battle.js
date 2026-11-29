@@ -284,7 +284,7 @@ function newGame(cfg) {
   const fx = IS.fx || {}; if (cfg.afx) for (const k in cfg.afx) fx[k] = (fx[k] || 0) + cfg.afx[k];   /* 장비 부가 옵션·고유 효과(meta afxSum) */
   const SB = cfg.sets || {};
   if ((SB.mugwan || 0) >= 4) fx.dmgCut10 = (fx.dmgCut10 || 0) + 1; if ((SB.seonbi || 0) >= 2) fx.xp15 = (fx.xp15 || 0) + 1; if ((SB.seonbi || 0) >= 4) fx.reroll1 = (fx.reroll1 || 0) + 1; if ((SB.cheoyong || 0) >= 4) fx.ultCd20 = (fx.ultCd20 || 0) + 1;
-  const hpMax = Math.round(120 * hp0 * ((SB.mugwan || 0) >= 2 ? 1.1 : 1) * (1 + 0.06 * (cfg.heroLv - 1)));
+  const hpMax = Math.round(120 * hp0 * ((SB.mugwan || 0) >= 2 ? 1.1 : 1) * (1 + 0.06 * (cfg.heroLv - 1)) * (cfg.firstPlay && (cfg.chapter | 0) === 1 && !cfg.act && !cfg.nightmare ? 1.3 : 1));   /* P1 1장 첫 판 처용 체력 +30% */
   const mode = cfg.mode || 'adventure';
   let nights = cfg.act >= 3 && D.actNights && D.actC && D.actC(cfg.act) ? D.actNights(cfg.act, ch) : cfg.act === 3 && D.a3Nights ? D.a3Nights(ch) : D.nightsOf(ch);
   if (C.rule === 'longnight') nights = nights.map(x => Object.assign({}, x, { dur: Math.round((x.dur || 50) * 1.5) }));   /* 7막 재판정: 밤이 길다 */
@@ -504,7 +504,7 @@ function hurtT(tg, dmg) {
     if (fxN('dodge10') && Math.random() < 0.1 * fxN('dodge10')) { FX.num(p.x, p.y - 70, '회피', false, '#9fe8ff'); return; }
     sfx('hurt', 0.8); dmg *= Math.pow(0.9, fxN('dmgCut10')) * (p.moving ? Math.pow(0.8, fxN('moveCut20')) : 1);
     if (G.tonicT > 0) dmg *= 0.6;
-    { const cap = p.max * (G.nem && !G.nem.dead ? 0.15 : 0.11); if (dmg > cap) dmg = cap; }   /* BR1 한 방 상한(억울함 방지) */
+    { const ch1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1; const cap = p.max * (G.nem && !G.nem.dead ? 0.15 : ch1 ? 0.06 : 0.11); if (dmg > cap) dmg = cap; if (G.night === 1 && typeof firstNightEase === 'function' && firstNightEase()) dmg *= 0.55; }   /* P2 1장 한 방 상한 6%, P3 숙적 장 2번째 밤 처용 피해 x0.55 */   /* BR1 한 방 상한(억울함 방지) */
     if (G.shield > 0) { const a = Math.min(G.shield, dmg); G.shield -= a; dmg -= a; if (dmg <= 0) return; }
     if (fxN('lastStand') && !G.lastStandUsed && p.hp - dmg < p.max * 0.3) { G.lastStandUsed = true; p.invT = 2; FX.ring(p.x, p.y, 90, '255,240,160', 0.5, 8); G.banner = { s: '흑립의 가호! 잠시 무적', t: 1.6, kind: 'win' }; }
   }
