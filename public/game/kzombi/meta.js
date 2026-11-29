@@ -71,6 +71,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     '<linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d0ff"/><stop offset=".5" stop-color="#b070ff"/><stop offset="1" stop-color="#6a20c0"/></linearGradient>' +
     '<radialGradient id="gAdv" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd66a"/><stop offset=".6" stop-color="#f08a10"/><stop offset="1" stop-color="#b04a00"/></radialGradient>' +
     '</defs></svg>';
+  const icL = (k, cls) => '<img class="ic lobic ' + (cls || '') + '" src="img/ui/lob_' + k + '.webp?v=1" alt="" draggable="false">';   /* LOBIC1 로비 아이콘 그림 */
   const ic = (n, cls) => '<svg class="ic ' + (cls || '') + '" viewBox="0 0 64 64">' + (I[n] || '') + '</svg>';
 
   /* ---------------- 자료 ---------------- */
@@ -484,26 +485,26 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="chapcard gold-frame" data-act="map"><div class="bg"></div><div class="n stroke-s">챕터 ' + c.n + ' · 밤 ' + c.waves + '번</div><div class="nm stroke">' + c.name + '</div>' +
       '<div class="arr stroke-s">지도 ▸</div><div class="best stroke-s" style="display:flex;gap:2px;align-items:center">' + stars.replace(/class="ic /g, 'style="width:26px;height:26px" class="ic ') + '</div></div>' +
       '<div class="sidebtns l n7">' +
-      '<div class="sb" data-act="att">' + ic('gift') + '<div class="lb stroke-s">출석</div>' + (attDot() ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="quest">' + ic('scroll') + '<div class="lb stroke-s">임무</div>' + (qDot() ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="pass">' + ic('star') + '<div class="lb stroke-s">패스</div>' + (passDot() ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="att">' + icL('att') + '<div class="lb stroke-s">출석</div>' + (attDot() ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="quest">' + icL('quest') + '<div class="lb stroke-s">임무</div>' + (qDot() ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="pass">' + icL('pass') + '<div class="lb stroke-s">패스</div>' + (passDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="event">' + ic('gift') + '<div class="lb stroke-s">이벤트</div>' + (evDot() || raceDot() ? '<i class="dot"></i>' : '') + (raceLeft().on ? '<i class="rcb stroke-s">레이스 ' + raceLeft().short + '</i>' : '') + '</div>' +
-      '<div class="sb" data-act="rank">' + ic('power') + '<div class="lb stroke-s">랭킹</div></div>' +
-      '<div class="sb wbsb" data-act="wb">' + ic('skull' in I ? 'skull' : 'sword') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb arsb" data-act="ar">' + ic('sword') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="rank">' + icL('rank') + '<div class="lb stroke-s">랭킹</div></div>' +
+      '<div class="sb wbsb" data-act="wb">' + icL('wb') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb arsb" data-act="ar">' + icL('ar') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE ? '<i class="dot"></i>' : '') + '</div>' +
       '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + ic('gift') + '<div class="lb stroke-s">스타트팩</div><i class="dot"></i><i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
-      '<div class="sb dgsb" data-act="dg">' + ic('chest') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb dgsb" data-act="dg">' + icL('dg') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="mailbox">' + ic('mail') + '<div class="lb stroke-s">우편</div>' + (!S.mail ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="settings">' + ic('gear') + '<div class="lb stroke-s">설정</div></div>' +
-      '<div class="sb" data-act="ach">' + ic('chest') + '<div class="lb stroke-s">업적</div>' + (achDot() ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="codex">' + ic('scroll') + '<div class="lb stroke-s">도감</div>' + (cdDot() ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="ach">' + icL('ach') + '<div class="lb stroke-s">업적</div>' + (achDot() ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="codex">' + icL('codex') + '<div class="lb stroke-s">도감</div>' + (cdDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="friend">' + ic('heart') + '<div class="lb stroke-s">친구</div></div>' +
       '<div class="sb" data-act="guild">' + ic('sword') + '<div class="lb stroke-s">문파</div></div>' +
       '</div>' +
       '<div class="herostage"><div class="glow"></div><div class="hero" data-act="tab" data-v="equip"' + skinFull() + '></div>' + loreLobbySay() + '</div>' +
       '<div class="statline"><div class="stat stroke-s">' + ic('sword') + fmt(st.atk) + '</div><div class="stat stroke-s">' + ic('heart') + fmt(st.hp) + '</div></div>' +
       '<div class="teamrow">' + team + '</div>' +
-      '<div class="patrol" data-act="patrol">' + ic(p.h >= 1 ? 'chestOpen' : 'chest', 'chest') + '<div class="lb stroke-s">순찰 보상</div><div class="bar"><i style="width:' + (p.ms / PATROL_MAX * 100) + '%"></i><span class="stroke-s">' + hm(p.ms) + '</span></div>' + (p.h >= 1 ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="patrol" data-act="patrol">' + icL('patrol', 'chest') + '<div class="lb stroke-s">순찰 보상</div><div class="bar"><i style="width:' + (p.ms / PATROL_MAX * 100) + '%"></i><span class="stroke-s">' + hm(p.ms) + '</span></div>' + (p.h >= 1 ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="startwrap"><div class="btn y startbtn" data-act="start"><span>모험 시작</span><small>' + ic('torch') + '5</small></div>' + (isApp() || !window.KZ_RBX_ON ? '' : '<a class="rbxlink stroke-s" href="https://www.roblox.com/games/97862450605218/K-Zombie-Cheoyong-Defense" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:6px;font-size:14px;font-weight:800;color:#fff;text-decoration:underline;opacity:.9">' + (window.IS_EN ? 'Play on Roblox ↗' : '로블록스에서 하기 ↗') + '</a>') + '</div>';
   }
   const hm = ms => { const m = Math.floor(ms / 60000); return Math.floor(m / 60) + '시간 ' + String(m % 60).padStart(2, '0') + '분'; };
