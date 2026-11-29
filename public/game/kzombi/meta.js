@@ -300,7 +300,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   function show(id) { root.querySelectorAll('.m-scr').forEach(e => e.classList.toggle('on', e.id === id)); }
   function toast(t) { const d = document.createElement('div'); d.className = 'toast stroke-s'; d.textContent = t; root.appendChild(d); setTimeout(() => d.remove(), 1700); }
   function modal(html, cls) { closeModal(); const m = document.createElement('div'); m.className = 'modal'; m.id = 'mdl'; m.innerHTML = '<div class="mbox box gold-frame ' + (cls || '') + '">' + html + '<div class="btn r x" data-act="close">✕</div></div>'; root.appendChild(m); }
-  function closeModal() { const m = $('#mdl', root); if (m) m.remove(); }
+  function closeModal() { const m = $('#mdl', root); if (m) { m.remove(); try { if ($('#s-lobby').classList.contains('on')) renderLobby(); } catch (e) {} } } /* RD-BADGE */
 
   /* ---------------- 이야기 (세계관: 이야기\세계관_스토리.md) ---------------- */
   const OP_CUTS = [
@@ -474,6 +474,13 @@ if (window.IS_EN) document.title = 'K Zombi';
     show('s-lobby');
   }
   function refresh() { save(); if ($('#s-lobby').classList.contains('on')) renderLobby(); }
+  /* RD-BADGE: 빨간 점 '오늘 봤음' 기록과 자동 다시 계산 */
+  function rdSeen(k) { return !!(S.rdSeen && S.rdSeen[k] === today()); }
+  function rdMark(k) { S.rdSeen = S.rdSeen || {}; if (S.rdSeen[k] !== today()) { S.rdSeen[k] = today(); save(); } }
+  function rdTick(force) { try { if (document.hidden || !$('#s-lobby').classList.contains('on') || $('#mdl', root)) return; let ph = 0; try { ph = patrol().h >= 1 ? 1 : 0; } catch (e) {} const k = today() + '|' + ph + '|' + (S.freeGold === today()) + '|' + (S.attDay === today()); if (force || k !== window.__kzRdK) { window.__kzRdK = k; renderLobby(); } } catch (e) {} }
+  setInterval(() => rdTick(false), 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => rdTick(true), 400); });
+  window.addEventListener('storage', e => { if (e.key === KEY) setTimeout(() => { try { load(); rdTick(true); } catch (x) {} }, 200); });
 
   function pgHome() {
     const C = chapters(), c = C[S.sel - 1] || C[0], st = stats(), p = patrol();
@@ -490,10 +497,10 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="sb" data-act="pass">' + icL('pass') + '<div class="lb stroke-s">패스</div>' + (passDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="event">' + icL('event') + '<div class="lb stroke-s">이벤트</div>' + (evDot() || raceDot() ? '<i class="dot"></i>' : '') + (raceLeft().on ? '<i class="rcb stroke-s">레이스 ' + raceLeft().short + '</i>' : '') + '</div>' +
       '<div class="sb" data-act="rank">' + icL('rank') + '<div class="lb stroke-s">랭킹</div></div>' +
-      '<div class="sb wbsb" data-act="wb">' + icL('wb') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb arsb" data-act="ar">' + icL('ar') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE ? '<i class="dot"></i>' : '') + '</div>' +
-      '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + icL('starter') + '<div class="lb stroke-s">스타트팩</div><i class="dot"></i><i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
-      '<div class="sb dgsb" data-act="dg">' + icL('dg') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb wbsb" data-act="wb">' + icL('wb') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 && !rdSeen('wb') ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb arsb" data-act="ar">' + icL('ar') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE && !rdSeen('ar') ? '<i class="dot"></i>' : '') + '</div>' +
+      '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + icL('starter') + '<div class="lb stroke-s">스타트팩</div>' + (rdSeen('st') ? '' : '<i class="dot"></i>') + '<i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
+      '<div class="sb dgsb" data-act="dg">' + icL('dg') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 && !rdSeen('dg') ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="mailbox">' + icL('mailbox') + '<div class="lb stroke-s">우편</div>' + (!S.mail ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="settings">' + icL('settings') + '<div class="lb stroke-s">설정</div></div>' +
       '<div class="sb" data-act="ach">' + icL('ach') + '<div class="lb stroke-s">업적</div>' + (achDot() ? '<i class="dot"></i>' : '') + '</div>' +
@@ -1950,7 +1957,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'storyBook': storyBook(); break;
       case 'actCard': closeModal(); actTitleCard(+v); break;
       case 'actEndV': closeModal(); actEndCuts(+v); break;
-      case 'tab': tab = v; closeModal(); renderLobby(); break;
+      case 'tab': tab = v; if (v === 'equip') { let ch = 0; for (const it of S.inv) if (it.nw) { it.nw = 0; ch = 1; } if (ch) save(); } /* RD-BADGE */ closeModal(); renderLobby(); break;
       case 'goShop': tab = 'shop'; renderLobby(); break;
       case 'buyTorch': torchHelp(); break;
       case 'buyTorchOld': modal('<h3 class="stroke">횃불</h3><p>챕터에 들어갈 때 5개를 써요. 6분마다 1개씩 차오르고 최대 30개예요.</p><div class="row"><div class="btn r" data-act="buy" data-v="torch30">옥 40으로 30개</div></div>'); break;
@@ -2016,10 +2023,10 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'runlog': runLogModal('me'); break;
       case 'runlogAll': runLogModal('all'); break;
       case 'runlogDl': runLogDownload(); break;
-      case 'starter': starterModal(); break;
+      case 'starter': rdMark('st'); starterModal(); break;
       case 'mbow': mbowModal(false); break;
       case 'cpnUse': useCoupon(); break;
-      case 'dg': dgModal(); break;
+      case 'dg': rdMark('dg'); dgModal(); break;
       case 'dgNew': dgNew(); break;
       case 'dgKey': { const d = dgSt(); if (d.buyDay !== today()) { d.buyDay = today(); d.buyN = 0; } if ((d.buyN || 0) >= 2) { toast(TT('오늘은 더 살 수 없어요', 'Daily limit reached')); break; } if (v === 't') { tickTorch(); if (S.torch < 30) { toast(TT('횃불이 모자라요', 'Not enough torches')); break; } S.torch -= 30; } else { if (S.jade < 50) { toast(TT('옥이 모자라요', 'Not enough jade')); break; } S.jade -= 50; } d.keys = (d.keys || 0) + 1; d.buyN = (d.buyN || 0) + 1; save(); refresh(); toast(TT('탐험 열쇠 +1', 'Cave key +1')); dgModal(); break; } /*DG2-keyact*/
       case 'dgGo': dgGo(+v); break;
@@ -2081,9 +2088,9 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'mountOn': if (mOwn(v)) { S.mount = v; save(); toast('탈것에 올랐어요'); mountModal(); refresh(); } break;
       case 'mountOff': S.mount = null; save(); mountModal(); refresh(); break;
       case 'mountBuy': { const m = MOUNTS.find(x => x.id === v); if (!m || mOwn(v)) break; if (S.jade < m.price) { toast('옥이 모자라요'); break; } S.jade -= m.price; S.mounts = S.mounts || {}; S.mounts[v] = 1; S.mount = v; save(); toast(m.n + '을(를) 얻었어요!'); mountModal(); refresh(); break; }
-      case 'wb': wbModal(); break;
+      case 'wb': rdMark('wb'); wbModal(); break;
       case 'wbGo': closeModal(); wbGo(v); break;
-      case 'ar': arModal(); break;
+      case 'ar': rdMark('ar'); arModal(); break;
       case 'arGo': closeModal(); arGo(+v); break;
       case 'arRe': { arDay().foes = null; save(); arModal(); break; }
       case 'evTab': evModal(v); break;
