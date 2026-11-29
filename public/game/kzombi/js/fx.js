@@ -75,7 +75,7 @@ FX.goo = function (x, y, c, r) { FX.decal({ kind: 'goo', x, y, r: r || 16, c: c 
 /* 폭발: 하얀 섬광 → 불덩이 → 충격파 → 불티와 파편 → 연기 → 그을음 */
 FX.explode = function (x, y, r, pal) {
   const P = pal === 'purple' ? ['220,140,255', '160,80,255', '90,40,160'] : pal === 'blue' ? ['200,240,255', '90,180,255', '40,80,160'] : pal === 'green' ? ['230,255,170', '150,230,60', '60,110,30'] : ['255,240,190', '255,150,40', '200,60,20'];
-  add({ kind: 'glow', x, y, t: 0.1, life: 0.1, s: r * 2.2, s2: r * 1.6, c: '255,255,255', hard: 1 });
+  add({ kind: 'glow', x, y, t: 0.07, life: 0.07, s: r * 1.5, s2: r * 1.0, c: '255,255,255', hard: 1 }); /* FL1 흰 번쩍 줄임 */
   add({ kind: 'glow', x, y, t: 0.38, life: 0.38, s: r * 1.6, s2: r * 0.6, c: P[1], hard: 1 });
   for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), v = rnd(30, 110) * r / 60; add({ kind: 'glow', x: x + Math.cos(a) * r * 0.2, y: y + Math.sin(a) * r * 0.15, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 20, t: rnd(0.25, 0.5), life: 0.5, s: rnd(0.4, 0.7) * r, s2: r * 0.1, c: i % 3 ? P[1] : P[0], hard: 1, drag: 3 }); }
   FX.ring(x, y, r * 1.35, P[0], 0.32, Math.max(4, r / 9));

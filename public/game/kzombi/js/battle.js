@@ -714,7 +714,7 @@ function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' 
   if (now - G.hzT > 2000) { G.hzT = now; const fps = window.__kzFps || 60; G.hzF = fps; if (fps < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (fps > 55) G.hzK = Math.min(1, G.hzK + 0.1); }   /* HZ3 실제 화면 fps(rAF)로 2초마다: 40 미만이면 상한 -20%, 55 넘으면 되돌림 */
   return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
 function hordeK(prog, N) { if (G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1 && G.player) { const p = G.player, dtt = Math.min(0.2, Math.max(0, G.t - (G.rgT || G.t))); G.rgT = G.t; if (G.t - (p.lastHitT || -9) > 2 && p.hp > 0) p.hp = Math.min(p.max, p.hp + p.max * 0.03 * dtt); }   /* T7b 1장 처용 자동 회복 */ const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
-  let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ if (G.night <= 1 && firstNightEase()) k *= G.night === 0 ? 0.65 : 0.75;   /* N1 첫 밤·둘째 밤 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
+  let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ if (G.night <= 1 && firstNightEase()) k *= G.night === 0 ? 0.65 : 0.75;   /* N1 첫 밤·둘째 밤 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); /* HD1 */ if (FX.vfx && !G.low) { let dn = 0; for (const e of G.enemies) { if (dn >= 8) break; if (!e.dead && onScreen(e)) { dn++; FX.vfx('vfx_dust', e.x, e.y + 6, Math.max(50, e.r * 2.6), 0.55); } } } } } return k; }
 function spawnWave() {
   const N = curN(), late = Math.min(1, G.time / N.dur);
   let type = N.base, acc = 0;
@@ -1385,12 +1385,19 @@ function update(dtr) {
   }
 }
 
+/* MR1·CH1 막 규칙 (12-04): 9막 거울 — 밤마다 잠깐 좌우가 뒤집힘(테두리 거울빛으로 알림). 10막 세계 조각 — 다른 막의 적이 균열에서 섞여 나옴 */
+function actRuleTick(dt) {
+  if (!G || !G.C) return; const night = G.phase === 'night';
+  if (G.C.rule === 'mirror') { const tt = (G.time || 0) % 26, on = night && (G.time || 0) > 10 && tt > 18 && tt < 23.5; if (on && !(G.mirT > 0)) { G.banner = { s: window.IS_EN ? 'The mirror flips! Left and right are swapped' : '거울이 뒤집혔다! 좌우가 바뀐다', t: 1.8, kind: 'boss' }; try { sfx('zap', 0.6); } catch (e) {} } G.mirWarn = night && (G.time || 0) > 10 && tt > 16.3 && tt <= 18; G.mirT = on ? 1 : 0; return; }
+  G.mirT = 0; G.mirWarn = false;
+  if ((G.C.act | 0) === 10 && night && !G.bossOut && (G.chN !== G.night ? G.time > 8 : G.time - G.chT > 30)) { G.chN = G.night; G.chT = G.time; try { const D2 = window.JZD, a = 3 + ((Math.random() * 7) | 0), L = D2 && D2.actC ? D2.actC(a) : null, pool = (L && L[0] && L[0].pool) || [], ks = [pool[pool.length - 1], pool[(Math.random() * pool.length) | 0]].filter(k => k && EN[k] && !EN[k].boss); if (!ks.length) return; const x = LANE_X[(Math.random() * LANE_X.length) | 0] + rnd(-60, 60), y = Math.max(camTop() + 120, WALL_Y - 640); G.banner = { s: window.IS_EN ? 'A world shard tears open: Act ' + a : a + '막 세계의 조각이 섞여든다!', t: 1.8, kind: 'boss' }; if (FX.vfx) { FX.vfx('vfx_ring', x, y, 150, 0.7, 0); FX.vfx('vfx_soul', x, y - 20, 120, 0.6); } FX.ring(x, y, 90, '200,140,255', 0.6, 7); FX.shake = Math.max(FX.shake || 0, 0.2); const cnt = G.low ? 3 : 4; for (let i = 0; i < cnt; i++) G.queue.push({ t: 0.25 + i * 0.18, fn: () => { if (!G || G.phase !== 'night') return; const e = spawnEnemy(ks[i % ks.length], x + rnd(-50, 50), y + rnd(-30, 30), { rise: true }); if (e && D2.VARIANT && D2.VARIANT[a]) e.vtf = D2.VARIANT[a].tf; } }); } catch (e) {} }
+}
 function movePlayer(dt) {
   const p = G.player, sh = G.shrine;
   let mx = 0, my = 0;
   if (keys.ArrowLeft || keys.a) mx -= 1; if (keys.ArrowRight || keys.d) mx += 1;
   if (keys.ArrowUp || keys.w) my -= 1; if (keys.ArrowDown || keys.s) my += 1;
-  if (joy.on) { mx = joy.dx; my = joy.dy; }
+  /* MR1 */ actRuleTick(dt); if (G.mirT > 0) mx = -mx; if (joy.on) { mx = joy.dx * (G.mirT > 0 ? -1 : 1); my = joy.dy; }
   else if (G.auto && isNight()) {
     /* 자동: 가까운 적은 피하고, 무리가 많은 쪽을 향해 성벽 앞을 오간다 */
     let ax = 0, ay = 0;
@@ -3065,7 +3072,8 @@ function drawHUD(day) {
   /* 상단 어둡게 */
   const tg = ctx.createLinearGradient(0, 0, 0, 200); tg.addColorStop(0, 'rgba(6,8,12,.6)'); tg.addColorStop(1, 'rgba(6,8,12,0)'); ctx.fillStyle = tg; ctx.fillRect(0, 0, W, 200);
   /* 일시정지 */
-  if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const cw = ctx.canvas.width, chh = ctx.canvas.height, gr = ctx.createRadialGradient(cw / 2, chh * 0.55, Math.min(cw, chh) * 0.2, cw / 2, chh * 0.55, Math.max(cw, chh) * 0.6); gr.addColorStop(0, 'rgba(214,170,100,0)'); gr.addColorStop(1, 'rgba(196,150,80,0.8)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, chh); ctx.globalAlpha = 0.2; ctx.fillStyle = '#e8c890'; for (let i = 0; i < 46; i++) { const yy = (i * 97 + G.t * 240) % chh, xx = ((i * 211 + G.t * 560) % (cw + 200)) - 100; ctx.fillRect(xx, yy, 110, 2); } ctx.restore(); }   /* 5막 모래폭풍: 시야 가림 + 처용 이동 0.8배 */
+  /* MR1 거울 테두리 */ if (G.C && G.C.rule === 'mirror' && (G.mirT > 0 || G.mirWarn) && !G.low) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const cw = ctx.canvas.width, chh = ctx.canvas.height, lw = Math.max(14, cw * 0.04), al = G.mirT > 0 ? 0.8 + 0.2 * Math.sin(G.t * 9) : 0.35 + 0.3 * Math.sin(G.t * 16); const gr = ctx.createLinearGradient(0, 0, cw, chh); gr.addColorStop(0, 'rgba(230,240,255,' + al + ')'); gr.addColorStop(0.5, 'rgba(160,190,230,' + al * 0.6 + ')'); gr.addColorStop(1, 'rgba(240,245,255,' + al + ')'); ctx.strokeStyle = gr; ctx.lineWidth = lw; ctx.strokeRect(lw / 2, lw / 2, cw - lw, chh - lw); if (G.mirT > 0) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#eef6ff'; const sx = ((G.t * 420) % (cw * 1.6)) - cw * 0.3; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx + cw * 0.12, 0); ctx.lineTo(sx - cw * 0.18, chh); ctx.lineTo(sx - cw * 0.3, chh); ctx.closePath(); ctx.fill(); } ctx.restore(); }
+if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const cw = ctx.canvas.width, chh = ctx.canvas.height, gr = ctx.createRadialGradient(cw / 2, chh * 0.55, Math.min(cw, chh) * 0.2, cw / 2, chh * 0.55, Math.max(cw, chh) * 0.6); gr.addColorStop(0, 'rgba(214,170,100,0)'); gr.addColorStop(1, 'rgba(196,150,80,0.8)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, chh); ctx.globalAlpha = 0.2; ctx.fillStyle = '#e8c890'; for (let i = 0; i < 46; i++) { const yy = (i * 97 + G.t * 240) % chh, xx = ((i * 211 + G.t * 560) % (cw + 200)) - 100; ctx.fillRect(xx, yy, 110, 2); } ctx.restore(); }   /* 5막 모래폭풍: 시야 가림 + 처용 이동 0.8배 */
   tealBtn(20, 22, 66, 62); ctx.fillStyle = '#123a3a'; ctx.fillRect(41, 38, 8, 28); ctx.fillRect(57, 38, 8, 28); UI.pause = [20, 22, 66, 66];
   /* 경험치 막대 */
   panel(104, 34, 440, 40, 10, 'rgba(10,14,18,.88)', '#05080a');
