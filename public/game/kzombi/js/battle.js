@@ -157,6 +157,7 @@ let ART = false;
   try { fetch('sprites/manifest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => { if (m) Object.assign(MAN, m); go(); }).catch(go); } catch (e) { go(); }
 })();
 /* 화면 방향(라디안) -> 8방향 행: 0 아래 1 왼아래 2 왼 3 왼위 4 위 5 오른위 6 오른 7 오른아래 */
+function dirH(m, a) { const nd = dir8(a); if (!m || !G) return nd; if (m.dq == null || G.t < (m.dqT || 0) - 1) { m.dq = nd; m.dqT = G.t; return nd; } if (nd === m.dq) { m.dqT = G.t; return nd; } const cc = (m.dq * 45 + 90) * Math.PI / 180, df = Math.atan2(Math.sin(a - cc), Math.cos(a - cc)); if (Math.abs(df) > 0.55 || G.t - m.dqT > 0.25) { m.dq = nd; m.dqT = G.t; } return m.dq; } /* IDL1b 방향 여유 */
 const dir8 = a => ((Math.round((a * 180 / Math.PI - 90) / 45) % 8) + 8) % 8;
 /* 동작 개편(사용자 11-30: 영웅 동작 상업 수준) — 걸음은 실제 이동 거리로, 방향은 부드럽게 돌기, 대기 숨쉬기, 공격 예비 동작 */
 function mo(e, ax, ay, tgtAng, h) {
@@ -184,7 +185,7 @@ function drawSprite(...a) { return __kzT('drawSprite', drawSprite__k, this, a); 
   const FR = A ? A.frames : sp.frames, src = hot9(A || sp, sp.__S);   /* LAG9-hot */
   const k8 = FR > 8 && (!A || (sp.A && A === sp.A.walk)) ? FR / 8 : 1;   /* WK12 12칸 걷기 = 8칸과 같은 걸음 속도 */
   let f = o.at != null ? Math.min(FR - 1, Math.max(0, Math.floor(o.at * FR))) : o.ph != null ? ((Math.floor(o.ph * k8) % FR) + FR) % FR : Math.floor((o.t || 0) * (o.fps || sp.fps * 0.75) * k8) % FR; /* MV2c 기본 재생 0.75배 */ let fb = 0, f2 = f; if (o.at == null && FR > 1 && !(G && G.low) && !o.nb && !window.__kzMany) {   /* LAG7-many */   /* HZ2 o.nb: 떼 몹은 칸 섞기 생략 */ const fr0 = o.ph != null ? o.ph * k8 : (o.t || 0) * (o.fps || sp.fps * 0.75) * k8; /* WK12b */ fb = fr0 - Math.floor(fr0); f2 = o.rev ? (f - 1 + FR) % FR : (f + 1) % FR; }   /* 칸 사이 섞기 */   /* o.ph: 걸은 거리로 정한 걸음 단계(미끄러짐 방지, 11-30 동작 개편) */
-  if (o.rev) f = FR - 1 - f;
+  if (o.still && FR > 1) { f = 0; f2 = 0; fb = 0; } /* IDL1a 대기=0번 칸 고정 */ if (o.rev) f = FR - 1 - f;
   if (FR === 8 && WREMAP[key] && (!A || (sp.A && A === sp.A.walk))) { const RM = WREMAP[key]; f = RM[f]; f2 = RM[f2]; }   /* MV3b */
   const k = hh / (sp.cell * (sp.ch || 0.62)), w = sp.cell * k;
   ctx.save(); ctx.translate(x, y);
@@ -1564,8 +1565,8 @@ function drawAlly(...a) { return __kzT('drawAlly', drawAlly__k, this, a); } /* L
   if (a.style === 'soldier') {
     const S = D.SOLDIER[a.type]; shadowE(a.x, a.y + 2, 14, 0.3);
     const spS = SPR[a.spr], still = spS && spS.still, gal = still && (a.mv || a.atk > 0) ? Math.abs(Math.sin(G.t * 11 + a.rx)) * 5 : (still ? Math.sin(G.t * 2 + a.rx) * 1 : 0); /* 기마병: 정지 그림이라 코드로 달리는 흔들림 */
-    const am = mo(a, a.x, a.y, a.fdir, (spS && spS.height) || 60), aan = a.hitT > 0 ? 'hit' : a.atk > 0 ? 'atk' : a.mv ? 'walk' : 'idle', aat = a.atk > 0 ? Math.min(1, 0.25 + 0.75 * (1 - a.atk / 0.42)) : null /* MV2f */, asq = aat != null ? moSquash(aat) : aan === 'idle' ? [1, 1 + Math.sin(G.t * 2.6 + a.rx) * 0.016] : [1, 1];
-    const ok = drawSprite(a.spr, a.x, a.y - gal, { anim: aan, at: aat, ph: aan === 'walk' && !still ? am.ph : null, dir: dir8(a.atk > 0 ? a.fdir : am.ang), t: G.t + a.rx, h: (spS && spS.height) || 60, mode: a.hitT > 0 ? 'white' : null, sx: asq[0], sy: asq[1] });
+    const am = mo(a, a.x, a.y, a.fdir, (spS && spS.height) || 60), aan = a.hitT > 0 ? 'hit' : a.atk > 0 ? 'atk' : a.mv ? 'walk' : 'idle', aat = a.atk > 0 ? Math.min(1, 0.25 + 0.75 * (1 - a.atk / 0.42)) : null /* MV2f */, asq = aat != null ? moSquash(aat) : aan === 'idle' ? [1 - Math.sin(G.t * 1.6 + a.rx) * 0.003, 1 + Math.sin(G.t * 1.6 + a.rx) * 0.007] /* IDL1e2 */ : [1, 1];
+    const ok = drawSprite(a.spr, a.x, a.y - gal, { anim: aan, at: aat, ph: aan === 'walk' && !still ? am.ph : null, dir: a.atk > 0 ? dir8(a.fdir) : dirH(am, am.ang), still: aan === 'idle' && !still, /* IDL1e */ t: G.t + a.rx, h: (spS && spS.height) || 60, mode: a.hitT > 0 ? 'white' : null, sx: asq[0], sy: asq[1] });
     if (!ok) { const bob = a.mv ? Math.abs(Math.sin(G.t * 12 + a.rx)) * 3 : 0; rrPath(a.x - 11, a.y - 34 - bob, 22, 30, 8); ctx.fillStyle = 'rgb(' + S.col + ')'; ctx.fill(); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2.5; ctx.stroke(); circle(a.x, a.y - 44 - bob, 11); ctx.fillStyle = '#f2d2b0'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#17171a'; ctx.fillRect(a.x - 14, a.y - 56 - bob, 28, 4); ctx.fillRect(a.x - 7, a.y - 64 - bob, 14, 9); if (a.elite) { ctx.fillStyle = '#ffd34a'; ctx.fillRect(a.x - 11, a.y - 22 - bob, 22, 4); } txt(S.n[0], a.x, a.y - 20 - bob, 13, '#fff', 'center', '#1a1410', 3); }
     if (a.hp < a.max) hpBar(a.x - 14, a.y - 74, 28, 4, a.hp / a.max, '#6fdc6a');
     { const AB = { s_sword: [2, '▣', '#9fc7ff'], s_archer: [2, '▲', '#ff9a40'], s_spear: [3, '↑', '#ffe08a'], s_monk: [3, '+', '#8df08a'], s_gun: [4, '»', '#d8d8ff'], s_taoist: [4, '✦', '#f0f0ff'] }[a.type]; if (AB && actNum() >= AB[0]) { circle(a.x + 15, a.y - 70, 7); ctx.fillStyle = 'rgba(10,14,18,.8)'; ctx.fill(); ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = AB[2]; ctx.fillText(AB[1], a.x + 15, a.y - 69.5); ctx.textBaseline = 'alphabetic'; } }   /* 막이 오를수록 생긴 병사 능력 표시 */
@@ -1626,7 +1627,7 @@ function moveComps(dt) {
     /* 치유자: 다친 아군 곁 */
     if (healer && night) { let hurt = p, hk = p.hp / p.max; for (const a of (G.allies || [])) if (a.style === 'soldier' && a.hp / a.max < hk - 0.15) { hk = a.hp / a.max; hurt = a; } const hx = hurt.x + (i ? 70 : -70), hy = hurt.y + 40; const d = Math.hypot(hx - c.x, hy - c.y); if (d > 30) { vx += (hx - c.x) / d * 1.2; vy += (hy - c.y) / d * 1.2; } if (hk < 0.6 && hurt.hp != null) { hurt.hp = Math.min(hurt.max, hurt.hp + hurt.max * 0.03 * dt); if (Math.random() < dt * 4) FX.p({ kind: 'glow', x: hurt.x + rnd(-10, 10), y: hurt.y - 40, vy: -40, life: 0.6, s: 10, s2: 2, c: '150,255,190' }); } }
     if (tg && !tg.dead) {
-      const dx = tg.x - c.x, dy = tg.y - c.y, d = Math.hypot(dx, dy) || 1;
+      const dx = tg.x - c.x, dy = tg.y - c.y, d = Math.hypot(dx, dy) || 1; c.idleD = 0; /* IDL1f2 */
       c.fdir = Math.atan2(dy, dx);
       const want = healer ? Math.max(P.want, 220) : P.want;
       if (d > want * 1.05) { vx += dx / d; vy += dy / d; }
@@ -1635,9 +1636,9 @@ function moveComps(dt) {
       /* 원거리: 둘 이상 붙으면 물러난다 */
       if (!P.melee) { let near = 0, ax = 0, ay = 0; for (const e of G.enemies) { const ex = c.x - e.x, ey = c.y - e.y, ed = Math.hypot(ex, ey); if (ed < 90 && ed > 1) { near++; ax += ex / ed; ay += ey / ed; } } if (near >= 2) { vx += ax * 1.2 + (anchor.x - c.x) / 300; vy += ay * 1.2 + (anchor.y - c.y) / 300; } else if (near === 1) { vx += ax * 0.8; vy += ay * 0.8; } }
     } else if (!healer || !night) {
-      const gx = night ? anchor.x + Math.sin(G.t * 0.7 + i * 2) * 26 : anchor.x, gy = night ? anchor.y + Math.cos(G.t * 0.9 + i) * 18 : anchor.y;   /* HGD3 낮엔 제자리 */
-      const dx = gx - c.x, dy = gy - c.y, d = Math.hypot(dx, dy), thr = night ? 12 : (c.idleD ? 46 : 14);
-      if (d > thr) { c.idleD = 0; vx += dx / d * Math.min(1, d / 60); vy += dy / d * Math.min(1, d / 60); c.fdir = Math.atan2(dy, dx); } else if (!night) c.idleD = 1;
+      const gx = anchor.x, gy = anchor.y;   /* HGD3 낮엔 제자리 */ /* IDL1f 밤에도 적 없으면 제자리 */
+      const dx = gx - c.x, dy = gy - c.y, d = Math.hypot(dx, dy), thr = c.idleD ? 46 : 14;
+      if (d > thr) { c.idleD = 0; vx += dx / d * Math.min(1, d / 60); vy += dy / d * Math.min(1, d / 60); c.fdir = Math.atan2(dy, dx); } else c.idleD = 1;
     }
     /* 2) 위험 지역 회피 */
     const dg = night ? inDanger(c.x, c.y) : null;
@@ -1646,12 +1647,12 @@ function moveComps(dt) {
     const pdx = anchor.x - c.x, pdy = anchor.y - c.y, pd = Math.hypot(pdx, pdy);
     if (pd > LEASH) { const k = Math.min(2, (pd - LEASH) / 80 + 0.6); vx += pdx / pd * k; vy += pdy / pd * k; }
     /* 4) 서로 겹치지 않게 */
-    for (const o of [p, ...G.comps]) { if (o === c || (o.active === false)) continue; const ox = c.x - o.x, oy = c.y - o.y, od = Math.hypot(ox, oy); const sr = !night && c.idleD ? 40 : 60; /* HGD4 */ if (od < sr && od > 0.1) { vx += ox / od * (sr - od) / 28; vy += oy / od * (sr - od) / 28; } }
+    for (const o of [p, ...G.comps]) { if (o === c || (o.active === false)) continue; const ox = c.x - o.x, oy = c.y - o.y, od = Math.hypot(ox, oy); const sr = c.idleD ? 40 : 60; /* HGD4 */ /* IDL1f3 */ if (od < sr && od > 0.1) { vx += ox / od * (sr - od) / 28; vy += oy / od * (sr - od) / 28; } }
     /* 5) 성벽은 성문이나 무너진 틈으로 */
     const wantY = c.y + vy * 50;
     if ((c.y > WALL_Y + 10 && wantY < WALL_Y) || (c.y < WALL_Y - 10 && wantY > WALL_Y)) { const gx2 = gapX(c.x); if (Math.abs(gx2 - c.x) > 24) { vx = Math.sign(gx2 - c.x) * 1.2; vy *= 0.2; } }
     const vl = Math.hypot(vx, vy);
-    c.moving = vl > (!night && c.idleD ? 0.4 : 0.15); /* HGD5 */
+    c.moving = vl > (c.idleD ? 0.4 : 0.15); /* HGD5 */ /* IDL1f4 */
     if (c.moving) { const k = Math.min(1, vl); c.x += vx / vl * SPD * k * (dg ? 1.4 : 1) * dt; c.y += vy / vl * SPD * k * (dg ? 1.4 : 1) * dt; if (!tg) c.fdir = Math.atan2(vy, vx); c.flip = vx < 0; }
     c.x = clamp(c.x, 50, WW - 50); c.y = clamp(c.y, 120, H - 90);
     if (Math.abs(c.y - WALL_Y) < 16 && allyBlock(c.x) && c.id !== 'imugi') c.y = c.y < WALL_Y ? WALL_Y - 16 : WALL_Y + 16;
@@ -2886,7 +2887,7 @@ function drawPlayer(...a) { return __kzT('drawPlayer', drawPlayer__k, this, a); 
     drawSprite(MK, p.x, p.y + 10 - hop, { anim: p.moving ? 'walk' : 'idle', dir: dir8(pdir), t: G.t, flip: p.flip, h: crane ? 96 : 78, sx: 1 + flap * 0.08, sy: 1 - flap * 0.04 });
     rideY = (crane ? 50 : 38) + hop; }
   const psq = pan === 'atk' ? moSquash(pat) : pan === 'idle' ? [1 - Math.sin(G.t * 1.6) * 0.003, 1 + Math.sin(G.t * 1.6) * 0.007] /* HGD6 */ : [1, 1 + Math.abs(Math.sin(pm.ph * Math.PI / 2)) * 0.012];
-  const ok = drawSprite(G.pkey || 'player', p.x + rec, p.y + 4 - rideY, { anim: pan, at: pat, ph: pan === 'walk' ? pm.ph : null, dir: dir8(p.aimT > 0 ? pdir : pm.ang), t: G.t, flip: p.flip, mode: p.hitT > 0 ? 'white' : null, sx: psq[0], sy: psq[1], rot: p.hitT > 0 ? -Math.sin((1 - Math.max(0, p.hitT) / 0.12) * Math.PI) * 0.07 * (Math.cos(pdir) < 0 ? -1 : 1) : 0 });
+  const ok = drawSprite(G.pkey || 'player', p.x + rec, p.y + 4 - rideY, { anim: pan, at: pat, ph: pan === 'walk' ? pm.ph : null, dir: p.aimT > 0 ? dir8(pdir) : dirH(pm, pm.ang), still: pan === 'idle', /* IDL1c */ t: G.t, flip: p.flip, mode: p.hitT > 0 ? 'white' : null, sx: psq[0], sy: psq[1], rot: p.hitT > 0 ? -Math.sin((1 - Math.max(0, p.hitT) / 0.12) * Math.PI) * 0.07 * (Math.cos(pdir) < 0 ? -1 : 1) : 0 });
   if (!ok) { circle(p.x, p.y - 30, 22); ctx.fillStyle = '#f0e8d8'; ctx.fill(); ctx.fillStyle = '#17171a'; ctx.fillRect(p.x - 26, p.y - 56, 52, 5); ctx.fillRect(p.x - 12, p.y - 70, 24, 15); }
   if (p.muzzle > 0) { ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, p.x + Math.cos(p.face) * 30, p.y - 46 + Math.sin(p.face) * 30, 22, '255,220,140', 1, 1); ctx.globalCompositeOperation = 'source-over'; }
   const PH = (HOV[G.pkey || 'player'] || HOV.player || 118) * 0.93; /* 체력바를 머리 위로(사용자 11-27: 얼굴에 붙던 문제) */
@@ -2913,7 +2914,7 @@ function drawCompBody(c, C, x, y, alpha) {
   const can = c.fire > 0 ? (c.atkK || 'atk') : (cm ? cm.wk : c.moving) ? 'walk' : 'idle';   /* DF1-comp 낮에 맴돌 때 idle↔walk 깜빡임 방지: 실제 속도로 판정 */   /* 홍길동 분신은 각자 방향 그대로 */
   const cat = can !== 'walk' && can !== 'idle' ? Math.min(1, 0.3 + 0.7 * (1 - Math.max(0, c.fire) / (c.id === 'haetae' ? 0.45 : 0.35))) : null;
   const csq = cat != null ? moSquash(cat) : can === 'idle' ? [1 - Math.sin(G.t * 1.6 + c.id.length) * 0.003, 1 + Math.sin(G.t * 1.6 + c.id.length) * 0.007] /* HGD7 */ : [1, 1];
-  const ok = drawSprite(C.spr, x, y, { anim: can, at: cat, ph: can === 'walk' && cm ? cm.ph : null, dir: dir8(!cm || (c.fire > 0 && c.fdir != null) ? (c.fdir != null ? c.fdir : Math.PI / 2) : cm.ang), t: G.t + c.id.length, flip: c.flip, sx: csq[0], sy: csq[1], alpha, sc: c.dragonT > 0 ? 1.9 : 1, tf: C.tf, h: C.hh ? (HOV.player || 118) * C.hh / 118 : undefined }); if (c.id === 'haenyeo' && ok && alpha > 0.5) { const hh = HOV.player || 118, bx = x + (c.flip ? -20 : 20), by = y - hh * 0.32; ctx.save(); ctx.fillStyle = '#f08a2a'; ctx.strokeStyle = '#5a2a08'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by, 11, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,230,180,0.7)'; ctx.beginPath(); ctx.arc(bx - 3, by - 4, 4, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(60,40,20,0.8)'; ctx.lineWidth = 1; for (let q = -1; q <= 1; q++) { ctx.beginPath(); ctx.moveTo(bx - 9, by + 4 + q * 4); ctx.lineTo(bx + 9, by + 8 + q * 4); ctx.stroke(); } ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - (c.flip ? -14 : 14), y - hh * 0.5); ctx.lineTo(x - (c.flip ? -22 : 22), y - hh * 0.22); ctx.stroke(); ctx.restore(); }   /* 해녀 테왁·빗창 */
+  const ok = drawSprite(C.spr, x, y, { anim: can, at: cat, ph: can === 'walk' && cm ? cm.ph : null, dir: !cm || (c.fire > 0 && c.fdir != null) ? dir8(c.fdir != null ? c.fdir : Math.PI / 2) : dirH(cm, cm.ang), still: can === 'idle', /* IDL1d */ t: G.t + c.id.length, flip: c.flip, sx: csq[0], sy: csq[1], alpha, sc: c.dragonT > 0 ? 1.9 : 1, tf: C.tf, h: C.hh ? (HOV.player || 118) * C.hh / 118 : undefined }); if (c.id === 'haenyeo' && ok && alpha > 0.5) { const hh = HOV.player || 118, bx = x + (c.flip ? -20 : 20), by = y - hh * 0.32; ctx.save(); ctx.fillStyle = '#f08a2a'; ctx.strokeStyle = '#5a2a08'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by, 11, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,230,180,0.7)'; ctx.beginPath(); ctx.arc(bx - 3, by - 4, 4, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(60,40,20,0.8)'; ctx.lineWidth = 1; for (let q = -1; q <= 1; q++) { ctx.beginPath(); ctx.moveTo(bx - 9, by + 4 + q * 4); ctx.lineTo(bx + 9, by + 8 + q * 4); ctx.stroke(); } ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - (c.flip ? -14 : 14), y - hh * 0.5); ctx.lineTo(x - (c.flip ? -22 : 22), y - hh * 0.22); ctx.stroke(); ctx.restore(); }   /* 해녀 테왁·빗창 */
       if (c.id === 'heojun' && ok && alpha > 0.5) { const hh = HOV.heojun || 118, bx = x + (c.flip ? 16 : -16), by = y - hh * 0.55; ctx.save(); ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(bx - 11, by - 14, 22, 26); ctx.strokeRect(bx - 11, by - 14, 22, 26); ctx.fillStyle = '#d9b25a'; ctx.fillRect(bx - 11, by - 3, 22, 4); ctx.fillStyle = '#3f8a4a'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 16, 7, 4, -0.5, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(bx - 6 + k * 4, by - 14); ctx.lineTo(bx - 7 + k * 4, by - 24); ctx.stroke(); } ctx.restore(); } /* 허준 침통·약상자 */ if (c.dragonT > 0 && alpha > 0.9) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - 120, 120, '120,240,210', 0.35 + 0.15 * Math.sin(G.t * 6)); ctx.restore(); }
   if (!ok && PORT[c.id]) {
     ctx.globalAlpha = alpha; const bob2 = c.moving ? Math.abs(Math.sin(c.t * 10)) * 4 : 0;
@@ -3384,7 +3385,7 @@ cv.addEventListener('pointerdown', ev => {
 cv.addEventListener('pointermove', ev => {
   if (!joy.on || ev.pointerId !== joy.id) return;
   const q = spos(ev); let dx = (q.x - joy.ox) / 60, dy = (q.y - joy.oy) / 60;
-  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  let l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; l = 1; } if (l < 0.2) { dx = 0; dy = 0; } else { const jk = Math.min(1, (l - 0.2) / 0.8 + 0.25) / l; dx *= jk; dy *= jk; } /* IDL1g 죽은 영역 */
   joy.dx = dx; joy.dy = dy;
 });
 const joyEnd = ev => { if (ev.pointerId === joy.id) joy.on = false; };
