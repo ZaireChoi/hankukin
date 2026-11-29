@@ -711,7 +711,7 @@ function firstNightEase() { return G && G.cfg && (G.mode || 'adventure') === 'ad
 function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' ? 60 : q === 'mid' ? 100 : 160;   /* HZ2 화질별 상한(높음 160/보통 100/낮음 60) */
   if (!window.__kzFpsOn && typeof requestAnimationFrame === 'function') { window.__kzFpsOn = 1; let l0 = performance.now(); const fr = t => { const dd = t - l0; l0 = t; if (dd > 0 && dd < 1000) window.__kzFps = window.__kzFps ? window.__kzFps * 0.9 + (1000 / dd) * 0.1 : 60; requestAnimationFrame(fr); }; requestAnimationFrame(fr); }
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); G.hzK = G.hzK || 1; if (!G.hzT) G.hzT = now;
-  if (now - G.hzT > 2000) { G.hzT = now; const fps = window.__kzFps || 60; G.hzF = fps; if (fps < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (fps > 55) G.hzK = Math.min(1, G.hzK + 0.1); }   /* HZ3 실제 화면 fps(rAF)로 2초마다: 40 미만이면 상한 -20%, 55 넘으면 되돌림 */
+  if (now - G.hzT > 2000) { G.hzT = now; const fps = window.__kzFps || 60; G.hzF = fps; if (fps < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (fps > 55) G.hzK = Math.min(1, G.hzK + 0.1); if (fps < 32) { G.hzLow = (G.hzLow | 0) + 1; if (G.hzLow >= 2 && window.KZQ && KZQ.auto && KZQ.lv !== 'low') { KZQ.down(); G.hzLow = 0; } } else G.hzLow = 0; }   /* LAG2-qdown 4초 넘게 32fps 미만이면 화질 한 단계 내림 */   /* HZ3 실제 화면 fps(rAF)로 2초마다: 40 미만이면 상한 -20%, 55 넘으면 되돌림 */
   return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
 function hordeK(prog, N) { if (G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1 && G.player) { const p = G.player, dtt = Math.min(0.2, Math.max(0, G.t - (G.rgT || G.t))); G.rgT = G.t; if (G.t - (p.lastHitT || -9) > 2 && p.hp > 0) p.hp = Math.min(p.max, p.hp + p.max * 0.03 * dtt); }   /* T7b 1장 처용 자동 회복 */ const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
   let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ if (G.night <= 1 && firstNightEase()) k *= G.night === 0 ? 0.65 : 0.75;   /* N1 첫 밤·둘째 밤 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); /* HD1 */ if (FX.vfx && !G.low) { let dn = 0; for (const e of G.enemies) { if (dn >= 8) break; if (!e.dead && onScreen(e)) { dn++; FX.vfx('vfx_dust', e.x, e.y + 6, Math.max(50, e.r * 2.6), 0.55); } } } } } return k; }
@@ -2541,7 +2541,7 @@ function defaultEnd(res) {
 /* ---------- 그리기 ---------- */
 function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); }
 function rrPath(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function shadowE(x, y, rx, a) { ctx.fillStyle = 'rgba(10,8,6,' + (a || 0.32) + ')'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.38, 0, 0, TAU); ctx.fill(); }
+let __shImg = null; function shadowE(x, y, rx, a) { if (!__shImg) { __shImg = document.createElement('canvas'); __shImg.width = 64; __shImg.height = 26; const c2 = __shImg.getContext('2d'); c2.fillStyle = 'rgb(10,8,6)'; c2.beginPath(); c2.ellipse(32, 13, 31, 11.8, 0, 0, TAU); c2.fill(); } const ga = ctx.globalAlpha; ctx.globalAlpha = ga * (a || 0.32); ctx.drawImage(__shImg, x - rx, y - rx * 0.38, rx * 2, rx * 0.76); ctx.globalAlpha = ga; }   /* LAG2-shadow 미리 그린 그림자 */
 function hpBar(x, y, w, h, v, col, back) {
   { const zs = ctx.getTransform().a / K; if (zs < 0.99) { const f = Math.min(3.2, 1.4 / zs), fw = Math.min(1.7, f); x += w / 2 - w * fw / 2; w *= fw; y -= h * (f - 1); h *= f; } }   /* 멀리 볼 때 두께는 키우되 폭은 덜 넓게(사용자 11-27) */
   rrPath(x - 2, y - 2, w + 4, h + 4, (h + 4) / 2); ctx.fillStyle = 'rgba(10,8,12,.8)'; ctx.fill();
@@ -2638,7 +2638,7 @@ function drawEnemy(e) {
   const d = EN[e.type], fly = d.fly, x = e.x + (e.fearT > 0 ? Math.sin(G.t * 70 + (e.wob || 0)) * 2.5 : 0) + (d.corrupt && (G.t % 2.2) < 0.25 ? Math.sin(G.t * 90) * 2.2 : 0) /* CR1 떨림 */, y = e.y + (fly ? -36 + Math.sin(e.wob) * 6 : 0) - (e.jumpT > 0 ? Math.sin((1 - e.jumpT / 0.6) * Math.PI) * 70 : 0);
   if (e.evilT > 0) { e.evilT -= 1 / 60; txt('惡', x, y - e.hh - 16, 26, '#ff5a2a', 'center', '#2a0a00', 5); }
   if (e.charmT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, x, y - e.hh * 0.5, e.hh * 0.8, '255,100,180', 0.5); ctx.restore(); txt('♥', x, y - e.hh - 10 + Math.sin(G.t * 8 + x) * 3, 22, '#ff6fb5', 'center', '#3a0a20', 4); }
-  if (!(G.enemies.length > 90 && !e.elite && !e.boss && !e.nem))   /* HZ2 */ shadowE(e.x, e.y + 2, e.r * (fly ? 0.8 : 1.15), fly ? 0.18 : 0.32);   /* 물량 최적화: 낮은 화질+떼일 때 작은 몹 그림자 생략 */
+  if (!((G.enemies.length > 90 || ((G.hzF || 60) < 45 && G.enemies.length > 40)) && !e.elite && !e.boss && !e.nem))   /* HZ2 LAG2-eshadow */ shadowE(e.x, e.y + 2, e.r * (fly ? 0.8 : 1.15), fly ? 0.18 : 0.32);   /* 물량 최적화: 낮은 화질+떼일 때 작은 몹 그림자 생략 */
   /* 조준선 예고: 원거리 적이 쏘기 0.3초 전, 처용 쪽으로 붉은 점선 */
   const aimW = e.boss || e.elite || e.nem ? 0.65 : 0.32;   /* BR2 우두머리 조준선 0.65초 */
   if (d.range && !d.caster && e.cd > 0 && e.cd < aimW && G.phase === 'night' && !e.dead) { const P = G.player, dd2 = Math.hypot(P.x - e.x, P.y - e.y); if (dd2 < d.range + 40) { const k = 1 - e.cd / aimW; ctx.save(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60; ctx.strokeStyle = 'rgba(255,60,40,' + (0.35 + 0.5 * k) + ')'; ctx.lineWidth = 2 + 2 * k; ctx.beginPath(); ctx.moveTo(e.x, e.y - 40); ctx.lineTo(P.x, P.y - 40); ctx.stroke(); ctx.setLineDash([]); circle(P.x, P.y - 40, 10 + 10 * (1 - k)); ctx.strokeStyle = 'rgba(255,80,60,' + (0.4 + 0.5 * k) + ')'; ctx.stroke(); ctx.restore(); } }
@@ -2694,7 +2694,7 @@ function drawEnemy(e) {
   if (e.el && D.EL[e.el] && (e.boss || e.nem)) { const big = true, zs = Math.max(0.5, ctx.getTransform().a / K), rr = (big ? 24 : 16) / zs, ix = x + (big ? 0 : e.r * 0.9 + rr * 0.4), iy = y - e.hh - (big ? 34 : 10) / zs; ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, rr, 0, TAU); ctx.fillStyle = 'rgba(16,12,24,.82)'; ctx.fill(); ctx.lineWidth = (big ? 4 : 3) / zs; ctx.strokeStyle = D.EL[e.el].c; ctx.stroke(); ctx.font = '900 ' + Math.round(rr * 1.15) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(D.EL[e.el].i || '', ix, iy + rr * 0.05); ctx.restore(); }   /* 적 계열 아이콘(휴대폰에서 보이게) */
   drawReact(e, x, y);
   if (e.elite) hpBar(x - 32, y - e.hh - 16, 64, 7, e.hp / e.max, '#ff4a3a');
-  else if (!e.boss && e.hp < e.max && G.enemies.length < 90) hpBar(x - 16, y - e.hh - 8, 32, 4, e.hp / e.max, '#ff5a4a');   /* 떼일 때 작은 몹 체력바 생략 */
+  else if (!e.boss && e.hp < e.max && G.enemies.length < ((G.hzF || 60) < 45 ? 40 : 90)) hpBar(   /* LAG2-hpbar */x - 16, y - e.hh - 8, 32, 4, e.hp / e.max, '#ff5a4a');   /* 떼일 때 작은 몹 체력바 생략 */
 }
 function drawCorpse(c) {
   if (c.hasDie) { const at = Math.min(1, c.t / 0.85), fade = Math.min(1, (c.life - c.t) / 0.6); drawSprite(EK(c.type), c.x, c.y, { anim: 'die', at, dir: c.d8, sc: c.sc, alpha: fade, mode: c.t < 0.08 ? 'white' : null }); return; }
@@ -3290,7 +3290,8 @@ function frame(now) {
   const raw = Math.min(0.15, Math.max(0, (now - last) / 1000)); last = now;
   FT.avg = FT.avg * 0.92 + raw * 1000 * 0.08;
   if (G && !G.low && !G.lowOff && G.phase === 'night' && !paused) { if (FT.avg > 30) FT.badT += raw; else FT.badT = Math.max(0, FT.badT - raw * 0.5); if (FT.badT > 3) { G.low = true; FX.low = true; G.lowAuto = 1; FT.badT = 0; if (window.KZQ) KZQ.down(); const bl = $('btnLow'); if (bl) bl.textContent = window.IS_EN ? 'Smooth mode on' : '원활 모드 켬'; } }
-  const steps = raw > 0.05 ? Math.min(3, Math.ceil(raw / 0.05)) : 1, dt = (steps === 1 ? Math.min(0.05, raw) : raw / steps);
+  const steps = raw > 0.05 ? Math.min(FT.avg > 33 ? 2 : 3, Math.ceil(raw / 0.05)) : 1,   /* LAG2-steps 느린 기기는 몰아 계산 최대 2번 */
+    dt = (steps === 1 ? Math.min(0.05, raw) : raw / steps);
   for (let si = 0; si < steps; si++) { if (G && !paused && !(window.__kzHold > 0) && G.phase !== 'level' && G.phase !== 'guard') update(dt); else break; }   /* HOLD1-loop */
   if (G && G.phase === 'guard') { FX.update(dt); }
   if (G && stage.style.display !== 'none') { if (G.banner && G.banner !== G._lbn) { G._lbn = G.banner; const bs = String(G.banner.s || ''); if (/숙적|NEMESIS/.test(bs)) sfx('nemIn'); else if (/우두머리|결전|보스|Boss|BOSS/.test(bs)) sfx('boss'); else if (G.banner.kind === 'elite') sfx('elite'); } setBgm(G.phase === 'win' || G.phase === 'lose' ? '' : (G.phase === 'day' || G.phase === 'guard') ? 'bgm_lobby' : (G.bossRef && !G.bossRef.dead ? 'bgm_boss' : 'bgm_battle')); draw(); }

@@ -49,7 +49,7 @@
   var mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
   var auto = (mem <= 2 || cores <= 4) ? 'low' : (mem <= 4 || cores <= 6) ? 'mid' : 'high';
   var lv = saved === 'high' || saved === 'mid' || saved === 'low' ? saved : auto;
-  var KC = { high: 2.5, mid: 2, low: 1.5 };
+  var KC = { high: 2.5, mid: 1.3, low: 1.05 };   /* LAG2-kc 보통·낮음 해상도 상한이 휴대폰에서 실제로 걸리게 */
   W.KZQ = { lv: lv, auto: !saved, kcap: KC[lv],
     set: function (v) { if (!KC[v]) return; this.lv = v; this.kcap = KC[v]; this.auto = false; try { localStorage.setItem('kz_q', v); } catch (e) {} try { dispatchEvent(new Event('resize')); } catch (e) {} },
     down: function () { if (!this.auto) return; var nx = this.lv === 'high' ? 'mid' : 'low'; if (nx === this.lv) return; this.lv = nx; this.kcap = KC[nx]; try { dispatchEvent(new Event('resize')); } catch (e) {} send({ k: 'boot', m: 'quality auto down → ' + nx }); } };

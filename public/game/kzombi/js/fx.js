@@ -112,6 +112,7 @@ FX.skyBolt = function (x, y, c, w) {
 
 /* 피해 숫자 */
 FX.fmt = v => typeof v === 'string' ? v : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v));
+const NUMC = new Map();   /* LAG2-numc */
 FX.num = function (x, y, v, crit, col) {
   /* 같은 적 근처 0.2초 안 숫자는 하나로 합친다 */
   if (typeof v === 'number') for (let i = nums.length - 1; i >= 0 && i >= nums.length - 24; i--) { const n = nums[i]; if (typeof n.v === 'number' && !!n.crit === !!crit && n.col === col && n.life - n.t < 0.35 && Math.abs(n.ox - x) < 40 && Math.abs(n.oy - y) < 56) { n.v += v; if ((n.rf = (n.rf || 0) + 1) <= 3) n.t = Math.max(n.t, n.life - 0.1); return; } }   /* DN3 같은 자리 묶기, 갱신 3번까지 */
@@ -225,10 +226,9 @@ FX.drawNums = function (ctx, toS) {
     const age = n.life - n.t, pop = age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1, s = toS(n.x, n.y);
     const size = (n.crit ? 42 : 28) * pop;
     ctx.globalAlpha = Math.min(1, n.t / 0.25);
-    ctx.font = '900 ' + size.toFixed(1) + 'px "Pretendard","Malgun Gothic",sans-serif';
-    const txt = FX.fmt(n.v) + (n.crit ? '!' : '');
-    ctx.lineWidth = n.crit ? 7 : 6; ctx.strokeStyle = '#1a1014'; ctx.strokeText(txt, s[0], s[1]);
-    ctx.fillStyle = n.col || (n.crit ? '#ffd84a' : '#ffffff'); ctx.fillText(txt, s[0], s[1]);
+    { const txt = FX.fmt(n.v) + (n.crit ? '!' : ''), col = n.col || (n.crit ? '#ffd84a' : '#ffffff'), key = txt + '|' + col + '|' + (n.crit ? 1 : 0); let im = NUMC.get(key);   /* LAG2-num 미리 그린 숫자 */
+      if (!im) { const bs = n.crit ? 42 : 28, c3 = document.createElement('canvas'), x3 = c3.getContext('2d'), fnt = '900 ' + bs * 2 + 'px "Pretendard","Malgun Gothic",sans-serif'; x3.font = fnt; const tw = Math.ceil(x3.measureText(txt).width) + 24; c3.width = tw; c3.height = Math.ceil(bs * 2 * 1.3) + 12; x3.font = fnt; x3.textAlign = 'center'; x3.textBaseline = 'middle'; x3.lineJoin = 'round'; x3.lineWidth = (n.crit ? 7 : 6) * 2; x3.strokeStyle = '#1a1014'; x3.strokeText(txt, tw / 2, c3.height / 2); x3.fillStyle = col; x3.fillText(txt, tw / 2, c3.height / 2); im = c3; if (NUMC.size > 160) NUMC.delete(NUMC.keys().next().value); NUMC.set(key, im); }
+      const sc = size / ((n.crit ? 42 : 28) * 2); ctx.drawImage(im, s[0] - im.width * sc / 2, s[1] - im.height * sc / 2, im.width * sc, im.height * sc); }
   }
   ctx.globalAlpha = 1;
 };
