@@ -4359,6 +4359,9 @@ const COUPONS = {
     give({ core: 100000, gem: 20000, ore: 3000, chip: 1000 }); const m0 = MECH(save.mech), w = mkWeapon('SSR', m0.el); save.wpn.inv.push(w);
     for (const s of PSLOTS) save.wpn.inv.push(mkPart(s, 'SSR', m0.id));
     return `기동전사 ${MECHS.length}기 모두 열림(새로 ${n}기) · 코어 100,000 · 결정 20,000 · 정련 합금 3,000 · 강화 회로 1,000 · ${m0.nm} 전설 무기 1개와 전설 부품 5개 지급`; } },
+  // 관리자 시험용: 모든 기동전사(영웅) 별 5개 각성 + 모든 도색. 여러 번 써도 된다
+  '14e9bwr': { nm: '모든 기동전사 사용(별 5개·도색 전부)', rep: 1, run() { let n = 0, up = 0; for (const m of MECHS) { if (!save.own[m.id]) n++; if ((save.own[m.id] || 0) < 5) { save.own[m.id] = 5; up++; } } let sk = 0; save.skins ||= []; for (const S of SKINS) if (!save.skins.includes(S.id)) { save.skins.push(S.id); sk++; }
+    return `기동전사 ${MECHS.length}기 모두 사용 가능 · 새로 ${n}기 · 별 5개 각성 ${up}기 · 도색 ${sk}종 추가`; } },
   '1nc94ca': { nm: '모든 기동전사 해금', run() { let n = 0; for (const m of MECHS) if (!save.own[m.id]) { save.own[m.id] = 1; n++; } return n ? `기동전사 ${n}기를 새로 얻었습니다. 이제 ${MECHS.length}기 모두 쓸 수 있습니다.` : `이미 ${MECHS.length}기를 모두 가지고 있습니다.`; } },
 };
 function redeemCoupon(code) {
