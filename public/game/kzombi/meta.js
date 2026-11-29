@@ -1188,7 +1188,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       modal(head + '<p style="text-align:center;line-height:1.5">' + TT('갈림길에서 방을 골라 깊이 내려가요. 유물을 모으고, 3층마다 굴 주인을 쓰러뜨리세요. 체력은 층을 넘어 이어져요.', 'Pick rooms at each fork and go deeper. Collect relics; defeat a Cave Lord every 3 floors. HP carries over.') + '</p>' +
         '<div class="box" style="padding:10px;margin:8px 0;text-align:center">' + TT('최고 기록 ', 'Best ') + '<b style="color:#ffe27a">' + (d.best || 0) + TT('층', 'F') + '</b> · ' + TT('이번 주 ', 'This week ') + '<b>' + (d.wkBest || 0) + TT('층', 'F') + '</b> · ' + TT('열쇠 ', 'Keys ') + '<b>' + (d.keys || 0) + '/' + DG_KEYS + '</b></div>' +
         '<p style="font-size:14px;opacity:.85;text-align:center">' + TT('층마다 보상: 엽전·정련석, 3층마다 신력석·영웅 조각, 6층마다 전설 조각', 'Per floor: coins & ore; every 3F god stones & hero shards; every 6F legend shards') + '</p>' +
-        '<div class="row"><div class="btn ' + ((d.keys || 0) > 0 ? 'y' : 'dis') + '" data-act="dgNew">' + TT('탐험 시작 (열쇠 1)', 'Enter (1 key)') + '</div></div>');
+        '<div class="row"><div class="btn ' + ((d.keys || 0) > 0 ? 'y' : 'dis') + '" data-act="dgNew">' + TT('탐험 시작 (열쇠 1)', 'Enter (1 key)') + '</div></div>' + (((d.buyDay === today() ? d.buyN : 0) || 0) < 2 ? '<p style="text-align:center;font-size:14px;opacity:.85;margin-top:8px">' + TT('열쇠 더 사기 (하루 2개) · 오늘 ', 'Buy keys (2/day) · today ') + ((d.buyDay === today() ? d.buyN : 0) || 0) + '/2</p><div class="row"><div class="btn r" data-act="dgKey" data-v="t">' + ic('torch') + ' 30</div><div class="btn b" data-act="dgKey" data-v="j">' + ic('jade') + ' 50</div></div>' : '')); /*DG2-keyui*/
       return;
     }
     const A = dgAct(run.f), b = dgBonus(run);
@@ -1226,7 +1226,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     const d = dgSt(), run = d.run; if (!run) return; const L = run.loot, f = run.f - 1;
     S.gold += L.gold; eqx(); S.ore = (S.ore || 0) + L.ore; S.stone += L.stone; S.lsh = (S.lsh || 0) + L.lsh;
     if (L.hsh) { const own = COMPS.filter(c => S.comps[c.id] && S.comps[c.id].own); for (let i = 0; i < L.hsh * 2 && own.length; i++) S.comps[own[(Math.random() * own.length) | 0].id].sh += 1; }
-    d.run = null; save(); refresh();
+    d.run = null; save(); refresh(); setTimeout(() => { try { rkPost(true); } catch (e) {} }, 1500); /*DG2-fin*/
     modal('<h3 class="stroke">' + (dead ? TT('탐험 실패', 'Run Over') : TT('탐험 종료', 'Run Ended')) + '</h3><div style="text-align:center;font-size:18px;line-height:1.7">' + TT('도달한 층 ', 'Floors cleared ') + '<b style="color:#ffe27a">' + f + '</b><br>' + TT('엽전 ', 'Coins ') + fmt(L.gold) + ' · ' + TT('정련석 ', 'Ore ') + L.ore + '<br>' + TT('신력석 ', 'God stones ') + L.stone + ' · ' + TT('영웅 조각 ', 'Hero shards ') + (L.hsh * 2) + ' · ' + TT('전설 조각 ', 'Legend shards ') + L.lsh + '</div><div class="row"><div class="btn y" data-act="dg">' + TT('확인', 'OK') + '</div></div>');
   }
   function couponModal() {
@@ -1560,8 +1560,8 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
   const rkReward = (tbl, rk) => { const r = tbl.find(x => rk >= x[0] && rk <= x[1]); return r ? { jade: r[2], lsh: r[3] } : null; };
   const dKeyOf = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const wKeyOf = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return y + '-W' + Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); };
-  const RKB = { pwD: () => 'kzrk-pw-d-' + today(), pwW: () => 'kzrk-pw-w-' + weekKey(), pgD: () => 'kzrk-pg-d-' + today(), pgW: () => 'kzrk-pg-w-' + weekKey() };
-  const RKN = { pwD: ['전투력 · 오늘', 'Power · Today'], pwW: ['전투력 · 주간', 'Power · Week'], pgD: ['진행 · 오늘', 'Progress · Today'], pgW: ['진행 · 주간', 'Progress · Week'] };
+  const RKB = { pwD: () => 'kzrk-pw-d-' + today(), pwW: () => 'kzrk-pw-w-' + weekKey(), pgD: () => 'kzrk-pg-d-' + today(), pgW: () => 'kzrk-pg-w-' + weekKey(), dgW: () => 'kzrk-dg-w-' + weekKey() /*DG2-rkb*/ };
+  const RKN = { pwD: ['전투력 · 오늘', 'Power · Today'], pwW: ['전투력 · 주간', 'Power · Week'], pgD: ['진행 · 오늘', 'Progress · Today'], pgW: ['진행 · 주간', 'Progress · Week'], dgW: ['탐험 · 주간', 'Cave · Week'] /*DG2-rkn*/ };
   const rkName = () => { const u = accUser(); return nm20((u && u.displayName) || S.name || '처용'); };   /* 표시 이름만(이메일은 쓰지 않음) */
   const starSum = () => { let s = 0; for (const k in (S.stars || {})) s += S.stars[k] | 0; for (const k in ((S.nm && S.nm.stars) || {})) s += S.nm.stars[k] | 0; return Math.min(9999, s); };
   const pgScore = () => progCh() * 1e4 + starSum();
@@ -1581,7 +1581,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     try {
       const pw0 = Math.round(stats().power), pw = S.rkPw > 0 ? Math.min(pw0, Math.round(S.rkPw * 3)) : pw0; S.rkPw = pw; S.rkAt = Date.now();   /* 갑자기 크게 뛴 값은 한 번에 3배까지만 */
       const nm = rkName(), pg = pgScore();
-      await Promise.all([putEntry(RKB.pwD(), nm, pw), putEntry(RKB.pwW(), nm, pw), putEntry(RKB.pgD(), nm, pg), putEntry(RKB.pgW(), nm, pg), putEntry('kzpf', pfCode(), pw)]); save();
+      await Promise.all([putEntry(RKB.pwD(), nm, pw), putEntry(RKB.pwW(), nm, pw), putEntry(RKB.pgD(), nm, pg), putEntry(RKB.pgW(), nm, pg), putEntry('kzpf', pfCode(), pw)].concat(S.dg && S.dg.wkBest ? [putEntry(RKB.dgW(), nm, S.dg.wkBest)] : [])); /*DG2-post*/ save();
     } catch (e) { console.warn('rkPost', e); }
     rkBusy = 0;
   }
@@ -1589,7 +1589,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
   async function rkSettle() {
     if (!accUser() || rkSettle.done) return; rkSettle.done = 1; S.rkGot = S.rkGot || {};
     const y = new Date(Date.now() - 864e5), w = new Date(Date.now() - 7 * 864e5), me = accUser().uid, out = [];
-    const jobs = [['kzrk-pw-d-' + dKeyOf(y), RK_D, TT('어제 전투력', 'Yesterday · Power'), 0], ['kzrk-pg-d-' + dKeyOf(y), RK_D, TT('어제 진행', 'Yesterday · Progress'), 0], ['kzrk-pw-w-' + wKeyOf(w), RK_W, TT('지난주 전투력', 'Last week · Power'), 'pw'], ['kzrk-pg-w-' + wKeyOf(w), RK_W, TT('지난주 진행', 'Last week · Progress'), 'pg']];
+    const jobs = [['kzrk-pw-d-' + dKeyOf(y), RK_D, TT('어제 전투력', 'Yesterday · Power'), 0], ['kzrk-pg-d-' + dKeyOf(y), RK_D, TT('어제 진행', 'Yesterday · Progress'), 0], ['kzrk-pw-w-' + wKeyOf(w), RK_W, TT('지난주 전투력', 'Last week · Power'), 'pw'], ['kzrk-pg-w-' + wKeyOf(w), RK_W, TT('지난주 진행', 'Last week · Progress'), 'pg'], ['kzrk-dg-w-' + wKeyOf(w), RK_W, TT('지난주 탐험', 'Last week · Cave'), 'dg']]; /*DG2-settle*/
     for (const [bd, tbl, label, wk] of jobs) {
       if (S.rkGot[bd]) continue;
       try {
@@ -1597,7 +1597,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
         if (!rk) { const mine = await getEntry(bd, me); if (!mine) { S.rkGot[bd] = 1; continue; } rk = 9999; }
         const r = rkReward(tbl, rk); S.rkGot[bd] = 1; if (!r) continue;
         S.jade += r.jade; S.lsh = (S.lsh || 0) + r.lsh;
-        if (wk && rk === 1) S.rkTitle = { s: wk === 'pw' ? TT('주간 전투력 1위', 'Weekly Power #1') : TT('주간 진행 1위', 'Weekly Progress #1'), k: wk, until: Date.now() + 7 * 864e5 };
+        if (wk && rk === 1) S.rkTitle = { s: wk === 'pw' ? TT('주간 전투력 1위', 'Weekly Power #1') : wk === 'dg' ? TT('주간 탐험 1위', 'Weekly Cave #1') /*DG2-title*/ : TT('주간 진행 1위', 'Weekly Progress #1'), k: wk, until: Date.now() + 7 * 864e5 };
         out.push([label, rk, r]);
       } catch (e) { console.warn('rkSettle', bd, e); }
     }
@@ -1617,10 +1617,10 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     const me = accUser() && accUser().uid; if (me) await rkPost(false);
     let L = []; try { L = await listTop(RKB[rkTab](), 50); } catch (e) { if (box()) box().innerHTML = '<p class="rk-msg">' + TT('순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.', 'Could not load the ranking. Please try again.') + '</p>'; return; }
     if (!box()) return; rkLast = L;
-    const val = sc => isPg ? pgText(sc) : fmt(sc || 0);
+    const isDg = rkTab === 'dgW', val = sc => isDg ? TT((sc || 0) + '층', 'F' + (sc || 0)) : isPg ? pgText(sc) : fmt(sc || 0); /*DG2-val*/
     box().innerHTML = L.length ? L.map((e, i) => '<div class="rk-row' + (e.id === me ? ' me' : '') + (i < 3 ? ' t' + (i + 1) : '') + '" data-act="rkWho" data-v="' + esc(e.id) + '"><b>' + (i + 1) + '</b><i class="rk-av">' + esc((e.name || '?')[0]) + '</i><span>' + esc(e.name || '처용') + '</span><em>' + val(e.score) + '</em></div>').join('') : '<p class="rk-msg">' + TT('아직 기록이 없어요. 첫 번째가 되어 보세요!', 'No records yet. Be the first!') + '</p>';
     const my = me ? L.findIndex(e => e.id === me) + 1 : 0, mb = $('#rkme', root); if (!mb) return;
-    mb.innerHTML = me ? '<div class="rk-row me fix"><b>' + (my || '50+') + '</b><i class="rk-av">' + esc(rkName()[0]) + '</i><span>' + TT('나', 'Me') + (rkTitle() ? ' <small>〈' + rkTitle() + '〉</small>' : '') + '</span><em>' + val(isPg ? pgScore() : Math.round(stats().power)) + '</em></div>'
+    mb.innerHTML = me ? '<div class="rk-row me fix"><b>' + (my || '50+') + '</b><i class="rk-av">' + esc(rkName()[0]) + '</i><span>' + TT('나', 'Me') + (rkTitle() ? ' <small>〈' + rkTitle() + '〉</small>' : '') + '</span><em>' + val(rkTab === 'dgW' ? ((S.dg && S.dg.wkBest) || 0) : isPg ? pgScore() : Math.round(stats().power)) /*DG2-me*/ + '</em></div>'
       : '<div class="xgoogle" data-act="gLogin"><i class="g"></i>' + TT('로그인하면 랭킹에 참여하고 보상을 받아요', 'Sign in to join and earn rewards') + '</div>';
   }
   async function rkWho(uid) {
@@ -2020,6 +2020,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'cpnUse': useCoupon(); break;
       case 'dg': dgModal(); break;
       case 'dgNew': dgNew(); break;
+      case 'dgKey': { const d = dgSt(); if (d.buyDay !== today()) { d.buyDay = today(); d.buyN = 0; } if ((d.buyN || 0) >= 2) { toast(TT('오늘은 더 살 수 없어요', 'Daily limit reached')); break; } if (v === 't') { tickTorch(); if (S.torch < 30) { toast(TT('횃불이 모자라요', 'Not enough torches')); break; } S.torch -= 30; } else { if (S.jade < 50) { toast(TT('옥이 모자라요', 'Not enough jade')); break; } S.jade -= 50; } d.keys = (d.keys || 0) + 1; d.buyN = (d.buyN || 0) + 1; save(); refresh(); toast(TT('탐험 열쇠 +1', 'Cave key +1')); dgModal(); break; } /*DG2-keyact*/
       case 'dgGo': dgGo(+v); break;
       case 'dgQuit': closeModal(); dgFinish(false); break;
       case 'dgRel': dgGain(v); closeModal(); dgAfterRoom(TT('유물 획득', 'Relic gained')); break;
