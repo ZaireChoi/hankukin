@@ -278,7 +278,7 @@ function newGame(cfg) {
   const LAY = D.layoutOf(ch); PADS = LAY.pads; LANE_X = LAY.lanes;
   const PKEY = cfg.skin && SMETA['player_' + cfg.skin] ? 'player_' + cfg.skin : 'player'; try { need(PKEY); } catch (e) {}
   try { const N0 = D.nightsOf(ch); const ks = new Set([...C.pool.map(k => (EN[k] && EN[k].spr) || k), (EN[C.elite] && EN[C.elite].spr) || C.elite, C.boss, ...(cfg.companions || []).map(id => COMP[id] && COMP[id].spr), 'sp_dragon', 'sp_tiger', 'sp_phoenix', 'sp_turtle', ...Object.keys(D.SOLDIER || {}), ...Object.keys(N0[0].mix || {})].filter(Boolean)); preload([...ks], ['walk', 'atk', 'hit', 'die', 'run', 'idle']); } catch (e) {} setTimeout(() => warmStage(1), 200); for (const ms of [1000, 2200, 3400, 4600, 7000]) setTimeout(() => warmStage(2), ms);
-  WD.actArt = C.act >= 4 && D.actArt ? Object.assign({}, D.actArt(C.act) || {}, { act: C.act, mirror: !!C.mirror }) : null; WORLD = WD.build(C.theme, LAY);   /* 4~10막 바닥·소품 그림 */
+  WD.actArt = C.act >= 4 && D.actArt ? Object.assign({}, D.actArt(C.act) || {}, { act: C.act, mirror: !!C.mirror }) : null; WORLD = WD.build(C.theme, LAY); /* CG1 */ try { cgWorld(WORLD, C); } catch (e) {}   /* 4~10막 바닥·소품 그림 */
   FX.reset();
   const wp = WEAPON[cfg.weapon] || WEAPON.bow;
   const fx = IS.fx || {}; if (cfg.afx) for (const k in cfg.afx) fx[k] = (fx[k] || 0) + cfg.afx[k];   /* 장비 부가 옵션·고유 효과(meta afxSum) */
@@ -2914,6 +2914,15 @@ function drawShip(s) {
   ctx.fillStyle = '#c0a050'; for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(i * 22 - 6, -44); ctx.lineTo(i * 22, -56); ctx.lineTo(i * 22 + 6, -44); ctx.fill(); }
   ctx.fillStyle = '#d04030'; circle(118, -26, 14); ctx.fill(); ctx.fillStyle = '#fff'; circle(122, -30, 4); ctx.fill();
   ctx.restore();
+}
+/* CG1 막별 바닥 색 맞춤: 평균 밝기 L·채도 S 를 기준(KZCG)에 70% 만큼 당김, 배율 상한 있음. 원활 모드도 판 시작 한 번이라 가벼움 */
+function cgWorld(Wd, C) {
+  const cv = Wd && Wd.cv; if (!cv || !cv.width) return; const T = window.KZCG || { L: 0.52, S: 0.42, k: 0.6 }; const sw = 96, sh = Math.max(24, Math.round(96 * cv.height / cv.width));
+  const t = document.createElement('canvas'); t.width = sw; t.height = sh; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, sw, sh); const p = g.getImageData(0, 0, sw, sh).data;
+  let sl = 0, ss = 0, c = 0; for (let q = 0; q < p.length; q += 4) { if (p[q + 3] < 200) continue; const r = p[q] / 255, gg = p[q + 1] / 255, b = p[q + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); sl += 0.2126 * r + 0.7152 * gg + 0.0722 * b; ss += mx > 0 ? (mx - mn) / mx : 0; c++; }
+  if (!c) return; const L = sl / c, S = ss / c; window.__cg = { act: C.act | 0, theme: C.theme, L: +L.toFixed(3), S: +S.toFixed(3) }; if (T.off) return;
+  const bk = Math.min(1.25, Math.max(0.82, Math.pow(T.L / Math.max(0.05, L), T.k))), sk = Math.min(1.2, Math.max(0.8, Math.pow(T.S / Math.max(0.05, S), T.k)));
+  if (Math.abs(bk - 1) < 0.04 && Math.abs(sk - 1) < 0.04) return; const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const g2 = c2.getContext('2d'); g2.filter = 'brightness(' + bk.toFixed(3) + ') saturate(' + sk.toFixed(3) + ')'; g2.drawImage(cv, 0, 0); const g0 = cv.getContext('2d'); g0.clearRect(0, 0, cv.width, cv.height); g0.drawImage(c2, 0, 0); window.__cg.bk = +bk.toFixed(3); window.__cg.sk = +sk.toFixed(3);
 }
 function shade(d) {
   /* COLOR_GRADE(11-25): 낮은 따뜻한 한 톤, 밤은 보라·남색 한 톤 */ { const w = Math.max(0, 1 - d / 0.3); if (w > 0.01) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(255 - 16 * w) + ',' + Math.round(255 - 42 * w) + ')'; ctx.fillRect(0, 0, W, VH); ctx.globalCompositeOperation = 'source-over'; } }
