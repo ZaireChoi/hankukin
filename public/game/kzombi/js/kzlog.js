@@ -76,3 +76,71 @@
   /* 캔버스 실패 확인 */
   try { var c = document.createElement('canvas'); if (!c.getContext('2d')) send({ k: 'canvas', m: 'no 2d context' }); } catch (e) { send({ k: 'canvas', m: String(e && e.message) }); }
 })();
+/* KZRUN1 플레이 기록·퍼널·의견 (검증 갈래 12-03): 판 끝·단계·의견을 /api/kzlog/run 으로. 개인정보 없음(무작위 기기 번호 did 만). */
+(function () {
+  var W = window; if (W.__kzrun) return; W.__kzrun = 1;
+  var LIVE = /hankuk-in\.com$/.test(location.hostname);
+  var did = ''; try { did = localStorage.getItem('kz_did') || ''; if (!did) { did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('kz_did', did); } } catch (e) { did = 'x'; }
+  var VV = function () { try { var s = document.querySelector('script[src*="battle.js"]'); var m = s && /v=(\w+)/.exec(s.src); return m ? m[1] : ''; } catch (e) { return ''; } };
+  var app = /android-app:\/\//.test(document.referrer) || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches) ? 'twa' : (/KAKAOTALK/i.test(navigator.userAgent) ? 'kakao' : 'web');
+  function dev() { var m = /\(([^)]*)\)/.exec(navigator.userAgent || ''); return (m ? m[1] : '').replace(/;\s*wv/, '').slice(0, 60); }
+  function plays() { try { var s = JSON.parse(localStorage.getItem('jz_save') || '{}'); return s.plays | 0; } catch (e) { return 0; } }
+  var q = []; W.KZRUN_Q = q;   /* 로컬 시험에서 보낸 것 확인용 */
+  function post(o) {
+    o.did = did; o.v = VV(); o.app = app; o.lang = W.IS_EN ? 'en' : 'ko'; o.q = (W.KZQ && W.KZQ.lv) || ''; o.dev = dev(); o.w = innerWidth; o.h = innerHeight;
+    q.push(o); if (q.length > 50) q.shift();
+    if (!LIVE) return;
+    try { var body = JSON.stringify(o).slice(0, 3900);
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/kzlog/run', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/kzlog/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true });
+    } catch (e) {}
+  }
+  var stepSeen = {};
+  function step(s, ch) { var k = s + ':' + (ch || 0); if (stepSeen[k]) return; stepSeen[k] = 1; post({ k: 'step', s: s, ch: ch || 0, plays: plays() }); }
+  W.kzStep = step;
+  step('boot', 0);
+  /* 판 시작 감지 + 판 동안 평균 fps */
+  var lastG = null, fr = 0, ft = 0, lt = 0;
+  function tick(t) {
+    var G = W.JZB && W.JZB.G;
+    if (G && G !== lastG) { lastG = G; fr = 0; ft = 0; var c = G.cfg || {}; if (!c.mode || c.mode === 'adventure') step('start', (c.act >= 3 ? 1000 * c.act : 0) + (c.chapter | 0)); else step('start_' + c.mode, 0); }
+    if (G && !document.hidden && lt && t - lt < 500 && G.phase === 'night') { fr++; ft += t - lt; }
+    lt = document.hidden ? 0 : t; requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  /* 판 끝: battle.js logFinish 가 kz_runlog 에 쓸 때 마지막 판을 보낸다 */
+  try {
+    var LS = W.localStorage, prev = LS.setItem.bind(LS);
+    LS.setItem = function (k, v) {
+      var r = prev(k, v);
+      if (k === 'kz_runlog') { try {
+        var a = JSON.parse(v), L = a[a.length - 1], G = W.JZB && W.JZB.G, nt = (L.nights || []), last = nt[nt.length - 1] || {}, c = (G && G.cfg) || {};
+        post({ k: 'run', ch: L.ch, act: c.act | 0, mode: L.mode || 'adventure', nm: L.nm, win: L.win, why: L.why, time: L.time, wave: L.wave, waves: L.waves,
+          lv: (G && G.player && G.player.lv) || last.lv || 0, sh: G && G.shrine ? Math.round(100 * Math.max(0, G.shrine.hp) / G.shrine.max) : last.sh, hp: G && G.player ? Math.round(100 * Math.max(0, G.player.hp) / G.player.max) : last.hp,
+          heroes: L.heroes, cards: (L.cards || []).map(function (x) { return x[0]; }), fps: ft > 0 ? Math.round(1000 * fr / ft) : 0, plays: plays(), stars: L.stars || 0 });
+      } catch (e) {} }
+      return r;
+    };
+  } catch (e) {}
+  /* 의견 보내기 창 */
+  W.KZFB = function () {
+    var E = W.IS_EN, old = document.getElementById('kzFb'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'kzFb';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
+    d.innerHTML = '<div style="width:86%;max-width:420px;background:#1d2236;border:3px solid #9ef0c0;border-radius:18px;padding:16px;color:#fff;font-family:sans-serif">' +
+      '<div style="font:900 20px sans-serif;margin-bottom:6px">' + (E ? 'Send feedback' : '의견 보내기') + '</div>' +
+      '<div style="font-size:13px;opacity:.8;margin-bottom:8px">' + (E ? 'What was fun, hard or broken? (stage, version and device are attached; no personal info)' : '재미있던 점, 어려운 점, 이상한 점을 적어 주세요. (장·버전·기기 종류만 함께 보내요. 개인정보는 보내지 않아요)') + '</div>' +
+      '<textarea id="kzFbT" maxlength="400" style="width:100%;height:110px;box-sizing:border-box;border-radius:10px;padding:8px;font-size:16px"></textarea>' +
+      '<div style="display:flex;gap:10px;margin-top:10px"><button id="kzFbX" style="flex:1;height:46px;border-radius:12px;border:0;font:700 17px sans-serif">' + (E ? 'Cancel' : '닫기') + '</button>' +
+      '<button id="kzFbS" style="flex:1;height:46px;border-radius:12px;border:0;background:#5fd39a;font:900 17px sans-serif">' + (E ? 'Send' : '보내기') + '</button></div></div>';
+    document.body.appendChild(d);
+    d.querySelector('#kzFbX').onclick = function () { d.remove(); };
+    d.querySelector('#kzFbS').onclick = function () {
+      var m = (d.querySelector('#kzFbT').value || '').trim(); if (!m) return;
+      var G = W.JZB && W.JZB.G, ss = null; try { ss = JSON.parse(localStorage.getItem('jz_save') || '{}'); } catch (e) {}
+      post({ k: 'fb', m: m, ch: G && G.cfg ? String((G.cfg.act || '') + ':' + (G.cfg.chapter || '')) : 'lobby:' + ((ss && ss.chap) || ''), ph: G ? String(G.phase || '') : 'meta' });
+      d.innerHTML = '<div style="background:#1d2236;border:3px solid #9ef0c0;border-radius:18px;padding:22px;color:#fff;font:700 18px sans-serif">' + (E ? 'Thank you!' : '고마워요! 잘 받았어요') + '</div>';
+      setTimeout(function () { d.remove(); }, 1300);
+    };
+  };
+})();
