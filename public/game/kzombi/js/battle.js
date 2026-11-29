@@ -337,7 +337,7 @@ const PNERF = 0.8;
 const atkMul = () => PNERF * G.atk0 * (1 + 0.08 * (G.cfg.heroLv - 1)) * (1 + 0.25 * skLv('power'));
 /* 시설은 적 체력에 맞춰 장별로 강해지고(위력·내구) 기술 피해는 0.72배 — 탑이 주력이 되게 */
 const tScale = () => { const N = G.nights && G.nights[Math.min(G.night, G.nights.length - 1)]; return Math.max(1, Math.pow((N && N.hp) || 1, 0.7)); };
-const heroK = id => (0.8 / PNERF) * (1 + 0.35 * skLv('h_' + id)) * gradeK(id);
+/* HB1 */ const HERO_CAL = {}; const ULT_G = { 0: 45, 1: 42, 2: 40, 3: 38, 4: 35 }; const heroK = id => (0.8 / PNERF) * (1 + 0.35 * skLv('h_' + id)) * gradeK(id) * (HERO_CAL[id] || 1);
 const HSK = id => (G && G.cfg && G.cfg.heroSk && G.cfg.heroSk[id]) || [1, 1];
 const GRK = { 0: 0.75, 1: 0.82, 2: 0.9, 3: 1.05, 4: 1.35 }; const gradeK = id => { const g = G && G.cfg && G.cfg.heroG ? G.cfg.heroG[id] : null; return g == null ? 1 : (GRK[g] || 1); }; /* 등급이 높을수록 확실히 세게: 일반 0.75 · 희귀 0.9 · 영웅 1.05 · 전설 1.35 (사용자 11-29) */ /* 영웅 고유 기술·궁극기 강화 Lv(사용자 11-29) */
 const skK = id => { const l = HSK(id)[0]; return (1 + 0.15 * (l - 1)) * (l >= 5 ? 1.2 : 1); };
@@ -1139,7 +1139,7 @@ function drawBig() { if (!G.bigs || !G.bigs.length) return; ctx.save();
 function useCult(hid) {
   if (!G || !isNight() || G.cutin) return;
   const c = hid ? G.comps.find(o => o.id === hid) : G.comps.find(o => o.active && !(o.drop > 0) && !(o.cult > 0)); if (!c || !c.active || c.drop > 0 || c.cult > 0) return;
-  const C = COMP[c.id]; c.cult = G.cultMax * (HSK(c.id)[1] >= 3 ? 0.85 : 1); G.cult = Math.min(...G.comps.map(o => o.cult || 0)); sfx('ult', 1, c.id); if (!G.saidUlt) { G.saidUlt = 1; G.queue.push({ t: 1.0, fn: () => heroSay(3, c.id) }); }
+  const C = COMP[c.id]; c.cult = G.cultMax * (HSK(c.id)[1] >= 3 ? 0.85 : 1) * (((G.cfg && G.cfg.heroG && ULT_G[G.cfg.heroG[c.id]]) || 35) / 35); /* HB1 등급별 궁극기 쿨 */ G.cult = Math.min(...G.comps.map(o => o.cult || 0)); sfx('ult', 1, c.id); if (!G.saidUlt) { G.saidUlt = 1; G.queue.push({ t: 1.0, fn: () => heroSay(3, c.id) }); }
   sfx('ult_' + c.id); G.cutin = { t: 0.55, life: 0.55, who: c.id, name: C.ult, col: C.col, fn: () => {
     const m = atkMul() * 1.2 * compMul() * elMul(C.el) * heroK(c.id) * heroSyn(c.id) * ulK(c.id), p = G.player;
     const vis = () => G.enemies.filter(onScreen);
