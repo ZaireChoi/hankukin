@@ -843,10 +843,11 @@ const addMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true,
 
 // 함선·공중 모델은 필요할 때 불러온다(첫 화면 불러오기를 가볍게)
 const LZ = {};
+const ENEMY = { ok: false, n: 0, all: 1, p: null };   // 뒤에서 받는 적 모형 진행 상황
 function ensureLazy(k) { if (LZ[k] || !ET[k] || !ET[k].lazy) return LZ[k]; return (LZ[k] = loadModel(k, ET[k].file, ET[k].h, 0, ET[k]).then(() => poolFor(k)).catch((e) => { console.warn('lazy', k, e); delete LZ[k]; })); }
 function buildPools() {
   for (const k in ET) {
-    if (ET[k].virt || (ET[k].lazy && !MODELS[k])) { IM[k] = []; continue; }
+    if (ET[k].virt || ET[k].lazy) { if (!IM[k] || !ET[k].lazy) IM[k] ||= []; continue; }   // 필요할 때 받는 종류는 ensureLazy가 만든다
     poolFor(k);
   }
 }
@@ -3420,6 +3421,7 @@ async function startRun() {
   if (!save.own[save.mech]) return;
   audioInit(); $('#start').disabled = true; $('#retry').disabled = true; const st0 = $('#start').textContent; $('#start').textContent = '기체 준비 중…';
   try { await ensureMech(save.mech); } catch (e) { $('#start').textContent = '불러오지 못했습니다. 다시 눌러 주세요'; $('#start').disabled = false; $('#retry').disabled = false; return; }
+  if (!ENEMY.ok && ENEMY.p) { const iv = setInterval(() => { $('#start').textContent = `전장 준비 중 ${Math.round(ENEMY.n / ENEMY.all * 100)}%`; }, 250); try { await ENEMY.p; for (let i = 0; i < 40 && !ENEMY.ok; i++) await new Promise((r) => setTimeout(r, 50)); } catch (e) { } clearInterval(iv); }
   $('#start').textContent = st0; $('#retry').disabled = false;
   const CHN = LS_NEXT; LS_NEXT = null;
   G.chi = (CHN ? clamp(CHN.ch || 1, 1, CHAPTERS.length) : clamp(save.ch, 1, save.chMax)) - 1; G.threat = CHAPTERS[G.chi].th; leaveLobby(); resetRun(); G.chal = CHN || null; if (CHN && CHN.threat) G.threat = CHN.threat; await setMech(save.mech);
@@ -5250,10 +5252,12 @@ window.LS = {
   drawStaticIcons(); drawTitle(); drawSkMode();
   const jobs = [buildTerrain(), ensureMech(save.mech), loadModel('rock', 'p_rock2', 22, 0), loadModel('crystal', 'p_crystal', 20, 0),
     loadMissile(), loadMoves(), loadWeapon('mpod', 'wm_mpod')];
-  for (const k in ET) if (!ET[k].virt && !ET[k].lazy) jobs.push(loadModel(k, ET[k].file, ET[k].h, 0, ET[k]));
+  const ejobs = [], startEnemy = () => { for (const k in ET) if (!ET[k].virt && !ET[k].lazy) ejobs.push(loadModel(k, ET[k].file, ET[k].h, 0, ET[k]).then(() => { ENEMY.n++; })); ENEMY.all = ejobs.length || 1; return Promise.all(ejobs); };
   let done = 0; jobs.forEach((j) => j.then(() => ($('#load').textContent = `불러오는 중 ${Math.round(++done / jobs.length * 100)}%`)));
+  let enemyGo; ENEMY.p = new Promise((r) => { enemyGo = r; }).then(startEnemy);
   try {
-    await Promise.all(jobs); initXF(); buildVFX(); buildLobby(); buildPools(); buildParticles(); buildDrones(); buildBarrier(); buildBeams(); buildBits(); mslInit(); tfInit();
+    await Promise.all(jobs); enemyGo(); for (const k in ET) IM[k] ||= []; initXF(); buildVFX(); buildLobby();
+    ENEMY.p.then(() => { buildPools(); ENEMY.ok = true; }).catch((e) => console.warn('적 모형', e)); buildParticles(); buildDrones(); buildBarrier(); buildBeams(); buildBits(); mslInit(); tfInit();
     imPod = WPN.mpod.clone(true); imPod.scale.setScalar(6.4); imPod.visible = false; scene.add(imPod);
     resetRun(); await setMech(save.mech);
     $('#load').classList.add('hide'); booted = true; drawTitle(); await enterLobby();
