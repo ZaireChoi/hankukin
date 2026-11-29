@@ -1585,7 +1585,7 @@ function setupSig(m) {
   SGM = m; const L = SIG[m.id] || [], rf = SG_RF[m.rar || 'N'] || 1, col = (ELEM[m.el] || {}).hex || 0xffcf5a;
   for (let i = 0; i < 5; i++) { const k = 'sg' + i; delete UP[k]; if (!L[i]) continue; const [ty, nm] = L[i], T = SGT[ty];
     UP[k] = { nm, max: 5, kind: 'w', sig: 1, ty, col, rf, cd: T.cd, dmg: (T.dmg || [0, 0, 0, 0, 0]).map((v) => Math.round(v * rf)), n: T.n || [1, 1, 1, 1, 1], rad: T.rad || [0, 0, 0, 0, 0], ds: [T.ds, ...SG_LVDS] };
-    IMGI[k] = 'sg_' + ty; }
+    IMGI[k] = ty === 'rain' ? 'n_barrage' : 'sg_' + ty; }
 }
 const SGOB = [];
 function sigFire(k) {
@@ -4003,10 +4003,10 @@ const IMGI = { core: 'u_core', gem: 'u_gem', ore: 'u_ore', chip: 'u_chip', mail:
   el_fire: 'e_fire', el_water: 'e_water', el_wind: 'e_wind', el_elec: 'e_elec', el_ice: 'e_ice', el_light: 'e_light', el_dark: 'e_dark',
   // 강화 카드·결과·메뉴의 남은 아이콘도 같은 화풍 그림으로
   missile: 'up_missile', pulse: 'up_pulse', strike: 'up_strike', blade: 'up_blade', armor: 'up_armor', thruster: 'up_thruster', thrust: 'up_thruster', magnet: 'up_magnet', reactor: 'up_reactor', cool: 'up_reactor', crit: 'up_crit', repair: 'up_repair', power: 'up_power',
-  elemUp: 'up_elem', stunUp: 'up_stun', aoeUp: 'up_aoe', areaUp: 'n_areaUp', guard: 'n_guard', flame: 'n_flame', chain: 'n_chain', frost: 'n_frost', nova: 'n_nova', mine: 'n_mine', tornado: 'n_tornado', cluster: 'n_cluster', laser: 'n_laser', blackhole: 'n_blackhole', meteor: 'n_meteor', barrage: 'n_barrage', release: 'up_release', heal: 'up_heal', _heal: 'up_heal', skull: 'u_skull', clock: 'u_clock', lv: 'u_lv', star: 'u_star', upgrade: 'u_upgrade', hangar: 'u_upgrade', pilot: 'u_pilot', lock: 'u_lock', calendar: 'u_calendar', reroll: 'u_reroll', wpn: 'u_wpn' };
+  elemUp: 'up_elem', stunUp: 'up_stun', aoeUp: 'up_aoe', areaUp: 'n_areaUp', guard: 'n_guard', flame: 'e_fire', chain: 'n_chain', frost: 'n_frost', nova: 'n_nova', mine: 'up_aoe', tornado: 'n_tornado', cluster: 'w_mortar', laser: 'n_laser', blackhole: 'n_blackhole', meteor: 'n_meteor', barrage: 'n_barrage', release: 'up_release', heal: 'up_heal', _heal: 'up_heal', skull: 'u_skull', clock: 'u_clock', lv: 'u_lv', star: 'u_star', upgrade: 'u_upgrade', hangar: 'u_upgrade', pilot: 'u_pilot', lock: 'u_lock', calendar: 'u_calendar', reroll: 'u_reroll', wpn: 'u_wpn' };
 const IMGI2 = { pistol: 'w_pistol', rifle: 'w_rifle', katana: 'w_katana', saber: 'w_saber', shotgun: 'w_shotgun', gatling: 'w_gatling', rail: 'w_rail', mortar: 'w_mortar', homing: 'w_homing', bits: 'w_bits', burst: 'w_burst', beam: 'w_beam', feather: 'w_feather' };
 for (const k of ['flash', 'iaido', 'overdrive', 'palm', 'bash', 'quake', 'backstep', 'mortar3', 'dive', 'cloak', 'bitstorm', 'blink', 'featherstorm', 'bladefall', 'tenzan', 'laserstorm', 'phoenix', 'aegis', 'titanfall', 'satsnipe', 'carpet', 'mstorm', 'execute', 'allrange', 'nova', 'descent']) IMGI2[k] = 's_' + k;
-const imgIco = (f, cls = '') => `<img class="ico ii ${/^(s_|e_)/.test(f) ? 'sq' : ''} ${cls}" src="img/icon/${f}.webp?v=${/^(n_|sg_)/.test(f) ? 4 : 1}" alt="" draggable="false">`;
+const imgIco = (f, cls = '') => `<img class="ico ii ${/^(s_|e_)/.test(f) ? 'sq' : ''} ${cls}" src="img/icon/${f}.webp?v=${/^(n_|sg_)/.test(f) ? 5 : 1}" alt="" draggable="false">`;
 const ico = (k, cls = '') => { if (IMGI[k]) return imgIco(IMGI[k], cls); const n = gic(k); return n ? `<svg class="ico gi ${cls}" viewBox="0 0 512 512" aria-hidden="true"><path d="${GICO[n]}"/></svg>` : `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ICO.star}</svg>`; };
 
 // ───────── 계열(속성) 7종: 기체마다 하나. 계열마다 노는 맛이 다르다
@@ -4505,7 +4505,7 @@ function wUp(w, times) { let k = 0; while (k < times && w.lv < wCap(w)) { const 
 const SK_MAX = 5, skCost = (lv) => ({ chip: lv * 10, core: lv * 300 });
 const SK_FX = { e: (l) => `위력 +${(l - 1) * 20}% · 재사용 -${(l - 1) * 4}%`, r: (l) => `위력 +${(l - 1) * 20}%`, q: (l) => `위력 +${(l - 1) * 20}% · 필살 게이지 +${(l - 1) * 6}%` };
 function sigList(m) { const L = SIG[m.id] || []; if (!L.length) return '';
-  return `<p class="snote" style="margin-top:14px"><b>고유 기술 ${L.length}종</b> · 완성 ${L.filter(([ty]) => ((save.codex || {}).sig || {})[m.id + ':' + ty]).length}/${L.length} · 이 기체만 쓰는 기술입니다. 판 안에서 강화 카드(「고유 기술」)로 얻고 다섯 단계까지 올립니다</p><div class="sigL">${L.map(([ty, nm]) => `<div class="skc"><span class="skt lg">${imgIco('sg_' + ty)}</span><div class="skx"><small>고유 기술 · <span style="color:${TIER[SG_TIER[ty] || 'rare'].col}">${TIER[SG_TIER[ty] || 'rare'].nm}</span></small><b>${nm}</b><p>${SGT[ty].ds}</p></div></div>`).join('')}</div>`; }
+  return `<p class="snote" style="margin-top:14px"><b>고유 기술 ${L.length}종</b> · 완성 ${L.filter(([ty]) => ((save.codex || {}).sig || {})[m.id + ':' + ty]).length}/${L.length} · 이 기체만 쓰는 기술입니다. 판 안에서 강화 카드(「고유 기술」)로 얻고 다섯 단계까지 올립니다</p><div class="sigL">${L.map(([ty, nm]) => `<div class="skc"><span class="skt lg">${imgIco(ty === 'rain' ? 'n_barrage' : 'sg_' + ty)}</span><div class="skx"><small>고유 기술 · <span style="color:${TIER[SG_TIER[ty] || 'rare'].col}">${TIER[SG_TIER[ty] || 'rare'].nm}</span></small><b>${nm}</b><p>${SGT[ty].ds}</p></div></div>`).join('')}</div>`; }
 function drawSkTab(body, m) {
   const S0 = (save.sk[m.id] ||= {}), X = ELEM[m.el];
   const rows = [['e', 'E · 스킬', m.auto.nm, AUTO_DS[m.auto.k], ico2('sk:' + m.id + ':e', '#9ff3ff')], ['r', 'R · 계열 기술', X.sk.nm, X.sk.ds, ico2('el_' + m.el, X.col)], ['q', 'Q · 필살기', m.ult.nm, ULT_DS[m.ult.k], ico2('sk:' + m.id + ':q', '#ffd98a')]];
