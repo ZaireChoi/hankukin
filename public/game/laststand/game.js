@@ -2351,7 +2351,7 @@ function buildCards() {
   const pool = Object.keys(UP).filter((k) => P.w[k] < UP[k].max && W_UNL(k));
   cardKeys = [];
   while (cardKeys.length < 3 && pool.length) {
-    let tot = 0; const wts = pool.map((k) => (tot += (P.w[k] > 0 ? 1.7 : 1) * (UP[k].kind === 'w' ? 1.25 : 1) * (UP[k].sig ? 1.5 : 1)));
+    let tot = 0; const wts = pool.map((k) => (tot += (P.w[k] > 0 ? 1.7 : 1) * (UP[k].kind === 'w' ? 1.25 : 1) * (UP[k].sig ? 1.5 : 1) * (tierOf(k) === 'gold' ? (P.w[k] > 0 ? .45 : .15) : 1)));   // 황금 기술은 좋은 만큼 드물게
     const r = Math.random() * tot, i = wts.findIndex((w) => r < w); cardKeys.push(pool.splice(i, 1)[0]);
   }
   if (!cardKeys.length) cardKeys = ['_heal'];
@@ -5104,7 +5104,7 @@ function lsEmit(k, d) { for (const f of LS_EV[k] || []) { try { f(d); } catch (e
 window.LS = {
   version: 34, get save() { return save; }, persist, give: (rw) => { give(rw); persist(); try { drawTitle(); } catch (e) { } }, mail: (t, b, rw, days) => { pushMail(t, b, rw || {}, days); persist(); try { drawProf(); } catch (e) { } }, toast: (s) => flashMsg(s),
   on: (k, f) => { (LS_EV[k] ||= []).push(f); }, get CHAPTERS() { return CHAPTERS; }, get MECHS() { return MECHS; }, get state() { return G.state; }, ico, ico2,
-  startChallenge(cfg) { if (G.state !== 'title' && G.state !== 'over') return false; if (cfg.mech && save.own[cfg.mech]) save.mech = cfg.mech; LS_NEXT = Object.assign({ ch: save.ch || 1 }, cfg); ['#profP', '#gacha', '#arsenal', '#daily', '#rosterP', '#over'].forEach((s) => { const el = $(s); if (el) el.classList.add('hide'); }); startRun(); return true; },
+  startChallenge(cfg) { if (G.state !== 'title' && G.state !== 'over') return false; if (cfg.mech && save.own[cfg.mech]) { save.mech = cfg.mech; viewMech = cfg.mech; } LS_NEXT = Object.assign({ ch: save.ch || 1 }, cfg); ['#profP', '#gacha', '#arsenal', '#daily', '#rosterP', '#over'].forEach((s) => { const el = $(s); if (el) el.classList.add('hide'); }); startRun(); return true; },
   addRailButton(id, label, icon, onClick) { if (document.getElementById(id)) return document.getElementById(id); const b = document.createElement('button'); b.className = 'rl'; b.id = id; b.innerHTML = `${ico(icon || 'quest')}<span>${label}</span>`; b.onclick = onClick; $('#rail').appendChild(b); return b; },
 };
 (async function boot() {
