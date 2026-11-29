@@ -507,7 +507,7 @@ function hurtT(tg, dmg) {
     if (G.shield > 0) { const a = Math.min(G.shield, dmg); G.shield -= a; dmg -= a; if (dmg <= 0) return; }
     if (fxN('lastStand') && !G.lastStandUsed && p.hp - dmg < p.max * 0.3) { G.lastStandUsed = true; p.invT = 2; FX.ring(p.x, p.y, 90, '255,240,160', 0.5, 8); G.banner = { s: '흑립의 가호! 잠시 무적', t: 1.6, kind: 'win' }; }
   }
-  if (tg === G.shrine) { { const capS = tg.max * (G.night === 0 ? 0.06 : 0.1); if (dmg > capS) dmg = capS; }   /* SF1 사당 한 방 상한(첫 밤 6%, 이후 10%) */ if (G.guards.some(g => g.id === 'turtle' && !(g.seal > 0))) dmg *= 0.7; if (G.shShield > 0) { const a = Math.min(G.shShield, dmg); G.shShield -= a; dmg -= a; if (dmg <= 0) { FX.ring(tg.x, tg.y - 40, 90, '255,215,110', 0.2, 4); return; } } G.alertT = 1.2; if (G.bubbleCd <= 0) { G.bubble = { s: '사당이 공격받고 있어!', t: 2.6 }; G.bubbleCd = 9; } }
+  if (tg === G.shrine) { { const capS = tg.max * (G.night === 0 ? 0.06 : 0.1); if (dmg > capS) dmg = capS; if (G.night <= 1 && firstNightEase()) dmg *= G.night === 0 ? 0.5 : 0.7; }   /* N1c 첫 밤 사당 피해 절반(상한 뒤) */   /* SF1 사당 한 방 상한(첫 밤 6%, 이후 10%) */ if (G.guards.some(g => g.id === 'turtle' && !(g.seal > 0))) dmg *= 0.7; if (G.shShield > 0) { const a = Math.min(G.shShield, dmg); G.shShield -= a; dmg -= a; if (dmg <= 0) { FX.ring(tg.x, tg.y - 40, 90, '255,215,110', 0.2, 4); return; } } G.alertT = 1.2; if (G.bubbleCd <= 0) { G.bubble = { s: '사당이 공격받고 있어!', t: 2.6 }; G.bubbleCd = 9; } }
   if (tg.kind === 'beacon') dmg *= (G.night === 0 ? 0.3 : 0.4) * (G.nm ? 0.55 : 0.45);   /* 1막 봉화대 x0.45(11-28 시뮬 30장: x0.7 에서도 패배 6/6 봉화대) */   /* 악몽·3막: 적 피해 배율이 커서 봉화대가 사당보다 먼저 무너짐(11-28 시뮬 90장 0/4) */
   if (tg.pad != null && TUR[tg.type]) dmg /= tScale() * (1 + 0.04 * G.ch + 0.03 * Math.max(0, G.ch - 14));
   if (tg.style === 'soldier' && tg.type === 's_sword' && actNum() >= 2) dmg *= 0.72;   /* 2막부터 검사 방패 막기 */
@@ -657,7 +657,7 @@ function spawnEnemy(type, x, y, o) {
   const e = { type, x, y, r: d.r * sc, hp, max: hp, sp: d.sp * rnd(0.92, 1.08) * (o.boss ? 0.85 : 1), cd: rnd(0.3, 1), hitT: 0, wob: rnd(0, 6.28), turn: Math.random() < 0.5 ? 1 : -1,
     gx: rnd(-46, 46), hk: (o.elite || o.boss) ? HK : 0, elite: !!o.elite, boss: !!o.boss, small: !!o.small, armor: d.armor || 0, sc, charmT: 0, burnT: 0, jumpT: 0, var: 'shamble', st: 'move', stT: 0, twT: rnd(1, 5), twA: 0, screamed: false, d8: 0, pile: 0, atkT: 0, hh: (d.h || 60) * sc, slowT: 0, frzT: 0, stunT: 0, t1: rnd(3, 5), t2: 6, chg: 0, tele: 0, squash: 0, flip: false };
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
-  if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP; e.max = e.hp; }
+  if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP * (G.night === 0 && firstNightEase() ? 0.8 : 1); e.max = e.hp; }   /* N1b */
   if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1);   /* TN5 */
   if (!o.boss && !o.nem && hardA1()) { const HA = hardV();   /* TN1 */ e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
   mutate(e); actVar(e);
@@ -704,12 +704,13 @@ const HORDE_HP = 0.55;
 /* BR4 보스 배율 표 — 우두머리 체력은 여기서만 장별·종류별로 조정(첫 도전 승률 30~50% 목표, 11-29 시뮬 기준) */
 const BOSS_TUNE = { ch1: { 10: 1.8, 18: 1.0 }, type: {} };
 function bossTune(type) { const a1 = G && !G.nm && !(G.cfg && G.cfg.act) && (G.mode || 'adventure') === 'adventure'; return ((a1 && BOSS_TUNE.ch1[G.ch]) || 1) * (BOSS_TUNE.type[type] || 1); }
+function firstNightEase() { return G && G.cfg && (G.mode || 'adventure') === 'adventure' && (G.cfg.act >= 3 || ((G.cfg.chapter || 1) >= 10 && !G.cfg.act)); }   /* N1 첫 밤에 무너지는 억울한 패배 방지(숙적 장은 마지막 밤에 승부) */
 function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' ? 60 : q === 'mid' ? 100 : 160;   /* HZ2 화질별 상한(높음 160/보통 100/낮음 60) */
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(), d = now - (G.hzT || now); G.hzT = now; G.hzK = G.hzK || 1;
   if (d > 0 && d < 500) { G.hzF = G.hzF ? G.hzF * 0.95 + (1000 / d) * 0.05 : 60; G.hzC = (G.hzC || 0) + d; if (G.hzC > 2000) { G.hzC = 0; if (G.hzF < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (G.hzF > 55) G.hzK = Math.min(1, G.hzK + 0.1); } }   /* 실측 fps<40 이면 2초마다 상한 -20%, 55 넘으면 되돌림 */
   return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
 function hordeK(prog, N) { const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
-  let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
+  let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ if (G.night <= 1 && firstNightEase()) k *= G.night === 0 ? 0.65 : 0.82;   /* N1 첫 밤·둘째 밤 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
 function spawnWave() {
   const N = curN(), late = Math.min(1, G.time / N.dur);
   let type = N.base, acc = 0;
