@@ -43,7 +43,7 @@ FX.low = false;
 const VIMG = {}; ['vfx_explode', 'vfx_fire', 'vfx_splash', 'vfx_zap', 'vfx_holy', 'vfx_leaf', 'vfx_ice', 'vfx_soul', 'vfx_ring', 'vfx_dust'].forEach(n => { const i = new Image(); i.src = 'img/fx/' + n + '.webp?v=1'; VIMG[n] = i; });   /* 그림체 통일: 그림 효과 소재(가산 합성) */
 let vN = 0;
 FX.vfx = function (n, x, y, r, life, rot) { const im = VIMG[n]; if (!im || !im.complete || !im.naturalWidth || vN >= (FX.low ? 6 : 22)) return; vN++; add({ kind: 'vimg', n, x, y, t: life || 0.4, life: life || 0.4, s: r, rot: rot == null ? rnd(-0.4, 0.4) : rot, vx: 0, vy: 0 }); };
-function add(p) { if (parts.length >= (FX.low ? 240 : 700)) return p; if ((p.kind === 'glow' || p.kind === 'ember') && (FX._gN | 0) >= (FX.low ? 30 : 90)) return p; if (p.kind === 'glow' || p.kind === 'ember') FX._gN = (FX._gN | 0) + 1; parts.push(p); return p; }   /* LAG1-cap 파티클·빛 상한 */
+function add(p) { if (parts.length >= (FX.low ? 240 : 700)) return p; if ((FX._nN | 0) >= (FX.low ? 40 : 110)) return p; FX._nN = (FX._nN | 0) + 1; if (p.kind === 'slash') { if ((FX._sN | 0) >= (FX.low ? 6 : 14)) return p; FX._sN = (FX._sN | 0) + 1; } if (p.kind === 'glow' && p.hard && p.s > 60) { if ((FX._fN | 0) >= (FX.low ? 1 : 3)) return p; FX._fN = (FX._fN | 0) + 1; }   /* LAG3-budget */ if ((p.kind === 'glow' || p.kind === 'ember') && (FX._gN | 0) >= (FX.low ? 30 : 90)) return p; if (p.kind === 'glow' || p.kind === 'ember') FX._gN = (FX._gN | 0) + 1; parts.push(p); return p; }   /* LAG1-cap 파티클·빛 상한 */
 /* kind: glow(가산) spark(가산 선) smoke(연기) debris(파편) ember(가산 작은 불티) leaf(낙엽) */
 FX.p = function (o) { o.t = o.life = o.life || 0.5; o.vx = o.vx || 0; o.vy = o.vy || 0; o.s = o.s || 6; o.s2 = o.s2 == null ? o.s : o.s2; return add(o); };
 
@@ -56,7 +56,7 @@ FX.hit = function (x, y, c, big) {
   add({ kind: 'glow', x, y, t: 0.12, life: 0.12, s: big ? 46 : 26, s2: big ? 10 : 6, c });
   FX.spark(x, y, c, big ? 7 : 4, big ? 380 : 260);
 };
-FX.ring = function (x, y, r, c, life, w, r0) { rings.push({ x, y, r, r0: r0 || r * 0.15, c: c || '255,240,200', t: life || 0.35, life: life || 0.35, w: w || 6 }); };
+FX.ring = function (x, y, r, c, life, w, r0) { if (rings.length >= (FX.low ? 14 : 36)) rings.shift();   /* LAG3-ring */ rings.push({ x, y, r, r0: r0 || r * 0.15, c: c || '255,240,200', t: life || 0.35, life: life || 0.35, w: w || 6 }); };
 FX.flash = function (x, y, r, c, life) { add({ kind: 'glow', x, y, t: life || 0.15, life: life || 0.15, s: r, s2: r * 0.6, c: c || '255,255,240', hard: 1 }); };
 FX.smoke = function (x, y, n, c, sz, rise) {
   for (let i = 0; i < n; i++) add({ kind: 'smoke', x: x + rnd(-8, 8), y: y + rnd(-8, 8), vx: rnd(-30, 30), vy: -rnd(10, rise || 50), t: rnd(0.8, 1.4), life: 1.4, s: sz || rnd(14, 22), s2: (sz || 18) * 2.4, c: c || '70,64,60', rot: rnd(0, TAU), vr: rnd(-1, 1), drag: 1.5 });
@@ -116,7 +116,7 @@ const NUMC = new Map();   /* LAG2-numc */
 FX.num = function (x, y, v, crit, col) {
   /* 같은 적 근처 0.2초 안 숫자는 하나로 합친다 */
   if (typeof v === 'number') for (let i = nums.length - 1; i >= 0 && i >= nums.length - 24; i--) { const n = nums[i]; if (typeof n.v === 'number' && !!n.crit === !!crit && n.col === col && n.life - n.t < 0.35 && Math.abs(n.ox - x) < 40 && Math.abs(n.oy - y) < 56) { n.v += v; if ((n.rf = (n.rf || 0) + 1) <= 3) n.t = Math.max(n.t, n.life - 0.1); return; } }   /* DN3 같은 자리 묶기, 갱신 3번까지 */
-  { const B = window.JZB && window.JZB.G, cap = B && B.low ? 12 : 24; while (nums.length >= cap) { let k = nums.findIndex(q => typeof q.v === 'number'); if (k < 0) k = 0; nums.splice(k, 1); } }   /* DN4 화면 숫자 상한 24(원활 12), 치명 0.6초 */
+  { const B = window.JZB && window.JZB.G, cap = B && B.low ? 8 : 14;   /* LAG3-numcap */ while (nums.length >= cap) { let k = nums.findIndex(q => typeof q.v === 'number'); if (k < 0) k = 0; nums.splice(k, 1); } }   /* DN4 화면 숫자 상한 24(원활 12), 치명 0.6초 */
   const lf = crit && typeof v === 'number' ? 0.6 : 0.8;
   nums.push({ x: x + rnd(-8, 8), y, ox: x, oy: y, v, crit, col, t: lf, life: lf, vy: -rnd(70, 100) });
 };
@@ -127,7 +127,7 @@ FX.reset = function () { parts = []; decals = []; nums = []; bolts = []; rings =
 FX.count = () => parts.length;
 
 FX.update = function (dt) {
-  vN = 0; FX._gN = 0;
+  vN = 0; FX._gN = 0; FX._nN = 0; FX._sN = 0; FX._fN = 0; for (const p of parts) { if (p.t > dt) { if (p.kind === 'slash') FX._sN++; else if (p.kind === 'glow' && p.hard && p.s > 60) FX._fN++; } }   /* LAG3-cnt */
   for (const p of parts) {
     p.t -= dt; if (p.kind === 'vimg' && p.t > 0) vN++; if ((p.kind === 'glow' || p.kind === 'ember') && p.t > 0) FX._gN++;   /* LAG1-gn */
     if (p.drag) { const k = Math.max(0, 1 - p.drag * dt); p.vx *= k; p.vy *= k; }
@@ -191,7 +191,7 @@ FX.draw = function (ctx) {
     ctx.save(); ctx.translate(r.x, r.y); ctx.scale(1, 0.62);
     ctx.strokeStyle = 'rgba(' + r.c + ',' + (1 - k) * 0.9 + ')'; ctx.lineWidth = r.w * (1 - k * 0.6);
     ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) * 0.6 + ')'; ctx.lineWidth = r.w * 0.35; ctx.stroke();
+    if (rings.length < 18) { ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) * 0.6 + ')'; ctx.lineWidth = r.w * 0.35; ctx.stroke(); }   /* LAG3-ring2 */
     ctx.restore();
   }
   for (const p of parts) {
@@ -220,7 +220,10 @@ FX.draw = function (ctx) {
 };
 
 /* 피해 숫자: 화면 좌표로 그린다. toS(x,y) -> [sx, sy] */
+const GLY = new Map();   /* LAG3-glyph 글자 조각 캐시 */
+function glyph(ch, col, crit) { const key = ch + '|' + col + '|' + crit; let g = GLY.get(key); if (g) return g; const bs = (crit ? 42 : 28) * 2, c3 = document.createElement('canvas'), x3 = c3.getContext('2d'), fnt = '900 ' + bs + 'px "Pretendard","Malgun Gothic",sans-serif'; x3.font = fnt; const w = Math.ceil(x3.measureText(ch).width); c3.width = w + 16; c3.height = Math.ceil(bs * 1.3) + 12; x3.font = fnt; x3.textAlign = 'left'; x3.textBaseline = 'middle'; x3.lineJoin = 'round'; x3.lineWidth = bs * 0.2; x3.strokeStyle = 'rgba(20,10,10,0.95)'; x3.strokeText(ch, 8, c3.height / 2); x3.fillStyle = col; x3.fillText(ch, 8, c3.height / 2); g = { im: c3, w, h: c3.height }; GLY.set(key, g); return g; }
 FX.drawNums = function (ctx, toS) {
+  if (true) { for (const n of nums) { const age = n.life - n.t, pop = age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1, s = toS(n.x, n.y), txt = FX.fmt(n.v) + (n.crit ? '!' : ''), col = n.col || (n.crit ? '#ffd84a' : '#ffffff'), cr = n.crit ? 1 : 0, sc = pop * 0.5; ctx.globalAlpha = Math.min(1, n.t / 0.25); let tw = 0; const gs = []; for (const ch of txt) { const g = glyph(ch, col, cr); gs.push(g); tw += g.w; } let x = s[0] - tw * sc / 2; for (const g of gs) { ctx.drawImage(g.im, x - 8 * sc, s[1] - g.h * sc / 2, g.im.width * sc, g.h * sc); x += g.w * sc; } } ctx.globalAlpha = 1; return; }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const n of nums) {
     const age = n.life - n.t, pop = age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1, s = toS(n.x, n.y);

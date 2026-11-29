@@ -61,7 +61,7 @@ function fit() {
   stage.style.transform = 'scale(' + s + ')';
   stage.style.left = Math.round((innerWidth - W * s) / 2) + 'px';
   stage.style.top = Math.round((innerHeight - VH * s) / 2) + 'px';
-  K = Math.max(1, Math.min((window.KZQ && KZQ.kcap) || 2.5, s * (window.devicePixelRatio || 1)));   /* 화질 단계별 해상도 상한(실기기 안정성 11-30) */
+  K = Math.max(1, Math.min((window.KZQ && KZQ.kcap) || 2.5, s * (window.devicePixelRatio || 1), 1800 / Math.max(W, VH)));   /* LAG3-res 긴 변 1800 상한 */   /* 화질 단계별 해상도 상한(실기기 안정성 11-30) */
   cv.width = Math.round(W * K); cv.height = Math.round(VH * K);
 }
 addEventListener('resize', fit); fit();
