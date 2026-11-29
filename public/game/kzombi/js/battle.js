@@ -504,7 +504,7 @@ function hurtT(tg, dmg) {
     if (fxN('dodge10') && Math.random() < 0.1 * fxN('dodge10')) { FX.num(p.x, p.y - 70, '회피', false, '#9fe8ff'); return; }
     sfx('hurt', 0.8); dmg *= Math.pow(0.9, fxN('dmgCut10')) * (p.moving ? Math.pow(0.8, fxN('moveCut20')) : 1);
     if (G.tonicT > 0) dmg *= 0.6;
-    { const ch1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1; const cap = p.max * (G.nem && !G.nem.dead ? 0.15 : ch1 ? 0.06 : 0.11); if (dmg > cap) dmg = cap; if (G.night === 1 && typeof firstNightEase === 'function' && firstNightEase()) dmg *= 0.55; }   /* P2 1장 한 방 상한 6%, P3 숙적 장 2번째 밤 처용 피해 x0.55 */   /* BR1 한 방 상한(억울함 방지) */
+    { const ch1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1; const cap = p.max * (G.nem && !G.nem.dead ? 0.15 : ch1 ? 0.06 : 0.11); if (dmg > cap) dmg = cap; if (ch1) { dmg *= 0.6; p.lastHitT = G.t; }   /* T7b */ if (G.night === 1 && typeof firstNightEase === 'function' && firstNightEase()) dmg *= 0.55; }   /* P2 1장 한 방 상한 6%, P3 숙적 장 2번째 밤 처용 피해 x0.55 */   /* BR1 한 방 상한(억울함 방지) */
     if (G.shield > 0) { const a = Math.min(G.shield, dmg); G.shield -= a; dmg -= a; if (dmg <= 0) return; }
     if (fxN('lastStand') && !G.lastStandUsed && p.hp - dmg < p.max * 0.3) { G.lastStandUsed = true; p.invT = 2; FX.ring(p.x, p.y, 90, '255,240,160', 0.5, 8); G.banner = { s: '흑립의 가호! 잠시 무적', t: 1.6, kind: 'win' }; }
   }
@@ -641,6 +641,7 @@ const MELEE_MIX = 0.3;
 const HARD_A1 = { hp: 1.9, dmg: 1.4 }, HARD_A1_LATE = { from: 25, hp: 1.75, dmg: 1.35 };   /* SF2 */
 const HARD_TBL = [[3, 3.0, 1.65], [10, 1.95, 1.42], [13, 2.15, 1.46], [15, 2.3, 1.5]];   /* TN1 1막 장별 몹 체력·공격 배율 [시작 장, 체력, 공격] — 첫 도전 30~50% */
 const ACT_DMG = { 3: 1.3, 4: 1.3, 5: 1.35, 6: 1.4, 7: 1.45, 8: 1.5, 9: 1.55, 10: 1.6 };   /* TN5 막별 일반·정예 몹 공격 배율(근접 포함, dmgK) */
+const NIGHT2_ADMG = { 10: 0.5 };   /* T7 숙적 장 2번째 밤 막별 몹 공격(10막 30장 2번째 밤 처용 쓰러짐 3/8) */
 function hardV() { const c = (G.cfg && G.cfg.chapter) || 1; let v = HARD_TBL[0]; for (const r of HARD_TBL) if (c >= r[0]) v = r; return { hp: v[1], dmg: v[2] }; }   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
 function hardA1() { const a1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure', c = (G.cfg && G.cfg.chapter) || 1; return a1 && c >= 3; }   /* MX1 원거리 일반 몹 중 근접으로 바꿔 내는 비율 */
 function spawnEnemy(type, x, y, o) {
@@ -660,7 +661,7 @@ function spawnEnemy(type, x, y, o) {
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
   if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP * (G.night === 0 && firstNightEase() ? 0.8 : 1); e.max = e.hp; }   /* N1b */
   if (firstNightEase() && G.nights && G.night === G.nights.length - 1 && !(G.cfg && G.cfg.wbBoss)) { e.hp *= (o.boss || o.nem) ? 1.2 : 1.25; e.max = e.hp; }   /* N2 숙적 장 마지막 밤·숙적 강화(고비를 마지막으로) */
-  if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1);   /* TN5 */
+  if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1) * (G.night === 1 && firstNightEase() ? (NIGHT2_ADMG[G.cfg.act] || 1) : 1);   /* TN5 */
   if (!o.boss && !o.nem && hardA1()) { const HA = hardV();   /* TN1 */ e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
   mutate(e); actVar(e);
   if (!o.boss && G.C && G.C.fresh && G.C.fresh.includes(type)) { G.seenNew = G.seenNew || {}; if (!G.seenNew[type]) { G.seenNew[type] = 1; G.banner = { s: '새 좀비 등장: ' + vName(type, e), t: 2.2, kind: 'boss' }; FX.ring(e.x, e.y, 120, d.tint || '255,220,120', 0.5, 6); } }
@@ -711,7 +712,7 @@ function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' 
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(), d = now - (G.hzT || now); G.hzT = now; G.hzK = G.hzK || 1;
   if (d > 0 && d < 500) { G.hzF = G.hzF ? G.hzF * 0.95 + (1000 / d) * 0.05 : 60; G.hzC = (G.hzC || 0) + d; if (G.hzC > 2000) { G.hzC = 0; if (G.hzF < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (G.hzF > 55) G.hzK = Math.min(1, G.hzK + 0.1); } }   /* 실측 fps<40 이면 2초마다 상한 -20%, 55 넘으면 되돌림 */
   return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
-function hordeK(prog, N) { const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
+function hordeK(prog, N) { if (G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1 && G.player) { const p = G.player, dtt = Math.min(0.2, Math.max(0, G.t - (G.rgT || G.t))); G.rgT = G.t; if (G.t - (p.lastHitT || -9) > 2 && p.hp > 0) p.hp = Math.min(p.max, p.hp + p.max * 0.03 * dtt); }   /* T7b 1장 처용 자동 회복 */ const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
   let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ if (G.night <= 1 && firstNightEase()) k *= G.night === 0 ? 0.65 : 0.75;   /* N1 첫 밤·둘째 밤 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); } } return k; }
 function spawnWave() {
   const N = curN(), late = Math.min(1, G.time / N.dur);
