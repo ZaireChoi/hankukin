@@ -35,5 +35,18 @@
         "15:C8:AA:8D:6D:14:6A:21:9D:8E:64:F6:2F:DE:9A:34:54:2E:6B:42:5F:98:85:AF:B7:26:DE:19:E4:F7:72:46"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.hankukin.laststand",
+      "sha256_cert_fingerprints": [
+        "F4:B6:FC:01:5F:A1:F5:AB:59:6A:88:2F:F5:09:D1:34:68:11:33:D8:9E:F9:E7:4A:12:B2:8F:7F:DF:EC:CD:B8",
+        "9F:24:73:A1:68:58:0E:A1:32:73:C4:3B:4C:15:6C:DA:A5:A2:61:85:55:21:C0:8C:EB:18:70:A7:15:30:C8:ED"
+      ]
+    }
   }
 ]
