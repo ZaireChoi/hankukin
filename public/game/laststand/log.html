@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>라스트스탠드 · 시험 플레이 기록</title>
+<style>
+body{margin:0;background:#0a0e18;color:#e6eef8;font:14px/1.5 system-ui,'Malgun Gothic',sans-serif}main{max-width:1100px;margin:0 auto;padding:18px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:15px;margin:22px 0 8px;color:#ffd98a}.card{background:#121a2a;border:1px solid #26324a;border-radius:10px;padding:12px 14px;margin:10px 0}
+.k{display:flex;flex-wrap:wrap;gap:10px}.k div{background:#0e1524;border:1px solid #26324a;border-radius:8px;padding:8px 12px;min-width:120px}.k b{display:block;font-size:20px;color:#6fe3ff}
+table{width:100%;border-collapse:collapse}th,td{padding:5px 6px;border-top:1px solid #1e2a40;text-align:left;font-size:13px}th{color:#9fb4cc;font-weight:700}
+.bar{height:10px;background:#6fe3ff;border-radius:3px}.sub{color:#8aa0b8;font-size:12px}input,button{font:inherit;padding:7px 10px;border-radius:6px;border:1px solid #33415c;background:#0e1524;color:#e6eef8}button{cursor:pointer;background:#1c2a44}
+.bad{color:#ff8a7a}.ok{color:#7dffb0}
+</style></head><body><main>
+<h1>라스트스탠드 · 시험 플레이 기록</h1>
+<p class="sub">개인정보 없이 판마다 요약만 모읍니다. 기기는 무작위 번호로만 구분합니다. 우리 쪽 시험 브라우저는 게임 주소 끝에 <b>?internal=1</b> 을 붙여 한 번 열면 기록에서 빠집니다. Cloudflare 데이터센터별 최근 7일 기록이라, 멀리 떨어진 지역 이용자는 안 보일 수 있습니다.</p>
+<div class="card" id="loginBox"><b>관리자 로그인</b><p class="sub">한국인 플레이 관리자 계정으로 로그인하세요.</p>
+<input id="em" type="email" placeholder="이메일" autocomplete="username"> <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"> <button id="go">로그인</button> <span id="lm" class="sub"></span></div>
+<div id="out"></div>
+</main>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+const app = initializeApp({ apiKey: "AIzaSyAqOGFP1fm-Aa18s1GAFGkUtLu-kvEo2cE", authDomain: "hankukin-play.firebaseapp.com", projectId: "hankukin-play", storageBucket: "hankukin-play.firebasestorage.app", messagingSenderId: "388085274912", appId: "1:388085274912:web:1c91b85b7f5deb6c459f45" });
+const auth = getAuth(app), $ = (i) => document.getElementById(i);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const kst = (t) => { try { return new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return t; } };
+const WHY = { win: '승리', dead: '기체 대파', fail: '임무 실패', lose: '패배', quit: '도중에 나감', close: '창을 닫음' };
+const CARD = { rifle: '주무기', blade: '불꽃 드론', missile: '유도 미사일', pulse: '충격파', strike: '궤도 포격', armor: '강화 장갑', thruster: '추진기', magnet: '수집 자석', reactor: '냉각 반응로', crit: '조준 보정', repair: '수리 드론', elemUp: '계열 각성', stunUp: '충격 탄두', aoeUp: '폭렬 탄두', areaUp: '범위 증폭기', guard: '보호 드론', flame: '화염 방사', chain: '연쇄 번개', frost: '빙결 폭풍', nova: '플라즈마 노바', mine: '지뢰 살포', tornado: '폭풍 회오리', cluster: '집속탄', laser: '궤도 레이저', blackhole: '중력 특이점', meteor: '메테오 낙하', barrage: '포병 탄막', _heal: '긴급 수리' };
+const cardNm = (c) => c.startsWith('evo:') ? '진화 · ' + (CARD[c.slice(4)] || c.slice(4)) : c.startsWith('sig:') ? '고유 · ' + c.slice(4) : CARD[c] || c;
+async function load() {
+  $('out').innerHTML = '<p class="sub">불러오는 중…</p>';
+  try {
+    const tk = await auth.currentUser.getIdToken(); const r = await fetch('/api/lslog/run', { headers: { authorization: 'Bearer ' + tk } }); const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { $('out').innerHTML = '<p class="bad">불러오지 못했어요 (' + esc(j.code || r.status) + ')</p>'; return; }
+    $('out').innerHTML = render(j.run || [], j.step || [], j.fb || []);
+  } catch (e) { $('out').innerHTML = '<p class="bad">불러오지 못했어요</p>'; }
+}
+function render(run, step, fb) {
+  const real = run.filter((x) => !x.chal), dids = new Set(run.map((x) => x.did).concat(step.map((x) => x.did)));
+  const tbl = (head, rows) => '<table><tr>' + head.map((x) => '<th>' + x + '</th>').join('') + '</tr>' + rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+  let h = '<div class="k"><div><b>' + dids.size + '</b>기기</div><div><b>' + run.length + '</b>판</div><div><b>' + real.filter((x) => x.win).length + '</b>승리</div><div><b>' + fb.length + '</b>의견</div><div><b>' + (real.length ? Math.round(real.reduce((a, x) => a + x.time, 0) / real.length) : 0) + '초</b>평균 판 길이</div></div>';
+  // 퍼널: 기기별로 어디까지 갔나
+  const dl = [...dids], st = (d, f) => step.some((x) => x.did === d && f(x)), rn = (d, f) => run.some((x) => x.did === d && f(x));
+  const F = [['처음 열기', (d) => st(d, (x) => x.s === 'boot')], ['1장 시작', (d) => st(d, (x) => x.s === 'start' && x.ch === 1)], ['1장 승리', (d) => rn(d, (x) => x.ch === 1 && x.win)],
+    ['2판 이상', (d) => st(d, (x) => x.s === 'start' && x.plays >= 2)], ['3장 시작', (d) => st(d, (x) => x.s === 'start' && x.ch >= 3)], ['5장 시작', (d) => st(d, (x) => x.s === 'start' && x.ch >= 5)],
+    ['10장 시작', (d) => st(d, (x) => x.s === 'start' && x.ch >= 10)], ['2부(25장) 시작', (d) => st(d, (x) => x.s === 'start' && x.ch >= 25)], ['10판 이상', (d) => st(d, (x) => x.s === 'start' && x.plays >= 10)]];
+  const f0 = Math.max(1, dl.filter(F[0][1]).length);
+  h += '<h2>어디까지 갔나 (기기 기준)</h2><div class="card">' + tbl(['단계', '기기', '비율', ''], F.map(([n, f]) => { const c = dl.filter(f).length, p = Math.round(c / f0 * 100); return [n, c, p + '%', '<div class="bar" style="width:' + Math.min(100, p) * 3 + 'px"></div>']; })) + '</div>';
+  // 장별 결과
+  const byCh = {}; for (const x of real) { const o = (byCh[x.ch] ||= { n: 0, w: 0, t: 0, why: {} }); o.n++; if (x.win) o.w++; o.t += x.time; o.why[x.why] = (o.why[x.why] || 0) + 1; }
+  h += '<h2>장별 결과 (도전 모드 제외)</h2><div class="card">' + tbl(['장', '판', '승리', '승률', '평균 시간', '끝난 이유'], Object.keys(byCh).map(Number).sort((a, b) => a - b).map((c) => { const o = byCh[c]; return [c + '장', o.n, o.w, '<span class="' + (o.w / o.n < .3 ? 'bad' : o.w / o.n > .8 ? 'ok' : '') + '">' + Math.round(o.w / o.n * 100) + '%</span>', Math.round(o.t / o.n) + '초', Object.entries(o.why).sort((a, b) => b[1] - a[1]).map(([k, v]) => (WHY[k] || k) + ' ' + v).join(' · ')]; })) + '</div>';
+  // 기기 성능
+  const pf = (L) => L.length ? Math.round(L.reduce((a, x) => a + x.fps, 0) / L.length) : '-', mob = real.filter((x) => x.mob && x.fps), pc = real.filter((x) => !x.mob && x.fps);
+  h += '<h2>화면 부드러움 (초당 장면 수, 60이 이상적)</h2><div class="card">' + tbl(['구분', '판', '평균', '30 미만 판', '자동으로 효과 줄인 판'], [['휴대폰', mob.length, pf(mob), mob.filter((x) => x.fps < 30).length, mob.filter((x) => x.qd).length], ['PC', pc.length, pf(pc), pc.filter((x) => x.fps < 30).length, pc.filter((x) => x.qd).length]]) + '</div>';
+  // 많이 고른 카드
+  const cc = {}; for (const x of real) for (const c of x.cards || []) { const k = String(c).split(':').length > 1 && !/^(evo|sig):/.test(c) ? c : c; cc[k] = (cc[k] || 0) + 1; }
+  h += '<h2>많이 고른 강화 카드</h2><div class="card">' + tbl(['카드', '선택 횟수'], Object.entries(cc).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => [esc(cardNm(k)), v])) + '</div>';
+  // 기체
+  const mc = {}; for (const x of real) { const o = (mc[x.mech] ||= { n: 0, w: 0 }); o.n++; if (x.win) o.w++; }
+  h += '<h2>기체별</h2><div class="card">' + tbl(['기체', '등급', '판', '승률'], Object.entries(mc).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => [esc(k), esc((real.find((x) => x.mech === k) || {}).rar || ''), o.n, Math.round(o.w / o.n * 100) + '%'])) + '</div>';
+  h += '<h2>의견</h2><div class="card">' + (fb.length ? tbl(['때', '장', '내용'], fb.slice(0, 80).map((x) => [kst(x.t), x.ch || '', esc(x.m)])) : '<span class="sub">아직 없음</span>') + '</div>';
+  h += '<h2>최근 판 40개</h2><div class="card">' + tbl(['때', '기기', '장', '기체', '결과', '시간', '레벨', '남은 내구', '초당 장면', '변형'], run.slice(0, 40).map((x) => [kst(x.t), esc(x.did.slice(0, 5)) + (x.mob ? ' (폰)' : ''), x.ch + (x.chal ? ' (도전)' : ''), esc(x.mech), (WHY[x.why] || esc(x.why)), x.time + '초', x.lv, x.hp + '%', x.fps, esc((x.mods || []).join(', '))])) + '</div>';
+  return h;
+}
+$('go').onclick = async () => { $('lm').textContent = '로그인 중…'; try { await signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); $('lm').textContent = ''; } catch (e) { $('lm').textContent = '로그인 실패'; } };
+onAuthStateChanged(auth, (u) => { if (u) { $('loginBox').innerHTML = '<b>' + esc(u.email) + '</b> 로 로그인됨 · <button id="rl">새로 고침</button>'; $('rl').onclick = load; load(); } });
+</script></body></html>

@@ -266,6 +266,13 @@ function setupBloom() {
   } catch (e) { composer = null; bloomOn = false; }
 }
 if (!MOBILE) setupBloom();
+const GQ = { pk: MOBILE ? .75 : 1 };   // 입자 배율(낮음이면 절반)
+const GQN = { auto: '자동', high: '높음', low: '낮음' };
+function applyQ() { const q = (typeof save !== 'undefined' && save.gq) || 'auto', full = Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 2);
+  if (q === 'low') { bloomOn = false; pixelRatio = 1; GQ.pk = .5; }
+  else if (q === 'high') { if (!composer) setupBloom(); bloomOn = !!composer; pixelRatio = full; GQ.pk = 1; }
+  else { bloomOn = !!composer; pixelRatio = full; GQ.pk = MOBILE ? .75 : 1; }
+  try { resize(); } catch (e) { } }
 
 const fx2d = $('#fx'), ctx2 = fx2d.getContext('2d');
 let W = 1, H = 1, camScale = 1;
@@ -976,7 +983,7 @@ function buildParticles() {
   points = new THREE.Points(g, m); points.frustumCulled = false; points.renderOrder = 5; scene.add(points);
 }
 function burst(x, y, z, n, color, speed, life, size, up = 0.6) {
-  tmpC.set(color);
+  tmpC.set(color); n = Math.max(1, Math.round(n * GQ.pk));
   for (let i = 0; i < n; i++) {
     const k = pHead; pHead = (pHead + 1) % PMAX;
     const a = rand(0, TAU), e = rand(-.2, 1) * up, s = speed * rand(.35, 1);
@@ -1252,7 +1259,8 @@ const RAD = { t: 0, last: '', idleT: 0, voice: undefined };
 function koVoice() { if (!('speechSynthesis' in window)) return null; if (RAD.voice) return RAD.voice; const vs = speechSynthesis.getVoices(); RAD.voice = vs.find((v) => /^ko/i.test(v.lang)) || null; return RAD.voice; }
 if ('speechSynthesis' in window) { try { speechSynthesis.onvoiceschanged = () => { RAD.voice = undefined; koVoice(); }; } catch (e) { } }
 function radio(kind, force) {
-  if (save.radioOff || G.state !== 'play') return; const now = performance.now();
+  if (save.radioOff || G.state !== 'play') return;
+  { const am = $('#aiMon'); if (am && am.classList.contains('on')) { if (force && !radio.wait) { radio.wait = 1; setTimeout(() => { radio.wait = 0; radio(kind, force); }, 5600); } return; } }   // 세라가 말하는 중이면 기다린다 const now = performance.now();
   if (now - RAD.t < (force ? 2600 : 7500)) return;
   const L = RADIO[kind]; if (!L) return; let line = L[Math.random() * L.length | 0]; if (line === RAD.last && L.length > 1) line = L[(L.indexOf(line) + 1) % L.length];
   RAD.t = now; RAD.last = line; RAD.idleT = 0;
@@ -1265,6 +1273,22 @@ function radio(kind, force) {
     speechSynthesis.speak(u); } catch (e) { }
 }
 
+// ───────── 시험 플레이 기록
+const LSLOG = (() => {
+  const on = /hankuk-in\.com$/.test(location.hostname) && !/[?&]dev\b/.test(location.search) && (() => { try { return localStorage.getItem('hk_internal') !== '1'; } catch (e) { return true; } })();
+  let did = ''; try { did = localStorage.getItem('ls_did') || ''; if (!did) { did = Math.random().toString(36).slice(2, 12); localStorage.setItem('ls_did', did); } } catch (e) { }
+  const V = (() => { try { const s = document.querySelector('script[src*="game.js"]'); const m = s && /v=(\w+)/.exec(s.src); return m ? m[1] : ''; } catch (e) { return ''; } })();
+  return (k, o) => { const b = Object.assign({ k, did, v: V, w: innerWidth, h: innerHeight, mob: MOBILE ? 1 : 0, q: (typeof save !== 'undefined' && save.gq) || 'auto' }, o || {});
+    if (!on) { if (/logtest/.test(location.search)) console.log('[lslog]', JSON.stringify(b)); return; }
+    try { const body = JSON.stringify(b).slice(0, 3800); if (navigator.sendBeacon) navigator.sendBeacon('/api/lslog/run', new Blob([body], { type: 'application/json' })); else fetch('/api/lslog/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }); } catch (e) { } };
+})();
+function lsRunLog(why, won) {
+  if (G.logged || G.chal === undefined) return; G.logged = 1; const m = MECH(save.mech);
+  LSLOG('run', { ch: (G.chi || 0) + 1, mech: m.id, rar: m.rar || 'N', win: won ? 1 : 0, why, time: Math.round(G.t || 0), lv: P.lvl || 0, hp: Math.max(0, Math.round((P.hp || 0) / (P.maxHp || 1) * 100)), kills: G.kills || 0,
+    boss: G.bossOn ? 1 : 0, mods: G.modL || [], bonus: G.bonus && G.bonus.done ? 1 : 0, cards: (G.picks || []).slice(0, 40), fps: G.fpsT > 0 ? Math.round(G.fpsN / G.fpsT) : 0, qd: G.qDown || 0, plays: save.stat.runs || 0, gap: G.rkGap || 0, chal: G.chal ? 1 : 0 });
+}
+setTimeout(() => { try { LSLOG('step', { s: 'boot', plays: save.stat.runs || 0 }); } catch (e) { } }, 2500);
+addEventListener('pagehide', () => { if (G.state === 'play' || G.state === 'levelup' || G.state === 'pause') lsRunLog('close', false); });
 // ───────── 보조조정사 세라(링크 AI): 위기 판단 → 제안 → 실행. 왼쪽 모니터에 뜬다
 const SERA = {
   dark: { pr: 3, al: 1, sit: (e) => `${e.T.boss} 접근. 조종사 뇌파가 오염돼 있어요. 정상 판단이 불가능한 상태입니다.`, act: '유도탄 전부 저 기체에 집중하겠습니다. 발사!', run: (e) => { seraMsl([e], 16, 1.8); later(2.4, () => { if (!e.dead) { e.groggy = Math.max(e.groggy || 0, 1.3); num(e.x, e.T.h + 8, e.z, '자세 붕괴', '#ff7a7a', 17); } }); } },
@@ -1279,6 +1303,10 @@ const SERA = {
   ult: { pr: 1, sit: () => '적 본대 진입. 필살 게이지 충전 완료.', act: '지금 필살기를 쓰시길 권합니다.' },
   status: { pr: 0, sit: () => { const n = E.filter((e) => !e.dead && !e.ally && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 200 * 200).length; return `전황: 주변 적 ${n}기 · 장갑 ${Math.round(P.hp / P.maxHp * 100)}% · 콤보 ${G.combo || 0}`; },
     act: () => { const n = E.filter((e) => !e.dead && !e.ally).length; return n > 90 ? '밀도가 너무 높아요. 바깥쪽으로 돌면서 끊어 치세요.' : P.hp < P.maxHp * .5 ? '무리하지 마세요. 회복 구슬 쪽으로 유도합니다.' : '좋은 흐름이에요. 이대로 밀어붙이세요.'; } },
+  intro: { pr: 3, sit: () => '처음 뵙겠습니다. 보조조정사 세라, 이 기체의 링크 AI예요.', act: '위험하면 이 모니터로 먼저 알려 드리고, 필요하면 제가 직접 대응할게요.' },
+  cardTip: { pr: 3, sit: () => '강화 카드는 황금·희귀·일반 기술로 나뉘어요.', act: '황금 기술은 드물지만 가장 강력해요. 보이면 꼭 잡으세요!' },
+  goldTip: { pr: 3, al: 1, sit: () => '황금 기술 반응 감지! 이번 카드에 섞여 있어요.', act: '파괴력이 가장 큰 기술이에요. 이번엔 꼭 잡아 보세요.' },
+  darkFirst: { pr: 3, al: 1, sit: (e) => '처음 보는 반응… 우리 편 기동전사예요. 그런데 신호가 검게 오염돼 있어요.', act: '흑화된 파일럿이 몰고 있어요. 유도탄을 집중할 테니 마무리를 부탁해요!', run: (e) => { seraMsl([e], 16, 1.8); later(2.4, () => { if (!e.dead) { e.groggy = Math.max(e.groggy || 0, 2); num(e.x, e.T.h + 8, e.z, '자세 붕괴', '#ff7a7a', 17); } }); } },
   brief: { pr: 3, sit: () => { const L = G.modL || []; return L.length ? '전장 분석 완료. ' + L.map((k) => MODS[k].nm + ': ' + MODS[k].ds).join(' / ') + '.' : '전장 분석 완료. 특이 사항 없음. 평소대로 갑니다.'; },
     act: () => { const L = G.modL || [], b = G.bonus; return (L.length ? MODS[L[0]].tip + ' ' : '') + (b ? '보너스 목표는 ' + b.B.nm(b.n) + '입니다.' : ''); } },
   bonus: { pr: 2, sit: () => '보너스 목표 달성 확인.', act: '보상 결정 수령 완료. 이대로 끝까지 가요!' },
@@ -1302,11 +1330,12 @@ function seraEmp() {
   const dmg = st('rifle', 'dmg') * 2.2; for (const e of E) if (!e.dead && !e.ally && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 95 * 95) { e.stun = Math.max(e.stun || 0, isBossy(e) ? .4 : 2); dealDmg(e, dmg, 0, 0, .3); }
 }
 function seraSay(k, ctx) {
-  const S = SERA[k], Z = G.sera; if (!S || !Z || G.state !== 'play' || (G.won && k !== 'darkKill')) return false;
+  const S = SERA[k], Z = G.sera; if (!S || !Z || (G.state !== 'play' && G.state !== 'levelup') || (G.won && k !== 'darkKill')) return false;
   const gap = G.t - Z.t; if (gap < (S.pr >= 3 ? 2.5 : S.pr === 2 ? 5 : 9)) return false; Z.t = G.t; Z.k[k] = G.t;
   const sit = typeof S.sit === 'function' ? S.sit(ctx) : S.sit, act = typeof S.act === 'function' ? S.act(ctx) : S.act, el = $('#aiMon');
+  { const rd = $('#radio'); if (rd) rd.classList.remove('on'); }   // 세라가 먼저
   if (el) { el.classList.toggle('al', !!S.al); el.querySelector('.amS').textContent = sit; const A = el.querySelector('.amA'); A.textContent = ''; el.classList.add('on', 'tk');
-    let i = 0; clearInterval(seraSay.ty); later(.55, () => { seraSay.ty = setInterval(() => { A.textContent = '▶ ' + act.slice(0, ++i); if (i >= act.length) { clearInterval(seraSay.ty); el.classList.remove('tk'); } }, 28); });
+    let i = 0; clearInterval(seraSay.ty); setTimeout(() => { seraSay.ty = setInterval(() => { A.textContent = '▶ ' + act.slice(0, ++i); if (i >= act.length) { clearInterval(seraSay.ty); el.classList.remove('tk'); } }, 28); }, 550);
     clearTimeout(seraSay.tm); seraSay.tm = setTimeout(() => el.classList.remove('on'), 5200); }
   noise(.05, .04, 5200); tone(1800, 2600, .05, 'sine', .02); tone(2600, 1800, .05, 'sine', .02, .07);
   if (S.run) later(.95, () => { if (G.state === 'play') { S.run(ctx); num(P.x, 32 + P.alt, P.z, '세라 지원', '#8fe4ff', 15); } });
@@ -1317,7 +1346,7 @@ function seraSay(k, ctx) {
 function seraTick(dt) {
   const Z = G.sera; if (!Z || G.state !== 'play' || G.won || (Z.tk = (Z.tk || 0) - dt) > 0) return; Z.tk = .5;
   const cd = (k, s) => G.t - (Z.k[k] ?? -999) >= s;
-  for (const e of E) if (!e.dead && e.T.dark && !e.seraK && G.t - (e.dkT || 0) > 1.6) { e.seraK = 1; if (seraSay('dark', e)) return; e.seraK = 0; }
+  for (const e of E) if (!e.dead && e.T.dark && !e.seraK && G.t - (e.dkT || 0) > 1.6) { e.seraK = 1; if (seraSay(e.onb ? 'darkFirst' : 'dark', e)) return; e.seraK = 0; }
   if (P.hp < P.maxHp * .3 && cd('hp', 60) && seraSay('hp', Math.round(P.hp / P.maxHp * 100))) return;
   const B = G.boss && !G.boss.dead ? G.boss : null; if (B && !B.seraK && G.t - (G.finalT || 0) > 2.5) { B.seraK = 1; if (seraSay('boss', B)) return; B.seraK = 0; }
   for (const e of E) if (!e.dead && e.T.ship && !e.seraK && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 280 * 280) { e.seraK = 1; if (seraSay('ship', e)) return; e.seraK = 0; }
@@ -2355,6 +2384,7 @@ function buildCards() {
     const r = Math.random() * tot, i = wts.findIndex((w) => r < w); cardKeys.push(pool.splice(i, 1)[0]);
   }
   if (!cardKeys.length) cardKeys = ['_heal'];
+  if (G.onb === 2 && !G.goldGiven) { G.goldGiven = 1; const gk = Object.keys(UP).filter((k) => tierOf(k) === 'gold' && W_UNL(k) && P.w[k] < UP[k].max); if (gk.length && !cardKeys.some((k) => tierOf(k) === 'gold')) { cardKeys[cardKeys.length - 1] = gk[Math.random() * gk.length | 0]; G.goldTip = 1; } }
   cardKeys.sort((a, b) => TIER[tierOf(a)].o - TIER[tierOf(b)].o);
   { const ek = Object.keys(EVO).filter((k) => P.w[k] >= UP[k].max && P.w[EVO[k].need] > 0 && !(P.evo && P.evo[k])); if (ek.length) cardKeys[cardKeys.length - 1] = '_evo_' + ek[0]; cardKeys.sort((a, b) => (b.startsWith('_evo_') - a.startsWith('_evo_')) || TIER[tierOf(a)].o - TIER[tierOf(b)].o); }
   const box = $('#cards'); box.innerHTML = '';
@@ -2380,10 +2410,12 @@ function openLevelUp() {
   $('#lvlS').textContent = G.chest ? '보스의 잔해에서 강화를 얻었습니다' : `레벨 ${P.lvl} · 강화 하나를 고르세요`;
   G.chest = false; buildCards();
   G.state = 'levelup'; $('#lvl').classList.remove('hide'); sfx.lvl(); keys.clear(); stickEnd({ pointerId: stick.id });
+  { const tip = (t) => { $('#lvlS').innerHTML = `<span style="color:#8fe4ff;font-weight:800">◈ 세라</span> · ${t}`; }; if (G.goldTip === 1) { G.goldTip = 2; tip('황금 기술 반응 감지! 파괴력이 가장 큰 기술이에요. 이번엔 꼭 잡아 보세요.'); } else if (G.onb === 1 && !G.cardTip) { G.cardTip = 1; tip('강화 카드는 황금·희귀·일반 기술로 나뉘어요. 황금은 드물지만 가장 강력해요!'); } }
 }
 $('#reroll').addEventListener('click', () => { if (G.state !== 'levelup' || !(P.rr > 0)) return; P.rr--; buildCards(); tone(600, 900, .12, 'triangle', .06); });
 function pickCard(i) {
   const k = cardKeys[i]; if (!k || G.state !== 'levelup') return;
+  (G.picks ||= []).push(k.startsWith('_evo_') ? 'evo:' + k.slice(5) : UP[k] && UP[k].sig ? 'sig:' + UP[k].ty : k);
   if (k.startsWith('_evo_')) { const ek = k.slice(5); P.evo[ek] = 1; banner(`무기 진화 · ${EVO[ek].nm}`, 2200); screenFlash('#ff5a7a', .3, .7); ring(P.x, P.z, 6, 130, .6, 0xff5a7a); G.hstop = .12; tone(440, 1320, .4, 'triangle', .12); }
   else if (k === '_heal') P.hp = Math.min(P.maxHp, P.hp + 40);
   else {
@@ -2399,8 +2431,11 @@ function pickCard(i) {
   ring(P.x, P.z, 4, 40, .4, 0xffcf5a);
 }
 function drawSlots() {
-  $('#slots').innerHTML = Object.keys(UP).filter((k) => P.w[k] > 0).map((k) => { const u = UP[k], nm = k === 'rifle' && ARM_NAME[PRIM] ? ARM_NAME[PRIM].nm : u.nm;
-    return `<div class="slot ${u.kind === 'w' ? 'w' : ''} ${P.evo && P.evo[k] ? 'evo' : ''}" title="${nm} Lv ${P.w[k]}">${ico2(k === 'rifle' ? PRIM : k, u.kind === 'w' ? '#ffd98a' : '#9ff3ff')}<u>${Array.from({ length: u.max }, (_, i) => `<i class="${i < P.w[k] ? 'on' : ''}"></i>`).join('')}</u></div>`; }).join('');
+  const all = Object.keys(UP).filter((k) => P.w[k] > 0).sort((a, b) => (UP[a].kind === 'w' ? 0 : 1) - (UP[b].kind === 'w' ? 0 : 1) || P.w[b] - P.w[a]), cap = innerWidth < 640 ? 6 : 10, shown = !G.slotsOpen && all.length > cap ? all.slice(0, cap - 1) : all;
+  $('#slots').innerHTML = shown.map((k) => { const u = UP[k], nm = k === 'rifle' && ARM_NAME[PRIM] ? ARM_NAME[PRIM].nm : u.nm;
+    return `<div class="slot ${u.kind === 'w' ? 'w' : ''} ${P.evo && P.evo[k] ? 'evo' : ''}" title="${nm} Lv ${P.w[k]}">${ico2(k === 'rifle' ? PRIM : k, u.kind === 'w' ? '#ffd98a' : '#9ff3ff')}<u>${Array.from({ length: u.max }, (_, i) => `<i class="${i < P.w[k] ? 'on' : ''}"></i>`).join('')}</u></div>`; }).join('')
+    + (all.length > cap ? `<div class="slot more" id="slotMore" title="기술 칸 ${G.slotsOpen ? '접기' : '펼치기'}">${G.slotsOpen ? '접기' : '+' + (all.length - cap + 1)}</div>` : '');
+  const sm = $('#slotMore'); if (sm) sm.onclick = (ev) => { ev.stopPropagation(); G.slotsOpen = !G.slotsOpen; drawSlots(); };
 }
 function drawBuild() {
   const m = MECH(save.mech);
@@ -2768,7 +2803,7 @@ function applyMods() {
   if (M.blackout) { hemi.intensity = .3; sun.intensity = .35; scene.fog.near = 120; scene.fog.far = 380; if (!P.lamp) { P.lamp = new THREE.PointLight(0xcfe6ff, 60, 230, 1); P.lamp.position.set(0, 30, 0); P.group.add(P.lamp); } P.lamp.visible = true; }
   if (M.overload) P.cdMul *= .7; G.metT = 20; G.snT = 14; G.allyT = 25;
   if (G.modL.length) later(1.2, () => banner('전장 변형 · ' + G.modL.map((k) => MODS[k].nm).join(' · '), 3000));
-  later(6.5, () => seraSay('brief'));
+  { let n = 0; const br = () => { if (!seraSay(G.onb === 1 ? 'intro' : 'brief') && G.state !== 'over' && ++n < 6) later(2, br); }; later(6.5, br); }
 }
 function modTick(dt) {
   const M = G.mods; if (!M || G.won || G.state !== 'play') return;
@@ -2792,7 +2827,7 @@ const BOBJ = [
 function pickBonus() { const B = BOBJ[Math.random() * BOBJ.length | 0], n = B.n(G.chi || 0); G.bonus = G.chal ? null : { B, n, done: 0, gem: 30 + Math.floor((G.chi || 0) / 4) * 2 }; G.lastHit = 0; bonusHud(); }
 function bonusHud() {
   const el = $('#bObj'); if (!el) return; const b = G.bonus, md = (G.modL || []).map((k) => MODS[k].nm).join(' · ');
-  el.innerHTML = (md ? `<em>전장 · ${md}</em>` : '') + (b ? `<span class="${b.done ? 'ok' : ''}"><b>보너스</b> ${b.B.nm(b.n)} <i>${b.done ? '달성' : Math.min(b.n, b.B.cur()) + '/' + b.n}</i></span>` : ''); el.classList.toggle('hide', !md && !b);
+  el.innerHTML = (md ? `<em>전장 · ${md}</em>` : '') + (b ? `<span class="${b.done ? 'ok' : ''}"><b>보너스</b> ${b.B.nm(b.n)} <i>${b.done ? '달성' : Math.min(b.n, b.B.cur()) + '/' + b.n}</i></span>` : ''); el.classList.toggle('hide', (!md && !b) || (innerWidth < 640 && !$('#boss').classList.contains('hide')));
 }
 function bonusTick() {
   const b = G.bonus; G.st.nh = Math.max(G.st.nh || 0, G.t - (G.lastHit || 0)); if (!b) return;
@@ -2932,13 +2967,14 @@ function swarm(n) {
   }
 }
 function darkTick() {
+  if (G.onb === 3 && !save.seenDark && !G.onbDark && G.t >= 140 && !G.bossOn && !G.won && G.state === 'play') { G.onbDark = 1; const e = spawnDark('dk_mech4'); if (e) { e.hp = e.max = e.max * .3; e.onb = 1; G.slow = .6; banner('처음 등장 · 흑화 기동전사', 2800); } }
   const ci = G.chi || 0; if (ci < 8 || G.won || G.bossOn || G.state !== 'play' || (G.chal && G.chal.noDark)) return;
   if (!G.dkPlan) { const n = ci < 24 ? 1 : ci < 72 ? 2 : 3; G.dkPlan = (n === 1 ? [165] : n === 2 ? [135, 230] : [110, 195, 262]).map((t) => ({ t: t + rand(-8, 8), pair: ci >= 144 && t === 262 })); }
   for (const p of G.dkPlan) if (!p.done && G.t >= p.t) { p.done = 1; spawnDark(); if (p.pair) later(1.6, spawnDark); }
 }
 function spawnDark(kf) {
   if (G.state !== 'play' || G.won) return; const ks = DKM.map((x) => 'dk_' + x[0]).filter((k) => ET[k] && !E.some((e) => e.t === k && !e.dead)); if (!ks.length) return;
-  const k = kf || ks[Math.random() * ks.length | 0], [x, z] = spawnPos(150, 175), e = spawn(k, x, z); if (!e) return null; e.dkT = G.t;
+  const k = kf || ks[Math.random() * ks.length | 0], [x, z] = spawnPos(150, 175), e = spawn(k, x, z); if (!e) return null; e.dkT = G.t; save.seenDark = 1;
   if (!G.mid || G.mid.dead) G.mid = e; banner(`경고 · ${ET[k].boss}`, 2600); sfx.warn(); screenFlash('#ff2a3a', .25, .6); G.shake = Math.max(G.shake, 3);
   loadBossVis(k).then((v) => { if (!e.dead && G.state === 'play') { e.vis = v; scene.add(v.wrap); } }).catch(() => { }); return e;
 }
@@ -3253,6 +3289,7 @@ function win() {
   ring(P.x, P.z, 10, 260, 1.4, 0xffcf5a); G.endT = 2.2;
 }
 function endRun(won) {
+  lsRunLog(won ? 'win' : (G.failMsg ? 'fail' : P.hp <= 0 ? 'dead' : 'lose'), won);
   { const am = $('#aiMon'); if (am) am.classList.remove('on'); clearInterval(seraSay.ty); }
   G.state = 'over'; music.pause(); stickEnd({ pointerId: stick.id }); $('#pause').classList.add('hide'); $('#lvl').classList.add('hide'); if (P.beamB) { P.beamB.m.visible = false; P.beamB = null; }
   if (!muted) { const j = jingle[won ? 'win' : 'lose']; j.currentTime = 0; j.volume = .6; j.play().catch(() => { }); }
@@ -3302,7 +3339,8 @@ async function startRun() {
     if (gap) later(3, () => banner(`권장 등급 미달 · ${RAR[RAR_ORDER[reqRank(ci)]].nm} 이상 권장 · 적이 훨씬 강합니다`, 3000)); }
   { const m = MECH(save.mech); $('#bUlt').firstElementChild.innerHTML = ico2('sk:' + m.id + ':q', '#ffd98a'); const EL0 = ELEM[m.el]; $('#bElem').firstElementChild.innerHTML = ico2('el_' + m.el, EL0.col); $('#bElem').style.setProperty('--ec', EL0.col); $('#bElem').title = `${EL0.sk.nm} · 계열 기술 (R)`; $('#bAuto').style.setProperty('--ec', EL0.col); UP.elemUp.nm = `${EL0.nm} 각성`; $('#bUlt').title = `${m.ult.nm} (Q)`; $('#bAuto').firstElementChild.innerHTML = ico2('sk:' + m.id + ':e', '#ffffff'); $('#bAuto').title = `${m.auto.nm} · 스킬 (E)`;
     $('#bFly').firstElementChild.innerHTML = ico('fly'); $('#pfp').style.backgroundImage = `url(img/${m.id}.jpg?v=15)`; $('#chLabel').textContent = `${G.chal ? (G.chal.label || '도전') : stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}`; }
-  save.stat.runs++; const D = save.daily; if (D.mechs && !D.mechs.includes(save.mech)) D.mechs.push(save.mech); persist();
+  save.stat.runs++; G.onb = G.chal ? 0 : save.stat.runs; G.picks = []; G.logged = 0; G.fpsT = 0; G.fpsN = 0; G.goldGiven = 0; G.goldTip = 0; G.cardTip = 0; G.onbDark = 0; G.slotsOpen = false; applyQ();
+  LSLOG('step', { s: 'start', ch: G.chi + 1, plays: save.stat.runs, mech: save.mech, chal: G.chal ? 1 : 0 }); const D = save.daily; if (D.mechs && !D.mechs.includes(save.mech)) D.mechs.push(save.mech); persist();
   $('#title').classList.add('hide'); $('#over').classList.add('hide'); $('#lvl').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.remove('hide'); $('#boss').classList.add('hide');
   G.shipT = null; G.dkPlan = null; G.sera = { t: -99, k: {} }; G.mines = []; G.vtx = []; G.bh = []; for (const o of SGOB) scene.remove(o.grp); SGOB.length = 0; P.orbT = 0; P.bashT = 0; setupSig(MECH(save.mech)); $('#aiMon') && $('#aiMon').classList.remove('on');
   { const ci = G.chi; if (ci >= 4) ensureLazy('fighter'); if (ci >= 8) ensureLazy('bomber'); if (ci >= 12) ensureLazy('dropship'); if (ci >= 20) ensureLazy('frigate'); if (ci >= 48) ensureLazy('destroyer'); if (ci >= 96) ensureLazy('battleship'); if (ci >= 120) ensureLazy('carrier'); }
@@ -3798,7 +3836,8 @@ function frame(now) {
   ema = lerp(ema, raw * 1000, .05);
   if (G.state === 'play') {     // 느리면 품질을 낮춘다
     slowT = ema > 27 ? slowT + raw : 0;
-    if (slowT > 3) { slowT = 0; if (bloomOn) bloomOn = false; else if (pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - .5); resize(); } }
+    if (slowT > 3 && (save.gq || 'auto') === 'auto') { slowT = 0; if (bloomOn) bloomOn = false; else if (GQ.pk > .5) GQ.pk = .5; else if (pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - .5); resize(); } G.qDown = (G.qDown || 0) + 1; if (!G.qNote) { G.qNote = 1; banner('기기가 버거워해서 화면 효과를 줄였습니다', 1800); } }
+    G.fpsT = (G.fpsT || 0) + raw; G.fpsN = (G.fpsN || 0) + 1;
   }
   let dt = raw;
   if (G.hstop > 0) { G.hstop -= raw; dt *= .05; } else if (G.slow > 0) { G.slow -= raw; dt *= .3; }
@@ -4368,10 +4407,12 @@ function drawProfP() {
     body.innerHTML = `<div class="stw"><div class="str"><span><b>소리</b><small>배경 음악과 효과음</small></span><button class="bs" id="stSnd">${muted ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
       <div class="str"><span><b>스킬 사용</b><small>자동: 적이 가까우면 E·R을 스스로 씀 · 수동: 버튼을 눌러야 씀 (전투 중 T 키)</small></span><button class="bs" id="stSk">${save.skMan ? '수동 · 자동으로' : '자동 · 수동으로'}</button></div>
       <div class="str"><span><b>파일럿 무전</b><small>적을 부수거나 맞을 때 파일럿이 무전·농담을 합니다 (자막 + 음성)</small></span><button class="bs" id="stRad">${save.radioOff ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
+      <div class="str"><span><b>화질</b><small>자동: 느려지면 스스로 효과를 줄임 · 높음: 가장 화려하게 · 낮음: 보급형 휴대폰용(빛 번짐 끔, 입자 절반, 해상도 낮춤)</small></span><button class="bs" id="stGq">${GQN[save.gq || 'auto']} · 바꾸기</button></div>
       <div class="str"><span><b>저장</b><small>진행은 이 기기의 브라우저에 저장됩니다. 브라우저 기록을 지우면 사라집니다.</small></span></div></div>`;
     $('#stSnd').onclick = () => { $('#bSound').click(); drawProfP(); };
     $('#stRad').onclick = () => { save.radioOff = !save.radioOff; persist(); if (save.radioOff && window.speechSynthesis) speechSynthesis.cancel(); drawProfP(); };
     $('#stSk').onclick = () => { save.skMan = !save.skMan; persist(); drawSkMode(); drawProfP(); };
+    $('#stGq').onclick = () => { const o = ['auto', 'high', 'low']; save.gq = o[(o.indexOf(save.gq || 'auto') + 1) % 3]; persist(); applyQ(); drawProfP(); };
   }
 }
 
@@ -5087,7 +5128,8 @@ $('#dClose').addEventListener('click', () => $('#daily').classList.add('hide'));
 function toTitle() { $('#over').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.add('hide'); $('#title').classList.remove('hide'); G.state = 'title'; music.pause(); drawTitle(); enterLobby(); }
 $('#toTitle').addEventListener('click', toTitle);
 $('#resume').addEventListener('click', togglePause);
-$('#quit').addEventListener('click', toTitle);
+$('#fbBtn').addEventListener('click', () => { const m = prompt('이 게임에서 좋았던 점이나 불편했던 점을 짧게 적어 주세요. (개인정보는 적지 마세요)'); if (m && m.trim()) { LSLOG('fb', { m: m.trim().slice(0, 400), ch: (G.chi || 0) + 1 }); flashMsg('고맙습니다! 의견이 전달됐어요'); } });
+$('#quit').addEventListener('click', () => { if (G.state === 'pause' || G.state === 'play' || G.state === 'levelup') lsRunLog('quit', false); toTitle(); });
 $('#mute').addEventListener('click', (e) => { muted = !muted; e.target.textContent = muted ? '소리 켜기' : '소리 끄기'; drawStaticIcons(); });
 // 고정 아이콘(단추·제목)
 function drawStaticIcons() {
