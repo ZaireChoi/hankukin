@@ -108,7 +108,8 @@ const RAR = { N: { nm: '일반', col: '#a7b0c2', mul: 1 }, R: { nm: '희귀', co
 const RAR_ORDER = ['N', 'A', 'R', 'SR', 'SSR', 'UR'];
 const reqRank = (ci) => (ci < 4 ? 0 : ci < 8 ? 1 : ci < 12 ? 2 : ci < 16 ? 3 : ci < 144 ? 4 : 5);   // 1부 1막 일반 · 2막 고급 · 3막 희귀 · 4막 영웅 · 5막~6부 전설 · 7부~ 신화
 const rankGap = (m, ci) => Math.max(0, reqRank(ci) - Math.max(0, RAR_ORDER.indexOf(m.rar || 'N')));
-const reqPow = (ci) => (ci < 24 ? .9 + Math.max(0, ci) * .2 : 5.5 * Math.pow(355 / 5.5, Math.pow((ci - 23) / 216, .42)));   // 장별 요구 화력: 1부는 완만(0.9→5.5), 2부부터 최종장 355까지(최대 성장 381의 93%). 최상위 유저 기준 약 3개월
+const reqPow0 = (ci) => 5.5 * Math.pow(355 / 5.5, Math.pow((ci - 23) / 216, .42));
+const reqPow = (ci) => (ci < 24 ? .9 + Math.max(0, ci) * .2 : ci < 36 ? 5.5 * Math.pow(reqPow0(36) / 5.5, Math.pow((ci - 23) / 13, .8)) : reqPow0(ci));   // 장별 요구 화력: 1부는 완만(0.9→5.5), 2부부터 최종장 355까지(최대 성장 381의 93%). 최상위 유저 기준 약 3개월
 const MECH = (id) => MECHS.find((m) => m.id === id) || MECHS[0];
 // 기종 분류: 장마다 추천 기종이 있고, 맞춰 출격하면 보너스
 const CLS = { 근접: { k: 'katana', ds: '가까이 붙어 베는 기체' }, 사격: { k: 'rifle', ds: '멀리서 쏘는 기체' }, 기동: { k: 'dash', ds: '빠르게 움직이는 기체' }, 중장: { k: 'armor', ds: '튼튼하고 묵직한 기체' } };
@@ -208,8 +209,8 @@ const UP = {
   stunUp:   { ic: '✶', nm: '충격 탄두', max: 4, kind: 'p', ds: ['공격 6% 확률로 1초 기절', '기절 확률 +4%'] },
   aoeUp:    { ic: '✹', nm: '폭렬 탄두', max: 4, kind: 'p', ds: ['처치한 적이 12% 확률로 폭발', '폭발 확률 +8%'] },
   areaUp:   { nm: '범위 증폭기', max: 5, kind: 'p', unl: 7, ds: ['모든 광역 무기의 범위 +12%'] },
-  guard: { nm: '보호 드론', max: 5, kind: 'w', unl: 4, n: [1, 2, 2, 3, 4], rad: [11, 12, 13, 14, 16], cd: [1.1, 1.0, .85, .7, .55],
-    ds: ['기체 가까이 도는 드론이 날아오는 적 탄·레이저·미사일·포탄을 요격', '드론 +1', '요격 범위 확대 · 재요격 빨라짐', '드론 +1 · 재요격 빨라짐', '드론 +1 · 요격 범위 확대'] },
+  guard: { nm: '보호 드론', max: 5, kind: 'w', unl: 4, n: [1, 1, 2, 2, 3], rad: [11, 12, 13, 14, 16], cd: [1.4, 1.2, 1.05, .9, .75],
+    ds: ['기체 가까이 도는 드론이 날아오는 적 탄·레이저·미사일·포탄을 요격', '재요격 빨라짐', '드론 +1 · 요격 범위 확대', '재요격 빨라짐', '드론 +1 · 요격 범위 확대'] },
   // ───── 장을 깰수록 열리는 무기(대부분 광역기)
   flame: { nm: '화염 방사', max: 5, kind: 'w', unl: 3, dmg: [6, 8, 10, 12, 16], rad: [55, 60, 66, 72, 80],
     ds: ['앞쪽 부채꼴로 불길을 뿜어 태운다(화상)', '피해 +30% · 사거리 +10%', '피해 +25%', '피해 +20% · 사거리 +10%', '피해 +35% · 사거리 +10%'] },
@@ -227,9 +228,9 @@ const UP = {
     ds: ['큰 포탄이 터지며 작은 폭탄 5개를 흩뿌린다', '자탄 +1 · 피해 +20%', '피해 +20% · 주기 단축', '자탄 +1 · 범위 확대', '자탄 +1 · 피해 +18%'] },
   laser: { nm: '궤도 레이저', max: 5, kind: 'w', unl: 36, n: [1, 1, 2, 2, 3], dmg: [8, 10, 12, 14, 18], rad: [70, 80, 88, 96, 110],
     ds: ['기체 둘레를 도는 레이저 빔이 닿는 적을 태운다', '길이·피해 증가', '빔 +1', '길이·피해 증가', '빔 +1 · 피해 +28%'] },
-  blackhole: { nm: '중력 특이점', max: 5, kind: 'w', unl: 50, dmg: [12, 15, 19, 24, 30], rad: [55, 60, 66, 72, 80], cd: [9, 8.5, 8, 7, 6],
+  blackhole: { nm: '중력 특이점', max: 5, kind: 'w', unl: 50, dmg: [10, 12, 15, 19, 24], rad: [55, 60, 66, 72, 80], cd: [9, 8.5, 8, 7, 6],
     ds: ['적이 가장 많은 곳에 블랙홀 · 빨아들여 짓누르고 마지막에 붕괴', '피해·범위 증가', '피해·범위 증가', '주기 단축', '피해 +25% · 범위 +11%'] },
-  meteor: { nm: '메테오 낙하', max: 5, kind: 'w', unl: 73, n: [2, 3, 3, 4, 5], dmg: [120, 140, 170, 210, 260], rad: [34, 35, 37, 39, 42], cd: [10, 9, 8, 7, 6],
+  meteor: { nm: '메테오 낙하', max: 5, kind: 'w', unl: 73, n: [2, 3, 3, 4, 5], dmg: [95, 112, 136, 168, 208], rad: [34, 35, 37, 39, 42], cd: [10, 9, 8, 7, 6],
     ds: ['하늘에서 거대 운석을 떨어뜨린다(화상)', '운석 +1', '피해 +20% · 주기 단축', '운석 +1 · 피해 +23%', '운석 +1 · 피해 +24%'] },
   barrage: { nm: '포병 탄막', max: 5, kind: 'w', unl: 97, n: [8, 9, 10, 12, 14], dmg: [50, 60, 72, 88, 110], rad: [18, 18, 20, 21, 23], cd: [8, 7.4, 6.8, 6, 5],
     ds: ['적 무리를 가로지르는 일렬 융단 포격', '포탄 +1 · 피해 +20%', '포탄 +1 · 범위 확대', '포탄 +2 · 피해 +22%', '포탄 +2 · 피해 +25%'] },
@@ -1484,7 +1485,7 @@ const EVO = {
   blackhole: { need: 'elemUp', nm: '사건의 지평선', ds: '특이점 범위 +30% · 피해 2배', mul: { rad: 1.3, dmg: 2 } },
   meteor: { need: 'areaUp', nm: '천벌', ds: '운석 2배 · 피해 +30%', mul: { n: 2, dmg: 1.3 } },
   barrage: { need: 'thruster', nm: '포병 대대', ds: '포탄 2배 · 주기 -25%', mul: { n: 2, cd: .75 } },
-  guard: { need: 'armor', nm: '이지스 편대', ds: '보호 드론 2배 · 재요격 2배 빠름 · 요격하면 탄을 되쏜다', mul: { n: 2, cd: .5 } },
+  guard: { need: 'armor', nm: '이지스 편대', ds: '보호 드론 2배 · 재요격 빨라짐 · 요격하면 탄을 되쏜다', mul: { n: 2, cd: .7 } },
 };
 
 function nearest(x, z, range, skip) {
@@ -1541,18 +1542,18 @@ function densest(r, range) { let best = null, bn = 0; const L = foes(P.x, P.z, r
 let _mineGeo = null, _mineMat = null;
 // ───────── 고유 기술: 기체마다 다른 이름·색·조합(16가지 동작)
 const SGT = {
-  slash: { ic: 'katana', ds: '앞쪽으로 참격파를 부채꼴로 날린다', cd: [5, 4.6, 4.2, 3.8, 3.2], dmg: [40, 52, 66, 82, 105], n: [3, 3, 5, 5, 7] },
-  dash: { ic: 'thruster', ds: '적이 가장 많은 쪽으로 번개처럼 돌진해 길 위의 적을 벤다', cd: [6, 5.5, 5, 4.5, 4], dmg: [60, 78, 98, 120, 150] },
+  slash: { ic: 'katana', ds: '앞쪽으로 참격파를 부채꼴로 날린다', cd: [5, 4.6, 4.2, 3.8, 3.2], dmg: [33, 43, 54, 67, 86], n: [3, 3, 5, 5, 7] },
+  dash: { ic: 'thruster', ds: '적이 가장 많은 쪽으로 번개처럼 돌진해 길 위의 적을 벤다', cd: [6, 5.5, 5, 4.5, 4], dmg: [125, 165, 205, 250, 315] },
   rain: { ic: 'mortar', ds: '적 무리 위에 포탄 비를 쏟아붓는다', cd: [7, 6.5, 6, 5.5, 5], dmg: [36, 44, 54, 66, 80], n: [6, 8, 9, 11, 14] },
-  turret: { ic: 'gatling', ds: '자동 포탑을 세워 10초 동안 가까운 적을 쏜다', cd: [12, 11, 10, 9, 8], dmg: [14, 18, 22, 27, 34], n: [1, 1, 2, 2, 3] },
+  turret: { ic: 'gatling', ds: '자동 포탑을 세워 10초 동안 가까운 적을 쏜다', cd: [12, 11, 10, 9, 8], dmg: [18, 23, 29, 35, 44], n: [1, 1, 2, 2, 3] },
   bash: { ic: 'armor', ds: '주변을 방패로 들이받아 날려 보내고 기절시킨다 · 3초간 받는 피해 -30%', cd: [8, 7.4, 6.8, 6, 5], dmg: [35, 45, 56, 70, 88], rad: [45, 50, 55, 60, 66] },
-  sweep: { ic: 'beam', ds: '굵은 광선으로 앞쪽을 크게 쓸어 버린다', cd: [7, 6.5, 6, 5.5, 5], dmg: [12, 15, 19, 23, 29], rad: [100, 110, 120, 130, 145] },
-  orbit: { ic: 'blade', ds: '6초 동안 칼날 빛이 기체 둘레를 돌며 닿는 적을 벤다', cd: [10, 9.3, 8.6, 7.8, 7], dmg: [12, 15, 19, 24, 30], n: [4, 5, 6, 7, 8] },
+  sweep: { ic: 'beam', ds: '굵은 광선으로 앞쪽을 크게 쓸어 버린다', cd: [7, 6.5, 6, 5.5, 5], dmg: [17, 22, 28, 33, 42], rad: [100, 110, 120, 130, 145] },
+  orbit: { ic: 'blade', ds: '6초 동안 칼날 빛이 기체 둘레를 돌며 닿는 적을 벤다', cd: [10, 9.3, 8.6, 7.8, 7], dmg: [10, 12, 15, 19, 24], n: [4, 5, 6, 7, 8] },
   quake: { ic: 'pulse', ds: '땅을 내리쳐 세 겹의 충격파를 퍼뜨린다(둔화)', cd: [8, 7.4, 6.8, 6, 5], dmg: [30, 38, 48, 60, 76] },
-  storm: { ic: 'missile', ds: '유도 미사일을 한꺼번에 쏟아낸다', cd: [6, 5.6, 5.2, 4.6, 4], dmg: [22, 26, 31, 37, 45], n: [6, 8, 10, 12, 14] },
+  storm: { ic: 'missile', ds: '유도 미사일을 한꺼번에 쏟아낸다', cd: [6, 5.6, 5.2, 4.6, 4], dmg: [40, 47, 56, 67, 81], n: [6, 8, 10, 12, 14] },
   pillar: { ic: 'el_light', ds: '적 위로 빛기둥을 내리꽂는다', cd: [6, 5.6, 5.2, 4.6, 4], dmg: [50, 62, 76, 92, 115], n: [3, 4, 5, 6, 7] },
   elem: { ic: 'elemUp', ds: '기체 계열의 힘을 폭발시켜 주변 적에게 상태 이상을 건다', cd: [9, 8.4, 7.8, 7, 6], dmg: [45, 58, 72, 90, 112], rad: [55, 60, 66, 72, 80] },
-  clone: { ic: 'bits', ds: '분신 기체를 불러내 10초 동안 함께 싸운다', cd: [14, 13, 12, 11, 10], n: [1, 2, 2, 3, 3] },
+  clone: { ic: 'bits', ds: '분신 기체를 불러내 12초 동안 함께 싸운다', cd: [14, 13, 12, 11, 10], n: [2, 3, 3, 4, 5] },
   gravity: { ic: 'el_dark', ds: '적을 한곳으로 끌어모은 뒤 터뜨린다', cd: [10, 9.3, 8.6, 7.8, 7], dmg: [70, 88, 110, 136, 170], rad: [70, 75, 80, 88, 95] },
   snipe: { ic: 'rail', ds: '보스나 적 무리를 꿰뚫는 초장거리 저격', cd: [5, 4.6, 4.2, 3.8, 3.4], dmg: [120, 150, 185, 230, 290] },
   repair: { ic: 'heal', ds: '긴급 정비로 내구를 되찾고 보호막을 두른다', cd: [16, 15, 14, 12.5, 11], n: [8, 10, 12, 15, 18] },
@@ -1606,7 +1607,7 @@ function sigFire(k) {
     case 'elem': { const L = foes(P.x, P.z, R0), el = SGM.el; ring(P.x, P.z, 8, R0, .5, col); burst(P.x, 8, P.z, 36, col, 130, .55, 11); lightFlash(P.x, 14, P.z, col, 50 + R0, .3);
       for (const e of L) { dealDmg(e, D0, 0, 0, 1.5); if (el === 'fire') applySt(e, 'burn', 4, 10); else if (el === 'ice') applySt(e, 'frz', 1.6); else if (el === 'elec') applySt(e, 'stun', .9); else if (el === 'wind') applySt(e, 'conf', 2.5); else if (el === 'dark') { applySt(e, 'weak', 3); applySt(e, 'vul', 3); } else if (el === 'light') applySt(e, 'vul', 3); else applySt(e, 'slw', 2.5); }
       if (el === 'water') { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .04); } sfx.boom(); return true; }
-    case 'clone': for (let i = 0; i < N0; i++) { const a = rand(0, TAU); mkAlly('robo', P.x + Math.cos(a) * 22, P.z + Math.sin(a) * 22, 10); } return true;
+    case 'clone': for (let i = 0; i < N0; i++) { const a = rand(0, TAU); mkAlly('robo', P.x + Math.cos(a) * 22, P.z + Math.sin(a) * 22, 12); } return true;
     case 'gravity': { const L = foes(P.x, P.z, R0); if (L.length < 3) return false; const cx = P.x + Math.sin(aim) * 30, cz = P.z + Math.cos(aim) * 30; for (const e of L) if (e.T.r <= 10) { e.kx += (cx - e.x) * 2.2; e.kz += (cz - e.z) * 2.2; } ring(cx, cz, R0, 6, .5, col); later(.55, () => { explode(cx, cz, 40, D0, col); screenFlash('#b47aff', .12, .3); }); tone(90, 40, .7, 'sine', .08); return true; }
     case 'snipe': { const tg = (G.boss && !G.boss.dead && Math.hypot(G.boss.x - P.x, G.boss.z - P.z) < 280) ? G.boss : tgD; if (!tg) return false; const a = Math.atan2(tg.x - P.x, tg.z - P.z); beamFx(P.x, 12 + P.alt, P.z, P.x + Math.sin(a) * 280, 10, P.z + Math.cos(a) * 280, 2.6, col, .2); lineHit(P.x, P.z, a, 280, 7, D0, 1.5); flare(P.x, 12, P.z, col, 20, .1); tone(1800, 200, .25, 'square', .05); return true; }
     case 'repair': { if (P.hp > P.maxHp * .85) return false; const h = Math.round(P.maxHp * N0 / 100); P.hp = Math.min(P.maxHp, P.hp + h); P.bar = Math.max(P.bar || 0, Math.round(P.maxHp * .08)); P.barT = Math.max(P.barT || 0, 4); num(P.x, 26, P.z, '+' + h, '#7dff9a', 18); ring(P.x, P.z, 4, 30, .4, 0x7dff9a); return true; }
@@ -1688,7 +1689,7 @@ function newWeapons(dt) {
   if (lvOf('meteor') && E.length && cdOk('meteor', dt, st('meteor', 'cd'))) { const L = foes(P.x, P.z, 170); for (let i = 0; i < st('meteor', 'n') && L.length; i++) { const e = L[Math.random() * L.length | 0], x = e.x, z = e.z, R = st('meteor', 'rad'), d0 = st('meteor', 'dmg');
       later(i * .25, () => decal(x, z, R, 1, 0xff6a2a, () => { beamFx(x + 50, 260, z - 40, x, 0, z, 4.5, 0xffa04a, .35); explode(x, z, R, d0, 0xff6a2a); for (const o of foes(x, z, R)) applySt(o, 'burn', 3, 10); G.shake = Math.max(G.shake, 4); })); } }
   if (lvOf('barrage') && E.length && cdOk('barrage', dt, st('barrage', 'cd'))) { const tg = densest(40, 170); if (tg) { const a = Math.atan2(tg.x - P.x, tg.z - P.z), n = st('barrage', 'n'), R = st('barrage', 'rad'), d0 = st('barrage', 'dmg');
-      for (let i = 0; i < n; i++) { const q = 40 + i * 12, x = P.x + Math.sin(a) * q + rand(-6, 6), z = P.z + Math.cos(a) * q + rand(-6, 6); later(i * .09, () => decal(x, z, R, .45, 0xffd27a, () => explode(x, z, R, d0, 0xffb84a))); } } }
+      for (let i = 0; i < n; i++) { const q = 22 + i * 10, x = P.x + Math.sin(a) * q + rand(-6, 6), z = P.z + Math.cos(a) * q + rand(-6, 6); later(i * .09, () => decal(x, z, R, .45, 0xffd27a, () => explode(x, z, R, d0, 0xffb84a))); } } }
 }
 function updPlayer(dt) {
   readMove(); tickLater(dt);
@@ -4724,6 +4725,11 @@ const UPG = [
 const UPG_MAX = 10, upCost = (lv) => Math.round(80 * Math.pow(1.45, lv));
 const starOf = (id) => save.own[id] || 0, rarOf = (m) => RAR[m.rar || 'N'];
 const powMul = (m) => rarOf(m).mul * (1 + .06 * Math.max(0, starOf(m.id) - 1));
+// 전투력 = 화력과 내구를 한 숫자로(전투 중 적 세기 조절과 같은 기준). 로비에서 잠깐 계산하고 원래대로 돌려놓는다
+function lobbyPow(m, ci) { const bk = { ...P }, bw = { ...P.w }; let d = 1, h = 132; try { applyMech(m); const ok = CHAPTERS[ci].rec.includes(m.cls); d = P.dmgMul * (ok ? 1.15 : 1); h = P.maxHp * (ok ? 1.1 : 1); } catch (e) { } for (const k of Object.keys(P)) if (!(k in bk)) delete P[k]; Object.assign(P, bk); P.w = bw; return Math.round(100 * Math.sqrt(d * 1.15 * Math.pow(h / 132, 1 / .895))); }
+function needPow(ci) { const th = CHAPTERS[ci].th || 1; return Math.round(100 * Math.max(1.15 * (1 + .35 * (th - 1)), reqPow(ci))); }
+function powHtml(m, ci) { const my = lobbyPow(m, ci), nd = needPow(ci), r = my / nd, c = r >= 1 ? '#7dff9a' : r >= .8 ? '#ffd166' : '#ff8a7a', t = r >= 1 ? '충분' : r >= .8 ? '조금 부족 · 어려움' : '많이 부족 · 강화 필요';
+  return `<div class="powL"><span>권장 전투력 <b>${nd.toLocaleString()}</b></span><span>내 전투력 <b style="color:${c}">${my.toLocaleString()}</b></span><em style="color:${c}">${t}</em></div>`; }
 function applyMech(m) {
   const U = (k) => save.up[k] || 0, pm = powMul(m);
   P.maxHp = Math.round(100 * m.hp * pm * (1 + .06 * U('armor'))); P.dmgMul = m.dmg * pm * (1 + .05 * U('power'));
@@ -5089,7 +5095,7 @@ function drawTitle() {
   // 챕터
   save.ch = clamp(save.ch, 1, save.chMax); const ci = save.ch - 1, C0 = CHAPTERS[ci];
   $('#chNo').textContent = `${stLabel(ci)} · ${ACTS[C0.a].nm}`; $('#chNm').textContent = C0.nm; $('#chStars').textContent = chStarsTxt(ci);
-  { const cl = MECH(save.mech).cls, ok = C0.rec.includes(cl); const gp = rankGap(MECH(save.mech), CHAPTERS.indexOf(C0)), rq = RAR[RAR_ORDER[reqRank(CHAPTERS.indexOf(C0))]].nm; $('#chRec').innerHTML = `<small>추천</small>${recHtml(C0, cl)}<em class="${ok ? 'ok' : ''}">${ok ? '보너스 적용 · 화력 +15% 내구 +10%' : '추천 기종이면 화력 +15% 내구 +10%'}</em>${gp ? `<em class="warn" style="color:#ff8a7a"> · 권장 등급 ${rq} 이상 · 지금 기체는 매우 어렵습니다</em>` : `<em> · 권장 등급 ${rq} 이상</em>`}`; }
+  { const cl = MECH(save.mech).cls, ok = C0.rec.includes(cl); const gp = rankGap(MECH(save.mech), CHAPTERS.indexOf(C0)), rq = RAR[RAR_ORDER[reqRank(CHAPTERS.indexOf(C0))]].nm; $('#chRec').innerHTML = `<small>추천</small>${recHtml(C0, cl)}<em class="${ok ? 'ok' : ''}">${ok ? '보너스 적용 · 화력 +15% 내구 +10%' : '추천 기종이면 화력 +15% 내구 +10%'}</em>${gp ? `<em class="warn" style="color:#ff8a7a"> · 권장 등급 ${rq} 이상 · 지금 기체는 매우 어렵습니다</em>` : `<em> · 권장 등급 ${rq} 이상</em>`}${powHtml(MECH(save.mech), CHAPTERS.indexOf(C0))}`; }
   $('#chPrev').disabled = save.ch <= 1; $('#chNext').disabled = save.ch >= save.chMax; $('#chPrev').style.opacity = save.ch <= 1 ? .3 : 1; $('#chNext').style.opacity = save.ch >= save.chMax ? .3 : 1;
 }
 let mapAct = null, mapPart = null;
@@ -5254,4 +5260,4 @@ async function makeThumb(id, size = 512, bg = 0x0d1428) {
   thumbR.render(sc, cam2); const url = thumbR.domElement.toDataURL('image/jpeg', .9);
   par.add(P.wrap); extra.forEach((o) => scene.add(o)); G.state = st; save.mech = sm; return url;
 }
-if (location.search.includes('dev')) window.__g = { spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
+if (location.search.includes('dev')) window.__g = { spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get UP() { return UP; }, get SGT() { return SGT; }, get SIG() { return SIG; }, setupSig: (m) => setupSig(m), reqPow: (c) => reqPow(c), get CHAPTERS() { return CHAPTERS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };

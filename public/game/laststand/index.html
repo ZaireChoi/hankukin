@@ -282,6 +282,7 @@ button{font-family:inherit;cursor:pointer}
 #chRec .rec{margin:0}
 #chRec em{font-style:normal;font-size:10px;opacity:.6;width:100%}
 #chRec em.ok{color:#8ff0b8;opacity:1}
+#chRec .powL{width:100%;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:11px;margin-top:2px}#chRec .powL span{color:var(--tx2,#b8c4d8);display:inline-flex !important;gap:5px;align-items:baseline;width:auto !important;letter-spacing:0}#chRec .powL b{font-size:13px;color:#fff;display:inline !important}#chRec .powL em{width:auto;opacity:1;font-size:10.5px}
 #mdet .clsb{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:#ffffff18;vertical-align:middle}
 #mdet .clsb svg{width:12px;height:12px}
 .cc{position:relative;text-align:left;padding:12px 12px 30px;border-radius:10px;border:1px solid #ffffff22;color:inherit;min-height:0;overflow:hidden;
@@ -492,6 +493,8 @@ button{font-family:inherit;cursor:pointer}
 #chMap .ico{font-size:20px;color:var(--ac)}
 #start{flex:0 0 auto;min-width:200px;padding:0 30px;font:900 22px var(--ff);letter-spacing:8px;color:#1a1206;background:linear-gradient(180deg,#ffd36b,#f2a93a);border-radius:0;box-shadow:none;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
 #help{display:none}
+@media (min-width:641px){#chap{max-width:900px;padding:5px 6px}.chinfo{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center}.chinfo>small,.chinfo>b,.chinfo>#chStars{grid-column:1;max-width:230px}.chinfo>#chStars{line-height:1.1}.chinfo #chRec{grid-column:2;grid-row:1/span 3;margin-top:0;padding-left:14px;border-left:1px solid #ffffff14;row-gap:2px;column-gap:6px}.chinfo #chRec em{width:auto;line-height:1.35}.chinfo #chRec .powL{margin-top:0}#start{min-width:180px}}
+@media (max-width:640px){.chinfo>b{display:inline-block;max-width:62%;vertical-align:middle}.chinfo>#chStars{display:inline-block;margin-left:8px;vertical-align:middle}#chRec>em:not(.warn):not(.ok){display:none}#chRec .powL{gap:8px;row-gap:0}#chRec .powL em{font-size:10px}}
 #load{bottom:auto;top:58px}
 /* 기체 목록 창 */
 .scr{justify-content:flex-start;padding:0;background:linear-gradient(180deg,#0b0f18f8,#06080df8);overflow-y:auto}
@@ -865,7 +868,7 @@ img.ico.ii.sq{object-fit:cover;border-radius:18%;box-shadow:0 0 0 1px #ffffff22}
 <script src="lib/ascend_tf3.js?v=3"></script>
 <script src="lib/galaxy.js?v=1"></script>
 <script src="lib/gicons.js?v=1"></script>
-<script type="module" src="game.js?v=52"></script>
+<script type="module" src="game.js?v=53"></script>
 <script type="module" src="challenge.js?v=5"></script>
 </body>
 </html>
