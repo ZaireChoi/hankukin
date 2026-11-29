@@ -854,8 +854,7 @@ function openGuard() {
 function enterDay() {
   G.phase = 'day'; G.padKey = '';
   $('btnBattle').classList.add('on');
-  for (const t of G.turrets) t.hp = t.max;
-  for (const w of G.walls) if (w.built) w.hp = w.max;
+  { const k = rpFirst() ? 1 : 0.5; for (const t of G.turrets) t.hp = Math.min(t.max, t.hp + (t.max - t.hp) * k); for (const w of G.walls) if (w.built) w.hp = w.hp > 0 || rpFirst() ? Math.min(w.max, w.hp + (w.max - w.hp) * k) : 0; }   /* RPR1-day 밤새 일꾼이 잃은 체력 절반을 고친다(첫 판은 가득). 무너진 성벽·시설은 재건 */
 }
 const bPanel = $('buildPanel'), bpTitle = $('bpTitle'), bpRow = $('bpRow');
 /* 건설 카드: 그림 칸 줄 + 설명 상자 + 건설 단추 (후더덕식) */
@@ -874,13 +873,13 @@ function lvInfo(k, lv) {
   if (d.dps) return '초당 피해 ' + Math.round(d.dps * m) + ' · 사거리 ' + d.range;
   return d.d;
 }
-function buildUI() {
+function buildUI() { rpAllUI(); /* RPR1-ui */
   const p = G.player; let pad = -1, bd = 60;
   for (let i = 0; i < PADS.length; i++) { const dd = Math.hypot(PADS[i][0] - p.x, PADS[i][1] + 6 - p.y); if (dd < bd) { bd = dd; pad = i; } }
   const nearHQ = pad < 0 && Math.hypot(p.x - G.shrine.x, p.y - G.shrine.y) < 140;
   const nearWall = pad < 0 && !nearHQ && Math.abs(p.y - WALL_Y) < 70 && !(ocMine() === 0 && (G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && window.JZMeta && JZMeta.save && (JZMeta.save().plays | 0) <= 1)); /* OC4-wallcond */ /* OC3-wall 첫 판: 첫 시설 전엔 성벽 단추 숨김 */
   const t = pad < 0 ? null : G.turrets.find(o => o.pad === pad);
-  const key = pad + '|' + nearHQ + '|' + nearWall + '|' + G.wallLv + '|' + G.hq + '|' + (t ? t.type + t.lv : selBuild) + '|' + G.gold;
+  const key = pad + '|' + nearHQ + '|' + nearWall + '|' + G.wallLv + '|' + G.hq + '|' + (t ? t.type + t.lv + '/' + Math.round(t.hp) : (G.ruins || []).some(r => r.pad === pad) ? 'R' : selBuild) + '|' + G.gold + '|' + Math.round(G.shrine.hp) + '|' + G.walls.reduce((a, w) => a + Math.round(w.hp), 0); /* RPR1-key */
   if (key === G.padKey) return; G.padKey = key; G.nearPad = pad;
   if (pad < 0 && !nearHQ && !nearWall) { bPanel.classList.remove('on'); return; }
   const btn = (label, cost, ok, fn, cls) => { const b = document.createElement('button'); b.className = 'bbtn ' + (cls || '') + (ok ? '' : ' no'); b.innerHTML = label + (cost != null ? '<small><i></i>' + cost + '</small>' : ''); b.addEventListener('click', ev => { ev.stopPropagation(); if (ok) fn(); }); return b; };
@@ -889,11 +888,18 @@ function buildUI() {
   if (nearWall) {
     const cost = 80 + G.wallLv * 70;
     info.innerHTML = '<div class="bthumb" style="background-image:url(sprites/wall.png)"></div><b>' + (G.wallLv ? G.wallLv + '레벨 성벽' : '성벽 (없음)') + '</b><p>지상 좀비가 성벽부터 부숴야 들어온다. 성문 포함</p>' + (G.wallLv < 5 ? '<p class="nx">' + (G.wallLv + 1) + '레벨: 성벽 체력 ' + Math.round(100 + 45 * G.wallLv) + '%</p>' : '<p class="nx">최고 레벨</p>');
-    if (G.wallLv < 5) acts.appendChild(btn(G.wallLv ? '강화' : '건설', cost, G.gold >= cost, () => buildWalls(false), 'big'));
+    { const rc = G.wallLv ? rpCost('walls') : 0, rr = G.wallLv ? rpCost('wallsRe') : 0; if (rc || rr) info.innerHTML += '<p class="nx" style="color:#ffb0a0">' + (window.IS_EN ? 'Wall HP ' : '성벽 체력 ') + Math.round(G.walls.reduce((a, w) => a + Math.max(0, w.hp), 0) / G.walls.reduce((a, w) => a + w.max, 0) * 100) + '%' + (rr ? (window.IS_EN ? ' · broken: ' : ' · 무너진 곳 ') + G.walls.filter(w => w.built && w.hp <= 0).length : '') + '</p>'; if (rc) acts.appendChild(btn(RPI + (window.IS_EN ? 'Repair' : '보수'), rc, G.gold >= rc, () => rpDo('walls'), 'big')); if (rr) acts.appendChild(btn(RPI + (window.IS_EN ? 'Rebuild' : '재건'), rr, G.gold >= rr, () => rpDo('wallsRe'), 'big')); }   /* RPR1-wui */
+    if (G.wallLv < 5) acts.appendChild(btn(G.wallLv ? '강화' : '건설', cost, G.gold >= cost, () => buildWalls(false), rpCost('walls') || rpCost('wallsRe') ? '' : 'big'));
   } else if (nearHQ) {
     const H2 = D.HQ[G.hq + 1];
     info.innerHTML = '<b>' + G.hq + '레벨 사당(본부)</b><p>시설 최대 ' + D.HQ[G.hq].max + '레벨 · 동료 ' + D.HQ[G.hq].comps + '명</p>' + (H2 ? '<p class="nx">다음: 시설 ' + H2.max + '레벨까지' + (H2.comps > D.HQ[G.hq].comps ? ', 동료 +1' : '') + ', 밤마다 엽전 +' + H2.gold + '</p>' + '<p class="nx">' + '건설 칸 ' + slotMax() + ' → ' + slotMax(G.hq + 1) + '</p>' + (hqOpens() ? '<p class="nx">' + '상한 증가: ' + hqOpens() + '</p>' : '') : '<p class="nx">최고 레벨</p>');
+    { const rc = rpCost(G.shrine); if (rc) { info.innerHTML += '<p class="nx" style="color:#ffb0a0">' + (window.IS_EN ? 'Shrine HP ' : '사당 체력 ') + Math.round(G.shrine.hp / G.shrine.max * 100) + '%' + (window.IS_EN ? ' · repair: once a day, up to +' : ' · 보수는 하루 한 번 최대 +') + Math.round(rpSh() * 100) + '%</p>'; acts.appendChild(btn(RPI + (window.IS_EN ? 'Repair' : '보수'), rc, G.gold >= rc, () => rpDo(G.shrine), 'big')); } }   /* RPR1-hui */
     if (H2) acts.appendChild(btn('강화', H2.cost, G.gold >= H2.cost, () => upHQ(false)));
+  } else if (!t && (G.ruins || []).some(r => r.pad === pad)) { /* RPR1-rbui 잔해: 재건 또는 치우기 */
+    const R = G.ruins.find(r => r.pad === pad), d = TUR[R.type], rc = rpCost(R);
+    info.innerHTML = '<div class="bthumb" style="background-image:url(sprites/' + d.spr + '.png);filter:grayscale(1) brightness(.7)"></div><b>' + (window.IS_EN ? 'Ruined Lv' + R.lv + ' ' + d.name : '부서진 ' + R.lv + '레벨 ' + d.name) + '</b><p>' + (window.IS_EN ? 'Rebuild it at the same level, or clear the ruin.' : '재건하면 ' + R.lv + '레벨 그대로 돌아온다. 치우면 빈 자리') + '</p>' + (rpDisc() < 1 ? '<p class="nx">' + (window.IS_EN ? 'Choe Mu-seon: -30%' : '최무선 대장장이 -30%') + '</p>' : '');
+    acts.appendChild(btn(RPI + (window.IS_EN ? 'Rebuild' : '재건'), rc, G.gold >= rc, () => rpDo(R), 'big'));
+    acts.appendChild(btn(window.IS_EN ? 'Clear' : '치우기', null, true, () => { G.ruins = G.ruins.filter(o => o !== R); FX.smoke(R.x, R.y, 6); G.padKey = ''; }, 'sell'));
   } else if (!t) {
     for (const k in TUR) { const d = TUR[k], b = document.createElement('button'), lockCh = D.tUnlocked && !D.tUnlocked(k, G.ch, G.nm) ? D.TUR_UNLOCK[k] : 0; b.className = 'bic' + (k === selBuild ? ' sel' : '') + (G.gold < d.cost || lockCh || buildBlock(k) ? ' no' : '') + (lockCh ? ' lock' : ''); b.innerHTML = '<i style="background-image:url(sprites/' + d.spr + '.png)"></i><span>' + d.name + '</span>' + (lockCh ? '' : '<em style="position:absolute;left:-4px;top:-6px;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:' + (tCount(k) >= tCap(k) ? '#8a2a1a' : 'rgba(30,20,10,.85)') + ';border-radius:8px;padding:1px 6px">' + tCount(k) + '/' + tCap(k) + '</em>') + (lockCh ? '<em class="blk">🔒' + lockCh + '장</em>' : (G.chEl && TUR_EL[k] === G.chEl.el ? '<em class="bel" style="background:' + D.EL[G.chEl.el].c + '">유리</em>' : '')); b.addEventListener('click', ev => { ev.stopPropagation(); selBuild = k; G.padKey = ''; }); bpRow.appendChild(b); }
     const d = TUR[selBuild];
@@ -904,7 +910,8 @@ function buildUI() {
   } else {
     const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6)), cap = D.HQ[G.hq].max;
     info.innerHTML = '<div class="bthumb" style="background-image:url(sprites/' + d.spr + '.png)"></div><b>' + t.lv + '레벨 ' + d.name + '</b><p>' + lvInfo(t.type, t.lv) + '</p>' + (t.lv < 5 ? '<p class="nx">다음 ' + (t.lv + 1) + '레벨: ' + lvInfo(t.type, t.lv + 1) + (t.lv >= cap ? ' (사당 레벨 필요)' : '') + '</p>' : '<p class="nx">최고 레벨</p>') + pairTxt(t.type);
-    if (t.lv < 5) acts.appendChild(btn('강화', up, G.gold >= up && t.lv < cap, () => upTurret(t, false), 'big'));
+    if (t.hp < t.max - 0.5) { const rc = rpCost(t); info.innerHTML += '<p class="nx" style="color:#ffb0a0">' + (window.IS_EN ? 'HP ' : '체력 ') + Math.round(t.hp / t.max * 100) + '%' + (rpDisc() < 1 ? (window.IS_EN ? ' · Choe Mu-seon -30%' : ' · 최무선 -30%') : '') + '</p>'; acts.appendChild(btn(RPI + (window.IS_EN ? 'Repair' : '보수'), rc, G.gold >= rc, () => rpDo(t), 'big')); }   /* RPR1-tui */
+    if (t.lv < 5) acts.appendChild(btn('강화', up, G.gold >= up && t.lv < cap, () => upTurret(t, false), t.hp < t.max - 0.5 ? '' : 'big'));
     acts.appendChild(btn('거두기', '+' + Math.round(d.cost * 0.7), true, () => { G.gold += Math.round(d.cost * 0.7); if (G.log) { G.log.refund += Math.round(d.cost * 0.7); G.log.sold++; } G.turrets = G.turrets.filter(o => o !== t); FX.smoke(t.x, t.y, 6); G.padKey = ''; }, 'sell'));
   }
   bpTitle.appendChild(info); bpTitle.appendChild(acts);
@@ -923,7 +930,7 @@ function soldierMax() { return Math.min(36, 6 + 3 * G.hq + 2 * (actNum() - 1)); 
 function build(pad, k) {
   if (D.tUnlocked && !D.tUnlocked(k, G.ch, G.nm)) { G.bubble = { s: TUR[k].name + '은(는) ' + D.TUR_UNLOCK[k] + '장에서 열려요', t: 2 }; return false; }
   { const blk = buildBlock(k); if (blk) { G.bubble = { s: blockMsg(k, blk), t: 2 }; G.padKey = ''; return false; } }
-  const d = TUR[k]; if (G.gold < d.cost || G.turrets.some(t => t.pad === pad)) return;
+  const d = TUR[k]; if (G.gold < d.cost || G.turrets.some(t => t.pad === pad) || (G.ruins || []).some(r => r.pad === pad)) return; /* RPR1-bpad */
   G.gold -= d.cost; if (G.log) { G.log.spent += d.cost; G.log.builds.push([k, G.night + 1, G._fb ? 1 : 0]); }
   const t = { type: k, lv: 1, pad, x: PADS[pad][0], y: PADS[pad][1], r: 16, hp: d.hp, max: d.hp, cd: rnd(0, 0.4), hitT: 0, pulse: 0, fire: 0, rise: 0.45 };
   G.turrets.push(t); G.tBuilt = (G.tBuilt || 0) + 1;
@@ -935,7 +942,7 @@ $('btnBattle').addEventListener('click', () => startNight());
 function clearCombat() { if (!G) return; G.eshots = []; G.shots = []; G.zones = []; G.queue = []; G.tele = []; G.beams = []; G.marks = []; G.vortexes = []; G.waves = []; G.bigs = []; if (G.pzs) G.pzs = []; G.spirits = []; if (G.gadgets) G.gadgets = []; for (const c of (G.comps || [])) { c.fire = 0; c.atkK = null; } if (G.player) { G.player.fire = 0; } }
 function startNight() { clearCombat();
   if (!G || G.phase !== 'day') return;
-  $('btnBattle').classList.remove('on'); bPanel.classList.remove('on');
+  $('btnBattle').classList.remove('on'); bPanel.classList.remove('on'); rpAllHide(); /* RPR1-hide */
   if (G.log) G.log.nights.push(logSnap('dusk'));
   G.phase = 'night'; G.time = 0; G.spawnAcc = 0; G.eliteIdx = 0; G.bossOut = false; if (G.night === 0) G.queue.push({ t: 1.8, fn: () => heroSay(0) });
   if (fxN('shield')) G.shield = G.player.max * 0.25;
@@ -1361,7 +1368,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
     if (G.dawnT <= 0) {
       let inc = 0; for (const t of G.turrets) if (TUR[t.type].income) inc += TUR[t.type].income * t.lv * (pairOn('p_dok') ? 2 : 1);
       if (G.log) G.log.nights.push(logSnap('dawn', { inc: 95 + G.night * 28 + inc }));
-      G.gold += Math.round((95 + G.night * 28 + inc) * (G.trT && G.trT.gold || 1)); for (const t of G.turrets) t.hp = t.max; /* 새벽마다 시설 수리 */
+      G.gold += Math.round((95 + G.night * 28 + inc) * (G.trT && G.trT.gold || 1)); /* RPR1-dawn 새벽 수리는 enterDay 에서 절반만 */
       G.night++;
       if (G.obj && G.obj.beacon && G.obj.beacon.hp > 0) { G.obj.beacon.hp = Math.min(G.obj.beacon.max, G.obj.beacon.hp + G.obj.beacon.max * 0.5); G.obj.bwarn = 0; }
       if (G.mode === 'endless' && G.night >= G.nights.length) { const L = G.nights[G.nights.length - 1]; G.nights.push(Object.assign({}, L, { name: (G.night + 1) + '번째 밤', hp: L.hp * 1.22, rate: [L.rate[0] * 1.08, L.rate[1] * 1.08], kind: G.night % 3 === 2 ? 'boss' : 'elite', boss: G.night % 3 === 2 ? pick(['mujang', 'zbear', 'ztiger', 'zox']) : null, elites: [0.45] })); }
@@ -2504,7 +2511,7 @@ function enemies(dt) {
   }
   G.eshots = G.eshots.filter(a => a.life > 0);
   const before = G.turrets.length;
-  G.turrets = G.turrets.filter(t => { if (t.hp > 0) return true; G.tLost = (G.tLost || 0) + 1; FX.explode(t.x, t.y - 30, 70); FX.debris(t.x, t.y, 16, '#6a5a48', 380); sfx('boom'); return false; });
+  G.turrets = G.turrets.filter(t => { if (t.hp > 0) return true; G.tLost = (G.tLost || 0) + 1; /* RPR1-push */ (G.ruins = G.ruins || []).push({ ruin: 1, type: t.type, lv: t.lv, pad: t.pad, x: t.x, y: t.y, free: t.free }); FX.explode(t.x, t.y - 30, 70); FX.debris(t.x, t.y, 16, '#6a5a48', 380); sfx('boom'); return false; });
   if (G.turrets.length < before) G.banner = { s: '시설이 무너졌다', t: 1.6, kind: 'elite' };
 }
 
@@ -2512,6 +2519,49 @@ function enemies(dt) {
 function allyBlock(x) { if (!G.wallLv) return null; for (const w of G.walls) if (w.hp > 0 && !w.gate && Math.abs(x - w.x) < 44) return w; return null; }
 function allyCross(o, ty) { /* 성벽 건너편으로 가야 하면 먼저 성문(또는 무너진 곳) 쪽으로 옆걸음 */ if (!G.wallLv) return null; if ((o.y > WALL_Y + 8 && ty < WALL_Y - 8) || (o.y < WALL_Y - 8 && ty > WALL_Y + 8)) { const gx = gapX(o.x), side = o.y < WALL_Y ? -1 : 1; for (const w of G.walls) if (w.gate && Math.abs(w.x - o.x) < 90) w.openT = 1; if (Math.abs(gx - o.x) > 30 && Math.abs(o.y - WALL_Y) > 20) return { x: gx, y: WALL_Y + side * 34 }; return { x: gx + clamp(o.x - gx, -16, 16), y: WALL_Y - side * 46 }; } return null; }
 function wallAt(x) { if (!G.wallLv) return null; for (const w of G.walls) if (w.hp > 0 && Math.abs(x - w.x) < (w.gate ? 68 : 44)) return w; return null; }
+/* RPR1-core 건물 보수(사용자 11-29: "건물의 일부가 부서지면 보수라는 것이 있어야겠다")
+   낮: 깎인 시설 가까이 가면 '보수'(값 = 시설 값 x 잃은 체력 비율 x 0.5, 최소 5), 부서진 시설은 잔해로 남아 '재건'(들인 엽전의 60%, 레벨 그대로).
+   새벽 자동 수리는 잃은 체력의 절반만(1장 첫 판은 예전처럼 가득). 최무선(대장장이)이 있으면 보수·재건 -30%. */
+function rpFirst() { return !!G && G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && !!window.JZMeta && !!JZMeta.save && (JZMeta.save().plays | 0) <= 1; }
+function rpDisc() { return G.comps && G.comps.some(c => c.id === 'daejang' && c.active) ? 0.7 : 1; }
+function tVal(t) { const d = TUR[t.type]; let v = d.cost; for (let l = 1; l < (t.lv || 1); l++) v += Math.round(d.cost * (0.8 + l * 0.6)); return v; }
+function wSegVal() { let v = 0; for (let l = 0; l < G.wallLv; l++) v += 80 + l * 70; return v / Math.max(1, G.walls.length); }
+function shVal() { let v = 240; for (let h = 2; h <= G.hq; h++) v += D.HQ[h].cost || 0; return v * 2; }   /* 사당은 값이 커서(지는 조건) 보수가 비싸다 */
+function rpSh() { return window.RP_SH != null ? +window.RP_SH : 0.2; }   /* 사당은 지는 조건이라 하루 한 번 최대 20%만(시뮬: 가득 고치면 22장 승률 25%→75%) */
+function rpC(v, lost) { return Math.max(5, Math.round(v * lost * 0.5 * rpDisc())); }
+function rpCost(o) {
+  if (o === 'walls') { let c = 0; for (const w of G.walls) if (w.built && w.hp > 0 && w.hp < w.max - 0.5) c += Math.max(1, Math.round(wSegVal() * (1 - w.hp / w.max) * 0.5 * rpDisc())); return c ? Math.max(5, c) : 0; }
+  if (o === 'wallsRe') { let c = 0; for (const w of G.walls) if (w.built && w.hp <= 0) c += Math.round(wSegVal() * 0.6 * rpDisc()); return c ? Math.max(5, c) : 0; }
+  if (o === G.shrine) return o.hp < o.max - 0.5 && G.rpShN !== G.night && rpSh() > 0 ? rpC(shVal(), Math.min(rpSh(), 1 - o.hp / o.max)) : 0;   /* 사당: 하루 한 번, 최대 rpSh 만큼 */
+  if (o.ruin) return Math.max(5, Math.round(tVal(o) * 0.6 * rpDisc()));
+  return o.hp < o.max - 0.5 ? rpC(tVal(o), 1 - o.hp / o.max) : 0;
+}
+function rpHit(x, y) { /* 망치질: 탕·탕·탕 */ for (let i = 0; i < 3; i++) setTimeout(() => { if (!G) return; FX.spark(x + rnd(-14, 14), y - 30 + rnd(-10, 10), '255,230,150', 10, 220); FX.debris(x, y - 10, 3, '#8a7a60', 140); sfx('build', 0.55); }, i * 140); FX.ring(x, y, 70, '160,230,140', 0.5, 6); FX.num(x, y - 70, window.IS_EN ? 'Repaired!' : '보수 완료!', false, '#9ff07a'); }
+function rpDo(o, quiet) {
+  const c = rpCost(o); if (!c || G.gold < c) return false;
+  G.gold -= c; G.rpSpent = (G.rpSpent || 0) + c; if (G.log) { G.log.spent += c; G.log.rp = (G.log.rp || 0) + c; }
+  if (o === 'walls') { for (const w of G.walls) if (w.built && w.hp > 0) w.hp = w.max; if (!quiet) rpHit(CX, WALL_Y); }
+  else if (o === 'wallsRe') { for (const w of G.walls) if (w.built && w.hp <= 0) { w.hp = w.max; FX.smoke(w.x, WALL_Y, 3, '200,190,170', 16, 30); } if (!quiet) rpHit(CX, WALL_Y); }
+  else if (o.ruin) { G.ruins = G.ruins.filter(r => r !== o); const d = TUR[o.type], t = { type: o.type, lv: o.lv, pad: o.pad, x: o.x, y: o.y, r: 16, hp: 0, max: d.hp * (1 + 0.4 * (o.lv - 1)), cd: rnd(0, 0.4), hitT: 0, pulse: 0, fire: 0, rise: 0.45 }; if (o.free) t.free = o.free; t.hp = t.max; G.turrets.push(t); if (!quiet) { FX.smoke(t.x, t.y + 10, 10, '200,190,170', 20, 40); rpHit(t.x, t.y); } }
+  else if (o === G.shrine) { o.hp = Math.min(o.max, o.hp + o.max * rpSh()); G.rpShN = G.night; if (!quiet) rpHit(o.x, o.y); }
+  else { o.hp = o.max; if (!quiet) rpHit(o.x, o.y); }
+  G.padKey = ''; return true;
+}
+function rpList() { const L = []; if (!G) return L; if (rpCost(G.shrine)) L.push(G.shrine); if (G.wallLv && rpCost('walls')) L.push('walls'); if (G.wallLv && rpCost('wallsRe')) L.push('wallsRe'); for (const r of (G.ruins || [])) L.push(r); for (const t of G.turrets) if (rpCost(t)) L.push(t); return L; }
+function rpAll() { let n = 0; const L = rpList().sort((a, b) => (a === G.shrine ? -1 : 0) - (b === G.shrine ? -1 : 0) || rpCost(a) - rpCost(b)); for (const o of L) if (rpDo(o, true)) n++; if (n) { rpHit(G.player.x, G.player.y); G.banner = { s: window.IS_EN ? 'All repaired!' : '모두 보수!', t: 1.2, kind: 'win' }; } return n; }
+const RPI = '<svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:4px"><path d="M4 21l8.5-8.5 2 2L6 23z" fill="#ffd08a" stroke="#3a2008" stroke-width="1"/><path d="M10 6.5L15 2l6.5 6.5-3 3-2-2-2.5 2.5-4-4z" fill="#ffffff" stroke="#2a2a30" stroke-width="1.2"/></svg>';
+let rpBtn = null, rpTxt = '';
+function rpAllUI() {
+  if (!rpBtn) { rpBtn = document.createElement('button'); rpBtn.id = 'btnRepAll'; rpBtn.className = 'bbtn'; rpBtn.style.cssText = 'position:absolute;right:14px;bottom:188px;width:156px;min-width:0;padding:8px 6px;font-size:21px;line-height:1.1;z-index:5;display:none'; rpBtn.addEventListener('click', ev => { ev.stopPropagation(); rpAll(); rpTxt = ''; }); const pb = $('btnBattle'); (pb && pb.parentNode || document.body).appendChild(rpBtn); }
+  let tot = 0, n = 0; if (G && G.phase === 'day' && !rpFirst()) for (const o of rpList()) { tot += rpCost(o); n++; }
+  const k = n ? n + '|' + tot + '|' + (G.gold >= tot) : '0'; if (k === rpTxt) return; rpTxt = k;
+  if (!n) { rpBtn.style.display = 'none'; return; }
+  rpBtn.style.display = 'block'; rpBtn.classList.toggle('no', G.gold < Math.min(...rpList().map(rpCost)));
+  rpBtn.innerHTML = RPI + (window.IS_EN ? 'Repair all' : '모두 보수') + '<small><i></i>' + tot + (G.gold < tot ? (window.IS_EN ? ' (partial)' : ' (일부만)') : '') + '</small>';
+}
+function rpAllHide() { if (rpBtn) rpBtn.style.display = 'none'; rpTxt = ''; }
+function drawHammer(x, y, sc) { /* RPR1-ham 낮: 깎인 시설 머리 위 작은 망치 */ const b = Math.sin(G.t * 4 + x) * 3, a = -0.5 + Math.sin(G.t * 6 + x) * 0.25; ctx.save(); ctx.translate(x, y + b); ctx.scale(sc || 1, sc || 1); circle(0, 0, 17); ctx.fillStyle = 'rgba(30,20,10,.78)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd34a'; ctx.stroke(); ctx.rotate(a); ctx.fillStyle = '#9a6a34'; ctx.fillRect(-2.5, -4, 5, 17); ctx.fillStyle = '#d8dce4'; ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 1.5; rrPath(-10, -11, 20, 9, 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+function drawRuin(r, day) { /* RPR1-ruin 부서진 시설 잔해 */ for (let i = 0; i < 6; i++) { const xx = r.x + ((i % 3) - 1) * 18 + (i > 2 ? 9 : 0), yy = r.y + 6 - (i > 2 ? 10 : 0); shadowE(xx, yy + 6, 11, 0.25); rrPath(xx - 10, yy - 8, 20, 13, 4); ctx.fillStyle = i % 2 ? '#7e7462' : '#5e5448'; ctx.fill(); } ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(r.x - 20, r.y - 4); ctx.lineTo(r.x + 6, r.y - 30); ctx.moveTo(r.x + 18, r.y - 2); ctx.lineTo(r.x + 2, r.y - 22); ctx.stroke(); if (day) { txt((window.IS_EN ? 'Ruin · Lv' : '잔해 · ') + r.lv + (window.IS_EN ? '' : '레벨'), r.x, r.y + 30, 13, '#ffd0a0', 'center', '#2a1408', 3); drawHammer(r.x, r.y - 52); } }
 function buildWalls(free) {
   const cost = 80 + G.wallLv * 70; if (G.wallLv >= 5) return false; if (!free) { if (G.gold < cost) return false; G.gold -= cost; if (G.log) { G.log.spent += cost; G.log.ups++; } }
   G.wallLv++; const k = 1 + 0.45 * (G.wallLv - 1);
@@ -2799,6 +2849,7 @@ function drawTurret(...a) { return __kzT('drawTurret', drawTurret__k, this, a); 
   for (let i = 0; i < t.lv; i++) { const sx = x - (t.lv - 1) * 8 + i * 16; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#3a2408'; ctx.strokeText('★', sx, y + 40); ctx.fillStyle = '#ffd34a'; ctx.fillText('★', sx, y + 40); }
   { const TH = ((SPR[d.spr] && SPR[d.spr].height) || d.top) * (1 + 0.07 * Math.min(4, (t.lv || 1) - 1)); if (!day && t.hp < t.max) hpBar(x - 22, y + 14 - TH - 8, 44, 6, t.hp / t.max, '#7ee060'); }
   { const PP = pairOfTur(t.type); if (PP) { const bx = x + 24, by = y - d.top - 18 + Math.sin(G.t * 3 + x) * 2; ctx.save(); ctx.globalCompositeOperation = 'lighter'; FX.glow(ctx, bx, by, 26, '255,215,110', 0.5); ctx.restore(); circle(bx, by, 15); ctx.fillStyle = '#2a1a08'; ctx.fill(); if (!drawPort(PP.hero, bx, by, 13, '#ffd34a')) { ctx.fillStyle = '#ffd34a'; circle(bx, by, 11); ctx.fill(); } txt('짝', bx + 14, by + 12, 13, '#ffd34a', 'center', '#2a1408', 3); } }
+  if (day && t.hp < t.max - 0.5 && !rpFirst()) { const TH = ((SPR[d.spr] && SPR[d.spr].height) || d.top) * (1 + 0.07 * Math.min(4, (t.lv || 1) - 1)); hpBar(x - 22, y + 14 - TH - 8, 44, 6, t.hp / t.max, t.hp < t.max * 0.4 ? '#ff6a4a' : '#ffc040'); drawHammer(x + 30, y + 14 - TH - 18, 0.85); }   /* RPR1-tham */
   if (t.seal > 0) { ctx.fillStyle = '#ffe680'; ctx.fillRect(x - 8, y - 46, 16, 26); ctx.strokeStyle = '#a3202a'; ctx.lineWidth = 2; ctx.strokeRect(x - 8, y - 46, 16, 26); }
 }
 function drawGuard(...a) { return __kzT('drawGuard', drawGuard__k, this, a); } /* LAG6-sec */ function drawGuard__k(id) {
@@ -2940,13 +2991,14 @@ function drawCrew(t, d) {
 }
 function drawWall(...a) { return __kzT('drawWall', drawWall__k, this, a); } /* LAG6-sec */ function drawWall__k(w, day) {
   if (!w.built) { if (day) { ctx.save(); ctx.setLineDash([12, 10]); ctx.strokeStyle = 'rgba(255,240,200,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(w.x - (w.gate ? 64 : 42), WALL_Y - 6); ctx.lineTo(w.x + (w.gate ? 64 : 42), WALL_Y - 6); ctx.stroke(); ctx.restore(); } return; }
-  if (w.hp <= 0) { for (let i = 0; i < 5; i++) { const xx = w.x + (i - 2) * 16, yy = WALL_Y + ((i * 7) % 5) - 4; shadowE(xx, yy + 6, 10, 0.25); rrPath(xx - 9, yy - 8, 18, 12, 4); ctx.fillStyle = i % 2 ? '#7e7462' : '#6a6050'; ctx.fill(); } return; }
+  if (w.hp <= 0) { for (let i = 0; i < 5; i++) { const xx = w.x + (i - 2) * 16, yy = WALL_Y + ((i * 7) % 5) - 4; shadowE(xx, yy + 6, 10, 0.25); rrPath(xx - 9, yy - 8, 18, 12, 4); ctx.fillStyle = i % 2 ? '#7e7462' : '#6a6050'; ctx.fill(); } if (day && !rpFirst()) drawHammer(w.x, WALL_Y - 44, 0.8); return; }   /* RPR1-wham */
   const k = w.hp / w.max;
   const P0 = G.player, behind = P0 && Math.abs(P0.x - w.x) < (w.gate ? 95 : 55) && P0.y < WALL_Y + 12 && P0.y > WALL_Y - (w.gate ? 190 : 110);   /* 처용이 성문·성벽 뒤에 서면 반투명 */
   const ok = drawSprite(w.gate ? 'gate' : 'wall', w.x, WALL_Y + (w.gate ? 18 : 14), { mode: w.hitT > 0 ? 'white' : null, alpha: behind ? 0.45 : 1 });
   if (w.gate) { /* 아군이 가까이 오면 문이 열린다 */ let near = false; const chk = o => o && Math.abs(o.x - w.x) < 70 && Math.abs(o.y - WALL_Y) < 60; if (chk(G.player)) near = true; for (const c of G.comps) if (chk(c)) near = true; for (const a of (G.allies || [])) if (chk(a)) near = true; w.op = clamp((w.op || 0) + (near || w.openT > 0 ? 1 : -1) * 0.08, 0, 1); if (w.openT > 0) w.openT -= 0.02;
     if (w.op > 0.02) { const k2 = w.op, dw = 52, dh = 64, bx = w.x, by = WALL_Y + 6; ctx.save(); ctx.fillStyle = 'rgba(28,18,12,' + (0.92 * k2) + ')'; ctx.beginPath(); ctx.moveTo(bx - dw / 2 * k2, by); ctx.lineTo(bx - dw / 2 * k2, by - dh + 14); ctx.quadraticCurveTo(bx, by - dh - 6, bx + dw / 2 * k2, by - dh + 14); ctx.lineTo(bx + dw / 2 * k2, by); ctx.closePath(); ctx.fill(); const lg = ctx.createLinearGradient(0, by - dh, 0, by); lg.addColorStop(0, 'rgba(255,220,150,0)'); lg.addColorStop(1, 'rgba(255,220,150,' + 0.35 * k2 + ')'); ctx.fillStyle = lg; ctx.fill(); ctx.restore(); } }
   if (!ok) { rrPath(w.x - (w.gate ? 66 : 42), WALL_Y - 34, w.gate ? 132 : 84, 40, 6); ctx.fillStyle = w.gate ? '#8a3a2a' : '#8a7a62'; ctx.fill(); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 3; ctx.stroke(); }
+  if (day && w.hp < w.max - 0.5 && !rpFirst()) drawHammer(w.x, WALL_Y - 58, 0.75);   /* RPR1-wham2 */
   if (k < 0.66) { ctx.strokeStyle = 'rgba(30,20,10,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(w.x - 14, WALL_Y - 30); ctx.lineTo(w.x - 4, WALL_Y - 16); ctx.lineTo(w.x - 12, WALL_Y - 4); if (k < 0.33) { ctx.moveTo(w.x + 10, WALL_Y - 34); ctx.lineTo(w.x + 18, WALL_Y - 18); ctx.lineTo(w.x + 8, WALL_Y - 8); } ctx.stroke(); }
   if (w.hitT > 0) w.hitT -= 1 / 60;
   if (k < 1 && !day) hpBar(w.x - 30, WALL_Y - (w.gate ? 112 : 70), 60, 6, k, k < 0.3 ? '#ff5a3a' : '#e8c048');
@@ -3032,6 +3084,7 @@ function draw() {
   if (G.vortexes) for (const v of G.vortexes) if (v.ico) sigTornado(v.x, v.y, sigVW() * 0.3 * (v.ico.indexOf('ev_') === 0 ? 1.2 : 1), v.ico.indexOf('hoeori') >= 0 ? '170,230,200' : '215,180,110', Math.min(1, v.t * 2));
   for (let i = 0; i < PADS.length; i++) {
     if (G.turrets.some(t => t.pad === i)) continue;
+    { const R = G.ruins && G.ruins.find(r => r.pad === i); if (R) { drawRuin(R, day); continue; } }   /* RPR1-pdraw */
     const q = PADS[i];
     /* 빈 건설 자리: 반투명 바닥 타일 + 작은 집 아이콘 + 엽전 값(못 사면 회색) */
     if (G.nearPad !== i && !padShow().has(i)) { ctx.save(); ctx.globalAlpha = day ? 0.3 : 0.12; ctx.translate(q[0], q[1] + 4); ctx.scale(1, 0.55); circle(0, 0, 7); ctx.fillStyle = '#fff3d0'; ctx.fill(); ctx.restore(); continue; }
@@ -3136,10 +3189,10 @@ function waveIcon(kind, x, y, r, cur, done) {
   if (kind === 'elite') { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.22; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-r * 0.45, r * 0.45); ctx.lineTo(r * 0.45, -r * 0.45); ctx.moveTo(-r * 0.45, -r * 0.45); ctx.lineTo(r * 0.45, r * 0.45); ctx.stroke(); ctx.restore(); }
   else { circle(x, y - r * 0.1, r * 0.5); ctx.fill(); ctx.fillStyle = done ? '#4a4a52' : col[1]; circle(x - r * 0.2, y - r * 0.12, r * 0.13); ctx.fill(); circle(x + r * 0.2, y - r * 0.12, r * 0.13); ctx.fill(); if (kind === 'boss') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - r * 0.55, y - r * 0.35); ctx.lineTo(x - r * 0.35, y - r * 0.85); ctx.lineTo(x - r * 0.15, y - r * 0.45); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + r * 0.55, y - r * 0.35); ctx.lineTo(x + r * 0.35, y - r * 0.85); ctx.lineTo(x + r * 0.15, y - r * 0.45); ctx.fill(); } }
 }
-function padShow() { if (G.__psT === G.t && G.__ps) return G.__ps; const S = new Set(), p = G.player, emp = []; for (let i = 0; i < PADS.length; i++) { if (G.turrets.some(t => t.pad === i)) continue; const q = PADS[i]; if (Math.hypot(q[0] - p.x, q[1] - p.y) < 260) S.add(i); emp.push([Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y), i]); } emp.sort((a, b) => a[0] - b[0]); for (const e of emp.slice(0, 5)) S.add(e[1]); G.__psT = G.t; G.__ps = S; return S; }
+function padShow() { if (G.__psT === G.t && G.__ps) return G.__ps; const S = new Set(), p = G.player, emp = []; for (let i = 0; i < PADS.length; i++) { if (G.turrets.some(t => t.pad === i) || (G.ruins && G.ruins.some(r => r.pad === i))) continue; /* RPR1-pshow */ const q = PADS[i]; if (Math.hypot(q[0] - p.x, q[1] - p.y) < 260) S.add(i); emp.push([Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y), i]); } emp.sort((a, b) => a[0] - b[0]); for (const e of emp.slice(0, 5)) S.add(e[1]); G.__psT = G.t; G.__ps = S; return S; }
 function ocMine() { return G.turrets.filter(t => !t.free).length; }   /* OC4-help 무료 망루 빼고 셈 */
 function ocNeed() { return !!G && G.phase === 'day' && (G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && window.JZMeta && JZMeta.save && (JZMeta.save().plays | 0) <= 1) && ((G.night | 0) === 0 ? ocMine() === 0 : (G.night | 0) === 1 && ocMine() <= 1); }
-function ocPad() { let bi = -1, bd = 1e9; for (let i = 0; i < PADS.length; i++) { if (G.turrets.some(t => t.pad === i)) continue; const q = PADS[i], dd = Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y) * 0.6 + Math.hypot(q[0] - G.player.x, q[1] - G.player.y); if (dd < bd) { bd = dd; bi = i; } } return bi; }
+function ocPad() { let bi = -1, bd = 1e9; for (let i = 0; i < PADS.length; i++) { if (G.turrets.some(t => t.pad === i) || (G.ruins && G.ruins.some(r => r.pad === i))) continue; /* RPR1-ocpad */ const q = PADS[i], dd = Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y) * 0.6 + Math.hypot(q[0] - G.player.x, q[1] - G.player.y); if (dd < bd) { bd = dd; bi = i; } } return bi; }
 function padMinCost() { if (G.__pmcT === G.t) return G.__pmc; let m = 1e9; for (const k in TUR) { if (D.tUnlocked && !D.tUnlocked(k, G.ch, G.nm)) continue; if (TUR[k].cost < m) m = TUR[k].cost; } G.__pmcT = G.t; G.__pmc = m === 1e9 ? 0 : m; return G.__pmc; }
 let HUDCV = null, HUDT = 0;   /* LAG8-hud */
 function drawHUD(...a) { const live = !G || G.banner || G.title || (G.C && (G.C.rule === 'mirror' || G.C.rule === 'sandstorm')) || G.phase !== 'night'; if (live) { HUDT = 0; return __kzT('drawHUD', drawHUD__k, this, a); } const nw = performance.now(); if (!HUDCV || HUDCV.width !== cv.width || HUDCV.height !== cv.height) { HUDCV = document.createElement('canvas'); HUDCV.width = cv.width; HUDCV.height = cv.height; HUDT = 0; } const mc = ctx; if (nw - HUDT > 66) { HUDT = nw; const hc = HUDCV.getContext('2d'); hc.setTransform(1, 0, 0, 1, 0, 0); hc.clearRect(0, 0, HUDCV.width, HUDCV.height); hc.setTransform(mc.getTransform()); ctx = hc; try { __kzT('drawHUD', drawHUD__k, this, a); } finally { ctx = mc; } } mc.save(); mc.setTransform(1, 0, 0, 1, 0, 0); mc.drawImage(HUDCV, 0, 0); mc.restore(); } /* LAG6-sec */ function drawHUD__k(day) {
@@ -3398,7 +3451,7 @@ const JZB = window.JZB = {
   testUlt: () => { if (G) { G.ult = 0; G.cutin = null; useUlt(); } return 1; },   /* 시험용 */
   testFreeze: on => { paused = !!on; return paused; }, /* 시험용: 터지는 순간 멈추고 찍기(사용자 흐름에서는 안 씀) */
   testLevelUp: o => { if (!G) return 0; o = o || {}; if (o.build) { const em = PADS.map((q, i) => i).filter(i => !G.turrets.some(t => t.pad === i)); if (em.length) { G.gold += 9999; G._fb = 1; build(em[0], o.build); G._fb = 0; } } if (o.sk) G.sk = Object.assign({}, o.sk); if (o.legend) G.lgForce = 1; if (o.nm) G.nm = true; openLevel(); return 1; },   /* 시험용(화면 확인), 사용자 흐름에서는 안 불림 */
-  start: cfg => { window.__kzHold = 0; /* HOLD1-reset */ newGame(cfg); try { if ((G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && window.JZMeta && JZMeta.save && (JZMeta.save().plays | 0) <= 1) && TUR.arrow) { let bi = -1, bd = 1e9; for (let i = 0; i < PADS.length; i++) { const q = PADS[i]; if (q[1] > G.shrine.y) continue; const dd = Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y); if (dd < bd) { bd = dd; bi = i; } } if (bi >= 0) { const d = TUR.arrow; G.turrets.push({ type: 'arrow', lv: 1, pad: bi, x: PADS[bi][0], y: PADS[bi][1], r: 16, hp: d.hp, max: d.hp, cd: 0.4, hitT: 0, pulse: 0, fire: 0, rise: 0.45, free: 1 }); setTimeout(() => { if (G && G.phase === 'day') G.banner = { s: window.IS_EN ? 'Cheoyong built a watchtower for you' : '처용이 미리 세워 둔 망루', sub: window.IS_EN ? 'Build more on empty spots' : '빈 자리에 시설을 더 세우세요', t: 2.6, kind: 'win' }; }, 3600); } } } catch (e) {} /* OC4-tower */ try { if (cfg && cfg.storyLine) setTimeout(() => { if (G && G.phase !== 'win' && G.phase !== 'lose') G.banner = { s: cfg.storyName || '', sub: cfg.storyLine, t: 3.1, kind: 'win' }; }, 300); } catch (e) {} /* 판 시작 장 한 줄 이야기(세계관 11-29) */ try { setTrait(); } catch (e) {} try { kiunInit(); } catch (e) {} try { loadSkSet(); } catch (e) {} try { logInit(); } catch (e) {} try { newBuildIntro(); } catch (e) {} try { newSkillIntro(); } catch (e) {} },
+  repairAll: () => rpAll(), repairList: () => rpList().map(o => [o === G.shrine ? 'shrine' : typeof o === 'string' ? o : (o.ruin ? 'ruin:' : '') + o.type, rpCost(o)]), /* RPR1-api */ start: cfg => { window.__kzHold = 0; /* HOLD1-reset */ newGame(cfg); try { if ((G.ch === 1 && !G.nm && !(G.cfg && (G.cfg.act || (G.cfg.mode && G.cfg.mode !== 'adventure'))) && window.JZMeta && JZMeta.save && (JZMeta.save().plays | 0) <= 1) && TUR.arrow) { let bi = -1, bd = 1e9; for (let i = 0; i < PADS.length; i++) { const q = PADS[i]; if (q[1] > G.shrine.y) continue; const dd = Math.hypot(q[0] - G.shrine.x, q[1] - G.shrine.y); if (dd < bd) { bd = dd; bi = i; } } if (bi >= 0) { const d = TUR.arrow; G.turrets.push({ type: 'arrow', lv: 1, pad: bi, x: PADS[bi][0], y: PADS[bi][1], r: 16, hp: d.hp, max: d.hp, cd: 0.4, hitT: 0, pulse: 0, fire: 0, rise: 0.45, free: 1 }); setTimeout(() => { if (G && G.phase === 'day') G.banner = { s: window.IS_EN ? 'Cheoyong built a watchtower for you' : '처용이 미리 세워 둔 망루', sub: window.IS_EN ? 'Build more on empty spots' : '빈 자리에 시설을 더 세우세요', t: 2.6, kind: 'win' }; }, 3600); } } } catch (e) {} /* OC4-tower */ try { if (cfg && cfg.storyLine) setTimeout(() => { if (G && G.phase !== 'win' && G.phase !== 'lose') G.banner = { s: cfg.storyName || '', sub: cfg.storyLine, t: 3.1, kind: 'win' }; }, 300); } catch (e) {} /* 판 시작 장 한 줄 이야기(세계관 11-29) */ try { setTrait(); } catch (e) {} try { kiunInit(); } catch (e) {} try { loadSkSet(); } catch (e) {} try { logInit(); } catch (e) {} try { newBuildIntro(); } catch (e) {} try { newSkillIntro(); } catch (e) {} },
   hide: () => { stage.style.display = 'none'; setBgm(''); G = null; },
   onEnd: defaultEnd,
   CHAPTERS: D.CHAPTERS.map(c => ({ n: c.n, name: c.name, theme: c.theme, waves: c.nights })),
