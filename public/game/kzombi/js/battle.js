@@ -246,11 +246,11 @@ function sfx(kind, vol, who) {
 /* 배경음: 낮↔밤↔우두머리 서서히 바꾸기, 장 구간마다 빠르기 조금 다르게, 음량 설정 */
 const BGM = {}; let bgmCur = '', bgmOn = true;
 const BGMV = () => { try { const v = parseFloat(localStorage.getItem('kz_bgmv')); return isNaN(v) ? 1 : v; } catch (e) { return 1; } };
-['kz2_day', 'kz2_night', 'kz2_night2', 'kz2_boss', 'kz2_nemesis', 'kz2_dungeon', 'sting_victory', 'sting_defeat'].forEach(k => { try { const a = new Audio('audio/' + k + '.mp3'); a.preload = /^kz2_(day|night)$/.test(k) || k.indexOf('sting') === 0 ? 'auto' : 'none';   /* Suno Pro 국악 녹음곡(11-30), 반복 이음 처리 */ a.loop = k.indexOf('sting') !== 0; a.volume = (a.loop ? 0.45 : 0.7) * BGMV(); BGM[k] = a; } catch (e) {} });
+/*GK3*/['kz2_day', 'kz3_night', 'kz3_night2', 'kz3_boss', 'kz2_nemesis', 'kz2_dungeon', 'sting_victory', 'sting_defeat'].forEach(k => { try { const a = new Audio('audio/' + k + '.mp3'); a.preload = /^kz[23]_(day|night)$/.test(k) || k.indexOf('sting') === 0 ? 'auto' : 'none';   /* Suno Pro 국악 녹음곡(11-30), 반복 이음 처리 */ a.loop = k.indexOf('sting') !== 0; a.volume = (a.loop ? 0.45 : 0.7) * BGMV(); BGM[k] = a; } catch (e) {} });
 window.KZBGMV = v => { try { localStorage.setItem('kz_bgmv', v); for (const n in BGM) BGM[n].volume = (BGM[n].loop ? 0.45 : 0.7) * v; } catch (e) {} };
 function bgmFade(a, to, ms, done) { clearInterval(a._fd); const st = a.volume, t0 = performance.now(); a._fd = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { a.volume = Math.max(0, Math.min(1, st + (to - st) * k)); } catch (e) {} if (k >= 1) { clearInterval(a._fd); if (done) done(); } }, 50); }
 function setBgm(k) {
-  { const dg = G && G.mode === 'dungeon', late = G && G.cfg && G.cfg.act >= 6; k = ({ bgm_lobby: dg ? 'kz2_dungeon' : 'kz2_day', bgm_battle: dg ? 'kz2_dungeon' : late ? 'kz2_night2' : 'kz2_night', bgm_boss: G && G.nem && !G.nem.dead ? 'kz2_nemesis' : 'kz2_boss' })[k] || k; }   /* Suno 국악곡: 낮 건설, 밤(1~5막/6~10막), 우두머리, 숙적 결전, 역병 굴(11-30) */
+  { const dg = G && G.mode === 'dungeon', late = G && G.cfg && G.cfg.act >= 6; k = ({ bgm_lobby: dg ? 'kz2_dungeon' : 'kz2_day', bgm_battle: dg ? 'kz2_dungeon' : late ? 'kz3_night2' : 'kz3_night', bgm_boss: G && G.nem && !G.nem.dead ? 'kz2_nemesis' : 'kz3_boss' })[k] || k; }   /* Suno 국악곡: 낮 건설, 밤(1~5막/6~10막), 우두머리, 숙적 결전, 역병 굴(11-30) */
   if (!bgmOn) k = '';
   if (k === bgmCur) return; bgmCur = k;
   const start = () => { if (bgmCur !== k || !k || !BGM[k]) return; const a = BGM[k]; try { const rk = G && G.ch > 20 ? 1.07 : G && G.ch > 10 ? 1.035 : 1; a.playbackRate = 1; a.currentTime = 0; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); bgmFade(a, 0.45 * BGMV(), 1100); } catch (e) {} };
