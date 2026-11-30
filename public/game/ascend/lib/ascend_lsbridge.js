@@ -151,7 +151,11 @@
       S.poll = setInterval(function () {
         if (!S.on) { clearInterval(S.poll); return; }
         var LSw = null; try { LSw = fr.contentWindow && fr.contentWindow.LS; } catch (e) { }
-        if (!sent && LSw && LSw.ready) { sent = LSw.ascendRun(cfg); if (sent) { var m = w.querySelector('.lsb-msg'); if (m) { try { if (S.lb) { S.lb.bar.style.width = '100%'; S.lb.stx.textContent = LL('강하!', 'DROP!'); } } catch (e) { } clearInterval(S.barT); clearInterval(S.tipT); m.style.transition = 'opacity .5s'; setTimeout(function () { m.style.opacity = '0'; m.style.pointerEvents = 'none'; }, 250); setTimeout(function () { m.style.display = 'none'; }, 800); } } }
+        if (!sent && LSw && LSw.ready) { sent = LSw.ascendRun(cfg); if (sent) { var m = w.querySelector('.lsb-msg'); if (m) { m.style.zIndex = '3'; if (S.lb) S.lb.stx.textContent = LL('전장 구축 중…', 'Building the battlefield…');
+              /* keep this screen over the battlefield until Last Stand has really finished loading (its own plain cover is gone) */
+              var t1 = performance.now(), wt = setInterval(function () { var cv = null; try { cv = fr.contentWindow.document.getElementById('embCover'); } catch (e) { }
+                if (cv && performance.now() - t1 < 60000 && S.wrap) return; clearInterval(wt);
+                try { if (S.lb) { S.lb.bar.style.width = '100%'; S.lb.stx.textContent = LL('강하!', 'DROP!'); } } catch (e) { } clearInterval(S.barT); clearInterval(S.tipT); m.style.transition = 'opacity .5s'; setTimeout(function () { m.style.opacity = '0'; m.style.pointerEvents = 'none'; }, 300); setTimeout(function () { m.style.display = 'none'; }, 850); }, 200); } } }
         if (!sent && performance.now() - S.t0 > 45000) { clearInterval(S.poll); cover(LL('전장을 불러오지 못했습니다.', 'The battlefield failed to load.'), true); }
       }, 250);
       return true;
