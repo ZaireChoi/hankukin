@@ -109,7 +109,7 @@
         '<style>#lsBridge .lsb-msg button{padding:10px 18px;border-radius:8px;border:1px solid #3a4a6a;background:#101a30;color:#e8f0ff;font-weight:800}</style>';
       document.body.appendChild(w); S.wrap = w; cover(LL('전장으로 이동 중…', 'Heading to the battlefield…'));
       audio(true); gl(true); addEventListener('message', onMsg);
-      var fr = w.querySelector('iframe'); var lq = ''; try { if (typeof P !== 'undefined' && P && P.lang) lq = '&lang=' + P.lang; } catch (e) { } fr.src = LS_URL + lq + '&t=' + Date.now();   // 사용자가 ASCEND에서 언어를 골랐으면 원정 전투도 같은 언어로(아니면 휴대폰 언어)
+      var fr = w.querySelector('iframe'); var lq = ''; try { if (window.__ascI18n && __ascI18n.lang) lq = '&lang=' + __ascI18n.lang; else if (typeof P !== 'undefined' && P && P.lang) lq = '&lang=' + P.lang; } catch (e) { } fr.src = LS_URL + lq + '&t=' + Date.now();   // 사용자가 ASCEND에서 언어를 골랐으면 원정 전투도 같은 언어로(아니면 휴대폰 언어)
       var sent = false;
       S.poll = setInterval(function () {
         if (!S.on) { clearInterval(S.poll); return; }
@@ -136,14 +136,6 @@
   // 전투 성향 선택 화면: 파일럿 그림이 전신이라 작은 동그라미에서 얼굴이 안 보였다 → 머리·어깨만 확대해서 보여 준다. 늦게 뜨거나 실패한 그림은 한 번 다시 받는다
   try { var pcs = document.createElement('style'); pcs.textContent = '#clsOv img[src*="portraits/"]{object-fit:cover!important;object-position:50% 0!important;object-view-box:inset(6% 33% 61% 33%)}'; document.head.appendChild(pcs);
     document.addEventListener('error', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || im.__retry || !/portraits\/|thumbs\//.test(im.getAttribute('src') || '')) return; im.__retry = 1; setTimeout(function () { im.src = im.getAttribute('src').split('?')[0] + '?r=' + Date.now(); }, 800); }, true); } catch (e) { }
-  // 언어: 휴대폰 언어가 기본(한국어면 한국어, 아니면 영어). 메인 상단 언어 단추를 휴대폰에서도 보이게 하고, 설정에도 '언어' 줄을 둔다. 바꾸면 화면 전체가 새 언어로 다시 그려지도록 새로 고친다
-  try { var lcs = document.createElement('style'); lcs.textContent = '#menu .lb-top #mLang{display:inline-flex!important}'; document.head.appendChild(lcs); } catch (e) { }
-  document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('#mLang,#pzLang'); if (t) setTimeout(function () { try { location.reload(); } catch (x) { } }, 120); }, true);
-  var langRow = setInterval(function () { try { var pn = document.querySelector('#settings .panel'); if (!pn || document.getElementById('setLangRow')) return; if (typeof setLang !== 'function') return;
-    var en = (typeof LANG !== 'undefined' && LANG === 'en'), row = document.createElement('div'); row.className = 'setrow'; row.id = 'setLangRow';
-    row.innerHTML = '<span>' + (en ? 'Language' : '언어') + '</span><select id="setLangSel" style="padding:8px 10px;border-radius:8px;background:#0e1626;color:#e8f0ff;border:1px solid #2b3a58"><option value="ko">한국어</option><option value="en">English</option></select>';
-    var first = pn.querySelector('.setrow'); if (first) pn.insertBefore(row, first); else pn.appendChild(row);
-    var sel = row.querySelector('select'); sel.value = en ? 'en' : 'ko'; sel.onchange = function () { try { setLang(sel.value); } catch (x) { } setTimeout(function () { location.reload(); }, 120); };
-    clearInterval(langRow); } catch (e) { } }, 1000);
+  // 언어 고르기(6개 언어)는 lib/ascend_i18n.js가 맡는다
   window.__lsBridgeInfo = function () { return { on: S.on, KIT: KIT, ctxs: S.ctxs.length }; };
 })();
