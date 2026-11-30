@@ -4,6 +4,7 @@
 // game.js 는 건드리지 않고 window.LS 연결점만 쓴다. 저장은 LS.save.lsx 한 칸.
 (function () {
   'use strict';
+  if (/(?:^|[?&])embed=ascend(?:&|$)/.test(location.search)) return; // ASCEND 은하 원정 안에서는 도전·계정 기능을 열지 않는다
   const RAID_MAX = 15, DC_TRIES = 3, RAID_TRIES = 3, IDLE_MAX_H = 12, PASS_LV = 30, PASS_XP = 100, SEASON_DAYS = 28;
   const SEASON0 = new Date(2026, 10, 23); // 시즌 1 시작(월요일)
   const WR = ['N', 'A', 'R', 'SR', 'SSR', 'UQ', 'UR'], GATE = [1, 3, 8, 16, 30, 60, 120];

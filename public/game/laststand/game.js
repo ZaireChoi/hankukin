@@ -15,12 +15,15 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY = 'ascend-laststand-v1';
+// ASCEND 은하 원정 안에서 열릴 때(embed=ascend): 원정 전투 엔진으로만 쓴다. 이 게임 저장·보상·로비는 건드리지 않는다
+const EMBED = /(?:^|[?&])embed=ascend(?:&|$)/.test(location.search);
+const EMB = { cfg: null, res: null, swarm: 1.2 };
 
 // ───────── 설정 ─────────
 const ARENA_R = 322;          // 전장 반지름(1.4배로 넓힘)
 const AS = ARENA_R / 230;      // 예전 크기 기준 좌표를 넓힌 전장에 맞추는 배율
 const RUN_TIME = 300;         // 여왕 등장까지(초)
-const MAX_ALIVE = MOBILE ? 90 : 150;
+const MAX_ALIVE = EMBED ? (MOBILE ? 100 : 175) : (MOBILE ? 90 : 150);
 
 // ───────── 기체 13종 (ASCEND 본편 MECHS·LOADOUT·PRIM·KIT 자료) ─────────
 // hp·dmg·spd·cd: 본편 능력치 배율 / arm: 손에 드는 무기 / off: 왼팔 장비 / prim: 기본 무기 방식(본편 PRIM)
@@ -107,7 +110,7 @@ const MECHS = [
 const RAR = { N: { nm: '일반', col: '#a7b0c2', mul: 1 }, R: { nm: '희귀', col: '#4fb6ff', mul: 1.06 }, SR: { nm: '영웅', col: '#b67bff', mul: 1.14 }, SSR: { nm: '전설', col: '#ffb84a', mul: 1.24 }, UR: { nm: '신화', col: '#ff5a7a', mul: 1.36 }, A: { nm: '고급', col: '#7df06a', mul: 1.03 }, UQ: { nm: '유니크', col: '#4cff9a', mul: 1.3 } };
 const RAR_ORDER = ['N', 'A', 'R', 'SR', 'SSR', 'UR'];
 const reqRank = (ci) => (ci < 4 ? 0 : ci < 8 ? 1 : ci < 12 ? 2 : ci < 16 ? 3 : ci < 144 ? 4 : 5);   // 1부 1막 일반 · 2막 고급 · 3막 희귀 · 4막 영웅 · 5막~6부 전설 · 7부~ 신화
-const rankGap = (m, ci) => Math.max(0, reqRank(ci) - Math.max(0, RAR_ORDER.indexOf(m.rar || 'N')));
+const rankGap = (m, ci) => EMBED ? 0 : Math.max(0, reqRank(ci) - Math.max(0, RAR_ORDER.indexOf(m.rar || 'N')));
 const reqPow0 = (ci) => 5.5 * Math.pow(355 / 5.5, Math.pow((ci - 23) / 216, .42));
 const reqPow = (ci) => (ci < 24 ? .9 + Math.max(0, ci) * .2 : ci < 36 ? 5.5 * Math.pow(reqPow0(36) / 5.5, Math.pow((ci - 23) / 13, .8)) : reqPow0(ci));   // 장별 요구 화력: 1부는 완만(0.9→5.5), 2부부터 최종장 355까지(최대 성장 381의 93%). 최상위 유저 기준 약 3개월
 const MECH = (id) => MECHS.find((m) => m.id === id) || MECHS[0];
@@ -1205,7 +1208,7 @@ if (!save.own[save.mech]) save.mech = 'mech4';
 save.acc ??= { lv: 1, exp: 0, name: '', pilot: 1 }; save.ore ??= 0; save.chip ??= 0; save.sk ??= {}; save.mail ??= []; save.mailId ??= 1; save.shop ??= {}; save.wpity ??= 0;
 save.gem ??= 300; save.stars ??= {}; save.pity ??= { n: 0 }; save.chMax ??= Math.min(10, Math.max(1, save.maxThreat || 1)); save.ch ??= Math.min(save.chMax, save.threat || 1);
 if (!save.stv) { const oc = save.chMax || 1; save.chMax = Math.min(24, 1 + Math.round((oc - 1) * 23 / 9)); const ns = {}; for (let i = 1; i < save.chMax; i++) ns[i] = 1; save.stars = ns; save.ch = save.chMax; save.stv = 2; }
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } };
+const persist = () => { if (EMBED) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } };
 
 const G = { state: 'title', t: 0, kills: 0, threat: 1, shake: 0, slow: 0, bossOn: false, boss: null, mid: null, won: false, spawnAcc: 0, ev: 0, pend: 0, endT: 0 };
 const P = { group: new THREE.Group(), x: 0, z: 0, yaw: 0, r: 5 };
@@ -3135,7 +3138,7 @@ function updSpawner(dt) {
   if (P.fly && !G.won && (G.flyAcc = (G.flyAcc || 0) + dt) > Math.max(.7, 1.6 - G.t / 300)) { G.flyAcc = 0; const [x, z] = spawnPos(120, 150); if (Math.random() < .55) { spawn('wing', x, z); spawn('wing', x + 8, z + 6); } else spawn('aat', x, z); }
   let rate = (1.5 + Math.min(G.t, RUN_TIME) / 60 * 1.05) * (1 + .15 * (G.threat - 1));   // 초당 무리 수
   rate *= (.75 + .25 * EZ()) * (1 + Math.max(0, (Math.min(G.t, RUN_TIME) - 120) / 180) * (.4 + .6 * EZ())); if (G.bossOn) rate *= .45;
-  G.spawnAcc += rate * dt;
+  G.spawnAcc += rate * dt * (EMBED ? EMB.swarm : 1);
   while (G.spawnAcc >= 1) {
     G.spawnAcc -= 1; if (E.length >= MAX_ALIVE) continue;
     const [x, z] = spawnPos(140, 175), ty = pickType();
@@ -3455,7 +3458,13 @@ function endRun(won) {
   { const dl = won && !G.chal && DEBRIEF[G.chi]; $('#ovLine').classList.toggle('hide', !dl); if (dl) $('#ovLine').innerHTML = `<b>${dl[0]}</b><span>${dl[1]}</span>`; }
   if (!won && G.failMsg) $('#ovSub').textContent += ` · ${G.failMsg}`;
   $('#hud').classList.add('hide'); { const el = $('#stStrip'); if (el) el.classList.remove('on'); }
+  if (EMBED) { EMB.res = { won: !!won, t: Math.round(G.t), kills: G.kills, maxCombo: G.st.maxCombo || 0, stars: (G.lastStars || []).slice(), hpPct: +(Math.max(0, P.hp) / P.maxHp).toFixed(3), lv: P.lvl || 0 };
+    $('#reward').innerHTML = `<div class="rwm">${won ? '작전 성공 · 보상은 은하 원정에서 받습니다' : '작전 실패 · 정비 후 다시 도전하세요'}</div>`; $('#ovLine').classList.add('hide');
+    for (const s of ['#retry', '#nextThreat', '#adDouble', '#fbBtn', '#newrec']) { const el = $(s); if (el) el.classList.add('hide'); }
+    const tb = $('#toTitle'); tb.textContent = '은하 원정으로 돌아가기'; tb.className = 'go';
+    try { parent.postMessage({ lsAscend: 'end', res: EMB.res }, location.origin); } catch (e) { } }
 }
+function embBack(res) { try { parent.postMessage({ lsAscend: 'close', res: res || null }, location.origin); } catch (e) { } }
 function togglePause() {
   if (G.state === 'play') { G.state = 'pause'; drawBuild(); $('#pause').classList.remove('hide'); music.pause(); }
   else if (G.state === 'pause') { G.state = 'play'; $('#pause').classList.add('hide'); if (!muted) music.play().catch(() => { }); last = performance.now(); }
@@ -5284,10 +5293,10 @@ $('#mPrev').addEventListener('click', () => stepMech(-1)); $('#mNext').addEventL
 $('#aClose').addEventListener('click', () => $('#arsenal').classList.add('hide'));
 $('#dClose').addEventListener('click', () => $('#daily').classList.add('hide'));
 function toTitle() { $('#over').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.add('hide'); $('#title').classList.remove('hide'); G.state = 'title'; music.pause(); drawTitle(); enterLobby(); }
-$('#toTitle').addEventListener('click', toTitle);
+$('#toTitle').addEventListener('click', () => { if (EMBED) { embBack(EMB.res); return; } toTitle(); });
 $('#resume').addEventListener('click', togglePause);
 $('#fbBtn').addEventListener('click', () => { const m = prompt('이 게임에서 좋았던 점이나 불편했던 점을 짧게 적어 주세요. (개인정보는 적지 마세요)'); if (m && m.trim()) { LSLOG('fb', { m: m.trim().slice(0, 400), ch: (G.chi || 0) + 1 }); flashMsg('고맙습니다! 의견이 전달됐어요'); } });
-$('#quit').addEventListener('click', () => { if (G.state === 'pause' || G.state === 'play' || G.state === 'levelup') lsRunLog('quit', false); toTitle(); });
+$('#quit').addEventListener('click', () => { if (G.state === 'pause' || G.state === 'play' || G.state === 'levelup') lsRunLog('quit', false); if (EMBED) { embBack(EMB.res || { won: false, quit: 1, t: Math.round(G.t || 0), kills: G.kills || 0 }); return; } toTitle(); });
 $('#mute').addEventListener('click', (e) => { muted = !muted; e.target.textContent = muted ? '소리 켜기' : '소리 끄기'; drawStaticIcons(); });
 // 고정 아이콘(단추·제목)
 function drawStaticIcons() {
@@ -5304,6 +5313,18 @@ function lsEmit(k, d) { for (const f of LS_EV[k] || []) { try { f(d); } catch (e
 window.LS = {
   version: 36, get lang() { return I18N().lang; }, T: (s) => I18N_T(s), wpnCodex: () => wpnCodex(), get save() { return save; }, persist, give: (rw) => { give(rw); persist(); try { drawTitle(); } catch (e) { } }, mail: (t, b, rw, days) => { pushMail(t, b, rw || {}, days); persist(); try { drawProf(); } catch (e) { } }, toast: (s) => flashMsg(s),
   on: (k, f) => { (LS_EV[k] ||= []).push(f); }, get CHAPTERS() { return CHAPTERS; }, get MECHS() { return MECHS; }, get state() { return G.state; }, ico, ico2,
+  get ready() { return booted; }, get embed() { return EMBED; },
+  // ASCEND 은하 원정 출격: cfg = { kit: 이 게임 기체 id(기술·무기), model: ASCEND 모델 파일, name: 표시 이름, chal: { ch, threat, label, pDmg, pHp, time } }
+  ascendRun(cfg) {
+    if (!EMBED || !booted || (G.state !== 'title' && G.state !== 'over')) return false;
+    const kit = MECHS.find((m) => m.id === cfg.kit) || MECH('mech3'); EMB.cfg = cfg; if (cfg.swarm) EMB.swarm = cfg.swarm;
+    if (cfg.name) kit.nm = cfg.name;
+    if (cfg.model && cfg.model !== (MODEL_FILE[kit.id] || kit.id)) { MODEL_FILE[kit.id] = '../../ascend/models/' + cfg.model; if (kit.rar === 'UR') kit.rar = 'SSR'; delete mechCache[kit.id]; }
+    save.own[kit.id] = save.own[kit.id] || 1; save.mech = kit.id; viewMech = kit.id;
+    LS_NEXT = Object.assign({ ch: 1 }, cfg.chal || {}); ['#profP', '#gacha', '#arsenal', '#daily', '#rosterP', '#over'].forEach((s) => { const el = $(s); if (el) el.classList.add('hide'); });
+    startRun().then(() => { const c = document.getElementById('embCover'); if (c) c.remove(); }).catch((e) => { try { parent.postMessage({ lsAscend: 'error', msg: String(e && e.message || e) }, location.origin); } catch (e2) { } });
+    return true;
+  },
   startChallenge(cfg) { if (G.state !== 'title' && G.state !== 'over') return false; if (cfg.mech && save.own[cfg.mech]) { save.mech = cfg.mech; viewMech = cfg.mech; } LS_NEXT = Object.assign({ ch: save.ch || 1 }, cfg); ['#profP', '#gacha', '#arsenal', '#daily', '#rosterP', '#over'].forEach((s) => { const el = $(s); if (el) el.classList.add('hide'); }); startRun(); return true; },
   addRailButton(id, label, icon, onClick) { if (document.getElementById(id)) return document.getElementById(id); const b = document.createElement('button'); b.className = 'rl'; b.id = id; b.innerHTML = `${ico(icon || 'quest')}<span>${label}</span>`; b.onclick = onClick; $('#rail').appendChild(b); return b; },
 };
@@ -5322,7 +5343,7 @@ window.LS = {
     $('#load').classList.add('hide'); booted = true; drawTitle(); await enterLobby();
     mailInit(); drawTitle(); if (new URLSearchParams(location.search).get('coupon')) openProf('cpn');
     window.dispatchEvent(new Event('ls:ready'));
-    if (!save.stat.runs && !new URLSearchParams(location.search).has('dev') && !new URLSearchParams(location.search).get('coupon')) { save.ch = 1; startRun(); }
+    if (!EMBED && !save.stat.runs && !new URLSearchParams(location.search).has('dev') && !new URLSearchParams(location.search).get('coupon')) { save.ch = 1; startRun(); }
   } catch (e) { $('#load').textContent = '자료를 불러오지 못했습니다. 새로고침해 주세요.' + (location.search.includes('dev') ? ' ' + e.message + ' @ ' + (e.stack || '').split('\n')[1] : ''); console.error(e); }
   requestAnimationFrame(frame);
 })();
