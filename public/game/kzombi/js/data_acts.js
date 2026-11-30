@@ -77,6 +77,7 @@
     const k = last(ref) * nm30 * 1.45 * 1.58 * 0.85 * Math.pow(1.3, (m - 30) / 30) / Math.max(0.01, last(o)) * (1.25 - 0.015 * (n - 1)) * (D.ACTK[N] || 1) * (D.ACTHP[D.actG(N, n)] || 1);
     o.forEach(x => { x.hp *= k; if (x.boss) x.boss = C.boss; }); return o;
   };
+  /* AD2 막 첫 장 언덕(12-06): 4~10막 1~9장 체력을 '지난 막 끝(30장, 관문 곱 제외) x1.15'에서 20장 값까지 장마다 고르게(곱으로) 올림 — 막 경계 절벽 없앰, 막 첫 장 너무 쉬움도 같이 */ { const f0 = D.actNights; if (f0 && !f0.__ramp) { const L = a => a[a.length - 1].hp, RU = 1.15, RN = 20; D.actNights = function (N, n) { const o = f0(N, n); if (N >= 4 && n < RN) { const pe = N === 4 ? (D.a3Nights ? L(D.a3Nights(30)) : 0) : L(f0(N - 1, 30)), e = L(f0(N, RN)), t = (n - 1) / (RN - 1); if (pe > 0 && e > 0) { const r = Math.pow(pe * RU, 1 - t) * Math.pow(e, t) / Math.max(0.01, L(o)); o.forEach(x => { x.hp *= r; }); } } return o; }; D.actNights.__ramp = 1; } }
   D.actTitle = N => N === 3 ? ['3막 · 바다 너머로', 'Act 3 · Beyond the Sea'] : ACT[N] ? [N + '막 · ' + ACT[N].t[0], 'Act ' + N + ' · ' + ACT[N].t[1]] : ['', ''];
   D.actCol = N => N === 3 ? '#6ad0ff' : ACT[N] ? ACT[N].col : '#fff';
   /* 장 사이 대화(처음 한 번) */
