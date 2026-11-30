@@ -1398,6 +1398,12 @@ function lsRunLog(why, won) {
 }
 setTimeout(() => { try { LSLOG('step', { s: 'boot', plays: save.stat.runs || 0 }); } catch (e) { } }, 2500);
 addEventListener('pagehide', () => { if (G.state === 'play' || G.state === 'levelup' || G.state === 'pause') lsRunLog('close', false); });
+// 사용자 요청(11-30): 폰을 접거나 덮거나 화면 보호·잠금이 켜지거나 전화가 오면 → 전투를 멈추고(다시 켜면 '계속'을 눌러야 이어진다) 음악·효과음·음성을 바로 끈다. 잠금 화면 음악 조작도 없앤다
+function lsQuiet(h) { try { if (h) { if (G.state === 'play') togglePause(); try { music.pause(); } catch (e) { } for (const k in jingle) try { jingle[k].pause(); } catch (e) { } if (AC && AC.state === 'running') AC.suspend(); try { speechSynthesis.cancel(); } catch (e) { } }
+  else if (AC && AC.state === 'suspended') AC.resume(); } catch (e) { } }
+document.addEventListener('visibilitychange', () => lsQuiet(document.hidden)); addEventListener('pagehide', () => lsQuiet(true)); document.addEventListener('freeze', () => lsQuiet(true));
+try { if (navigator.audioSession && navigator.audioSession.addEventListener) navigator.audioSession.addEventListener('statechange', () => { if (navigator.audioSession.state === 'interrupted') lsQuiet(true); }); } catch (e) { }
+try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; for (const a of ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(a, null); } catch (e) { } } } catch (e) { }
 // ───────── 보조조정사 세라(링크 AI): 위기 판단 → 제안 → 실행. 왼쪽 모니터에 뜬다
 const SERA = {
   dark: { pr: 3, al: 1, sit: (e) => `${e.T.boss} 접근. 조종사 뇌파가 오염돼 있어요. 정상 판단이 불가능한 상태입니다.`, act: '유도탄 전부 저 기체에 집중하겠습니다. 발사!', run: (e) => { seraMsl([e], 16, 1.8); later(2.4, () => { if (!e.dead) { e.groggy = Math.max(e.groggy || 0, 1.3); num(e.x, e.T.h + 8, e.z, '자세 붕괴', '#ff7a7a', 17); } }); } },
