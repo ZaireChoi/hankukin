@@ -626,10 +626,15 @@ function drawShopSkin() {
 }
 
 const MODEL_FILE = { astra: 'm_guardian', rex: 'm_titan', fortune: 'm_sky', lumen: 'm_samurai', wraith: 'm_phantom', ironlead: 'm_guardian', arkos: 'god_black', zero: 'god_white' };   // 다른 기체의 몸을 빌려 쓰는 기체
+// 기계 몸은 판 단위로 움직인다: 스킨 가중치를 날카롭게(w^p) 해서 장갑판이 여러 뼈 사이에서 고무처럼 휘지 않게 한다
+function rigidSkin(root, p) { root.traverse((o) => { if (!o.isSkinnedMesh || o.geometry.userData.rigid) return; const w = o.geometry.attributes.skinWeight; if (!w) return;
+  for (let i = 0; i < w.count; i++) { const a = w.getX(i) ** p, b = w.getY(i) ** p, c = w.getZ(i) ** p, d = w.getW(i) ** p, s = a + b + c + d || 1; w.setXYZW(i, a / s, b / s, c / s, d / s); }
+  w.needsUpdate = true; o.geometry.userData.rigid = 1; }); }
 async function loadMech(id) {
   if (mechCache[id]) return mechCache[id];
   const g = await gltfL.loadAsync(`models/${MODEL_FILE[id] || id}.glb`);
-  const ascM = String(MODEL_FILE[id] || '').startsWith('../');   // ASCEND 본편 모델(밝은 원본 질감): 이 게임 기체용 밝기 보정을 약하게
+  const ascM = String(MODEL_FILE[id] || '').startsWith('../');
+  rigidSkin(g.scene, 6);   // 사용자 지적: 날개·장갑은 금속이라 휘면 안 된다 → 꼭짓점마다 가장 센 뼈 하나를 따르게(관절 경계만 살짝 섞임)   // ASCEND 본편 모델(밝은 원본 질감): 이 게임 기체용 밝기 보정을 약하게
   // 본편 모델은 크기가 제각각이라 키를 19로 맞춘다(이 게임의 기존 기체 키)
   { g.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g.scene), h = bb.max.y - bb.min.y; if (h > 0 && Math.abs(h - 19) > .5) g.scene.scale.multiplyScalar(19 / h); }
   if (MECH(id).rar === 'UR') heroicBody(g);
