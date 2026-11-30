@@ -15,6 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY = 'ascend-laststand-v1';
+const DROP_T = 1.5, DROP_H = 72;   // 출격 강하 시간(초)·시작 높이
 // ASCEND 은하 원정 안에서 열릴 때(embed=ascend): 원정 전투 엔진으로만 쓴다. 이 게임 저장·보상·로비는 건드리지 않는다
 const EMBED = /(?:^|[?&])embed=ascend(?:&|$)/.test(location.search);
 const EMB = { cfg: null, res: null, swarm: 1.2 };
@@ -1091,7 +1092,7 @@ function screenFlash(col = '#ffffff', a = .55, T = .5) {
 const nums = [];
 const v3 = new THREE.Vector3();
 function num(x, y, z, txt, color = '#fff', size = 15) {
-  if (nums.length > 50) nums.shift();
+  if (nums.length > 50) nums.shift(); if (typeof txt === 'string' && /[가-힣]/.test(txt)) txt = I18N_T(txt);   // 화면 위에 그리는 글자(캔버스)는 사전이 못 바꾸므로 여기서 번역
   nums.push({ x, y, z, txt, color, size, t: 0, ox: rand(-10, 10) });
 }
 
@@ -1442,8 +1443,9 @@ function seraSay(k, ctx) {
   const gap = G.t - Z.t; if (gap < (S.pr >= 3 ? 2.5 : S.pr === 2 ? 5 : 9)) return false; Z.t = G.t; Z.k[k] = G.t;
   const sit = typeof S.sit === 'function' ? S.sit(ctx) : S.sit, act = typeof S.act === 'function' ? S.act(ctx) : S.act, el = $('#aiMon');
   { const rd = $('#radio'); if (rd) rd.classList.remove('on'); }   // 세라가 먼저
-  if (el) { el.classList.toggle('al', !!S.al); el.querySelector('.amS').textContent = sit; const A = el.querySelector('.amA'); A.textContent = ''; el.classList.add('on', 'tk');
-    let i = 0; clearInterval(seraSay.ty); setTimeout(() => { seraSay.ty = setInterval(() => { A.textContent = '▶ ' + act.slice(0, ++i); if (i >= act.length) { clearInterval(seraSay.ty); el.classList.remove('tk'); } }, 28); }, 550);
+  if (el) { el.classList.toggle('al', !!S.al); el.querySelector('.amS').textContent = I18N_T(sit); const A = el.querySelector('.amA'); A.textContent = ''; el.classList.add('on', 'tk');
+    // 한 글자씩 찍기 전에 문장 전체를 먼저 번역한다(예전엔 찍히는 도중의 토막이 번역되지 않아 한글이 섞여 보였다)
+    const actT = I18N_T(act); let i = 0; clearInterval(seraSay.ty); setTimeout(() => { seraSay.ty = setInterval(() => { A.textContent = '▶ ' + actT.slice(0, ++i); if (i >= actT.length) { clearInterval(seraSay.ty); el.classList.remove('tk'); } }, 28); }, 550);
     clearTimeout(seraSay.tm); seraSay.tm = setTimeout(() => el.classList.remove('on'), 5200); }
   noise(.05, .04, 5200); tone(1800, 2600, .05, 'sine', .02); tone(2600, 1800, .05, 'sine', .02, .07);
   if (S.run) later(.95, () => { if (G.state === 'play') { S.run(ctx); num(P.x, 32 + P.alt, P.z, '세라 지원', '#8fe4ff', 15); } });
@@ -1816,7 +1818,13 @@ function updPlayer(dt) {
   let da = want - P.yaw; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
   if (!P.fly && Math.abs(da) > 1 && G.state === 'play' && gate('servo', 520)) tone(240, 480, .13, 'sawtooth', .011);
   if (!P.fly) { const w = (P.sw || P.dashT > 0 ? 16 : 10) * dt; P.yaw += Math.abs(da) < w ? da : Math.sign(da) * w; }
-  P.alt = lerp(P.alt, P.fly && P.tfUp ? FLY.alt : 0, Math.min(1, dt * (P.fly && P.tfUp ? 7 : 9))); if (!P.fly && P.alt < .05) P.alt = 0;
+  // 출격 강하(사용자 요청: 은하 원정처럼 하늘에서 내려와 착륙하며 시작): 역추진으로 점점 느려지며 내려오고, 닿는 순간 먼지 고리·진동·충격음. 내려오는 동안은 무적
+  if (P.dropT > 0) { P.dropT -= dt; const k = Math.max(0, P.dropT) / DROP_T; P.alt = DROP_H * k * k; P.inv = Math.max(P.inv || 0, .25);
+    if ((P.dropFx = (P.dropFx || 0) - dt) <= 0) { P.dropFx = .04; flare(P.x, P.alt + 3, P.z, 0x9fe8ff, 9, .06); burst(P.x, P.alt + 1, P.z, 2, 0xbfe8ff, 34, .25, 4, -1.4); }
+    if (P.dropT <= 0) { P.alt = 0; ring(P.x, P.z, 4, 48, .55, 0xd8c8a0); ring(P.x, P.z, 2, 30, .35, 0xffffff); burst(P.x, 1, P.z, 34, 0xc8b490, 85, .75, 9, .35); G.shake = Math.max(G.shake, 7);
+      try { noise(.4, .14, 420); tone(95, 38, .32, 'sine', .14); } catch (e) { }
+      for (const e of E) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; if (d < 34 && !e.T.boss) { e.x += dx / d * (34 - d); e.z += dz / d * (34 - d); e.stun = Math.max(e.stun || 0, .6); } } } }
+  else { P.alt = lerp(P.alt, P.fly && P.tfUp ? FLY.alt : 0, Math.min(1, dt * (P.fly && P.tfUp ? 7 : 9))); if (!P.fly && P.alt < .05) P.alt = 0; }
   P.group.position.set(P.x, P.alt, P.z); P.wrap.position.set(0, 0, 0); P.wrap.rotation.set(0, P.yaw - Math.PI / 2, 0); P.wrap.scale.setScalar(1.25); pMark.position.set(P.x, .4, P.z);
   P.group.visible = !(P.inv > 0 && P.dashT <= 0 && P.ultT <= 0 && Math.floor(P.inv * 20) % 2 === 0);
   const moving = !!(inp.x || inp.z) || P.dashT > 0 || !!P.mv;
@@ -3510,7 +3518,7 @@ async function startRun() {
   { const ci = G.chi; if (ci >= 4) ensureLazy('fighter'); if (ci >= 8) ensureLazy('bomber'); if (ci >= 12) ensureLazy('dropship'); if (ci >= 20) ensureLazy('frigate'); if (ci >= 48) ensureLazy('destroyer'); if (ci >= 96) ensureLazy('battleship'); if (ci >= 120) ensureLazy('carrier'); }
   initMission(CHAPTERS[G.chi]); initHazards(CHAPTERS[G.chi].theme); initEvents();
   if (THEME_HZ[CHAPTERS[G.chi].theme]) later(3, () => banner(THEME_HZ[CHAPTERS[G.chi].theme], 2800)); { const bk = CHAPTERS[G.chi].boss; if (bk && ET[bk] && ET[bk].virt) loadBossVis(bk).catch(() => { }); }
-  $('#btns').style.display = ''; drawSlots(); if (!G.chal) await storyBefore(G.chi); G.state = 'play'; last = performance.now();
+  $('#btns').style.display = ''; drawSlots(); if (!G.chal) await storyBefore(G.chi); G.state = 'play'; last = performance.now(); P.dropT = DROP_T; P.alt = DROP_H; P.dropFx = 0;
   music.currentTime = 0; if (!muted) music.play().catch(() => { });
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spawn('ling', Math.cos(a) * 105, Math.sin(a) * 105); }
   banner(G.chal ? (G.chal.label || '도전') + ` · ${CHAPTERS[G.chi].nm}` : `${stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}${G.recOk ? ' · 추천 기종 보너스' : ''}`, 2600); $('#start').disabled = false;
