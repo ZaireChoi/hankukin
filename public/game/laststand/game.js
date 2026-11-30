@@ -265,7 +265,9 @@ function setupBloom() {
   try {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, cam));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82));
+    const bp = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82); composer.addPass(bp);
+    // v75(사용자: 화면이 불 꺼진 것처럼 검어진다): 잘못된 픽셀 하나(NaN·무한 밝기)가 빛번짐에 들어가면 흐림이 온 화면으로 퍼져 검게 된다 → 들어가기 전에 걸러 낸다
+    try { const hm = bp.materialHighPassFilter, k = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (hm && hm.fragmentShader.includes(k)) { hm.fragmentShader = hm.fragmentShader.replace(k, k + ' if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 ); texel = clamp( texel, 0.0, 64.0 );'); hm.needsUpdate = true; } } catch (e) { }
     composer.addPass(new OutputPass());
     bloomOn = true;
   } catch (e) { composer = null; bloomOn = false; }
