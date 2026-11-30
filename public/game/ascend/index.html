@@ -4438,7 +4438,7 @@ function jumpTo(h){travelLeave();const ov=document.createElement('canvas');ov.st
   // folding portal ring
   const pr=Math.min(W,H)*(t<1.2?t/1.2*.18:.18+(t-1.2)*.5);g.save();g.translate(cx,cy);for(let k=0;k<3;k++){g.rotate(t*(1.5+k));g.strokeStyle=['#7df9ff','#c58cff','#ffd166'][k];g.lineWidth=3;g.shadowColor=g.strokeStyle;g.shadowBlur=20;g.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.283;const rr=pr*(1+.08*Math.sin(a*6+t*8));g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.82);}g.stroke();}g.restore();
   g.fillStyle='#fff';g.font='900 '+Math.round(Math.min(W,H)*.05)+'px "Noto Sans KR",sans-serif';g.textAlign='center';g.globalAlpha=Math.min(1,t/.6);g.fillText(L('공간 접기 점프','SPACE-FOLD JUMP'),cx,H*.18);g.font='700 '+Math.round(Math.min(W,H)*.03)+'px sans-serif';g.fillStyle='#9ff6ff';g.fillText('→ '+lbl,cx,H*.18+Math.min(W,H)*.06);g.globalAlpha=1;
-  if(t>2.3){g.fillStyle='rgba(255,255,255,'+Math.min(1,(t-2.3)/.3)+')';g.fillRect(0,0,W,H);}if(t<2.75)requestAnimationFrame(fr);else{ov.remove();huntLaunch(h);}};fr();}
+  if(t>2.3){g.fillStyle='rgba(255,255,255,'+Math.min(1,(t-2.3)/.3)+')';g.fillRect(0,0,W,H);}if(t<2.75)requestAnimationFrame(frS);else if(!ov.__done){ov.__done=1;ov.remove();huntLaunch(h);}};const fr0=fr;const frS=()=>{try{fr0();}catch(e){if(!ov.__done){ov.__done=1;ov.remove();try{huntLaunch(h);}catch(e2){}}}};/* v4.34: a failed warp frame used to leave a black screen */setTimeout(()=>{if(!ov.__done){ov.__done=1;ov.remove();try{huntLaunch(h);}catch(e){}}},6000);frS();}
 function flyTo(h){travelLeave();try{setTimeout(()=>{window.__onFlyTo&&window.__onFlyTo(h);},30);}catch(e){}const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;z-index:60;width:100%;height:100%;background:#02030a;cursor:crosshair';document.body.appendChild(ov);const W=ov.width=innerWidth,H=ov.height=innerHeight,g=ov.getContext('2d');const cx=W/2,cy=H/2;
  const st=[];for(let i=0;i<500;i++)st.push({x:(Math.random()-.5)*4000,y:(Math.random()-.5)*4000,z:Math.random()*4000});
  const obs=[];let px=0,py=0,tx2=0,ty2=0,hull=100,got=0,t0=performance.now(),last=t0,done=false,flash=0;const DUR=32;const keys={};const kd=e=>{keys[e.code]=e.type==='keydown';};addEventListener('keydown',kd);addEventListener('keyup',kd);ov.addEventListener('pointermove',e=>{tx2=(e.clientX-cx)/cx*700;ty2=(e.clientY-cy)/cy*450;});
@@ -4458,7 +4458,7 @@ function flyTo(h){travelLeave();try{setTimeout(()=>{window.__onFlyTo&&window.__o
   if(flash>0){g.fillStyle='rgba(255,60,60,'+flash+')';g.fillRect(0,0,W,H);flash-=dt;}else if(flash<0){g.fillStyle='rgba(125,249,255,'+(-flash)+')';g.fillRect(0,0,W,H);flash+=dt;}
   if(!done&&(t>=DUR||hull<=0)){done=true;removeEventListener('keydown',kd);removeEventListener('keyup',kd);ov.remove();const r=R();const cr=got*60+(hull>0?200:0);r.cred+=cr;const loot=[];if(hull>0&&Math.random()<.35+got*.03){const it=mkItem(Math.min(4,1+Math.floor(got/6)));r.inv.push(it);loot.push(it);}saveP();
    vnBg='space';vnShow({who:'nav',text:(hull>0?L('도착했어요. 회수한 잔해: ◆','Arrived. Salvage recovered: ◆')+cr+(loot.length?', '+tx(loot[0].n):''):L('기체 손상이 심해 비상 점프로 끌어왔어요. 회수품 ◆','Heavy damage—I pulled you in with an emergency jump. Salvage ◆')+cr),opts:[{l:L('출격 ▶','Deploy ▶'),pri:1,f:()=>huntLaunch(h)}]});return;}
-  requestAnimationFrame(fr);};fr();}
+  requestAnimationFrame(frS);};const frS=()=>{try{fr();}catch(e){/* v4.34: a failed frame used to leave a black screen */if(!done){done=true;try{removeEventListener('keydown',kd);removeEventListener('keyup',kd);}catch(e2){}ov.remove();try{huntLaunch(h);}catch(e3){}}}};frS();}
 
 {const _nm3=newMatch;newMatch=function(a,b){try{for(const g of (window.__npcG||[]))if(g.parent)g.parent.remove(g);window.__npcG=[];const bt=document.getElementById('npcTalk');if(bt)bt.style.display='none';if(window.__skyPrev!==undefined&&R3&&R3.scene){R3.scene.background=window.__skyPrev;window.__skyPrev=undefined;}}catch(e){}return _nm3(a,b);};}
 
@@ -8288,7 +8288,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v433';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v434';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8731,7 +8731,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_mem.js?v=370"></script>
 <script src="lib/ascend_tension.js?v=360"></script>
 <script src="lib/ascend_palm.js?v=391"></script>
-<script src="lib/ascend_missile.js?v=394"></script>
+<script src="lib/ascend_missile.js?v=395"></script>
 <script src="lib/ascend_floor.js?v=362"></script>
 <script src="lib/ascend_planet.js?v=364"></script>
 <script src="lib/ascend_planetwar.js?v=364"></script>
