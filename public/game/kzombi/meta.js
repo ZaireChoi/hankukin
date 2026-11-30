@@ -229,35 +229,49 @@ if (window.IS_EN) document.title = 'K Zombi';
   const attDot = () => S.attDay !== today();
 
   /* ---------------- 소리 ---------------- */
-  /* 배경음악 지킴이: 로비(meta)와 전투(battle) 어디서 틀든 배경음악은 언제나 하나만.
-     - 배경음악(bgm_)이 재생되면 다른 배경음악은 모두 멈춘다
-     - 승리/패배 짧은 곡(sting_)이 나오는 동안에는 배경음악을 미뤘다가 끝나면 튼다
-     - 탭을 숨기면 멈추고, 돌아오면 마지막 곡 하나만 다시 튼다
-     - 설정에서 음악을 끄면 전투 음악도 나오지 않는다 */
-  const AUD = new Set(); let pendBgm = null, lastBgm = null, hiddenStop = false;
-  const isBgm = a => /audio\/(bgm_|kz_)/.test(a.src || ''), isSting = a => /audio\/sting_/.test(a.src || '');
-  const stingOn = () => { for (const a of AUD) if (isSting(a) && !a.paused && !a.ended) return a; return null; };
+  /*BGM1-guard 음악 관리자(사용자 11-30): 배경음악·승리/패배 짧은 곡은 언제나 하나만.
+     - 새 곡 시작 전 앞 곡을 0.4초 줄이고 멈춘 뒤 시작 (전투 kz2_/kz3_·로비 kz2_lobby 모두 포함)
+     - 짧은 곡(sting_)이 나오는 동안 배경음악은 미뤘다가 끝나면 튼다
+     - 화면 숨김·끔·접힘(visibilitychange·pagehide·freeze·blur·큰 크기 바뀜)이면 모든 음악 멈춤 + 잠금화면 음악 조절 막기
+     - 다시 보이면 소리 켜 둔 경우에만 마지막 배경음악 하나만 이어서 */
+  const AUD = new Set(); let pendBgm = null, lastBgm = null, hidOn = false, stingWait = null;
+  const isBgm = a => /audio\/(bgm_|kz\d*_)/.test(a.src || ''), isSting = a => /audio\/sting_/.test(a.src || '');
+  const stingOn = () => { if (stingWait) return stingWait; for (const a of AUD) if (isSting(a) && !a.paused && !a.ended) return a; return null; };
+  const msOff = () => { try { const m = navigator.mediaSession; if (!m) return; m.metadata = null; m.playbackState = 'none'; ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack', 'seekto'].forEach(k => { try { m.setActionHandler(k, null); } catch (e) {} }); } catch (e) {} };
   (function guard() {
     const P = HTMLMediaElement.prototype; if (P.__kzGuard) return; P.__kzGuard = 1;
     const oPlay = P.play, oPause = P.pause;
+    const others = t => { const o = []; for (const a of AUD) if (a !== t && !a.paused) o.push(a); return o; };
+    const fadeOut = a => { if (a.paused || a._kzFo) return; a._kzFo = 1; clearInterval(a._kzFd); const v0 = a.volume, t0 = performance.now(); a._kzFd = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 400); try { a.volume = Math.max(0, v0 * (1 - k)); } catch (e) {} if (k >= 1) { clearInterval(a._kzFd); a._kzFo = 0; oPause.call(a); try { a.volume = v0; } catch (e) {} } }, 40); };
+    const runAfter = (t, fn) => { const o = others(t), tok = t._kzTok = (t._kzTok || 0) + 1; if (!o.length) return fn(); o.forEach(fadeOut); return new Promise(res => setTimeout(() => { if (t._kzTok !== tok || hidOn || document.hidden) return res(); for (const a of others(t)) { clearInterval(a._kzFd); a._kzFo = 0; oPause.call(a); } res(fn()); }, 420)); };
     P.play = function () {
-      if (isBgm(this) || isSting(this)) AUD.add(this);
-      if (isBgm(this)) {
-        if (S && S.music === false) return Promise.resolve();
-        lastBgm = this;
-        for (const a of AUD) if (a !== this && isBgm(a) && !a.paused) oPause.call(a);
-        const st = stingOn();
-        if (st) { pendBgm = this; const go = () => { st.removeEventListener('ended', go); st.removeEventListener('pause', go); if (pendBgm === this && lastBgm === this) { pendBgm = null; P.play.call(this); } }; st.addEventListener('ended', go); st.addEventListener('pause', go); return Promise.resolve(); }
-        if (document.hidden) { hiddenStop = true; return Promise.resolve(); }
+      if (!isBgm(this) && !isSting(this)) return oPlay.call(this);
+      AUD.add(this);
+      if (isSting(this)) {
+        if (hidOn || document.hidden || (S && S.music === false)) return Promise.resolve();
+        stingWait = this; return runAfter(this, () => { if (stingWait === this) stingWait = null; msOff(); return oPlay.call(this); });
       }
-      if (isSting(this)) { for (const a of AUD) if (a !== this && !a.paused) oPause.call(a); }
-      return oPlay.call(this);
+      if (S && S.music === false) return Promise.resolve();
+      lastBgm = this;
+      if (hidOn || document.hidden) return Promise.resolve();
+      const st = stingOn();
+      if (st && st !== this) { pendBgm = this; let tm = 0; const go = () => { clearTimeout(tm); st.removeEventListener('ended', go); st.removeEventListener('pause', go); if (pendBgm === this && lastBgm === this) { pendBgm = null; if (stingWait === st) stingWait = null; if (!st.paused) oPause.call(st); P.play.call(this); } }; st.addEventListener('ended', go); st.addEventListener('pause', go); tm = setTimeout(go, Math.min(30, Math.max(1, (isFinite(st.duration) ? st.duration : 25) - (st.currentTime || 0) + 1)) * 1000); return Promise.resolve(); }
+      if (!this.paused && !others(this).length) return Promise.resolve();
+      return runAfter(this, () => { if (lastBgm !== this || stingOn()) return; msOff(); return oPlay.call(this); });
     };
-    P.pause = function () { if (this === pendBgm) pendBgm = null; if (isBgm(this) && this === lastBgm && !hiddenStop) lastBgm = null; return oPause.call(this); };
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { const keep = lastBgm; hiddenStop = true; for (const a of AUD) if (!a.paused) oPause.call(a); lastBgm = keep; }
-      else if (hiddenStop) { hiddenStop = false; if (lastBgm && !(S && S.music === false)) { const p = P.play.call(lastBgm); if (p && p.catch) p.catch(() => {}); } }
-    });
+    P.pause = function () { if (this === pendBgm) pendBgm = null; if (this === stingWait) stingWait = null; this._kzTok = (this._kzTok || 0) + 1; if (isBgm(this) && this === lastBgm && !hidOn) lastBgm = null; return oPause.call(this); };
+    const kzHide = why => { if (hidOn) return; hidOn = true; pendBgm = null; stingWait = null; for (const a of AUD) { a._kzTok = (a._kzTok || 0) + 1; clearInterval(a._kzFd); if (a._kzFo) { a._kzFo = 0; } if (!a.paused) oPause.call(a); } msOff(); try { dispatchEvent(new CustomEvent('kz:hide', { detail: why })); } catch (e) {} };
+    const kzShow = () => { if (!hidOn || document.hidden) return; hidOn = false; msOff(); try { dispatchEvent(new CustomEvent('kz:show')); } catch (e) {} if (lastBgm && !(S && S.music === false) && window.__kzBgmOff !== true) { const p = P.play.call(lastBgm); if (p && p.catch) p.catch(() => {}); } };
+    window.KZMUS = { hide: kzHide, show: kzShow, get hidden() { return hidOn; }, playing: () => [...AUD].filter(a => !a.paused).map(a => (a.src || '').split('/').pop()) };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) kzHide('hidden'); else kzShow(); });
+    addEventListener('pagehide', () => kzHide('pagehide')); addEventListener('pageshow', () => setTimeout(kzShow, 50));
+    document.addEventListener('freeze', () => kzHide('freeze')); document.addEventListener('resume', () => setTimeout(kzShow, 50));
+    addEventListener('blur', () => setTimeout(() => { try { const ae = document.activeElement; if (ae && ae.tagName === 'IFRAME') return; if (!document.hasFocus()) kzHide('blur'); } catch (e) {} }, 250));
+    addEventListener('focus', () => kzShow());
+    /* 폴드 접힘·펼침·화면 돌림: 폭이 크게 바뀌거나 방향이 바뀌면 멈춤, 다음 터치 때 다시 */
+    let w0 = innerWidth, rzT = 0; const bigChange = () => { const w = innerWidth; if (Math.abs(w - w0) / Math.max(1, w0) > 0.2) { w0 = w; kzHide('resize'); const tap = () => { removeEventListener('pointerdown', tap, true); kzShow(); }; addEventListener('pointerdown', tap, true); } else w0 = w; };
+    addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(bigChange, 150); });
+    try { if (screen.orientation) screen.orientation.addEventListener('change', () => { w0 = -1e9; bigChange(); }); } catch (e) {}
   })();
   const BGM = {};
   let curBgm = null;
