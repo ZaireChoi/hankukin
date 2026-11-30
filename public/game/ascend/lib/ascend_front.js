@@ -217,5 +217,8 @@
   // privacy policy link in Settings (Google Play listing requirement: reachable from inside the app)
   var privRow = function () { var p = document.querySelector('#settings .panel'); if (!p || document.getElementById('mPriv')) return; var r = document.createElement('div'); r.className = 'setrow';
     r.innerHTML = '<span>' + L2('개인정보 처리방침 · 계정 삭제', 'Privacy policy · account deletion') + '</span><a id="mPriv" class="sm" href="/game/ascend-privacy" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(160,200,255,.35);color:#cfe0ff;text-decoration:none;font-weight:700;font-size:13px">' + L2('열기', 'Open') + '</a>'; p.appendChild(r); };
-  setInterval(function () { try { hook(); privRow(); } catch (e) { } }, 400);
+  // waiting screens: long chapter synopses are folded to two lines; tap to read the rest (user: show explanations only when wanted)
+  var fold = function () { if (!document.getElementById('foldCss')) { var s = document.createElement('style'); s.id = 'foldCss'; s.textContent = '#rpgBody .chc-sy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;position:relative}#rpgBody .chc-sy.open{-webkit-line-clamp:unset;display:block}#rpgBody .chc-sy:not(.open)::after{content:" ⓘ";color:#7df9ff;font-weight:800}'; document.head.appendChild(s); }
+    document.querySelectorAll('#rpgBody .chc-sy').forEach(function (el) { if (el.__fd) return; el.__fd = 1; el.onclick = function () { el.classList.toggle('open'); }; }); };
+  setInterval(function () { try { hook(); privRow(); fold(); } catch (e) { } }, 400);
 })();
