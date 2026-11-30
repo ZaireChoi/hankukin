@@ -62,7 +62,7 @@
   var FRONT = Math.PI;   /* measured: the game models' wraps face -z here, so turn them half a turn to face the camera */ window.__grV = V;   /* game models face +x; the hangar camera looks from +z */
   var bay = function (cv) {
     var T = window.THREE; if (!T) return false;
-    if (!V.r || V.cv !== cv) {
+    if (!V.r || V.cv !== cv || V.r.__dead) {
       try { if (V.r) V.r.dispose(); } catch (e) {}
       V.cv = cv; V.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); V.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.toneMappingExposure = .95;
       V.s = new T.Scene(); V.s.add(new T.HemisphereLight(0xbcd4ff, 0x1a1410, 1.4)); try { var X = window.__TX; if (X && X.RoomEnvironment) V.s.environment = new T.PMREMGenerator(V.r).fromScene(new X.RoomEnvironment(), .04).texture; V.s.environmentIntensity = .35; } catch (e) {}
@@ -161,7 +161,7 @@
   window.__frThumb = function (k) { return thumbOf(k) || ('models/thumbs/' + k + '.jpg'); };
   var thumbPump = function () {
     if (TH.busy || !TH.q.length) return; var T = window.THREE; if (!T) return; TH.busy = true; var k = TH.q.shift();
-    try { if (!TH.r) { var cv = document.createElement('canvas'); cv.width = cv.height = 192; TH.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); TH.r.outputColorSpace = T.SRGBColorSpace; TH.r.toneMapping = T.ACESFilmicToneMapping; TH.s = new T.Scene(); TH.s.add(new T.HemisphereLight(0xcfe0ff, 0x202030, 1.6)); var d = new T.DirectionalLight(0xffffff, 2.4); d.position.set(3, 6, 6); TH.s.add(d); var d2 = new T.DirectionalLight(0x7fd8ff, 1); d2.position.set(-5, 3, -4); TH.s.add(d2); TH.c = new T.PerspectiveCamera(28, 1, .1, 100); } } catch (e) { TH.busy = false; return; }
+    try { if (!TH.r || TH.r.__dead) { var cv = document.createElement('canvas'); cv.width = cv.height = 192; TH.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); TH.r.outputColorSpace = T.SRGBColorSpace; TH.r.toneMapping = T.ACESFilmicToneMapping; TH.s = new T.Scene(); TH.s.add(new T.HemisphereLight(0xcfe0ff, 0x202030, 1.6)); var d = new T.DirectionalLight(0xffffff, 2.4); d.position.set(3, 6, 6); TH.s.add(d); var d2 = new T.DirectionalLight(0x7fd8ff, 1); d2.position.set(-5, 3, -4); TH.s.add(d2); TH.c = new T.PerspectiveCamera(28, 1, .1, 100); } } catch (e) { TH.busy = false; return; }
     var tries = 0; var go = function () { var i = null; try { i = mdlInstance(mkey(k), 0, 7.6, 'h'); } catch (e) {} if (!i) { if (++tries < 80) { setTimeout(go, 150); return; } TH.busy = false; thumbPump(); return; }
       try { frameModel(i); var f0 = V.face; i.wrap.rotation.y = -(V.face || 0) + .35; TH.s.add(i.wrap); paintAs(k, i);
         TH.c.position.set(0, 4.2, 17); TH.c.lookAt(0, 3.8, 0); TH.r.render(TH.s, TH.c); var url = TH.r.domElement.toDataURL('image/webp', .85); try { localStorage.setItem(thumbKey(k), url); } catch (e) {} TH.s.remove(i.wrap);
@@ -248,7 +248,7 @@
   window.__grAudit = function (keys, done) { var T = window.THREE, M = A().MECHS, out = [], i = 0; keys = keys || Object.keys(M).filter(function (k) { return !M[k].god; });
     var one = function () { if (i >= keys.length) { done && done(out); return; } var k = keys[i++], t0 = performance.now(), tries = 0;
       var go = function () { var inst = null; try { inst = mdlInstance(mkey(k), 0, 7.6, 'h'); } catch (e) {} if (!inst) { if (++tries < 60) { setTimeout(go, 150); return; } out.push({ k: k, ok: 0 }); one(); return; }
-        try { if (!TH.r) { TH.q = []; thumbPump(); } } catch (e) {} if (!TH.r) { setTimeout(go, 200); return; }
+        try { if (!TH.r || TH.r.__dead) { TH.r = null; TH.q = []; thumbPump(); } } catch (e) {} if (!TH.r) { setTimeout(go, 200); return; }
         frameModel(inst); inst.wrap.rotation.y = -(V.face || 0) + .35; TH.s.add(inst.wrap); paintAs(k, inst); inst.wrap.updateMatrixWorld(true); var bb = new T.Box3().setFromObject(inst.wrap); TH.c.position.set(0, 4.2, 17); TH.c.lookAt(0, 3.8, 0); TH.r.render(TH.s, TH.c); var url = TH.r.domElement.toDataURL('image/jpeg', .8); TH.s.remove(inst.wrap);
         try { localStorage.setItem(thumbKey(k), url); } catch (e) {} out.push({ k: k, ok: 1, h: +(bb.max.y - bb.min.y).toFixed(1), jet: jetOf(k), url: url, ms: Math.round(performance.now() - t0) }); setTimeout(one, 20); };
       go(); };
