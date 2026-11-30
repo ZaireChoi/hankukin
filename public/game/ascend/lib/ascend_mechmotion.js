@@ -1,4 +1,4 @@
-/* ASCEND v4.24 — 기계 무게감 동작 층 (진영전 · 온라인 대전 · 필드 사냥 · 분대 던전 등 ASCEND 엔진 전투)
+/* ASCEND v4.25 — 기계 무게감 동작 층 (진영전 · 온라인 대전 · 필드 사냥 · 분대 던전 등 ASCEND 엔진 전투)
    참고: AI 단편영화 〈기체 MACHINE〉·〈마인 MINE〉(ROUNDY FILM)의 기체 움직임. 라스트 스탠드 lib/mechmotion.js 와 같은 동작을 ASCEND 엔진에 맞춘 판.
      · 발을 디딜 때마다 허리가 푹 꺼졌다 올라오고, 디딘 발 쪽으로 몸이 실린다
      · 출발하면 상체가 앞으로 쏠리고, 멈추면 앞으로 숙였다가 뒤로 한 번 출렁인 뒤 선다(유압 완충)
@@ -8,7 +8,7 @@
      · 서 있을 때 머리 센서가 탁, 탁 끊어 살피고, 유압이 단계적으로 숨 쉬듯 오르내린다
      · 크게 상하면 한쪽으로 기울고 머리 센서가 가끔 튄다
    지킨 것(사용자 2026-11-24 "팔이 이유 없이 휘둘린다, 기괴하다"): 팔은 건드리지 않는다. 상체 비틀기도 하지 않는다. 몸통은 단단하게 한 덩어리로, 허리 관절 하나에서만 작게 꺾는다(앞뒤 최대 약 7°, 좌우 약 4.5°, 무릎 최대 .45).
-   대상: 인간형 기동전사(arkframe) — 내 기체, 아군, 적 기체, 온라인 상대. 화면 가까운 순서로 최대 10기만(렉 방지).
+   대상: 인간형 기동전사(arkframe, 떠서 다니는 날개형은 몸통·머리 반응만) — 내 기체, 아군, 적 기체, 온라인 상대. 화면 가까운 순서로 최대 10기만(렉 방지).
    비행 중, 탑승·하차 연출 중, 변신 중에는 아무것도 하지 않는다. 근접 기술 동작 중에는 약하게만 덧입힌다.
    매 프레임 지난번에 덧입힌 만큼 먼저 되돌리고 다시 덧입히므로 쌓이지 않는다.
    연결: R3.syncUnits 뒤에 붙는다(ascend_posture.js 와 같은 자리, 그 뒤에 실행). Wraps once: window.__hkMechMotion.
@@ -86,7 +86,8 @@
   var one = function (e, m, u, dt, isMe) {
     var B = bonesOf(m); if (!B) return; var S = e._mm || (e._mm = newSt()); CUR = S; undo(S);
     var A = (m.mx && m.mx.acts) || {};
-    if (u.dead || u.fly || u.boardT > 0 || u.exitT > 0 || (u.tf && u.tf.mode) || A.hover && m.mx.cur === A.hover) { if (u.fly) S.fly = true; S.px = NaN; return; }
+    var hov = !!(A.hover && m.mx.cur === A.hover) || !!(A.glide && m.mx.cur === A.glide);   // 떠서 다니는 기체(날개형): 발 디딤·무릎은 빼고 몸통·머리 반응만
+    if (u.dead || u.fly || u.boardT > 0 || u.exitT > 0 || (u.tf && u.tf.mode)) { if (u.fly) S.fly = true; S.px = NaN; return; }
     M.stat.units++;
     var hips = B.Hips, spine = B.Spine, sp1 = B.Spine01 || B.Spine1, head = B.Head || B.neck || B.Neck, SP = S.SP;
     var yaw = fin(e.byaw) ? e.byaw : (fin(u.a) ? u.a : 0), f = new T.Vector3(Math.cos(yaw), 0, Math.sin(yaw)), R = new T.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -117,7 +118,7 @@
     if ((e.shotAt || 0) > S.shotAt + .03) { var rk = K.recoil * (isMe ? 1 : .7); kick(SP.pitch, -1.3 * rk); kick(SP.roll, rnd(-.4, .4) * rk); kick(SP.hpitch, -1.1 * rk); kick(SP.crouch, .3 * rk); M.stat.shots++; }
     S.shotAt = e.shotAt || 0;
     // 발 디딤
-    if (moving && !u.chg) {
+    if (moving && !u.chg && !hov) {
       var sides = ['Left', 'Right'], gy = e.root ? e.root.position.y : 0;
       for (var si = 0; si < 2; si++) {
         var ft = B[sides[si] + 'Foot'], F = S.feet[si ? 'R' : 'L']; ft.getWorldPosition(_v1); var y = _v1.y - gy;
@@ -152,6 +153,7 @@
     // 적용
     var pit = clamp(SP.pitch.x, -.12, .12) * mk2, rol = clamp(SP.roll.x, -.08, .08) * mk2, cr = clamp(SP.crouch.x, -.04, .45);
     if (melee) cr *= S.seq.length ? 1 : .35;
+    if (hov) cr = 0;
     if (cr > .003) { var lim = low ? .05 : 0; crouch(B, f, cr + lim, Math.max(0, cr - lim)); }
     _v2.copy(R).multiplyScalar(rol >= 0 ? 1 : -1); var aR = _v2.clone();
     /* 몸통은 한 덩어리로: 허리 관절 하나에서만 꺾는다(척추를 나눠 휘면 사람처럼 보인다) */
