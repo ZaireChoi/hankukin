@@ -3917,7 +3917,7 @@ function placeArms(dt) {
   if (P.lAimK > .02 && B.LeftArm && B.LeftForeArm && B.LeftHand) {
     const tg = nearest(P.x, P.z, 160); B.LeftShoulder && B.LeftShoulder.getWorldPosition(_va); const sx = B.LeftShoulder ? _va.x : P.x, sz = B.LeftShoulder ? _va.z : P.z;
     const ax = tg ? tg.x - sx : fx, az = tg ? tg.z - sz : fz, al = Math.hypot(ax, az) || 1, dir = v3b.set(ax / al, .02, az / al).normalize(), k = Math.min(1, P.lAimK * 1.05);
-    torsoAim(dir, window.__palmTw ?? -.55, 0, .9 * k);
+    torsoAim(dir, window.__palmTw ?? .7, 0, .9 * k);   // + 쪽이 왼어깨를 앞으로 내미는 방향(gunTwoHand 소총 자세와 같은 부호)
     for (let it = 0; it < 2; it++) { pointArm(B.LeftArm, B.LeftForeArm, dir, k); pointArm(B.LeftForeArm, B.LeftHand, dir, k); }
     palmFace(B.LeftHand, dir, k); headAim(dir, .7 * k);
   }
@@ -3986,7 +3986,7 @@ function step(dt, raw) {
     else if (G.pend > 0 && G.state === 'play') openLevelUp();
     drawHud(dt);
   }
-  if (G.state !== 'pause' && G.state !== 'levelup') { updRings(dt); updParticles(dt); updCres(dt); updXF(dt); updBeams(dt); updBits(dt); updVFX(dt); if (G.state === 'play') updShells(dt); if (mixer) mixer.update(dt); placeArms(dt); placeJet(dt); updDrones(dt); placeBarrier(dt); }
+  if (G.state !== 'pause' && G.state !== 'levelup') { updRings(dt); updParticles(dt); updCres(dt); updXF(dt); updBeams(dt); updBits(dt); updVFX(dt); if (G.state === 'play') updShells(dt); if (mixer) mixer.update(dt); placeArms(dt); if (POSE_FN.length && armed) for (const f of POSE_FN) { try { f({ P, bones: armed.bones, dt, state: G.state, shield: !!(CURM && CURM.off === 'shield'), fx: { burst, flare, ring, tone, noise, gate }, G }); } catch (e) { } } placeJet(dt); updDrones(dt); placeBarrier(dt); }
 }
 let last = performance.now(), ema = 16, slowT = 0;
 const camPos = new THREE.Vector3(0, 104, 73);
@@ -5315,12 +5315,12 @@ function drawStaticIcons() {
 
 
 // ───────── 공개 연결점: 바깥 파일(일일·주간 도전 challenge.js)이 쓴다 ─────────
-let LS_NEXT = null; const LS_EV = {};
+let LS_NEXT = null; const LS_EV = {}; const POSE_FN = [];   // 바깥 동작 층(lib/mechmotion.js: 기계 무게감)이 매 프레임 자세를 덧입힌다
 function lsEmit(k, d) { for (const f of LS_EV[k] || []) { try { f(d); } catch (e) { console.warn('LS', k, e); } } }
 window.LS = {
   version: 36, get lang() { return I18N().lang; }, T: (s) => I18N_T(s), wpnCodex: () => wpnCodex(), get save() { return save; }, persist, give: (rw) => { give(rw); persist(); try { drawTitle(); } catch (e) { } }, mail: (t, b, rw, days) => { pushMail(t, b, rw || {}, days); persist(); try { drawProf(); } catch (e) { } }, toast: (s) => flashMsg(s),
   on: (k, f) => { (LS_EV[k] ||= []).push(f); }, get CHAPTERS() { return CHAPTERS; }, get MECHS() { return MECHS; }, get state() { return G.state; }, ico, ico2,
-  get ready() { return booted; }, get embed() { return EMBED; },
+  get ready() { return booted; }, get embed() { return EMBED; }, onPose: (f) => { if (typeof f === 'function' && !POSE_FN.includes(f)) POSE_FN.push(f); },
   // ASCEND 은하 원정 출격: cfg = { kit: 이 게임 기체 id(기술·무기), model: ASCEND 모델 파일, name: 표시 이름, chal: { ch, threat, label, pDmg, pHp, time } }
   ascendRun(cfg) {
     if (!EMBED || !booted || (G.state !== 'title' && G.state !== 'over')) return false;
