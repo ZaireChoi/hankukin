@@ -626,6 +626,8 @@ function drawShopSkin() {
 }
 
 const MODEL_FILE = { astra: 'm_guardian', rex: 'm_titan', fortune: 'm_sky', lumen: 'm_samurai', wraith: 'm_phantom', ironlead: 'm_guardian', arkos: 'god_black', zero: 'god_white' };   // 다른 기체의 몸을 빌려 쓰는 기체
+// 세이버(mech3) 날개 칼날: 등 뒤로 멀리 나온 얇은 판(z<-1.7, 높이 3~16)은 전부 가슴(Spine) 뼈 하나만 따르게 한다
+const sabreWing = function(root){try{root.updateMatrixWorld(true);root.traverse(function(o){if(!o.isSkinnedMesh||o.geometry.userData.wingFix)return;var B=o.skeleton.bones,sp=-1;for(var k=0;k<B.length;k++)if(B[k].name==='Spine')sp=k;if(sp<0)return;var pos=o.geometry.attributes.position,si=o.geometry.attributes.skinIndex,sw=o.geometry.attributes.skinWeight,V=pos.constructor===Float32Array?null:null,v=new (root.position.constructor)();for(var i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,v);v.applyMatrix4(o.matrixWorld);if(v.z<-1.7&&v.y>3&&v.y<16){si.setXYZW(i,sp,sp,sp,sp);sw.setXYZW(i,1,0,0,0);}}si.needsUpdate=true;sw.needsUpdate=true;o.geometry.userData.wingFix=1;});}catch(e){}};
 // 기계 몸은 판 단위로 움직인다: 스킨 가중치를 날카롭게(w^p) 해서 장갑판이 여러 뼈 사이에서 고무처럼 휘지 않게 한다
 function rigidSkin(root, p) { root.traverse((o) => { if (!o.isSkinnedMesh || o.geometry.userData.rigid) return; const w = o.geometry.attributes.skinWeight; if (!w) return;
   for (let i = 0; i < w.count; i++) { const a = w.getX(i) ** p, b = w.getY(i) ** p, c = w.getZ(i) ** p, d = w.getW(i) ** p, s = a + b + c + d || 1; w.setXYZW(i, a / s, b / s, c / s, d / s); }
@@ -634,7 +636,8 @@ async function loadMech(id) {
   if (mechCache[id]) return mechCache[id];
   const g = await gltfL.loadAsync(`models/${MODEL_FILE[id] || id}.glb`);
   const ascM = String(MODEL_FILE[id] || '').startsWith('../');
-  rigidSkin(g.scene, 6);   // 사용자 지적: 날개·장갑은 금속이라 휘면 안 된다 → 꼭짓점마다 가장 센 뼈 하나를 따르게(관절 경계만 살짝 섞임)   // ASCEND 본편 모델(밝은 원본 질감): 이 게임 기체용 밝기 보정을 약하게
+  rigidSkin(g.scene, 6);
+  if ((MODEL_FILE[id] || id) === 'mech3') sabreWing(g.scene);   // 세이버 등 뒤의 긴 날개 칼날: 아래쪽이 허벅지 뼈에 붙어 다리 따라 휘었다 → 칼날 전체를 가슴에 붙여 곧게   // 사용자 지적: 날개·장갑은 금속이라 휘면 안 된다 → 꼭짓점마다 가장 센 뼈 하나를 따르게(관절 경계만 살짝 섞임)   // ASCEND 본편 모델(밝은 원본 질감): 이 게임 기체용 밝기 보정을 약하게
   // 본편 모델은 크기가 제각각이라 키를 19로 맞춘다(이 게임의 기존 기체 키)
   { g.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g.scene), h = bb.max.y - bb.min.y; if (h > 0 && Math.abs(h - 19) > .5) g.scene.scale.multiplyScalar(19 / h); }
   if (MECH(id).rar === 'UR') heroicBody(g);
@@ -3978,8 +3981,10 @@ function placeArms(dt) {
   B.RightShoulder.getWorldPosition(_va); B.LeftShoulder.getWorldPosition(_vb);
   let rx = _va.x - _vb.x, rz = _va.z - _vb.z; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
   P.podK = lerp(P.podK, P.podT > 0 ? 1 : 0, Math.min(1, dt * (P.podT > 0 ? 14 : 4))); P.podT -= dt;
-  imPod.position.set(_va.x + rx * 1.5 - fx * 1.2, _va.y + 1.4 + P.podK * 1.6, _va.z + rz * 1.5 - fz * 1.2);
-  const fw = _vb.set(fx, 0, fz), yv = _vc.crossVectors(UPV, fw);
+  // 사용자 지적: 발사대가 가끔 겨드랑이로 내려갔다 → 몸통이 실제로 향한 방향(두 어깨선)으로 앞뒤를 잡고, 높이는 두 어깨 중 높은 쪽 + 목 높이에 맞춘다(기체 진행 방향 P.yaw를 쓰지 않는다)
+  const cfx = rz, cfz = -rx, shY = Math.max(_va.y, _vb.y), nk = B.neck || B.Neck || B.Head; let topY = shY + 1.4; if (nk) { nk.getWorldPosition(_vc); topY = Math.max(topY, _vc.y - .2); }
+  imPod.position.set(_va.x + rx * 1.5 - cfx * 1.2, topY + P.podK * 1.6, _va.z + rz * 1.5 - cfz * 1.2);
+  const fw = _vb.set(cfx, 0, cfz), yv = _vc.crossVectors(UPV, fw);
   _m4.makeBasis(fw, yv, UPV); imPod.quaternion.setFromRotationMatrix(_m4); imPod.rotateY(P.podK * .0); imPod.rotateZ(-P.podK * .12);
   P.pod = { x: imPod.position.x, y: imPod.position.y + 1.8, z: imPod.position.z };
 }
