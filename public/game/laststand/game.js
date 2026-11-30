@@ -629,11 +629,12 @@ const MODEL_FILE = { astra: 'm_guardian', rex: 'm_titan', fortune: 'm_sky', lume
 async function loadMech(id) {
   if (mechCache[id]) return mechCache[id];
   const g = await gltfL.loadAsync(`models/${MODEL_FILE[id] || id}.glb`);
+  const ascM = String(MODEL_FILE[id] || '').startsWith('../');   // ASCEND 본편 모델(밝은 원본 질감): 이 게임 기체용 밝기 보정을 약하게
   // 본편 모델은 크기가 제각각이라 키를 19로 맞춘다(이 게임의 기존 기체 키)
   { g.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g.scene), h = bb.max.y - bb.min.y; if (h > 0 && Math.abs(h - 19) > .5) g.scene.scale.multiplyScalar(19 / h); }
   if (MECH(id).rar === 'UR') heroicBody(g);
   g.scene.traverse((o) => {
-    if (o.isMesh) { o.frustumCulled = false; const m = o.material; if (m.map && !m.userData.map0) m.userData.map0 = m.map; { const P0 = paintOf(id); if (P0 && m.map) m.map = repaintTex(m.userData.map0, P0); } m.metalness = Math.min(m.metalness, .15); m.roughness = Math.max(m.roughness, .6); m.metalnessMap = null; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 1.05; m.color.setScalar(1.6); m.needsUpdate = true; }
+    if (o.isMesh) { o.frustumCulled = false; const m = o.material; if (m.map && !m.userData.map0) m.userData.map0 = m.map; { const P0 = paintOf(id); if (P0 && m.map) m.map = repaintTex(m.userData.map0, P0); } m.metalness = Math.min(m.metalness, .15); m.roughness = Math.max(m.roughness, .6); m.metalnessMap = null; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = ascM ? .42 : 1.05; m.color.setScalar(ascM ? 1.05 : 1.6); m.needsUpdate = true; }
   });
   try { await applyMarks(g, id); } catch (e) { console.warn('marks', e); }
   g.scene.traverse((o) => { if (o.isMesh) for (const mm of Array.isArray(o.material) ? o.material : [o.material]) addRim(mm, 0x8fe4ff, 1.1); });
@@ -1346,7 +1347,7 @@ function streakNote(earned) {
 }
 // (4) 기지 보급: 자리를 비운 동안 기지가 모은 보급품(최대 12시간)
 function idleCheck() {
-  if (G.state !== 'title' || $('#idleP')) return; const now = Date.now(); if (!save.idleT) { save.idleT = now; persist(); return; }
+  if (EMBED || G.state !== 'title' || $('#idleP')) return; const now = Date.now(); if (!save.idleT) { save.idleT = now; persist(); return; }
   const hr = Math.min(12, (now - save.idleT) / 3.6e6); if (hr < .5) return;
   const core = Math.round(hr * (40 + (save.chMax || 1) * 4)), ore = Math.floor(hr / 3);
   const el = document.createElement('div'); el.id = 'idleP'; el.innerHTML = '<div class="idlb"><small>기지 보급 도착</small><b>' + (hr >= 12 ? '12시간(최대)' : hr.toFixed(1) + '시간') + ' 동안 기지가 모은 보급품</b><p>' + ico('core') + ' 코어 <em>' + core.toLocaleString() + '</em>' + (ore ? ' · ' + ico('ore') + ' 정련 합금 <em>' + ore + '</em>' : '') + '</p><button class="go" id="idleGo">받기</button><span>보급품은 최대 12시간까지 쌓입니다. 자주 들러 주세요!</span></div>';
@@ -5321,6 +5322,7 @@ window.LS = {
     if (cfg.name) kit.nm = cfg.name;
     if (cfg.model && cfg.model !== (MODEL_FILE[kit.id] || kit.id)) { MODEL_FILE[kit.id] = '../../ascend/models/' + cfg.model; if (kit.rar === 'UR') kit.rar = 'SSR'; delete mechCache[kit.id]; }
     save.own[kit.id] = save.own[kit.id] || 1; save.mech = kit.id; viewMech = kit.id;
+    for (const s of ['#idleP', '#mailP', '#loginP']) { const el = $(s); if (el) el.remove(); }
     LS_NEXT = Object.assign({ ch: 1 }, cfg.chal || {}); ['#profP', '#gacha', '#arsenal', '#daily', '#rosterP', '#over'].forEach((s) => { const el = $(s); if (el) el.classList.add('hide'); });
     startRun().then(() => { const c = document.getElementById('embCover'); if (c) c.remove(); }).catch((e) => { try { parent.postMessage({ lsAscend: 'error', msg: String(e && e.message || e) }, location.origin); } catch (e2) { } });
     return true;
