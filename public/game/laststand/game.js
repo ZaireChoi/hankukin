@@ -795,6 +795,11 @@ async function loadMoves() {
     cut4: { clip: sub('combo2', 6, 26), hit: .6 }, cut5: { clip: sub('combo2', 26, 42), hit: .56 },
     fin: { clip: sub('judgment', 10, 36), hit: .65 }, slam: { clip: sub('slam', 30, 62), hit: .55 },
     hit: { clip: sub('hit', 0, 26), hit: 0 }, dodge: { clip: raw.dodge, hit: 0 },
+    // 사용자 지적(11-30, 근접 동작이 부자연스럽다): 쓰지 않던 실제 무술 동작을 더 쓴다
+    //  spin = 몸 전체가 도는 실제 회전 베기(예전엔 굳은 자세로 몸만 팽이처럼 돌았다) · hamr = 해머 내려치기 · reap = 대검 크게 쓸기
+    //  thrB = 찌르기 때 하체·허리 동작(앞발 내딛기). 팔은 아래 찌르기 계산이 덮어쓴다 · fhit = 크게 맞았을 때 젖혀지는 동작
+    spin: { clip: sub('spin2', 8, 52), hit: .38 }, hamr: { clip: sub('hammer', 18, 54), hit: .74 }, reap: { clip: sub('reap', 22, 44), hit: .5 },
+    thrB: { clip: sub('judgment', 12, 34), hit: .73 }, fhit: { clip: sub('facehit', 2, 28), hit: 0 },
   };
 }
 // 무술 동작은 표준 뼈대(인퀴지터 등) 기준이다. 뼈 축이 다른 기체(불사조)는 세계 좌표의 회전 차이로 다시 계산해 몸이 찌그러지지 않게 한다
@@ -1136,7 +1141,14 @@ const sfx = {
   warn() { tone(440, 440, .16, 'square', .08); tone(440, 440, .16, 'square', .08, .24); tone(620, 620, .3, 'square', .08, .48); },
   tele() { gate('t', 160) && tone(880, 760, .1, 'sine', .05); },
   swing(heavy) { noise(heavy ? .32 : .16, heavy ? .22 : .13, heavy ? 900 : 4200); tone(heavy ? 220 : 520, heavy ? 90 : 260, heavy ? .3 : .12, 'sine', .05); },
-  slash() { gate('sl', 60) && (tone(1900, 1300, .1, 'triangle', .05), noise(.08, .14, 3200)); },
+  // v73(사용자: 칼 소리가 깡통 때리는 소리 같다): 높은 '띵' 대신 무게 있는 소리. 벌레는 묵직하게 베이는 소리, 기계는 낮게 울리는 철판 소리
+  slash(metal) { if (!gate('sl', 60)) return; tone(150, 52, .17, 'sine', .24); noise(.16, .24, 1000); noise(.05, .1, 3400, .01);
+    if (metal) { for (const [f, d, v] of [[176, .26, .05], [291, .2, .04], [417, .14, .03]]) tone(f, f * .96, d, 'sine', v, .005); } else tone(95, 45, .12, 'triangle', .07, .02); },
+  // 휘두르는 바람 소리: 칼날이 지나가는 순간에 맞춰 낮게 '휙'
+  whoosh(heavy, thrust) { if (!AC || muted) return; const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), d = heavy ? .36 : thrust ? .16 : .22;
+    s.buffer = noiseBuf; f.type = 'bandpass'; f.Q.value = heavy ? 1.1 : 1.8; f.frequency.setValueAtTime(heavy ? 240 : 560, t); f.frequency.exponentialRampToValueAtTime(heavy ? 1000 : thrust ? 2600 : 2100, t + d * .55); f.frequency.exponentialRampToValueAtTime(heavy ? 260 : 700, t + d);
+    g.gain.setValueAtTime(.0008, t); g.gain.exponentialRampToValueAtTime(heavy ? .34 : .24, t + d * .5); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + d + .02); if (heavy) tone(120, 55, .28, 'sine', .07); },
   launch() { gate('l', 55) && (noise(.3, .1, 2600), tone(180, 420, .22, 'sawtooth', .025)); },
 };
 
@@ -2053,7 +2065,7 @@ function doAuto(k, tg) {
     case 'flash': { if (!tg) return false; const a = Math.atan2(tg.x - P.x, tg.z - P.z), dd = Math.max(0, Math.hypot(tg.x - P.x, tg.z - P.z) - 8); moveTo(P.x + Math.sin(a) * dd, P.z + Math.cos(a) * dd, .16); sfx.dash();
       later(.17, () => { areaHit(P.x, P.z, 26, base * 5, 2.2); ring(P.x, P.z, 4, 30, .3, 0x9ff3ff); burst(P.x, 8, P.z, 30, 0xbff6ff, 90, .35, 10); G.shake = Math.max(G.shake, 2.5); }); return true; }
     case 'iaido': { if (!tg) return false; const a = Math.atan2(tg.x - P.x, tg.z - P.z), L = 70, x0 = P.x, z0 = P.z; moveTo(P.x + Math.sin(a) * L, P.z + Math.cos(a) * L, .14); oneShot('cut1', .3); sfx.swing(true);
-      later(.14, () => { lineHit(x0, z0, a, L + 8, 10, base * 5 * (P.meleeMul || 1), 1.8); beamFx(x0, 9, z0, x0 + Math.sin(a) * (L + 10), 9, z0 + Math.cos(a) * (L + 10), 1.6, 0xdff8ff, .25); crescent(P.x, P.z, a, 40, .4, 0xdff8ff); sfx.slash(); }); return true; }
+      later(.14, () => { lineHit(x0, z0, a, L + 8, 10, base * 5 * (P.meleeMul || 1), 1.8); beamFx(x0, 9, z0, x0 + Math.sin(a) * (L + 10), 9, z0 + Math.cos(a) * (L + 10), 1.6, 0xdff8ff, .25); crescent(P.x, P.z, a, 40, .4, 0xdff8ff); sfx.slash(false); }); return true; }
     case 'overdrive': P.odT = 3.5; ring(P.x, P.z, 4, 26, .35, 0x9ff3ff); tone(400, 1600, .4, 'sawtooth', .05); num(P.x, 30, P.z, '과충전', '#9ff3ff', 16); return true;
     case 'palm': { if (!tg) return false; P.palmT = .8; later(.1, () => { const t2 = tg.dead ? nearest(P.x, P.z, 170) : tg; if (t2) gunShot(t2, 7, .12, base * 1.3, 2, { palm: 1, col: 0xffc060 }); }); return true; }
     case 'backstep': { const a = tg ? Math.atan2(P.x - tg.x, P.z - tg.z) : fy + Math.PI, x0 = P.x, z0 = P.z; moveTo(P.x + Math.sin(a) * 55, P.z + Math.cos(a) * 55, .2); decal(x0, z0, 28, .55, 0x9ff6ff, () => { explode(x0, z0, 28, base * 4.5, 0x9ff6ff); }); sfx.dash(); return true; }
@@ -2098,7 +2110,7 @@ function castUlt() {
       for (let i = 0; i < 24; i++) { const tg = near.length ? near[i % near.length] : null, side = i % 2 ? -1 : 1; MSLE.fire({ wh: 'he', profile: 'vertical', kind: 'micro', x: b.x / MK, h: b.y / MK, y: b.z / MK, dir: [side * rand(.1, .5), 1, rand(-.4, .4)], target: tg ? pxOf(tg) : null, tx: tg ? null : (P.x + rand(-90, 90)) / MK, ty: tg ? null : (P.z + rand(-90, 90)) / MK, th: tg ? null : 8, dmg: 140, src: window.G.local, dt: 'x', splash: 18 / MK, team: 0, delay: i * .045 }); }
       P.podT = 1.8; } else launchSalvo(20, 140); break;
     case 'execute': { const tg = E.filter((e) => !e.dead && !e.ally && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 190 * 190).sort((a, b) => b.hp - a.hp).slice(0, 9), x0 = P.x, z0 = P.z; P.inv = Math.max(P.inv, tg.length * .09 + .6);
-      tg.forEach((e, i) => later(i * .09, () => { if (e.dead) return; P.x = e.x - 6; P.z = e.z - 6; dealDmg(e, D(e, 650, 1300), 0, 0, 1); crescent(e.x, e.z, rand(0, TAU), 26, rand(-.6, .6), 0xc9b8ff); burst(e.x, 9, e.z, 16, 0xb48cff, 70, .35, 10); sfx.slash(); }));
+      tg.forEach((e, i) => later(i * .09, () => { if (e.dead) return; P.x = e.x - 6; P.z = e.z - 6; dealDmg(e, D(e, 650, 1300), 0, 0, 1); crescent(e.x, e.z, rand(0, TAU), 26, rand(-.6, .6), 0xc9b8ff); burst(e.x, 9, e.z, 16, 0xb48cff, 70, .35, 10); sfx.slash(false); }));
       later(tg.length * .09 + .05, () => { P.x = x0; P.z = z0; ring(P.x, P.z, 4, 30, .3, 0xb48cff); }); break; }
     case 'allrange': { const tg = E.filter((e) => !e.dead && !e.ally && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 175 * 175).slice(0, 36); P.bitBoost = 4;
       tg.forEach((e, i) => later((i % 6) * .05, () => { if (e.dead) return; const B = BITS[i % 6]; beamFx(B.x || P.x, B.y || 24, B.z || P.z, e.x, e.T.h * .5, e.z, .9, 0x6fdcff, .25); dealDmg(e, D(e, 280, 700), 0, 0, .8); })); tone(2200, 600, .5, 'square', .04); break; }
@@ -2120,7 +2132,7 @@ const CUTS = ['cut1', 'cut2', 'cut3', 'cut4', 'cut5'];
 const MSTY = {
   katana: { two: 1, seq: ['cut1', 'cut2', 'thrust', 'cut3', 'cut4', 'fin'] },
   saber: { two: 0, seq: ['cut1', 'cut2', 'cut3', 'cut4', 'cut5', 'fin'] },
-  great: { two: 1, seq: ['cut3', 'cut1', 'chop', 'cut4', 'spin'], slow: 1.2 },
+  great: { two: 1, seq: ['cut3', 'reap', 'chop', 'cut4', 'spin'], slow: 1.2 },
   spear: { two: 1, seq: ['thrust', 'thrust', 'cut2', 'thrust', 'spin'] },
   hammer: { two: 1, seq: ['chop', 'cut4', 'chop', 'spin'], slow: 1.3 },
 };
@@ -2130,21 +2142,24 @@ function startSwing(tgt) {
   const k = S.seq[(P.swN - 1) % S.seq.length], fin = k === 'fin' || k === 'chop' || k === 'spin';
   const dur = k === 'spin' ? Math.max(.7, cd * 1.9) : k === 'thrust' ? clamp(cd * 1.15, .34, .55) : fin ? Math.max(.62, cd * 1.7) : clamp(cd * 1.2, .36, .6);
   P.cd.rifle = fin ? dur * .92 : Math.max(cd, k === 'thrust' ? dur * .85 : 0);
-  if (k === 'chop') oneShot('slam', dur); else if (MV && MV[k]) oneShot(k, dur);
-  const at = k === 'thrust' ? .45 : k === 'spin' ? .45 : k === 'chop' ? (MV ? MV.slam.hit : .55) : (MV && MV[k] ? MV[k].hit : .5);
-  P.sw = { t: 0, T: dur, at: dur * at, done: false, fin, k, hits: k === 'spin' ? [dur * .45, dur * .72] : null, hn: 0, tilt: (P.swN % 2 ? 1 : -1) * rand(.25, .55) };
+  const hm = k === 'chop' && ARM === 'hammer' && MV && MV.hamr;
+  if (k === 'chop') oneShot(hm ? 'hamr' : 'slam', dur); else if (k === 'thrust') { if (MV && MV.thrB) oneShot('thrB', dur); } else if (MV && MV[k]) oneShot(k, dur);
+  const at = k === 'thrust' ? (MV && MV.thrB ? MV.thrB.hit : .45) : k === 'spin' ? (MV && MV.spin ? MV.spin.hit : .45) : k === 'chop' ? (hm ? MV.hamr.hit : MV ? MV.slam.hit : .55) : (MV && MV[k] ? MV[k].hit : .5);
+  P.sw = { t: 0, T: dur, at: dur * at, done: false, fin, k, hits: k === 'spin' ? (MV && MV.spin ? [dur * .38, dur * .8] : [dur * .45, dur * .72]) : null, hn: 0, tilt: (P.swN % 2 ? 1 : -1) * rand(.25, .55), low: P.swN % 2 === 0 };
   P.lunge = clamp(Math.hypot(tgt.x - P.x, tgt.z - P.z) - 24, 0, k === 'thrust' ? 30 : fin ? 26 : 12);
-  sfx.swing(fin);
+  { const hv = fin || ARM === 'hammer' || ARM === 'great'; later(Math.max(0, dur * at - (k === 'thrust' ? .07 : hv ? .16 : .11)), () => sfx.whoosh(hv, k === 'thrust')); }
 }
 function updSwing(dt) {
   const s = P.sw; s.t += dt;
   if (P.lunge > 0 && s.t < s.at) { const d = Math.min(P.lunge, (s.k === 'thrust' ? 190 : 110) * dt); P.x += Math.sin(P.yaw) * d; P.z += Math.cos(P.yaw) * d; P.lunge -= d; }
   // 회전 공격: 몸 전체가 한 바퀴 돈다
-  if (s.k === 'spin') { const u = clamp((s.t / s.T - .15) / .7, 0, 1); P.wrap.rotation.y += u * u * (3 - 2 * u) * TAU; }
+  if (s.k === 'spin' && !(MV && MV.spin)) { const u = clamp((s.t / s.T - .15) / .7, 0, 1); P.wrap.rotation.y += u * u * (3 - 2 * u) * TAU; }
   if (s.hits) { while (s.hn < s.hits.length && s.t >= s.hits[s.hn]) { s.hn++; slashHit(s); } }
   else if (!s.done && s.t >= s.at) { s.done = true; slashHit(s); }
   if (s.t >= s.T) P.sw = null;
 }
+const isMetalE = (e) => !!(e && (e.vis || e.T.mech || /^(dk_|mech|robo|ship|turret)/.test(e.t || '')));
+let _lastHitE = null;
 function slashHit(s) {
   if (s.k === 'thrust' || s.k === 'spin' || s.k === 'chop') { slashHit2(s); return; }
   const fy = P.yaw, fx = Math.sin(fy), fz = Math.cos(fy), R = s.fin ? 48 : 34, dmg = st('rifle', 'dmg') * (s.fin ? 2.8 : 1.5) * (P.meleeMul || 1) * cloakMul();
@@ -2154,12 +2169,12 @@ function slashHit(s) {
   for (const e of E) {
     if (e.dead) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
     if (d > R + e.T.r || (d > 8 && (dx * fx + dz * fz) / d < (s.fin ? -.3 : .2))) continue;
-    dealDmg(e, dmg, dx / (d || 1), dz / (d || 1), s.fin ? 2.6 : 1.5); burst(e.x, e.T.h * .55, e.z, 5, 0xdff8ff, 60, .22, 8, .5); hits++;
+    dealDmg(e, dmg, dx / (d || 1), dz / (d || 1), s.fin ? 2.6 : 1.5); burst(e.x, e.T.h * .55, e.z, 5, 0xdff8ff, 60, .22, 8, .5); hits++; _lastHitE = e;
   }
   // 검기: 강화 단계만큼 앞으로 날아가는 초승달(관통 +1)
   const n = st('rifle', 'n') + (s.fin ? 2 : 0);
   for (let i = 0; i < n; i++) fire(P.x + fx * 8, P.z + fz * 8, fy + (i - (n - 1) / 2) * .2, st('rifle', 'dmg'), st('rifle', 'pierce') + 1, 'w', null, 8, 0);
-  if (hits) { G.slow = Math.max(G.slow, s.fin ? .09 : .035); sfx.slash(); }
+  if (hits) { G.slow = Math.max(G.slow, s.fin ? .09 : .045); G.shake = Math.max(G.shake, s.fin ? 3 : 1.4); sfx.slash(isMetalE(_lastHitE)); }
 }
 
 // 찌르기·회전·내려찍기 판정과 효과
@@ -2169,12 +2184,12 @@ function slashHit2(s) {
     const R = ARM === 'spear' ? 64 : 48, n = lineHit(P.x, P.z, fy, R, 9, base * 1.7, 2.4);
     beamFx(P.x + fx * 6, 11, P.z + fz * 6, P.x + fx * R, 9, P.z + fz * R, 1.1, col, .16); flare(P.x + fx * R, 9, P.z + fz * R, col, 16, .12); burst(P.x + fx * R * .8, 9, P.z + fz * R * .8, 10, 0xffffff, 80, .25, 8, .2);
     for (let i = 0; i < st('rifle', 'n'); i++) fire(P.x + fx * 10, P.z + fz * 10, fy + (i - (st('rifle', 'n') - 1) / 2) * .08, st('rifle', 'dmg') * 1.2, st('rifle', 'pierce') + 2, 'w', null, 9, 0);
-    if (n) { G.slow = Math.max(G.slow, .04); sfx.slash(); } return;
+    if (n) { G.slow = Math.max(G.slow, .05); G.shake = Math.max(G.shake, 1.6); sfx.slash(isMetalE(nearest(P.x + fx * 30, P.z + fz * 30, 60))); } return;
   }
   if (s.k === 'spin') {
     const R = ARM === 'spear' ? 54 : 50, n = areaHit(P.x, P.z, R, base * 1.5, 2.6);
     ring(P.x, P.z, R * .3, R, .35, col); for (let i = 0; i < 4; i++) { const a = fy + i * Math.PI / 2 + s.hn * .7; crescent(P.x, P.z, a, R * .8, rand(-.3, .3), col); }
-    burst(P.x, 8, P.z, 24, col, 110, .35, 8, .4); G.shake = Math.max(G.shake, 2.5); if (n) { G.slow = Math.max(G.slow, .05); sfx.slash(); } return;
+    burst(P.x, 8, P.z, 24, col, 110, .35, 8, .4); G.shake = Math.max(G.shake, 2.5); if (n) { G.slow = Math.max(G.slow, .05); sfx.slash(isMetalE(nearest(P.x, P.z, 60))); } return;
   }
   // 내려찍기(도끼·해머·대검): 앞쪽 좁고 길게, 땅이 갈라진다
   const R = 56, x1 = P.x + fx * 24, z1 = P.z + fz * 24; let n = 0;
@@ -2486,8 +2501,9 @@ function hurtPlayer(d, air) {
   $('#hurt').style.opacity = .8; setTimeout(() => ($('#hurt').style.opacity = 0), 140);
   num(P.x, 22, P.z, '-' + d, '#ff6a5a', 18);
   { const y = 12 + P.alt; burst(P.x, y, P.z, 10, 0xffb060, 110, .3, 3.5, .9); burst(P.x, y, P.z, 4, 0xffffff, 150, .12, 2.5, .6); burst(P.x, y - 2, P.z, 5, 0x8a93a5, 60, .5, 4, 1.1); flare(P.x, y, P.z, 0xffd0a0, 12, .07);
-    if (gate('clank', 90)) { tone(2100, 1300, .07, 'triangle', .03); noise(.06, .08, 5200); } }
-  if (!AN.over && d >= 10) oneShot('hit', .42);
+    if (gate('clank', 90)) { tone(140, 48, .2, 'sine', .2); tone(233, 220, .16, 'sine', .035); noise(.1, .14, 1300); } }
+  P.flT = .32; P.flA = clamp(.45 + d / (P.maxHp * .1), .45, 1.2);   // v73: 맞으면 상체가 뒤로 젖혀진다(공격 중에도)
+  if (!P.sw && d >= P.maxHp * .1 && MV && MV.fhit) oneShot('fhit', .7); else if (!AN.over && d >= 10) oneShot('hit', .42);
   if (P.hp <= 0) { P.hp = 0; endRun(false); return; }
   if (P.hp < P.maxHp * .3) radio('low', 1); else if (d >= P.maxHp * .08 || Math.random() < .2) radio('hit');
 }
@@ -2761,6 +2777,7 @@ function syncBossVis(dt) {
     if (e.T.stat) { v.wrap.position.set(e.x, 0, e.z); continue; }
     v.wrap.position.set(e.x, 3 + Math.sin(e.ph * 2) * 1.4, e.z); v.wrap.rotation.y = e.yaw; if (v.mixer) v.mixer.update(dt);
     v.wrap.scale.setScalar(e.flash > 0 ? 1.06 : 1); if (v.aura) v.aura.rotation.y += dt * 1.5;
+    if (e.flash > 0) { v.wrap.rotation.z = (Math.random() - .5) * .08; v.wrap.position.x += (Math.random() - .5) * 1.2; } else v.wrap.rotation.z = 0;   // v73: 기체형 적도 맞으면 움찔
   }
 }
 // ───────── 손맛: 콤보 · 완벽 회피
@@ -3358,7 +3375,7 @@ function updEnemies(dt) {
     if (e.ally) { allyTick(e, dt); continue; }
     if (stTick(e, dt)) continue;
     const TG = (e.confT > 0 && confTarget(e)) || (e.tgo && G.mis && G.mis.tgt && G.mis.tgt.hp > 0 && !G.mis.done ? G.mis.tgt : P), dx = TG.x - e.x, dz = TG.z - e.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-    let mx = ux, mz = uz, sp = T.spd * e.sm; e.tm -= dt; e.flash -= dt; e.bladeT -= dt; e.born -= dt; e.ph += dt;
+    let mx = ux, mz = uz, sp = T.spd * e.sm; e.tm -= dt; e.flash -= dt; e.bladeT -= dt; if (e.atkT > 0) e.atkT -= dt; e.born -= dt; e.ph += dt;
 
     if (TG.T || e.frzT > 0) { }
     else if (e.flee) { const a = Math.atan2(-dx, -dz) + Math.sin(e.ph * 1.3) * .9; mx = Math.sin(a); mz = Math.cos(a); sp = T.spd; }
@@ -3414,7 +3431,7 @@ function updEnemies(dt) {
     else if (TG !== P) { if (d < T.r + TG.r && e.born <= 0 && T.dmg > 0) { TG.hp -= T.dmg * dt * .55; TG.hitT = .15; } }
     else if (d < T.r + P.r && e.born <= 0 && e.t !== 'bane' && T.dmg > 0 && !(e.frzT > 0)) {
       if (P.alt > 10) { if (T.fly) hurtPlayer(T.dmg, true); }
-      else if (!T.fly || (e.alt || 0) < -T.fly * .6) hurtPlayer((e.st === 'dash' ? T.dmg * 1.3 : T.dmg) * (e.weakT > 0 ? .6 : 1));
+      else if (!T.fly || (e.alt || 0) < -T.fly * .6) { if (!(e.atkT > 0) && P.inv <= 0) e.atkT = .26; } if (P.alt > 10) { } else if (!T.fly || (e.alt || 0) < -T.fly * .6) hurtPlayer((e.st === 'dash' ? T.dmg * 1.3 : T.dmg) * (e.weakT > 0 ? .6 : 1));
     }
   }
   E = E.filter((e) => { if (e.dead && e.px) e.px.dead = true; if (e.dead && e.vis) dropBossVis(e); return !e.dead; });
@@ -3557,6 +3574,9 @@ function drawInstances(time) {
     const hop = moving && F === 1 && !e.T.fly ? Math.abs(Math.sin(e.ph * (big ? 4 : 9))) * (big ? 1.2 : 1.6) : 0;
     const grow = e.born > 0 ? 1 - e.born / .35 * .7 : 1, sq = e.flash > 0 ? 1.12 : 1;
     dummy.position.set(e.x, hop + air, e.z);
+    // v73: 물 때는 앞으로 덮치고(몸을 띄우며 플레이어 쪽으로), 맞으면 움찔 흔들린다
+    if (e.atkT > 0) { const k = Math.sin(Math.PI * (1 - e.atkT / .26)), ax = P.x - e.x, az = P.z - e.z, al = Math.hypot(ax, az) || 1, rr = Math.min(6, e.T.r * .5); dummy.position.x += ax / al * rr * k; dummy.position.z += az / al * rr * k; dummy.position.y += k * Math.min(3, e.T.r * .25); }
+    if (e.flash > 0) { const j = Math.min(1, e.flash / .11) * Math.min(1.4, e.T.r * .12); dummy.position.x += (Math.random() - .5) * j; dummy.position.z += (Math.random() - .5) * j; }
     if (e.T.fly) dummy.rotation.set(e.st === 'dive' ? .35 : .05, e.yaw + e.T.yaw, e.bank || 0); else dummy.rotation.set(moving && F === 1 ? .12 : 0, e.yaw + e.T.yaw, F > 1 ? 0 : Math.sin(e.ph * 7) * (big ? .02 : .07));
     dummy.scale.set(e.sc * grow * sq, e.sc * grow * (2 - sq), e.sc * grow * sq); dummy.updateMatrix();
     im.setMatrixAt(i, dummy.matrix);
@@ -3854,12 +3874,14 @@ function meleePose() {
   const L = rs.distanceTo(B.RightForeArm.getWorldPosition(new THREE.Vector3())) + B.RightForeArm.getWorldPosition(new THREE.Vector3()).distanceTo(B.RightHand.getWorldPosition(new THREE.Vector3()));
   if (s.k === 'thrust') {
     // 뒤로 당겼다가(0~35%) 한 번에 뻗고(35~50%) 잠깐 멈췄다가 거둔다. 상체는 틀었다가 찌르며 정면으로
-    const ext = u < .35 ? -.3 * (u / .35) : u < .5 ? -.3 + 1.3 * ((u - .35) / .15) : u < .7 ? 1 : 1 - (u - .7) / .3, e1 = clamp(ext, 0, 1);
-    torsoAim(fw, .5 - .42 * e1, .03 + .14 * e1, 1);
+    // v73(사용자: 찌르기가 부자연스럽다): 영화·격투 게임처럼 '모으기 → 가속하며 꽂기(살짝 넘침) → 멈칫 → 거두기'. 두 번째 찌르기는 낮게 깔아 찌른다
+    const h = clamp(s.at / s.T, .3, .85), a0 = h - .16, eo = (x) => 1 - (1 - x) * (1 - x), ei = (x) => x * x * x;
+    const ext = u < a0 ? -.38 * eo(u / a0) : u < h ? -.38 + 1.5 * ei((u - a0) / (h - a0)) : u < h + .1 ? 1.12 - .12 * ((u - h) / .1) : 1 - .85 * eo(clamp((u - h - .1) / (1 - h - .1), 0, 1)), e1 = clamp(ext, 0, 1.12);
+    torsoAim(fw, (u < h ? .62 : .1) * (1 - e1 * .9), .03 + .2 * Math.min(1, e1) + (s.low ? .1 : 0), 1);
     // 창은 뒷손을 허리에 붙이고 자루가 몸 바깥(오른쪽 옆구리)으로 지나가게, 칼은 가슴 앞에서 곧게 찌른다
-    const sp = ARM === 'spear', T = rs.clone().addScaledVector(fw, L * ((sp ? .05 : .2) + .62 * ext)).addScaledVector(side, sp ? L * .16 : -L * .1); T.y -= L * (sp ? .55 : .42);
-    armIK(B.RightArm, B.RightForeArm, B.RightHand, T, 1); aimTool(mw, fw.clone().setY(sp ? .07 : -.06).normalize(), 1);
-  } else if (s.k === 'spin') {
+    const sp = ARM === 'spear', T = rs.clone().addScaledVector(fw, L * ((sp ? .05 : .2) + .62 * ext)).addScaledVector(side, sp ? L * .16 : -L * .1); T.y -= L * ((sp ? .55 : .42) + (s.low ? .2 : 0)) - (ext < 0 ? L * .12 * -ext : 0);
+    armIK(B.RightArm, B.RightForeArm, B.RightHand, T, 1); aimTool(mw, fw.clone().setY((sp ? .07 : -.06) - (s.low ? .12 : 0)).normalize(), 1);
+  } else if (s.k === 'spin' && !(MV && MV.spin)) {
     // 무기를 몸 바깥으로 수평으로 뻗어 돌린다
     const T = rs.clone().addScaledVector(side, L * .5).addScaledVector(fw, L * .3); T.y -= L * .3;
     armIK(B.RightArm, B.RightForeArm, B.RightHand, T, 1); aimTool(mw, side.clone().multiplyScalar(.8).addScaledVector(fw, .6).setY(-.05).normalize(), 1);
@@ -3960,6 +3982,9 @@ function placeArms(dt) {
     palmFace(B.LeftHand, dir, k); headAim(dir, .7 * k);
   }
   if (P.sw && G.state === 'play') meleePose();
+  if (P.flT > 0 && G.state === 'play' && B.Spine && B.RightArm && B.LeftArm) { P.flT -= dt; const k = Math.sin(Math.PI * clamp(1 - P.flT / .32, 0, 1)) * (P.flA || .6);
+    const sd = B.RightArm.getWorldPosition(new THREE.Vector3()).sub(B.LeftArm.getWorldPosition(new THREE.Vector3())); sd.y = 0;
+    if (sd.lengthSq() > 1e-6) { sd.normalize(); rotW(B.Spine, new THREE.Quaternion().setFromAxisAngle(sd, .3 * k)); const hd = B.Head || B.head; if (hd) rotW(hd, new THREE.Quaternion().setFromAxisAngle(sd, .2 * k)); } }
   if (B.LeftHand) { B.LeftHand.getWorldPosition(_va); const tg = nearest(P.x, P.z, 160), a = tg ? Math.atan2(tg.x - _va.x, tg.z - _va.z) : P.yaw, ex = P.lAimK > .5 ? 2.6 : 1.5; P.palm = { x: _va.x + Math.sin(a) * ex, y: _va.y, z: _va.z + Math.cos(a) * ex }; }
   // 아틸러리 어깨 곡사포: 왼쪽 어깨 위에 얹고 앞을 향한다(총구 -X)
   if (howW) {
