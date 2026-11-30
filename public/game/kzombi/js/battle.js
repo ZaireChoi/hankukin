@@ -297,6 +297,7 @@ function newGame(cfg) {
   const IS = window.JZI && cfg.items && cfg.items.length ? window.JZI.sum(cfg.items) : { atk: 0, hp: 0, speed: 0, fx: {}, weapon: null };
   if (IS.weapon) cfg.weapon = IS.weapon;
   if (C.rule === 'equal') { const EQ = 1 + 0.11 * ((cfg.act >= 3 ? ch + 30 * (cfg.act - 1) - 1 : ch) - 1); cfg.atk = EQ * 1.1; cfg.hp = EQ * 1.1; cfg.heroLv = 1; }   /* 7막 재판정: 모두 같은 힘 */
+  if (C.rule === 'equal' && cfg.act >= 4) { const g5 = ch + 30 * (cfg.act - 1); cfg.atk = 0.45 * g5; cfg.hp = 0.24 * g5; cfg.heroLv = Math.round(0.88 * g5); IS.atk = 0; IS.hp = 0; }   /* AD5 평등 규칙: 4막부터 재판정 '모두 같은 힘'을 그 장 표준 힘으로(옛 식은 처용 레벨 1·공격 x26 이라 7막 25장 적 체력 x43 을 못 이겨 첫 밤 0/6) */
   const atk0 = cfg.itemsFxOnly ? cfg.atk : cfg.atk * (1 + IS.atk / 100), hp0 = cfg.itemsFxOnly ? cfg.hp : cfg.hp * (1 + IS.hp / 400);
   /* 판 등급: 계정이 그 장에 비해 강할수록 적도 세진다(상한 2.4배). 보상도 같은 배율로 올라간다 */
   const POW = Math.sqrt(Math.max(0.2, atk0) * Math.max(0.2, hp0)) * (1 + 0.04 * ((cfg.heroLv | 0 || 1) - 1)), EXPV = 1 + 0.11 * ((cfg.act >= 3 ? ch + 30 * (cfg.act - 1) - 1 : cfg.nightmare ? ch + 29 : ch) - 1);
@@ -1400,6 +1401,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   const N = curN(), p = G.player, sh = G.shrine;
   G.time += dt;
   G.gtT = (G.gtT || 0) + dt;   /* AD4 싸운 시간(게임 시간, x2 배속 포함) */
+  if (G.bossRef && G.bossRef !== G.__bL5 && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') { G.__bL5 = G.bossRef; const dps5 = Object.values(G.dmg || {}).reduce((s, v) => s + (+v || 0), 0) / Math.max(1, G.gtT || 1), r = G.bossRef.max / Math.max(1, dps5); G.bossR = Math.max(G.bossR || 0, r); G.bossLim = Math.max(G.bossLim || 0, Math.min(30, Math.max(12, Math.round(1.5 * Math.pow(r, 1))))); }   /* AD5 우두머리 시간: 별 3 우두머리 처치 시간을 우두머리 체력 / 그 판 지금까지 초당 피해(r초)에 비례해 12~30초 */
   G.ult = Math.max(0, G.ult - dt); G.cult = Math.max(0, G.cult - dt); for (const hc of G.comps) { if (hc.cult == null) hc.cult = 18; hc.cult = Math.max(0, hc.cult - dt); } /* 영웅마다 궁극기 쿨타임 따로(사용자 11-29) */
 
   /* 등장 */
@@ -2441,7 +2443,7 @@ function enemies(dt) {
       if (e.t2 <= 0 && dd < 200) { e.t2 = rnd(4.5, 6.5); e.slamT = 0.85; G.tele.push({ x: e.x, y: e.y, r: e.boss ? 170 : 120, t: 0.85, life: 0.85, c: '255,60,40' }); continue; }
     }
     /* 좀비 승려: 주변 좀비 치유 */
-    if (d.healer) { e.t2 -= dt; if (e.t2 <= 0) { e.t2 = 3; let n = 0; for (const o of G.enemies) if (o !== e && !o.dead && o.hp < o.max && Math.hypot(o.x - e.x, o.y - e.y) < 150) { o.hp = Math.min(o.max, o.hp + o.max * 0.15); n++; FX.p({ kind: 'glow', x: o.x, y: o.y - o.hh * 0.6, vy: -40, life: 0.6, s: 16, s2: 4, c: '160,255,140' }); } if (n) { FX.ring(e.x, e.y, 150, '160,255,140', 0.5, 5); e.atkT = 0.5; } } }
+    if (d.healer) { e.t2 -= dt; if (e.t2 <= 0) { e.t2 = 3; let n = 0; for (const o of G.enemies) if (o !== e && !o.dead && o.hp < o.max && Math.hypot(o.x - e.x, o.y - e.y) < 150 && !(G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && o.__hl > G.time)) { if (G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') o.__hl = G.time + 2.9; /* AD5 치유 겹침 */ o.hp = Math.min(o.max, o.hp + o.max * 0.15); n++; FX.p({ kind: 'glow', x: o.x, y: o.y - o.hh * 0.6, vy: -40, life: 0.6, s: 16, s2: 4, c: '160,255,140' }); } if (n) { FX.ring(e.x, e.y, 150, '160,255,140', 0.5, 5); e.atkT = 0.5; } } }
     /* 새 행동 (r4) */
     if (d.bomber) { if (e.fuse == null && dd < 64 + e.r) { e.fuse = 0.8; vib(15); } if (e.fuse != null) { e.fuse -= dt; e.hitT = Math.sin(G.t * 40) > 0 ? 0.06 : 0; if (e.fuse <= 0) { bombBlast(e, dmg, false); e.hp = 0; killEnemy(e); } continue; } }
     if (d.nest) { e.nT = (e.nT == null ? 4 : e.nT) - dt; if (e.nT <= 0) { e.nT = 6.5; e.atkT = 0.5; for (let i = 0; i < 2; i++) spawnEnemy('peasant', e.x + rnd(-40, 40), e.y + rnd(-20, 20), { small: true }); FX.smoke(e.x, e.y - 30, 4, '150,220,90', 14, 30); } }
@@ -2649,7 +2651,7 @@ function finish() {
   const res = { win: G.phase === 'win', chapter: G.ch, wave: Math.min(G.night + 1, G.nights.length), waves: G.nights.length,
     dmg: { skill: Math.round(G.dmg.skill), hero: Math.round(G.dmg.hero), building: Math.round(G.dmg.building), player: Math.round(G.dmg.player) },
     hint: G.phase === 'lose' ? loseHint() : null, mode: G.mode, php: G.player ? Math.max(0, G.player.hp) / (G.player.max || 1) : 0, stars: G.missions ? G.missions.filter(m => m.ok()).length : null, bossDmg: Math.round(G.bossDmg), kills: G.kills, gold: G.gold, time: Math.round((performance.now() - G.startT) / 1000),
-    objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0, st3: { pMin: +(G.pMin == null ? 1 : G.pMin).toFixed(3), sMin: +(G.sMin == null ? 1 : G.sMin).toFixed(3), shr: G.shrine ? +(Math.max(0, G.shrine.hp) / (G.shrine.max || 1)).toFixed(3) : 0, rez: G.daeRez ? 1 : 0, gt: Math.round(G.gtT || 0), bk: G.bossKT == null ? null : Math.round(G.bossKT), durT: Math.round((G.nights || []).reduce((s, x) => s + (x.dur || 0), 0)) } };   /* AD4 별 3개 도전 */
+    objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0, st3: { pMin: +(G.pMin == null ? 1 : G.pMin).toFixed(3), sMin: +(G.sMin == null ? 1 : G.sMin).toFixed(3), shr: G.shrine ? +(Math.max(0, G.shrine.hp) / (G.shrine.max || 1)).toFixed(3) : 0, rez: G.daeRez ? 1 : 0, gt: Math.round(G.gtT || 0), bk: G.bossKT == null ? null : Math.round(G.bossKT), bl: G.bossLim || null, br: G.bossR ? Math.round(G.bossR * 10) / 10 : null /* AD5 별3 시간 */, durT: Math.round((G.nights || []).reduce((s, x) => s + (x.dur || 0), 0)) } };   /* AD4 별 3개 도전 */
   try { res.log = logFinish(res); } catch (e) { console.warn(e); }
   if (typeof JZB.onEnd === 'function' && JZB.onEnd !== defaultEnd) JZB.onEnd(res); else defaultEnd(res);
 }
