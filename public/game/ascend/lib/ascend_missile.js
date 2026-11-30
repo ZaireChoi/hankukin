@@ -307,7 +307,7 @@
     if (m.wh === WH.poison) { for (var p2 = 0; p2 < (ph ? 2 : 4); p2++) SMOKE.add(x + (Math.random() - .5) * ex * .6, h, y + (Math.random() - .5) * ex * .6, (Math.random() - .5) * 30, 18, (Math.random() - .5) * 30, ex * .5, ex * 1.5, 1.6, .42, .2, .55, .55, .6); }
     var t = G.t || 0; if (t - sndT > .07) { sndT = t; try { if (m.wh === WH.emp) SFX.tone(160, .25, 'square', .04, 60); else if (m.wh === WH.flash) SFX.noise(.08, .18, 4000); else SFX.noise(.2, .08, 500); } catch (e) {} }
   };
-  var blindMe = function (k) { try { if (!flashEl) { flashEl = document.createElement('div'); flashEl.style.cssText = 'position:fixed;inset:0;background:#fffbe6;pointer-events:none;z-index:40;opacity:0;transition:opacity 1.4s ease-out'; document.body.appendChild(flashEl); }
+  var blindMe = function (k) { return; /* v4.34 (user: remove the flashbang screen effect) */ try { if (!flashEl) { flashEl = document.createElement('div'); flashEl.style.cssText = 'position:fixed;inset:0;background:#fffbe6;pointer-events:none;z-index:40;opacity:0;transition:opacity 1.4s ease-out'; document.body.appendChild(flashEl); }
     flashEl.style.transition = 'none'; flashEl.style.opacity = String(.75 * k); void flashEl.offsetWidth; flashEl.style.transition = 'opacity 1.4s ease-out'; flashEl.style.opacity = '0'; } catch (e) {} };
   // warhead effect around a point; 'hit' is the unit struck directly (always inside)
   var whApply = function (m, x, h, y, hit) {
@@ -316,7 +316,7 @@
       var d = Math.hypot(u.x - x, u.y - y); if (u !== hit && d > r + (u.r || 20)) continue; if (Math.abs(aimH(u) - h) > r * 1.6 && u !== hit) continue;
       if (W === WH.emp) { var st = isMechU(u) || u.arm === 'heavy' ? 1.8 : .5; u.stun = Math.max(u.stun || 0, st); u.jam = Math.max(u.jam || 0, st); }
       else if (W === WH.acid) { var bio = isBio(u) ? 1.6 : 1; DOT.push({ u: u, dps: m.dmg * .2 * bio, until: (G.t || 0) + 4, acc: 0, src: m.src }); u.slow = Math.max(u.slow || 0, .35); }
-      else if (W === WH.flash) { u.conf = Math.max(u.conf || 0, 1.5); if (u === me) blindMe(1 - Math.min(1, d / (r * 1.4))); }
+      else if (W === WH.flash) { if (u !== me) u.conf = Math.max(u.conf || 0, 1.5); if (u === me) blindMe(1 - Math.min(1, d / (r * 1.4))); }
       else if (W === WH.poison) { var bio2 = isBio(u) ? 1.5 : 1; DOT.push({ u: u, dps: m.dmg * .16 * bio2, until: (G.t || 0) + 6, acc: 0, src: m.src, pz: 1 }); u.noHeal = Math.max(u.noHeal || 0, 6); }
     }
     if (W === WH.acid) PUD.push({ x: x, y: y, r: 80, until: (G.t || 0) + 3, team: m.team, dps: m.dmg * .15, src: m.src, acc: 0 });
