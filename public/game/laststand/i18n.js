@@ -11,6 +11,8 @@
   try { const q = new URLSearchParams(location.search).get('lang'); if (q && norm(q)) { lang = norm(q); localStorage.setItem('ls_lang', lang); } } catch (e) { }
   if (!lang) try { lang = norm(localStorage.getItem('ls_lang')); } catch (e) { }
   if (!lang) { for (const l of (navigator.languages || [navigator.language])) { lang = norm(l); if (lang) break; } }
+  // 사이트 공통 계정 창(로그인·기록 저장)도 같은 언어로: 그 창은 ko·ja·zh·en만 있다
+  try { const hk = { ko: 'ko', ja: 'ja', 'zh-TW': 'zh' }[lang] || 'en'; if (lang && localStorage.getItem('hk_play_lang') !== hk) localStorage.setItem('hk_play_lang', hk); } catch (e) { }
   if (!lang) lang = 'en';
   const HAN = /[가-힣]/;
   let D = {}, TPL = {}, RX = null;
@@ -59,10 +61,11 @@
   const INLINE = { EM: 1, B: 1, STRONG: 1, I: 1, SPAN: 1, SMALL: 1, U: 1 };
   // 강조 표시(<em> 등)로 토막 난 문장: 줄 전체를 한 번에 번역해서 한글이 남지 않으면 그걸로 바꾼다(강조는 빠진다)
   function wholeLine(n) { const p = n.parentElement; if (!p || done.get(p) === 1) return false; let el = INLINE[p.nodeName] && p.parentElement ? p.parentElement : p; if (!el || el.children.length > 6 || [...el.children].some((c) => !INLINE[c.nodeName])) return false; const full = el.textContent; if (!full || full.length > 240 || !HAN.test(full)) return false; const o = T(full); if (o === full || HAN.test(o)) return false; done.set(el, 1); el.textContent = o; return true; }
-  function doText(n) { const v = n.data; if (!v || !HAN.test(v)) return; const r = done.get(n); if (r && r === v) return; const o = T(v); if (o !== v && !HAN.test(o)) { done.set(n, o); n.data = o; return; } if (wholeLine(n)) return; if (o !== v) { done.set(n, o); n.data = o; } else done.set(n, v); }
-  function doEl(el) { for (const a of ATTR) { const v = el.getAttribute && el.getAttribute(a); if (v && HAN.test(v)) { const o = T(v); if (o !== v) el.setAttribute(a, o); } } }
+  const ACC = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; return !!(e && e.closest && e.closest('[class*="hkacc"],[id^="hkacc"]')); };   // 사이트 공통 계정 창은 스스로 번역하므로 건드리지 않는다
+  function doText(n) { const v = n.data; if (!v || !HAN.test(v) || ACC(n)) return; const r = done.get(n); if (r && r === v) return; const o = T(v); if (o !== v && !HAN.test(o)) { done.set(n, o); n.data = o; return; } if (wholeLine(n)) return; if (o !== v) { done.set(n, o); n.data = o; } else done.set(n, v); }
+  function doEl(el) { if (ACC(el)) return; for (const a of ATTR) { const v = el.getAttribute && el.getAttribute(a); if (v && HAN.test(v)) { const o = T(v); if (o !== v) el.setAttribute(a, o); } } }
   function walk(root) { if (!root) return; if (root.nodeType === 3) { doText(root); return; } if (root.nodeType !== 1 || SKIP[root.nodeName]) return; if (root.isContentEditable) return; doEl(root);
-    const w = document.createTreeWalker(root, 5, { acceptNode: (n) => (n.nodeType === 1 ? (SKIP[n.nodeName] ? 2 : 3) : 1) }); let n; while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doEl(n); } }
+    const w = document.createTreeWalker(root, 5, { acceptNode: (n) => (n.nodeType === 1 ? (SKIP[n.nodeName] || /hkacc/.test(n.className && n.className.baseVal === undefined ? n.className : '') ? 2 : 3) : 1) }); let n; while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doEl(n); } }
   let Q = new Set(), sched = false;
   const flush = () => { sched = false; let c = 0; for (const n of Q) { Q.delete(n); if (n.isConnected) walk(n); if (++c > 600) { schedule(); break; } } };
   const schedule = () => { if (!sched) { sched = true; requestAnimationFrame(flush); } };
