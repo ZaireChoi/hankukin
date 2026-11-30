@@ -2980,7 +2980,7 @@ function rollMods() {
 }
 function applyMods() {
   const M = G.mods; if (M.fog) { scene.fog.near = 45; scene.fog.far = 250; }
-  if (M.blackout) { hemi.intensity = .3; sun.intensity = .35; scene.fog.near = 120; scene.fog.far = 380; if (!P.lamp) { P.lamp = new THREE.PointLight(0xcfe6ff, 60, 230, 1); P.lamp.position.set(0, 30, 0); P.group.add(P.lamp); } P.lamp.visible = true; }
+  if (M.blackout) { hemi.intensity = .95; sun.intensity = 1.1; scene.fog.near = 230; scene.fog.far = 600; if (!P.lamp) { P.lamp = new THREE.PointLight(0xcfe6ff, 60, 230, 1); P.lamp.position.set(0, 30, 0); P.group.add(P.lamp); } P.lamp.visible = true; }
   if (M.overload) P.cdMul *= .7; G.metT = 20; G.snT = 14; G.allyT = 25;
   if (G.modL.length) later(1.2, () => banner('전장 변형 · ' + G.modL.map((k) => MODS[k].nm).join(' · '), 3000));
   { let n = 0; const br = () => { if (!seraSay(G.onb === 1 ? 'intro' : 'brief') && G.state !== 'over' && ++n < 6) later(2, br); }; later(6.5, br); }
@@ -5052,7 +5052,8 @@ const CH_CLEAR_GEM = (i) => 80 + i * 12, CH_STAR_GEM = 30;
 function applyChapterLook(ch) {
   applyTheme(ch.theme, ch.g);
   scene.background.set(ch.sky); scene.fog.color.set(ch.sky);
-  const night = ch.type === '야간'; hemi.intensity = night ? .42 : 1.25; sun.intensity = night ? .5 : 1.9; scene.fog.near = night ? 110 : 300; scene.fog.far = night ? 360 : 760;
+  // 사용자 요청(11-30, '불이 꺼진 것처럼 검게 보인다'): 야간 임무도 충분히 밝게. 푸른 밤빛만 남기고 어둡게 가리지 않는다
+  const night = ch.type === '야간'; hemi.intensity = night ? 1.0 : 1.25; sun.intensity = night ? 1.3 : 1.9; scene.fog.near = night ? 240 : 300; scene.fog.far = night ? 640 : 760;
   if (night && !P.lamp) { P.lamp = new THREE.PointLight(0xcfe6ff, 60, 230, 1); P.lamp.position.set(0, 30, 0); P.group.add(P.lamp); } if (P.lamp) P.lamp.visible = night;
 }
 function chStarsTxt(i) { const s = save.stars[i + 1] || 0; return '★'.repeat(s) + '☆'.repeat(3 - s); }
