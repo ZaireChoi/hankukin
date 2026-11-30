@@ -53,21 +53,21 @@
     } catch (e) { }
   };
 
-  var frameOf = function () { try { return R().mech; } catch (e) { return 'mech3'; } };
+  var RX = function () { return window.__rpgX || {}; };
+  var frameOf = function () { try { return RX().R().mech; } catch (e) { return 'mech3'; } };
   var plan = function (E, n, X) {
     var epi = E.id, act = ACT[epi] != null ? ACT[epi] : 5, bt = E.nodes.filter(function (b) { return b.t === 'battle'; });
     var idx = -1; for (var i = 0; i < bt.length; i++) if (bt[i] === n || (bt[i].x === n.x && bt[i].boss === n.boss && bt[i].waves === n.waves)) { idx = i; break; }
     var last = idx >= 0 && idx === bt.length - 1, stage = epi === 'e_p' ? 1 : last ? 4 : clamp(idx >= 0 ? idx + 1 : 2, 1, 3);
     var ch = act * 4 + stage;
-    var k = frameOf(), M = (window.MECHS || {})[k] || {}, a = {}; try { a = arkStats() || {}; } catch (e) { }
-    var lvRec = REC[EPIS.indexOf(E)] || 1, my = 1; try { my = plv(); } catch (e) { }
+    var X0 = RX(), k = frameOf(), M = (X0.MECHS || {})[k] || {}, a = {}; try { a = X0.arkStats() || {}; } catch (e) { }
+    var lvRec = REC[(X0.EPIS || []).indexOf(E)] || 1, my = 1; try { my = X0.plv ? X0.plv() : (window.P && P.lv) || 1; } catch (e) { }
     var lvF = clamp(1 + (my - lvRec) * .025, .7, 1.35);
     var pDmg = clamp((a.dmg || 1) / (M.dmg || 1) * lvF, .6, 4), pHp = clamp((a.hp || 1) / (M.hp || 1) * lvF, .6, 4);
-    var title = ''; try { title = tx(E.t); } catch (e) { }
+    var title = ''; try { title = X0.tx(E.t); } catch (e) { }
     var chal = { ch: ch, label: title || LLm('은하 원정', 'Expedition'), pDmg: pDmg, pHp: pHp };
     if (epi === 'e_p') { chal.threat = .9; chal.time = 180; }
-    if (X.patrol) chal.threat = undefined;
-    var nm = ''; try { nm = tx(M.n); } catch (e) { }
+    var nm = ''; try { nm = X0.tx(M.n); } catch (e) { }
     return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05) };
   };
   function LLm(ko, en) { return LL(ko, en); }
@@ -75,8 +75,8 @@
   var cover = function (txt, err) {
     var c = S.wrap && S.wrap.querySelector('.lsb-msg'); if (!c) return;
     c.innerHTML = '<div style="font:800 12px Rajdhani,sans-serif;letter-spacing:.4em;opacity:.7">SORTIE</div><div>' + txt + '</div>' + (err ? '<div style="display:flex;gap:10px;margin-top:6px"><button class="lsb-old">' + LL('기존 전투로 출격', 'Use the classic battle') + '</button><button class="lsb-x">' + LL('취소', 'Cancel') + '</button></div>' : '');
-    if (err) { c.querySelector('.lsb-old').onclick = function () { var E = S.E, n = S.n; close(); window.__lsSkip = 1; try { launch(E, Object.assign({}, n, { __picked: 1 })); } finally { window.__lsSkip = 0; } };
-      c.querySelector('.lsb-x').onclick = function () { close(); try { openRpg(); } catch (e) { } }; }
+    if (err) { c.querySelector('.lsb-old').onclick = function () { var E = S.E, n = S.n; close(); window.__lsSkip = 1; try { RX().go(E, Object.assign({}, n, { __picked: 1 })); } finally { window.__lsSkip = 0; } };
+      c.querySelector('.lsb-x').onclick = function () { close(); try { RX().openRpg(); } catch (e) { } }; }
   };
 
   var close = function () {
@@ -87,7 +87,7 @@
   var finish = function (res) {
     var X = S.X; close(); if (!X) return;
     X.lsRun = res || null; window.__rpgRes = { win: !!(res && res.won), X: X };
-    try { leaveMatch(); } catch (e) { try { window.__ascend && __ascend.leaveMatch(); } catch (e2) { } }
+    try { if (window.__ascend && __ascend.leaveMatch) __ascend.leaveMatch(); else leaveMatch(); } catch (e) { window.__lsErr = 'leave ' + String(e && e.stack || e).slice(0, 200); }
   };
   function onMsg(ev) {
     if (ev.origin !== location.origin || !ev.data || !ev.data.lsAscend) return;
@@ -101,7 +101,7 @@
       var X = { epi: E.id, map: E.map, waves: n.waves, boss: n.boss, diff: n.diff, rw: n.rw, choice: n.t !== 'battle', patrol: !!n.patrol, quest: null, obj: null };
       var cfg = plan(E, n, X);
       S.on = true; S.X = X; S.E = E; S.n = n; S.gotEnd = null; S.t0 = performance.now();
-      try { hide('#rpg'); } catch (e) { }
+      try { var hd = RX().hide; if (hd) hd('#rpg'); else document.getElementById('rpg').classList.add('hidden'); } catch (e) { }
       var w = document.createElement('div'); w.id = 'lsBridge';
       w.style.cssText = 'position:fixed;inset:0;z-index:9900;background:#03050b';
       w.innerHTML = '<div class="lsb-msg" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#cfe0ff;font:700 16px Noto Sans KR,sans-serif"></div>' +
