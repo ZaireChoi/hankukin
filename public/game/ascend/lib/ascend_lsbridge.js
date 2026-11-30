@@ -56,6 +56,14 @@
 
   var RX = function () { return window.__rpgX || {}; };
   var frameOf = function () { try { return RX().R().mech; } catch (e) { return 'mech3'; } };
+  /* v4.48 (user: "은하원정에 보스는 왜 제타여왕만 있지? 골고루 나와야 하지 않나?"): Last Stand chapters 1-24 all end with the Zeta Queen.
+     Each expedition chapter now has its own boss line-up (Zeta beasts, Empire guard frames, corrupted aces, Alpha guardians, Omega giants,
+     the divine trial frames); the chapter's last battle meets its signature boss, the others rotate through the rest. */
+  var BOSS = { e_p: ['goliath', 'scorp', 'brood', 'queen'], e0: ['brood', 'goliath', 'dk_mech3', 'scorp', 'queen'], e1: ['mb_impg', 'dk_mech4', 'mb_heavy', 'mb_aurora'],
+    e2: ['goliath', 'dk_m_artillery', 'mb_wall', 'dk_m_titan'], e3: ['keeper', 'mb_guard', 'dk_m_ranger', 'mb_core', 'warden'], e4: ['mb_p5_1', 'mb_p5_3', 'dk_mech_leg', 'mb_seraphine', 'mb_p5_5'],
+    e5: ['mb_p6_2', 'dk_m_phantom', 'mb_p6_1', 'mb_p6_6', 'mb_p7_6'], e6: ['mb_p9_2', 'mb_p9_4', 'mb_p9_3', 'mb_p9_6'] };
+  var BOSS_ALL = [].concat(BOSS.e0, BOSS.e1, BOSS.e2, BOSS.e3, BOSS.e4, BOSS.e5, BOSS.e6, ['dk_m_samurai', 'dk_m_striker', 'dk_m_guardian', 'dk_m_sky', 'dk_m_wizard', 'dk_m_origin', 'mb_rex', 'mb_spy', 'mb_proto', 'mb_moon']);
+  window.__lsBossPick = function (epi, idx, last) { var p = BOSS[epi] || BOSS_ALL; if (last) return p[p.length - 1]; return p[Math.max(0, idx) % Math.max(1, p.length - 1)]; };
   var plan = function (E, n, X) {
     var epi = E.id, act = ACT[epi] != null ? ACT[epi] : 5, bt = E.nodes.filter(function (b) { return b.t === 'battle'; });
     var idx = -1; for (var i = 0; i < bt.length; i++) if (bt[i] === n || (bt[i].x === n.x && bt[i].boss === n.boss && bt[i].waves === n.waves)) { idx = i; break; }
@@ -68,6 +76,7 @@
     var title = ''; try { title = X0.tx(E.t); } catch (e) { }
     var chal = { ch: ch, label: title || LLm('은하 원정', 'Expedition'), pDmg: pDmg, pHp: pHp };
     if (epi === 'e_p') { chal.threat = .9; chal.time = 180; }
+    try { chal.boss = window.__lsBossPick(epi, idx, last || !!n.boss); } catch (e) { }
     var nm = ''; try { nm = X0.tx(M.n); } catch (e) { }
     return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05) };
   };
@@ -140,7 +149,7 @@
       if (S.on || window.__lsOff) return false; var X0 = RX(), EP = (window.__rpgF && __rpgF.EPIS) || X0.EPIS || [];
       var ch = ((t - 1) % 28) + 1, loop = Math.floor((t - 1) / 28), E = EP[Math.min(EP.length - 1, Math.floor((ch - 1) / 4))] || EP[0] || {};
       var n = { t: 'battle', x: { ko: '도전 던전 ' + t + '층 · ' + (t % 5 === 0 ? '수문장 격파' : '끝까지 살아남아라'), en: 'Challenge floor ' + t + ' · ' + (t % 5 === 0 ? 'defeat the warden' : 'survive to the end') }, boss: t % 5 === 0 };
-      var cfg = plan(E, n, {}); cfg.chal.ch = ch; cfg.chal.label = LL('도전 던전 ', 'Challenge ') + t + LL('층', 'F'); cfg.chal.threat = 1 + loop * .45 + (t % 5 === 0 ? .15 : 0); cfg.swarm = Math.min(2.2, 1.2 + t * .02);
+      var cfg = plan(E, n, {}); cfg.chal.ch = ch; cfg.chal.label = LL('도전 던전 ', 'Challenge ') + t + LL('층', 'F'); cfg.chal.threat = 1 + loop * .45 + (t % 5 === 0 ? .15 : 0); cfg.chal.boss = BOSS_ALL[(t - 1) % BOSS_ALL.length]; cfg.swarm = Math.min(2.2, 1.2 + t * .02);
       S.cb = done; S.ov = { ch: 'CHALLENGE DUNGEON', ti: LL('도전 던전 ', 'Challenge ') + t + LL('층', 'F'), bg: t % 5 === 0 ? 'gate' : null }; return launchCfg(E, n, cfg, { epi: 'chal', chal: t });
     } catch (e) { window.__lsErr = String(e && e.stack || e).slice(0, 300); S.cb = null; return false; }
   };
