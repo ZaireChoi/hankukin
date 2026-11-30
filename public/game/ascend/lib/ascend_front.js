@@ -214,5 +214,8 @@
   var openChal = function () { try { var m = document.getElementById('menu'); if (m) m.classList.add('hidden'); (window.openRpg || RX().openRpg)(); var f = F(); if (f && f.tab) f.tab('chal'); } catch (e) { } };
   var openFronts = function () { try { var m = document.getElementById('menu'); if (m) m.classList.add('hidden'); (window.openRpg || RX().openRpg)(); var f = F(); if (f && f.tab) f.tab('front'); } catch (e) { window.__frontErr = 'open ' + String(e).slice(0, 160); } };
   window.__openFronts = openFronts;
-  setInterval(function () { try { hook(); } catch (e) { } }, 400);
+  // privacy policy link in Settings (Google Play listing requirement: reachable from inside the app)
+  var privRow = function () { var p = document.querySelector('#settings .panel'); if (!p || document.getElementById('mPriv')) return; var r = document.createElement('div'); r.className = 'setrow';
+    r.innerHTML = '<span>' + L2('개인정보 처리방침 · 계정 삭제', 'Privacy policy · account deletion') + '</span><a id="mPriv" class="sm" href="/game/ascend-privacy" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(160,200,255,.35);color:#cfe0ff;text-decoration:none;font-weight:700;font-size:13px">' + L2('열기', 'Open') + '</a>'; p.appendChild(r); };
+  setInterval(function () { try { hook(); privRow(); } catch (e) { } }, 400);
 })();

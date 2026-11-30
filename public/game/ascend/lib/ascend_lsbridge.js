@@ -85,7 +85,7 @@
     ['정비소에서 장비를 강화하면 원정이 훨씬 쉬워집니다.', 'Upgrading gear in the hangar makes the expedition much easier.']];
   var txo = function (o) { try { return RX().tx ? RX().tx(o) : (o && (o.ko || o.en)) || ''; } catch (e) { return (o && (o.ko || o.en)) || ''; } };
   var loadScr = function (c) {
-    var E = S.E || {}, n = S.n || {}, ch = E.id === 'e_p' ? 'PROLOGUE' : /^e(\d)$/.test(E.id || '') ? 'CHAPTER 0' + (+E.id.slice(1) + 1) : 'SORTIE';
+    var OV = S.ov || null; var E = S.E || {}, n = S.n || {}, ch = OV ? OV.ch : E.id === 'e_p' ? 'PROLOGUE' : /^e(\d)$/.test(E.id || '') ? 'CHAPTER 0' + (+E.id.slice(1) + 1) : 'SORTIE';
     var obj = n.x ? txo(n.x) : n.boss ? LL('보스를 쓰러뜨려라', 'Defeat the boss') : LL('전장을 지켜 내라', 'Hold the battlefield');
     c.style.cssText += ';align-items:stretch;justify-content:flex-end;gap:0;padding:0;overflow:hidden';
     c.innerHTML = '<style>@keyframes lsbZoom{from{transform:scale(1.04)}to{transform:scale(1.14)}}@keyframes lsbIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes lsbScan{from{background-position:0 0}to{background-position:0 6px}}' +
@@ -96,8 +96,8 @@
       '#lsBridge .lb-row{display:flex;align-items:center;gap:12px;margin-top:8px}#lsBridge .lb-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}#lsBridge .lb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7df9ff,#ffd166);box-shadow:0 0 12px rgba(125,249,255,.6);transition:width .35s ease}#lsBridge .lb-st{font:700 12px Rajdhani,"Noto Sans KR",sans-serif;letter-spacing:.12em;min-width:150px;text-align:right;opacity:.8}' +
       '#lsBridge .lb-se{position:absolute;right:max(4vw,22px);bottom:calc(max(4.5vh,18px) + 54px);display:flex;align-items:flex-end;gap:10px;animation:lsbIn .6s .35s ease both;max-width:46vw}#lsBridge .lb-se .pf{width:clamp(54px,7vw,84px);height:clamp(54px,7vw,84px);border-radius:10px;border:1px solid rgba(125,249,255,.5);background:radial-gradient(circle at 50% 30%,#1d3a5c,#0b1426);overflow:hidden;flex:0 0 auto}#lsBridge .lb-se .pf img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(2.6);transform-origin:50% 6%}#lsBridge .lb-se div{padding:8px 12px;border-radius:10px 10px 10px 2px;background:rgba(8,16,30,.82);border:1px solid rgba(125,249,255,.3);font-size:clamp(12px,1.15vw,14px);line-height:1.45}#lsBridge .lb-se small{display:block;color:#7df9ff;font-weight:800;font-size:11px;letter-spacing:.08em;margin-bottom:2px}' +
       '@media(max-height:480px){#lsBridge .lb-se{display:none}#lsBridge .lb-ob{margin-top:8px}}</style>' +
-      '<div class="lb-bg" style="background-image:url(bg/' + (LBG[E.id] || 'space') + '.jpg)"></div><div class="lb-sh"></div>' +
-      '<div class="lb-tp"><div class="lb-ch">' + ch + '</div><div class="lb-ti">' + (E.t ? txo(E.t).replace(/^[^·]*·\s*/, '') : 'SORTIE') + '</div><div class="lb-pl">' + (E.planet ? txo(E.planet) : '') + '</div><div class="lb-ob">🎯 ' + obj + '</div></div>' +
+      '<div class="lb-bg" style="background-image:url(bg/' + ((OV && OV.bg) || LBG[E.id] || 'space') + '.jpg)"></div><div class="lb-sh"></div>' +
+      '<div class="lb-tp"><div class="lb-ch">' + ch + '</div><div class="lb-ti">' + (OV ? OV.ti : E.t ? txo(E.t).replace(/^[^·]*·\s*/, '') : 'SORTIE') + '</div><div class="lb-pl">' + (E.planet ? txo(E.planet) : '') + '</div><div class="lb-ob">🎯 ' + obj + '</div></div>' +
       '<div class="lb-se"><span class="pf"><img src="models/portraits/link2.png" alt="" onerror="this.style.display=\'none\'"></span><div><small>SERA · LINK</small>' + LL('링크 연결 중… 조종사, 강하 준비하세요.', 'Linking… Pilot, prepare to drop.') + '</div></div>' +
       '<div class="lb-bt"><div class="lb-tip"></div><div class="lb-row"><div class="lb-bar"><i></i></div><div class="lb-st"></div></div></div>';
     var ti = 0, tip = c.querySelector('.lb-tip'), bar = c.querySelector('.lb-bar i'), stx = c.querySelector('.lb-st');
@@ -117,7 +117,7 @@
   };
 
   var close = function () {
-    S.on = false; clearInterval(S.poll); removeEventListener('message', onMsg);
+    S.on = false; S.ov = null; clearInterval(S.poll); removeEventListener('message', onMsg);
     if (S.wrap) { try { S.wrap.querySelector('iframe').src = 'about:blank'; } catch (e) { } S.wrap.remove(); S.wrap = null; }
     gl(false); audio(false);
   };
@@ -141,7 +141,7 @@
       var ch = ((t - 1) % 28) + 1, loop = Math.floor((t - 1) / 28), E = EP[Math.min(EP.length - 1, Math.floor((ch - 1) / 4))] || EP[0] || {};
       var n = { t: 'battle', x: { ko: '도전 던전 ' + t + '층 · ' + (t % 5 === 0 ? '수문장 격파' : '끝까지 살아남아라'), en: 'Challenge floor ' + t + ' · ' + (t % 5 === 0 ? 'defeat the warden' : 'survive to the end') }, boss: t % 5 === 0 };
       var cfg = plan(E, n, {}); cfg.chal.ch = ch; cfg.chal.label = LL('도전 던전 ', 'Challenge ') + t + LL('층', 'F'); cfg.chal.threat = 1 + loop * .45 + (t % 5 === 0 ? .15 : 0); cfg.swarm = Math.min(2.2, 1.2 + t * .02);
-      S.cb = done; return launchCfg(E, n, cfg, { epi: 'chal', chal: t });
+      S.cb = done; S.ov = { ch: 'CHALLENGE DUNGEON', ti: LL('도전 던전 ', 'Challenge ') + t + LL('층', 'F'), bg: t % 5 === 0 ? 'gate' : null }; return launchCfg(E, n, cfg, { epi: 'chal', chal: t });
     } catch (e) { window.__lsErr = String(e && e.stack || e).slice(0, 300); S.cb = null; return false; }
   };
   window.__lsBattle = function (E, n) {
