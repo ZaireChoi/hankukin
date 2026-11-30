@@ -64,6 +64,10 @@
     e5: ['mb_p6_2', 'dk_m_phantom', 'mb_p6_1', 'mb_p6_6', 'mb_p7_6'], e6: ['mb_p9_2', 'mb_p9_4', 'mb_p9_3', 'mb_p9_6'] };
   var BOSS_ALL = [].concat(BOSS.e0, BOSS.e1, BOSS.e2, BOSS.e3, BOSS.e4, BOSS.e5, BOSS.e6, ['dk_m_samurai', 'dk_m_striker', 'dk_m_guardian', 'dk_m_sky', 'dk_m_wizard', 'dk_m_origin', 'mb_rex', 'mb_spy', 'mb_proto', 'mb_moon']);
   window.__lsBossPick = function (epi, idx, last) { var p = BOSS[epi] || BOSS_ALL; if (last) return p[p.length - 1]; return p[Math.max(0, idx) % Math.max(1, p.length - 1)]; };
+  // v4.51: the android riding in the frame goes into the expedition battle with its signature area skill (same skill tree bonuses)
+  var andOf = function () { try { var r = window.__rpgF && __rpgF.R(), crew = ((r && r.links3) || []).filter(function (k) { return (window.__ANDSK || {})[k]; }); var k = crew[0] || 'link2', A = (window.__ANDSK || {})[k]; if (!A) return null;
+      var s = (window.__skA && window.__skA()) || {}, LK = (window.__rpgF && __rpgF.LINKS) || {}, tx = function (o) { return o ? (typeof LANG !== 'undefined' && LANG !== 'ko' ? o.en : o.ko) : ''; };
+      return { k: k, kind: A.kind, col: A.col, name: tx(A.n), who: tx((LK[k] || {}).n) || k, img: '../ascend/models/portraits/' + k + '.png', cd: A.cd * (s.cd || 1), dmg: (s.dmg || 1) * (1 + .12 * Math.max(0, crew.length - 1)), r: s.r || 1, twice: !!s.twice }; } catch (e) { return null; } };
   var plan = function (E, n, X) {
     var epi = E.id, act = ACT[epi] != null ? ACT[epi] : 5, bt = E.nodes.filter(function (b) { return b.t === 'battle'; });
     var idx = -1; for (var i = 0; i < bt.length; i++) if (bt[i] === n || (bt[i].x === n.x && bt[i].boss === n.boss && bt[i].waves === n.waves)) { idx = i; break; }
@@ -78,7 +82,7 @@
     if (epi === 'e_p') { chal.threat = .9; chal.time = 180; }
     try { chal.boss = window.__lsBossPick(epi, idx, last || !!n.boss); } catch (e) { }
     var nm = ''; try { nm = X0.tx(M.n); } catch (e) { }
-    return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05) };
+    return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05), android: andOf() };
   };
   function LLm(ko, en) { return LL(ko, en); }
 
