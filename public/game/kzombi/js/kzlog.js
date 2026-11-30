@@ -10,7 +10,7 @@
   W.KZLOG_LAST = '';
   function ctx() {
     var G = W.JZB && W.JZB.G;
-    return { v: V, app: app, lang: W.IS_EN ? 'en' : 'ko', ua: String(navigator.userAgent).slice(0, 160), w: innerWidth, h: innerHeight, dpr: W.devicePixelRatio || 1,
+    return { v: V, app: app, lang: W.JZL || (W.IS_EN ? 'en' : 'ko'), /* I18N2k */ ua: String(navigator.userAgent).slice(0, 160), w: innerWidth, h: innerHeight, dpr: W.devicePixelRatio || 1,
       q: (W.KZQ && W.KZQ.lv) || '', ch: G && G.cfg ? String((G.cfg.act || '') + ':' + (G.cfg.chapter || '')) : '', ph: G ? String(G.phase || '') : 'meta', last: W.KZLOG_LAST };
   }
   function send(o) {
@@ -87,7 +87,7 @@
   function plays() { try { var s = JSON.parse(localStorage.getItem('jz_save') || '{}'); return s.plays | 0; } catch (e) { return 0; } }
   var q = []; W.KZRUN_Q = q;   /* 로컬 시험에서 보낸 것 확인용 */
   function post(o) {
-    o.did = did; o.v = VV(); o.app = app; o.lang = W.IS_EN ? 'en' : 'ko'; o.q = (W.KZQ && W.KZQ.lv) || ''; o.dev = dev(); o.w = innerWidth; o.h = innerHeight;
+    o.did = did; o.v = VV(); o.app = app; o.lang = W.JZL || (W.IS_EN ? 'en' : 'ko'); /* I18N2k2 */ o.q = (W.KZQ && W.KZQ.lv) || ''; o.dev = dev(); o.w = innerWidth; o.h = innerHeight;
     q.push(o); if (q.length > 50) q.shift();
     if (!LIVE) return;
     try { var body = JSON.stringify(o).slice(0, 3900);
