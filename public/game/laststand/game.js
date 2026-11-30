@@ -2304,6 +2304,8 @@ function flyMove(dt) {
   P.tf = Math.max(0, P.tf - dt);
   if (P.tfUp) { P.flyT -= dt; if (P.flyT <= 0) endFly(); }
   else if (P.tf <= 0) { P.fly = false; P.flyCd = FLY.cd * (P.flyCdMul || 1); P.inv = Math.max(P.inv, .5); P.yaw = P.hd;
+    if (P.introFly) { P.introFly = false; P.flyCd = 1.5; ring(P.x, P.z, 4, 50, .55, 0xd8c8a0); burst(P.x, 1, P.z, 30, 0xc8b490, 85, .75, 9, .35); G.shake = Math.max(G.shake, 6);
+      for (const e of E) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; if (d < 34 && !e.T.boss) { e.x += dx / d * (34 - d); e.z += dz / d * (34 - d); e.stun = Math.max(e.stun || 0, .6); } } }
     ring(P.x, P.z, 4, 28, .32, 0xc8b08a); burst(P.x, 1, P.z, 14, 0xc8b08a, 60, .45, 8, .2); mark(P.x, P.z, 10, 0x2a2016, 'scorch', 2, .25); tone(95, 40, .25, 'sine', .13); noise(.18, .1, 900); G.shake = Math.max(G.shake, 2); return; }
   let turn = 0;
   if (inp.x || inp.z) { let da = Math.atan2(inp.x, inp.z) - P.hd; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; turn = clamp(da * 3, -1, 1); }
@@ -3524,7 +3526,11 @@ async function startRun() {
   { const ci = G.chi; if (ci >= 4) ensureLazy('fighter'); if (ci >= 8) ensureLazy('bomber'); if (ci >= 12) ensureLazy('dropship'); if (ci >= 20) ensureLazy('frigate'); if (ci >= 48) ensureLazy('destroyer'); if (ci >= 96) ensureLazy('battleship'); if (ci >= 120) ensureLazy('carrier'); }
   initMission(CHAPTERS[G.chi]); initHazards(CHAPTERS[G.chi].theme); initEvents();
   if (THEME_HZ[CHAPTERS[G.chi].theme]) later(3, () => banner(THEME_HZ[CHAPTERS[G.chi].theme], 2800)); { const bk = CHAPTERS[G.chi].boss; if (bk && ET[bk] && ET[bk].virt) loadBossVis(bk).catch(() => { }); }
-  $('#btns').style.display = ''; drawSlots(); if (!G.chal) await storyBefore(G.chi); G.state = 'play'; last = performance.now(); P.dropT = DROP_T; P.alt = DROP_H; P.dropFx = 0;
+  $('#btns').style.display = ''; drawSlots(); if (!G.chal) await storyBefore(G.chi); G.state = 'play'; last = performance.now();
+  // 출격 연출(사용자 요청): 비행 형태로 날아 들어와 로봇으로 변신하며 착륙한다(이 게임의 변신 장치 그대로). 비행 모델이 없으면 역추진 강하로
+  if (JETS[save.mech]) { const hd = P.yaw || 0, back = Math.min(150, FLY.spd * 1.4); P.x = clamp(P.x - Math.sin(hd) * back, -ARENA_R + 40, ARENA_R - 40); P.z = clamp(P.z - Math.cos(hd) * back, -ARENA_R + 40, ARENA_R - 40);
+    P.fly = true; P.tfUp = true; P.tf = 0; P.flyT = 1.4; P.hd = hd; P.alt = 60; P.introFly = true; P.inv = Math.max(P.inv || 0, 2.6); later(.2, () => { try { radio('fly'); } catch (e) { } }); }
+  else { P.dropT = DROP_T; P.alt = DROP_H; P.dropFx = 0; }
   music.currentTime = 0; if (!muted) music.play().catch(() => { });
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spawn('ling', Math.cos(a) * 105, Math.sin(a) * 105); }
   banner(G.chal ? (G.chal.label || '도전') + ` · ${CHAPTERS[G.chi].nm}` : `${stLabel(G.chi)} · ${CHAPTERS[G.chi].nm}${G.recOk ? ' · 추천 기종 보너스' : ''}`, 2600); $('#start').disabled = false;
