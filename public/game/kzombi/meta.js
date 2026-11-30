@@ -1,7 +1,7 @@
 /* 처용, 조선좀비 바깥 화면: 첫 화면, 로비(상점/장비/모험/동료/신력), 챕터 지도, 결과, 저장
    전투와의 약속은 CONTRACT.md 를 따른다. */
 window.JZMETA = true;
-window.IS_EN = window.JZL ? window.JZL === 'en' : /[?&]lang=en/.test(location.search) || (!/[?&]lang=ko/.test(location.search) && !/^ko/i.test(navigator.language || 'ko'));
+window.IS_EN = window.JZL ? window.JZL !== 'ko' /* I18N2m 한국어 아니면 영어 문구 → 사전이 그 언어로 */ : /[?&]lang=en/.test(location.search) || (!/[?&]lang=ko/.test(location.search) && !/^ko/i.test(navigator.language || 'ko'));
 if (window.IS_EN) document.title = 'K Zombi';
 (function () {
   'use strict';
@@ -1860,7 +1860,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
   const refCode = () => { try { return localStorage.getItem('kz_ref_done') === '1' ? null : localStorage.getItem('kz_ref'); } catch (e) { return null; } };
   const inviteUrl = () => 'https://www.hankuk-in.com/game/kzombi/?ref=' + S.myCode;
   async function shareInvite() {
-    xinit(); const url = inviteUrl() + (window.IS_EN ? '&lang=en' : ''), text = window.IS_EN ? 'Help Cheoyong hold off the Joseon zombies! Join with this link for 10 torches and 100 Jade. Friend code: ' + S.myCode : '처용과 함께 조선 좀비를 막아 줘! 이 링크로 들어오면 횃불 10개와 옥 100개를 선물로 받아요. 친구 코드: ' + S.myCode;
+    xinit(); const url = inviteUrl() + (window.IS_EN ? '&lang=' + (window.JZL || 'en') : '') /* I18N2m2 */, text = window.IS_EN ? 'Help Cheoyong hold off the Joseon zombies! Join with this link for 10 torches and 100 Jade. Friend code: ' + S.myCode : '처용과 함께 조선 좀비를 막아 줘! 이 링크로 들어오면 횃불 10개와 옥 100개를 선물로 받아요. 친구 코드: ' + S.myCode;
     try { if (navigator.share) { await navigator.share({ title: 'K-ZOMBIE 처용, 조선좀비', text, url }); toast('초대 링크를 보냈어요'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text + '\n' + url); toast('초대 링크를 복사했어요. 카카오톡에 붙여넣어 보내 주세요'); return; } catch (e) {}
     modal('<h3 class="stroke">친구 초대</h3><p style="text-align:center">아래 링크를 길게 눌러 복사한 뒤 카카오톡에 붙여넣어 보내 주세요</p><div class="row"><input class="xcpn" readonly value="' + esc(url) + '" onclick="this.select()"></div>');
