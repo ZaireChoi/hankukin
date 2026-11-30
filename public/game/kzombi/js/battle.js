@@ -209,7 +209,8 @@ let AC = null, sfxOn = true, SFXG = null, sfxVoices = 0; const sfxLast = {}, NOI
 const SFXV = () => { try { const v = parseFloat(localStorage.getItem('kz_sfxv')); return isNaN(v) ? 1 : v; } catch (e) { return 1; } };
 function acInit() { if (AC) return AC; AC = new (window.AudioContext || window.webkitAudioContext)(); const cp = AC.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 6; cp.attack.value = 0.003; cp.release.value = 0.15; cp.connect(AC.destination); SFXG = AC.createGain(); SFXG.gain.value = SFXV(); SFXG.connect(cp); return AC; }
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { try { acInit(); if (AC.state === 'suspended' && !document.hidden) AC.resume(); } catch (e) {} }, { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { try { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { try { if (!AC) return; if (document.hidden) AC.suspend(); else if (sfxOn) AC.resume(); } catch (e) {} });   /*BGM1-ac 소리 끈 상태면 복귀해도 효과음 다시 켜지 않음 */
+addEventListener('kz:hide', () => { try { if (AC) AC.suspend(); } catch (e) {} });   /*BGM1-achide 화면 숨김·접힘 때 효과음도 즉시 멈춤 */
 window.KZSFX = { play: (k, v) => sfx(k, v), vol: v => { try { localStorage.setItem('kz_sfxv', v); if (SFXG) SFXG.gain.value = +v; } catch (e) {} } };
 const SFX_GAP = { die: 0.07, thud: 0.06, hit: 0.05, crit: 0.09, shoot: 0.045, gun: 0.06, boom: 0.09, zap: 0.06, coin: 0.05, elite: 0.6, boss: 1.5, nemIn: 2, nemOut: 2, legend: 1, hurt: 0.3, card: 0.2 };
 /* 실제 녹음 효과음(CC0, Kenney — 조선좀비게임\\소리_출처.md). 파일이 있으면 재생, 없으면 아래 합성 소리(사용자 11-30: 상업 수준 소리) */
@@ -3403,9 +3404,12 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.on =
 let paused = false;
 function pause(on) { if (!G) return; paused = on; $('ovPause').classList.toggle('on', on); joy.on = false; const bl = $('btnLow'); if (bl) bl.textContent = G.low ? '원활 모드 켬' : '원활 모드 끔'; }
 $('btnResume').addEventListener('click', () => pause(false));
+/*BGM1-autopause 화면을 끄거나 접거나 다른 앱으로 가면 전투 자동 일시정지(사용자 11-30). 돌아와도 '계속하기'를 눌러야 이어짐 */
+function bgAutoPause() { try { if (G && stage.style.display !== 'none' && !G.ended && G.phase !== 'win' && G.phase !== 'lose' && !paused) pause(true); } catch (e) {} }
+addEventListener('kz:hide', bgAutoPause); document.addEventListener('visibilitychange', () => { if (document.hidden) bgAutoPause(); }); addEventListener('pagehide', bgAutoPause);
 $('btnQuit').addEventListener('click', () => { pause(false); if (G) { G.loseWhy = window.IS_EN ? 'Gave up' : '포기하고 나감'; G.quit = 1; /* QUIT1 */ G.phase = 'lose'; G.endT = 0; G.title = null; } });
 { const bl = $('btnLow'); if (bl) bl.addEventListener('click', ev => { if (!G) return; G.low = !G.low; FX.low = G.low; G.lowOff = !G.low; /* 사용자가 끄면 자동으로 다시 켜지 않음 */ ev.currentTarget.textContent = G.low ? '원활 모드 켬' : '원활 모드 끔'; }); }
-$('btnSfx').addEventListener('click', ev => { sfxOn = !sfxOn; bgmOn = sfxOn; ev.currentTarget.textContent = sfxOn ? '소리 켬' : '소리 끔'; if (!bgmOn) setBgm(''); });
+$('btnSfx').addEventListener('click', ev => { sfxOn = !sfxOn; bgmOn = sfxOn; window.__kzBgmOff = !bgmOn; /*BGM1-sfx*/ ev.currentTarget.textContent = sfxOn ? '소리 켬' : '소리 끔'; if (!bgmOn) setBgm(''); });
 $('btnRetry').addEventListener('click', () => { $('ovEnd').classList.remove('on'); newGame(G ? G.cfg : {}); });
 
 /* ---------- 루프 ---------- */
