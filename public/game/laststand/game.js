@@ -3917,7 +3917,8 @@ function placeArms(dt) {
   if (P.lAimK > .02 && B.LeftArm && B.LeftForeArm && B.LeftHand) {
     const tg = nearest(P.x, P.z, 160); B.LeftShoulder && B.LeftShoulder.getWorldPosition(_va); const sx = B.LeftShoulder ? _va.x : P.x, sz = B.LeftShoulder ? _va.z : P.z;
     const ax = tg ? tg.x - sx : fx, az = tg ? tg.z - sz : fz, al = Math.hypot(ax, az) || 1, dir = v3b.set(ax / al, .02, az / al).normalize(), k = Math.min(1, P.lAimK * 1.05);
-    torsoAim(dir, window.__palmTw ?? .7, 0, .9 * k);   // + 쪽이 왼어깨를 앞으로 내미는 방향(gunTwoHand 소총 자세와 같은 부호)
+    // 허리를 비틀면 사람처럼 휘어 보인다(사용자 지적) → 허리는 곧게 두고 기체 전체를 한 덩어리로 돌려 왼어깨를 적 쪽으로 내민다
+    { const ty = Math.atan2(ax, az) - .6, cy = P.yaw, dy = Math.atan2(Math.sin(ty - cy), Math.cos(ty - cy)); P.wrap.rotation.y = cy + dy * k - Math.PI / 2; P.wrap.updateMatrixWorld(true); }
     for (let it = 0; it < 2; it++) { pointArm(B.LeftArm, B.LeftForeArm, dir, k); pointArm(B.LeftForeArm, B.LeftHand, dir, k); }
     palmFace(B.LeftHand, dir, k); headAim(dir, .7 * k);
   }
