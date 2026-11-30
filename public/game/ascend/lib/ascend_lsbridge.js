@@ -49,7 +49,8 @@
       var R = window.R3; if (!R || !R.r) return;
       if (off) { if (R.menu && !R.__lsMenu) { var m0 = R.menu; R.__lsMenu = m0; R.menu = function () { if (S.on) return; return m0.apply(this, arguments); }; }
         var ext = R.r.getContext().getExtension('WEBGL_lose_context'); if (ext && !R.r.getContext().isContextLost()) { window.__glQuiet = 1; S.ext = ext; ext.loseContext(); } }
-      else if (S.ext) { var e2 = S.ext; S.ext = null; setTimeout(function () { try { e2.restoreContext(); } catch (e) { } setTimeout(function () { window.__glQuiet = 0; }, 1500); }, 60); }
+      else if (S.ext) { var e2 = S.ext; S.ext = null; setTimeout(function () { try { e2.restoreContext(); } catch (e) { } setTimeout(function () { window.__glQuiet = 0; }, 1500);
+        setTimeout(function () { try { if (R.r.getContext().isContextLost()) R.r.forceContextRestore(); } catch (e) { } }, 2500); }, 60); }
     } catch (e) { }
   };
 
@@ -94,6 +95,7 @@
     var d = ev.data; if (d.lsAscend === 'end') S.gotEnd = d.res; else if (d.lsAscend === 'close') finish(d.res || S.gotEnd); else if (d.lsAscend === 'error') cover(LL('전장을 불러오지 못했습니다.', 'The battlefield failed to load.'), true);
   }
 
+  try { Object.defineProperty(window, '__lsOn', { get: function () { return !!S.on; }, configurable: true }); } catch (e) { }
   window.__lsBattle = function (E, n) {
     try {
       if (window.__lsSkip || window.__lsOff || S.on || !E || !n) return false;
