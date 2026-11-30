@@ -70,7 +70,9 @@
           if (lvOf('R')) L.ult = Math.min(100, (L.ult || 0) + dt * .16 * lvOf('R')); if (lvOf('T') && L.absK) L.ab = Math.min(100, (L.ab || 0) + dt * .12 * lvOf('T'));
           if (ST().ev.E === 'a' && u.melSw && u.melSw !== seen) { seen = u.melSw; var p = aimPt(u, 0); try { shoot(u, p.a, { dmg: 70 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('E'), spd: 1000, range: 650, kind: 14, rad: 30 }); } catch (e) { } } } catch (e) { } }; }
   };
-  setInterval(function () { try { hook(); } catch (e) { } }, 500);
+  // remember the battle skill-bar pictures so the skill screen shows the same icons outside battle
+  var iconCache = function () { ['Q', 'E', 'R', 'T'].forEach(function (k) { var el = document.querySelector('#skb2 .sk2[data-k="' + k + '"] img.ski'); if (!el || !el.src || el.style.visibility === 'hidden') return; try { if (localStorage.getItem('skIcon_' + k) !== el.src && el.src.length < 120000) localStorage.setItem('skIcon_' + k, el.src); } catch (e) { } }); };
+  setInterval(function () { try { hook(); iconCache(); } catch (e) { } }, 500);
 
   // ---------------------------------------------------------------- UI
   var css = function () { if (document.getElementById('sktCss')) return; var s = document.createElement('style'); s.id = 'sktCss';
@@ -91,7 +93,7 @@
       '#garage .ask{margin-top:6px;font-size:12px;line-height:1.5;padding:7px 9px;border-left:3px solid #7df9ff;background:rgba(10,24,40,.6)}#garage .skb{width:100%;margin-top:8px;padding:10px;border-radius:9px;border:1px solid #ffd166;background:linear-gradient(90deg,rgba(90,60,10,.85),rgba(40,26,6,.85));color:#ffe9b0;font:900 14px "Noto Sans KR",sans-serif;cursor:pointer}' +
       '#andPick{position:fixed;inset:0;z-index:9600;background:rgba(3,6,14,.82);display:flex;align-items:center;justify-content:center}#andPick .bx{width:min(720px,94vw);max-height:86vh;overflow:auto;padding:14px;border-radius:14px;background:#08101e;border:1px solid rgba(125,249,255,.3)}#andPick .ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}#andPick .it{border-radius:10px;border:1px solid rgba(255,255,255,.12);padding:8px;cursor:pointer;background:rgba(14,22,40,.9);font-size:12px;line-height:1.4}#andPick .it:hover{border-color:#7df9ff}#andPick .it img{width:100%;height:110px;object-fit:cover;object-position:50% 0;border-radius:8px;background:#0b1426}#andPick .it.on{border-color:#ffd166}';
     document.head.appendChild(s); };
-  var icon = function (k) { if (k === 'A') { var r = R(), lead = (r && r.links3 && r.links3[0]) || 'link2'; return 'models/portraits/' + lead + '.png'; } var el = document.querySelector('#skb2 .sk2[data-k="' + k + '"] img.ski'); if (el && el.src) return el.src; return { Q: 'models/thumbs/u_verdict.jpg', E: 'models/thumbs/u_oath.jpg', R: 'models/thumbs/u_starswarm.jpg', T: 'models/thumbs/u_tempest.jpg' }[k]; };
+  var icon = function (k) { if (k === 'A') { var r = R(), lead = (r && r.links3 && r.links3[0]) || 'link2'; return 'models/portraits/' + lead + '.png'; } var el = document.querySelector('#skb2 .sk2[data-k="' + k + '"] img.ski'); if (el && el.src) return el.src; try { var c = localStorage.getItem('skIcon_' + k); if (c) return c; } catch (e) { } return { Q: 'models/thumbs/u_verdict.jpg', E: 'models/thumbs/u_oath.jpg', R: 'models/thumbs/u_starswarm.jpg', T: 'models/thumbs/u_tempest.jpg' }[k]; };
   var skName = function (k) { try { if (k === 'A') { var r = R(), lead = (r && r.links3 && r.links3[0]) || 'link2', A = (window.__ANDSK || {})[lead]; return A ? tx(A.n) : tx(SK.A.n); } var B = window.__SKB; if (B) { var i = { Q: 0, E: 1, R: 2 }[k]; if (i != null && B[i] && B[i][2]) return tx(B[i][2]); } } catch (e) { } return tx(SK[k].n); };
   var openTree = function () {
     css(); var o = document.getElementById('sktOv'); if (o) o.remove(); o = document.createElement('div'); o.id = 'sktOv'; document.body.appendChild(o);

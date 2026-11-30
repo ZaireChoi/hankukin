@@ -64,18 +64,28 @@
   };
 
   // ---------------------------------------------------------------- gauge, cast, UI
+  // cinematic cut-in: a diagonal band in the android's element colour, its face large, the skill name — like a fighting-game super
+  var cutIn = function (k, A) { try {
+      var LK = (window.__rpgF && window.__rpgF.LINKS) || {}, nm = tx((LK[k] || {}).n) || k, el = document.getElementById('andCut');
+      if (!el) { el = document.createElement('div'); el.id = 'andCut'; document.body.appendChild(el);
+        var st = document.createElement('style'); st.textContent = '#andCut{position:fixed;left:0;right:0;top:30%;height:min(26vh,210px);z-index:72;pointer-events:none;opacity:0;transform:skewY(-4deg)}#andCut.on{animation:andCut 1.35s cubic-bezier(.2,.8,.2,1) forwards}@keyframes andCut{0%{opacity:0;transform:skewY(-4deg) translateX(-30%)}12%{opacity:1;transform:skewY(-4deg) translateX(0)}78%{opacity:1;transform:skewY(-4deg) translateX(2%)}100%{opacity:0;transform:skewY(-4deg) translateX(40%)}}#andCut .bd{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,var(--c) 18%,rgba(8,12,24,.92) 40%,rgba(8,12,24,.92) 70%,var(--c) 92%,transparent 100%);opacity:.92;box-shadow:0 0 40px var(--c)}#andCut .bd::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 2px,transparent 2px 10px)}#andCut img{position:absolute;left:12%;bottom:0;height:150%;filter:drop-shadow(0 0 18px var(--c))}#andCut .tx{position:absolute;left:38%;top:50%;transform:translateY(-50%) skewY(4deg);color:#fff}#andCut .tx small{display:block;font:800 clamp(11px,1.3vw,15px) Rajdhani,sans-serif;letter-spacing:.45em;color:var(--c)}#andCut .tx b{display:block;font:900 clamp(26px,4.6vw,58px)/1.05 "Noto Sans KR",sans-serif;text-shadow:0 0 18px var(--c),0 3px 0 rgba(0,0,0,.5)}#andCut .tx i{font-style:normal;font:700 clamp(12px,1.4vw,16px) "Noto Sans KR",sans-serif;opacity:.85}'; document.head.appendChild(st); }
+      el.style.setProperty('--c', A.col); el.innerHTML = '<div class="bd"></div><img src="models/portraits/' + k + '.png" alt=""><div class="tx"><small>ANDROID LINK · ' + esc2(nm).toUpperCase() + '</small><b>' + esc2(tx(A.n)) + '</b><i>' + esc2(nm) + '</i></div>';
+      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); try { G.slowT = .25; } catch (e) { }
+    } catch (e) { } };
+  var esc2 = function (s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); };
   var gauge = 0, lastG = null, hitGate = 0;
   var lead = function () { return crew()[0] || 'link2'; };
   var cast = function (auto) {
+    try { var r0 = R(); if (r0 && r0.links3 && r0.links3[0]) P.linkM = r0.links3[0]; } catch (e) { }
     var u = me(); if (!u || u.dead || !G || G.over || u.cls !== 'arkframe') return false; if (gauge < 100) { if (!auto) try { pop(L2('안드로이드 기술 충전 중 ', 'Android skill charging ') + Math.floor(gauge) + '%', '#9fb4d8'); } catch (e) { } return false; }
     var k = lead(), A = AND[k], s = SK(); gauge = 0;
-    try { if (window.__cutIn) window.__cutIn(k, tx(A.n) + '!', A.col); } catch (e) { }
+    cutIn(k, A);
     try { COMMS.say('sq', tx((window.__rpgF && window.__rpgF.LINKS && window.__rpgF.LINKS[k] && window.__rpgF.LINKS[k].n) || K(k, k)), tx(A.n) + '!', { pri: 1 }); } catch (e) { }
     var b = base(u); try { CAST[A.kind](u, A, b, s); } catch (e) { window.__andErr = String(e).slice(0, 160); }
     if (s.twice) setTimeout(function () { try { if (G && !G.over && !u.dead) CAST[A.kind](u, A, b * .6, s); } catch (e) { } }, 900);
     return true;
   };
-  window.__androidCast = cast;
+  window.__androidCast = cast; window.__andGauge = function (v) { if (v != null) gauge = v; return gauge; };
   var ui = function () {
     var on = !!(G && !G.over && me() && me().cls === 'arkframe'); var k = lead(), A = AND[k];
     var bar = document.getElementById('skb2'), cell = document.getElementById('skAnd');
