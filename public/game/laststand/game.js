@@ -1259,11 +1259,15 @@ const RADIO = {
 // 1 한결(남) 2 서린(여) 3 카이(남) 4 노아(여) 5 도윤(남) 6 레아(여) 7 강백호(남·중년) 8 하루(여)
 const PVOICE = [{ g: 'm', p: 1, r: 1.03 }, { g: 'f', p: 1, r: 1.02 }, { g: 'm', p: .96, r: 1 }, { g: 'f', p: 1.04, r: 1.04 }, { g: 'm', p: 1.03, r: 1.06 }, { g: 'f', p: .97, r: .99 }, { g: 'm', p: .92, r: .96 }, { g: 'f', p: 1.06, r: 1.06 }];
 const RAD = { t: 0, last: '', idleT: 0, voice: undefined };
+// 다국어(i18n.js): 화면은 i18n.js가 바꾸고, 음성 문장만 여기서 번역
+const I18N = () => window.LSI18N || { lang: 'ko', T: (s) => s };
+const I18N_T = (s) => I18N().T(s);
+const I18N_VP = () => ({ ko: 'ko', en: 'en', ja: 'ja', 'zh-TW': 'zh', fr: 'fr', vi: 'vi' })[I18N().lang] || 'ko';
 const V_MALE = /injoon|hyunsu|minsu|bongjin|gookmin|jinho|male|남성|남자|ko-kr-x-k[ocd]d|ko-kr-standard-c|ko-kr-standard-d|ko-kr-wavenet-c|ko-kr-wavenet-d|ko-kr-neural2-c/i;
 const vGender = (v) => (V_MALE.test(v.name) && !/female|여성/i.test(v.name) ? 'm' : 'f');
 const vScore = (v) => (/natural|neural|online|premium|enhanced|wavenet|google/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
 function koVoice(gd) { if (!('speechSynthesis' in window)) return null; const key = gd || 'f'; RAD.vc ||= {}; if (RAD.vc[key] !== undefined) return RAD.vc[key];
-  const vs = speechSynthesis.getVoices().filter((v) => /^ko/i.test(v.lang)); if (!vs.length) return null;
+  const LP = I18N_VP(), vs = speechSynthesis.getVoices().filter((v) => String(v.lang).toLowerCase().replace('_', '-').startsWith(LP)); if (!vs.length) return null;
   const L = vs.filter((v) => vGender(v) === key).sort((a, b) => vScore(b) - vScore(a)); RAD.vc[key] = L[0] || null; return RAD.vc[key]; }
 const pVoice = () => PVOICE[((save.acc.pilot || 1) - 1) % PVOICE.length];
 if ('speechSynthesis' in window) { try { speechSynthesis.onvoiceschanged = () => { RAD.vc = {}; }; } catch (e) { } }
@@ -1278,7 +1282,7 @@ function radio(kind, force) {
   if (muted) return;
   noise(.07, .05, 3800); tone(2300, 2300, .035, 'square', .012);         // 무전 켜는 잡음
   const pv = pVoice(), v = koVoice(pv.g); if (!v) { noise(.06, .04, 3500, .9); return; }
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(line);
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(I18N_T(line));
     u.voice = v; u.lang = v.lang; u.pitch = pv.p; u.rate = pv.r; u.volume = .85; u.onend = () => { noise(.05, .045, 3600); tone(1900, 1900, .03, 'square', .01); };
     speechSynthesis.speak(u); } catch (e) { }
 }
@@ -1431,7 +1435,7 @@ function seraSay(k, ctx) {
     clearTimeout(seraSay.tm); seraSay.tm = setTimeout(() => el.classList.remove('on'), 5200); }
   noise(.05, .04, 5200); tone(1800, 2600, .05, 'sine', .02); tone(2600, 1800, .05, 'sine', .02, .07);
   if (S.run) later(.95, () => { if (G.state === 'play') { S.run(ctx); num(P.x, 32 + P.alt, P.z, '세라 지원', '#8fe4ff', 15); } });
-  if (!save.radioOff && !muted) { const v = koVoice('f'); if (v) try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sit + ' ' + act); u.voice = v; u.lang = v.lang; u.pitch = 1.05; u.rate = 1.06; u.volume = .8; speechSynthesis.speak(u); RAD.t = performance.now() + 2500; } catch (e) { } }
+  if (!save.radioOff && !muted) { const v = koVoice('f'); if (v) try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(I18N_T(sit) + ' ' + I18N_T(act)); u.voice = v; u.lang = v.lang; u.pitch = 1.05; u.rate = 1.06; u.volume = .8; speechSynthesis.speak(u); RAD.t = performance.now() + 2500; } catch (e) { } }
   if (S.run && Math.random() < .4) later(5.6, () => radio('sera', 1));
   return true;
 }
@@ -1620,6 +1624,50 @@ function setupSig(m) {
     IMGI[k] = ty === 'rain' ? 'n_barrage' : 'sg_' + ty; }
 }
 const SGOB = [];
+let _mnG = null;
+function mkMine() {
+  if (!_mnG) _mnG = { disc: new THREE.CylinderGeometry(2.6, 3.1, 1.1, 12), top: new THREE.CylinderGeometry(1.6, 2.2, .7, 12), sp: new THREE.ConeGeometry(.35, 1.1, 6), lamp: new THREE.SphereGeometry(.62, 10, 8), ring: new THREE.TorusGeometry(2.75, .16, 6, 28), metal: new THREE.MeshLambertMaterial({ color: 0xaab4c4, emissive: 0x18202a }), dark: new THREE.MeshLambertMaterial({ color: 0x5c6676, emissive: 0x0e1218 }), band: new THREE.MeshBasicMaterial({ color: 0xffb04a, toneMapped: false }) };
+  const G0 = _mnG, grp = new THREE.Group();
+  const d = new THREE.Mesh(G0.disc, G0.dark); d.position.y = .55; grp.add(d);
+  const t = new THREE.Mesh(G0.top, G0.metal); t.position.y = 1.4; grp.add(t);
+  const rg = new THREE.Mesh(G0.ring, G0.band); rg.rotation.x = Math.PI / 2; rg.position.y = 1.05; grp.add(rg);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4, s = new THREE.Mesh(G0.sp, G0.metal); s.position.set(Math.cos(a) * 1.6, 2, Math.sin(a) * 1.6); grp.add(s); }
+  const lm = new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }), lamp = new THREE.Mesh(G0.lamp, lm); lamp.position.y = 1.95; grp.add(lamp);
+  grp.userData.lamp = lm; return grp;
+}
+// 2) 보급 상자: 민무늬 상자 → 금속 테두리·노란 띠·빛나는 표식 + 낙하산
+let _crG = null;
+function mkCrate() {
+  if (!_crG) _crG = { box: new THREE.BoxGeometry(8, 8, 8), edge: new THREE.BoxGeometry(8.6, .9, .9), band: new THREE.BoxGeometry(8.15, 1.4, 8.15), emb: new THREE.BoxGeometry(3.2, .9, .2), chute: new THREE.SphereGeometry(10, 16, 8, 0, TAU, 0, Math.PI / 2.6), line: new THREE.CylinderGeometry(.08, .08, 13, 4) };
+  const G0 = _crG, grp = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: 0xa8875a, emissive: 0x1e160a }), frame = new THREE.MeshLambertMaterial({ color: 0x8a96a8, emissive: 0x121820 }), band = new THREE.MeshLambertMaterial({ color: 0xffc23a, emissive: 0x6a4a00 }), glow = new THREE.MeshBasicMaterial({ color: 0x7dffb0, toneMapped: false });
+  grp.add(new THREE.Mesh(G0.box, wood));
+  for (const y of [-4, 4]) for (const r of [0, 1]) for (const s of [-4, 4]) { const e = new THREE.Mesh(G0.edge, frame); e.position.set(r ? 0 : s, y, r ? s : 0); if (r) e.rotation.y = 0; else e.rotation.y = Math.PI / 2; grp.add(e); }
+  for (const s of [-4, 4]) for (const t of [-4, 4]) { const e = new THREE.Mesh(G0.edge, frame); e.rotation.z = Math.PI / 2; e.position.set(s, 0, t); grp.add(e); }
+  const b = new THREE.Mesh(G0.band, band); grp.add(b);
+  for (const [rx, ry, px, pz] of [[0, 0, 0, 4.1], [0, Math.PI, 0, -4.1], [0, Math.PI / 2, 4.1, 0], [0, -Math.PI / 2, -4.1, 0]]) { const h = new THREE.Mesh(G0.emb, glow), v = new THREE.Mesh(G0.emb, glow); h.rotation.y = ry; v.rotation.y = ry; v.rotation.z = Math.PI / 2; h.position.set(px, 1.6, pz); v.position.set(px, 1.6, pz); grp.add(h, v); }
+  const ch = new THREE.Group(); const cm = new THREE.Mesh(G0.chute, new THREE.MeshLambertMaterial({ color: 0xff7a3a, emissive: 0x3a1206, side: THREE.DoubleSide })); cm.position.y = 13; ch.add(cm);
+  for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { const l = new THREE.Mesh(G0.line, frame); l.position.set(x * .6, 9.5, z * .6); l.rotation.z = -x * .045; l.rotation.x = z * .045; ch.add(l); }
+  grp.add(ch); grp.userData.chute = ch; return grp;
+}
+let _turG = null;
+function mkTurret(col) {
+  if (!_turG) _turG = { leg: new THREE.BoxGeometry(.7, 4.2, .7), base: new THREE.CylinderGeometry(2.6, 3.2, 1.4, 6), ring: new THREE.CylinderGeometry(1.9, 2.1, .8, 12), body: new THREE.BoxGeometry(3.6, 2.2, 3.2), plate: new THREE.BoxGeometry(.35, 2.4, 3.4), brl: new THREE.CylinderGeometry(.32, .38, 5.2, 10), muz: new THREE.CylinderGeometry(.5, .5, .7, 10), eye: new THREE.SphereGeometry(.55, 12, 10), strip: new THREE.BoxGeometry(3.7, .18, .18), box: new THREE.BoxGeometry(1.2, 1.4, 1.8) };
+  const G0 = _turG, metal = new THREE.MeshLambertMaterial({ color: 0xb4c0d2, emissive: 0x1c2533 }), dark = new THREE.MeshLambertMaterial({ color: 0x6e7a8c, emissive: 0x10161f }), glow = new THREE.MeshBasicMaterial({ color: col, toneMapped: false });
+  const root = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, l = new THREE.Mesh(G0.leg, dark); l.position.set(Math.cos(a) * 1.9, 1.6, Math.sin(a) * 1.9); l.rotation.z = Math.cos(a) * .42; l.rotation.x = -Math.sin(a) * .42; root.add(l); }
+  const base = new THREE.Mesh(G0.base, metal); base.position.y = 3.2; root.add(base);
+  const ring = new THREE.Mesh(G0.ring, dark); ring.position.y = 4.2; root.add(ring);
+  const head = new THREE.Group(); head.position.y = 5.4; root.add(head);
+  const body = new THREE.Mesh(G0.body, metal); head.add(body);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(G0.plate, dark); p.position.set(s * 1.95, .1, -.1); head.add(p); }
+  const st = new THREE.Mesh(G0.strip, glow); st.position.set(0, .55, 1.62); head.add(st);
+  const bx = new THREE.Mesh(G0.box, dark); bx.position.set(-2.4, -.2, -.6); head.add(bx);
+  const brls = [];
+  for (const s of [-.75, .75]) { const b = new THREE.Group(); b.position.set(s, .05, 1.4); const m = new THREE.Mesh(G0.brl, dark); m.rotation.x = Math.PI / 2; m.position.z = 2.4; b.add(m); const mz = new THREE.Mesh(G0.muz, metal); mz.rotation.x = Math.PI / 2; mz.position.z = 4.9; b.add(mz); head.add(b); brls.push(b); }
+  const eye = new THREE.Mesh(G0.eye, glow); eye.position.set(0, .75, 1.55); head.add(eye);
+  const halo = glowSpr(col, 3.2, false); halo.position.set(0, .75, 1.9); head.add(halo);
+  root.userData = { head, brls }; return root;
+}
 function sigFire(k) {
   const u = UP[k], lv = P.w[k], ty = u.ty, col = u.col, D0 = st(k, 'dmg'), N0 = st(k, 'n'), R0 = st(k, 'rad');
   const tgD = densest(40, 170), aim = tgD ? Math.atan2(tgD.x - P.x, tgD.z - P.z) : P.yaw;
@@ -1628,7 +1676,7 @@ function sigFire(k) {
     case 'slash': if (!tgD) return false; for (let i = 0; i < N0; i++) { const a = aim + (i - (N0 - 1) / 2) * .22; beamFx(P.x, 9 + P.alt, P.z, P.x + Math.sin(a) * 95, 6, P.z + Math.cos(a) * 95, 1.4, col, .16); lineHit(P.x, P.z, a, 95, 9, D0, 1.2); } spawnGhost(); tone(900, 300, .14, 'sawtooth', .05); return true;
     case 'dash': { if (!tgD) return false; const L = Math.min(130, Math.hypot(tgD.x - P.x, tgD.z - P.z) + 30); beamFx(P.x, 10 + P.alt, P.z, P.x + Math.sin(aim) * L, 10, P.z + Math.cos(aim) * L, 3.2, col, .22); lineHit(P.x, P.z, aim, L, 16, D0, 2); for (let i = 0; i < 4; i++) spawnGhost(); burst(P.x + Math.sin(aim) * L, 8, P.z + Math.cos(aim) * L, 24, col, 90, .4, 9); sfx.dash(); G.shake = Math.max(G.shake, 2); return true; }
     case 'rain': { if (!tgD) return false; const cx = tgD.x, cz = tgD.z; for (let i = 0; i < N0; i++) { const x = cx + rand(-45, 45), z = cz + rand(-45, 45); later(i * .08, () => decal(x, z, 16, .5, col, () => explode(x, z, 16, D0, col))); } sfx.launch(); return true; }
-    case 'turret': { const live = SGOB.filter((o) => o.k === 'tur' && o.t > 0).length; if (live >= 3) return false; for (let i = 0; i < N0; i++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 16, z = P.z + Math.sin(a) * 16, grp = new THREE.Group(); grp.add(glowSpr(col, 5, false)); grp.add(glowSpr(0xffffff, 2)); const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.4, 5, 8), new THREE.MeshLambertMaterial({ color: 0x4a5670, emissive: col, emissiveIntensity: .35 })); base.position.y = -3; grp.add(base); grp.position.set(x, 7, z); scene.add(grp); misObjs.push(grp); SGOB.push({ k: 'tur', x, z, t: 10, cd: 0, grp, dmg: D0, col }); ring(x, z, 3, 20, .3, col); } tone(500, 900, .15, 'square', .04); return true; }
+    case 'turret': { const live = SGOB.filter((o) => o.k === 'tur' && o.t > 0).length; if (live >= 3) return false; for (let i = 0; i < N0; i++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 16, z = P.z + Math.sin(a) * 16, grp = mkTurret(col); grp.position.set(x, 30, z); grp.rotation.y = rand(0, TAU); scene.add(grp); misObjs.push(grp); SGOB.push({ k: 'tur', x, z, t: 10, cd: .6, grp, dmg: D0, col, drop: 0 }); later(.32, () => { ring(x, z, 3, 20, .3, col); burst(x, 2, z, 14, 0xc8d4e8, 60, .45, 8, .2); G.shake = Math.max(G.shake, 1.5); }); } tone(500, 900, .15, 'square', .04); return true; }
     case 'bash': { const L = foes(P.x, P.z, R0); ring(P.x, P.z, 6, R0, .4, col); burst(P.x, 6, P.z, 30, col, 110, .45, 10); for (const e of L) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; dealDmg(e, D0, dx / d, dz / d, 4); applySt(e, 'stun', 1); } P.bashT = 3; sfx.boom(); G.shake = Math.max(G.shake, 3); return true; }
     case 'sweep': { if (!tgD) return false; for (let i = 0; i <= 10; i++) later(i * .07, () => { const a = aim - 1 + i * .2; beamFx(P.x, 10 + P.alt, P.z, P.x + Math.sin(a) * R0, 6, P.z + Math.cos(a) * R0, 2.2, col, .09); lineHit(P.x, P.z, a, R0, 8, D0, .3); }); tone(300, 1200, .6, 'sawtooth', .04); return true; }
     case 'orbit': P.orbT = 6; P.orbN = N0; P.orbD = D0; P.orbC = col; return true;
@@ -1650,8 +1698,8 @@ const ORBS = [];
 function sigTick(dt) {
   if (P.bashT > 0) P.bashT -= dt;
   for (let i = 0; i < 5; i++) { const k = 'sg' + i; if (!UP[k] || !P.w[k]) continue; P.cd[k] = (P.cd[k] ?? 1.5) - dt; if (P.cd[k] > 0 || G.won) continue; if (sigFire(k)) P.cd[k] = st(k, 'cd') * P.cdMul; else P.cd[k] = .6; }
-  for (const o of SGOB) { if (o.t <= 0) continue; o.t -= dt; o.grp.position.y = 7 + Math.sin(o.t * 4) * .6; if (o.t <= 0) { scene.remove(o.grp); burst(o.x, 6, o.z, 12, o.col, 50, .4, 7); continue; }
-    if ((o.cd -= dt) <= 0) { const tg = nearest(o.x, o.z, 120); if (tg) { o.cd = .35; beamFx(o.x, 8, o.z, tg.x, tg.T.h * .5, tg.z, .55, o.col, .08); dealDmg(tg, o.dmg, 0, 0, .2); } } }
+  for (const o of SGOB) { if (o.t <= 0) continue; o.t -= dt; o.drop = Math.min(1, (o.drop || 0) + dt / .32); o.grp.position.y = 30 * (1 - o.drop) * (1 - o.drop); const ud = o.grp.userData; if (ud.brls) for (const b of ud.brls) b.position.z += (1.4 - b.position.z) * Math.min(1, dt * 14); if (o.t <= 0) { scene.remove(o.grp); burst(o.x, 6, o.z, 12, o.col, 50, .4, 7); continue; }
+    if (o.drop >= 1 && (o.cd -= dt) <= 0) { const tg = nearest(o.x, o.z, 120); if (tg) { o.cd = .35; const yaw = Math.atan2(tg.x - o.x, tg.z - o.z) - o.grp.rotation.y; if (ud.head) ud.head.rotation.y = yaw; const side = (o.sd = -(o.sd || 1)), b = ud.brls && ud.brls[side > 0 ? 1 : 0]; if (b) b.position.z = .7; const wy = yaw + o.grp.rotation.y, mx = o.x + Math.sin(wy) * 6.2 + Math.cos(wy) * .75 * side, mz = o.z + Math.cos(wy) * 6.2 - Math.sin(wy) * .75 * side; flare(mx, 5.5, mz, o.col, 9, .07); beamFx(mx, 5.5, mz, tg.x, tg.T.h * .5, tg.z, .55, o.col, .08); dealDmg(tg, o.dmg, 0, 0, .2); } } }
   for (let i = SGOB.length - 1; i >= 0; i--) if (SGOB[i].t <= 0) SGOB.splice(i, 1);
   const on = P.orbT > 0 && G.state === 'play'; if (on) P.orbT -= dt; const n = on ? P.orbN : 0;
   while (ORBS.length < 8) { const s = glowSpr(0xffffff, 4.4, false); s.visible = false; scene.add(s); ORBS.push(s); }
@@ -1695,9 +1743,8 @@ function newWeapons(dt) {
       ring(P.x, P.z, 8, R, .55, 0xc9a8ff); ring(P.x, P.z, 4, R * .7, .4, 0xffffff); burst(P.x, 8, P.z, 40, 0xc9a8ff, 140, .6, 12); lightFlash(P.x, 16, P.z, 0xc9a8ff, 60 + R, .35); screenFlash('#c9a8ff', .12, .3); G.shake = Math.max(G.shake, 4); sfx.boom();
       for (const e of foes(P.x, P.z, R)) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; dealDmg(e, d0, dx / d, dz / d, 3.5); } } }
   if (lvOf('mine')) { G.mines ||= []; const moving = !!(inp.x || inp.z) || P.dashT > 0;
-    if (moving && !P.fly && G.mines.length < 14 && cdOk('mine', dt, st('mine', 'cd'))) { if (!_mineGeo) { _mineGeo = new THREE.CylinderGeometry(2.6, 3, 1.4, 10); _mineMat = new THREE.MeshBasicMaterial({ color: 0xffb04a, toneMapped: false }); }
-      const m = new THREE.Mesh(_mineGeo, _mineMat); m.position.set(P.x, .8, P.z); scene.add(m); misObjs.push(m); G.mines.push({ x: P.x, z: P.z, t: 0, m }); }
-    for (const M of G.mines) { M.t += dt; M.m.scale.setScalar(1 + Math.sin(M.t * 8) * .12); if (M.t < .5 || M.done) continue;
+    if (moving && !P.fly && G.mines.length < 14 && cdOk('mine', dt, st('mine', 'cd'))) { const m = mkMine(); m.position.set(P.x, 0, P.z); m.rotation.y = rand(0, TAU); scene.add(m); misObjs.push(m); G.mines.push({ x: P.x, z: P.z, t: 0, m }); }
+    for (const M of G.mines) { M.t += dt; { const on = Math.sin(M.t * (M.t < .5 ? 6 : 11)) > 0; const lm = M.m.userData.lamp; if (lm) lm.color.setHex(on ? 0xff3a2a : 0x3a0a08); } if (M.t < .5 || M.done) continue;
       if (foes(M.x, M.z, 9).length || M.t > 25) { M.done = 1; scene.remove(M.m); explode(M.x, M.z, st('mine', 'rad'), st('mine', 'dmg'), 0xffb04a); } }
     G.mines = G.mines.filter((M) => !M.done); }
   if (lvOf('tornado')) { G.vtx ||= []; if (E.length && cdOk('tornado', dt, st('tornado', 'cd'))) for (let i = 0; i < st('tornado', 'n'); i++) { const a = rand(0, TAU); G.vtx.push({ x: P.x + Math.cos(a) * 20, z: P.z + Math.sin(a) * 20, a, t: 0, tk: 0 }); }
@@ -2481,7 +2528,7 @@ function buildCards() {
   cardKeys.sort((a, b) => TIER[tierOf(a)].o - TIER[tierOf(b)].o);
   { const ek = Object.keys(EVO).filter((k) => P.w[k] >= UP[k].max && P.w[EVO[k].need] > 0 && !(P.evo && P.evo[k])); if (ek.length) cardKeys[cardKeys.length - 1] = '_evo_' + ek[0]; cardKeys.sort((a, b) => (b.startsWith('_evo_') - a.startsWith('_evo_')) || TIER[tierOf(a)].o - TIER[tierOf(b)].o); }
   const box = $('#cards'); box.innerHTML = '';
-  const hi = (s) => s.replace(/([+−-]?\d+(?:\.\d+)?%?)/g, '<em>$1</em>');
+  const hi = (s) => (window.LSI18N && window.LSI18N.T ? window.LSI18N.T(s) : s).replace(/([+−-]?\d+(?:\.\d+)?%?)/g, '<em>$1</em>');
   cardKeys.forEach((k, i) => {
     if (k.startsWith('_evo_')) { const ek = k.slice(5), X = EVO[ek], b = document.createElement('button'); b.className = 'card evo'; b.style.setProperty('--rc', '#ff5a7a'); b.style.setProperty('--rg', '#ff5a7a88');
       b.classList.add('t-gold'); b.style.setProperty('--tc', TIER.gold.col); b.innerHTML = `<span class="tier">황금 기술</span><span class="tag">무기 진화</span><div class="med">${ico2(ek === 'rifle' ? PRIM : ek, '#ff9ab0')}</div><div class="nm">${X.nm}</div><div class="pips"></div><div class="ds">${hi(X.ds)}</div><kbd>${i + 1}</kbd>`; b.addEventListener('click', () => pickCard(i)); box.appendChild(b); return; }
@@ -2514,7 +2561,7 @@ function pickCard(i) {
   if (k.startsWith('_evo_')) { const ek = k.slice(5); P.evo[ek] = 1; { const cd = (save.codex ||= { evo: {}, sig: {} }); cd.evo ||= {}; if (!cd.evo[ek] && !G.chal) { cd.evo[ek] = 1; save.gem += 50; persist(); later(1.2, () => banner('첫 진화 발견 · 진화 도감 등록 · 결정 +50', 2400)); } } banner(`무기 진화 · ${EVO[ek].nm}`, 2200); screenFlash('#ff5a7a', .3, .7); ring(P.x, P.z, 6, 130, .6, 0xff5a7a); G.hstop = .12; tone(440, 1320, .4, 'triangle', .12); }
   else if (k === '_heal') P.hp = Math.min(P.maxHp, P.hp + 40);
   else {
-    P.w[k]++;
+    P.w[k]++; if (UP[k] && UP[k].kind === 'w' && !UP[k].sig && !G.chal) { const cd = (save.codex ||= {}); (cd.run ||= {})[k] = 1; }
     if (UP[k] && UP[k].sig && P.w[k] >= UP[k].max && SGM && !G.chal) { const cd = (save.codex ||= { evo: {}, sig: {} }), id = SGM.id + ':' + UP[k].ty; cd.sig ||= {}; if (!cd.sig[id]) { cd.sig[id] = 1; save.gem += 30; persist(); later(1.2, () => banner('고유 기술 완성 · ' + UP[k].nm + ' · 결정 +30', 2400)); } }
     if (k === 'armor') { P.maxHp += 25; P.hp = Math.min(P.maxHp, P.hp + 25); }
     if (k === 'thruster') { P.spdMul *= 1.09; P.dashMax *= .9; }
@@ -2932,7 +2979,7 @@ function bonusTick() {
 }
 function runEvent(k) {
   if (k === 'supply') { const a = rr(0, TAU), r = rr(60, 130); let x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; const q = Math.hypot(x, z); if (q > ARENA_R - 24) { x *= (ARENA_R - 24) / q; z *= (ARENA_R - 24) / q; }
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 9), new THREE.MeshLambertMaterial({ color: 0x9a7a3a, emissive: 0xffb04a, emissiveIntensity: .5 })); mesh.position.set(x, 160, z); scene.add(mesh); misObjs.push(mesh);
+    const mesh = mkCrate(); mesh.position.set(x, 160, z); scene.add(mesh); misObjs.push(mesh);
     G.drops.push({ x, z, t: 0, mesh }); decal(x, z, 18, 1.6, 0xffd166); banner('보급 낙하 · 상자를 열어라', 2000); sfx.warn(); }
   if (k === 'courier') { const [x, z] = spawnPos(120, 150), e = spawn('courier', x, z); if (e) { e.flee = 1; e.life = 22; e.gold = 1; banner('보물 운반선 출현 · 22초 안에 격추하라', 2400); sfx.warn(); } }
   if (k === 'elite') { const ty = ['roach', 'robo', 'lurk', 'spit', 'trooper'][Math.random() * 5 | 0], [x, z] = spawnPos(130, 160); G.elites = 0;
@@ -2942,7 +2989,7 @@ function runEvent(k) {
 function updEvents(dt) {
   if (G.evq && !G.bossOn) for (const ev of G.evq) if (!ev.done && G.t >= ev.t) { ev.done = true; runEvent(ev.k); }
   for (const e of E) if (e.flee && !e.dead && (e.life -= dt) <= 0) { e.dead = true; banner('보물 운반선을 놓쳤다', 1500); }
-  for (const s of G.drops || []) { if (s.done) continue; s.t += dt; const k = Math.min(1, s.t / 1.6); s.mesh.position.set(s.x, 160 * (1 - k) ** 2 + 4.5, s.z); s.mesh.rotation.y += dt * 3;
+  for (const s of G.drops || []) { if (s.done) continue; s.t += dt; const k = Math.min(1, s.t / 1.6); s.mesh.position.set(s.x, 160 * (1 - k) ** 2 + 4, s.z); s.mesh.rotation.y += dt * (k < 1 ? 1.2 : .4); { const ch = s.mesh.userData.chute; if (ch) { if (k >= 1) { ch.scale.y = Math.max(.01, ch.scale.y - dt * 2.5); ch.position.y = -6 * (1 - ch.scale.y); if (ch.scale.y <= .02) ch.visible = false; } else ch.rotation.z = Math.sin(s.t * 3) * .08; } }
     if (k >= 1) { s.done = true; s.mesh.visible = false; ring(s.x, s.z, 6, 40, .5, 0xffd166); burst(s.x, 6, s.z, 30, 0xffd166, 90, .5, 10); sfx.boom(); G.shake = Math.max(G.shake, 3);
       picks.push({ kind: 'chest', x: s.x, z: s.z, t: 0 }); picks.push({ kind: 'heal', x: s.x + 10, z: s.z + 4, t: 0 }); } }
 }
@@ -4124,11 +4171,21 @@ function mkWeapon(rar, el) {
   const pool = Object.keys(WOPT).filter((k) => !k.startsWith('auto_'));
   while (w.opts.length < n && pool.length) w.opts.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
   if (WR.indexOf(rar) >= 4) w.rel = el; w.s = 0;
+  { const cd = (save.codex ||= {}); (cd.wseen ||= {})[el + ':' + rar] = 1; }
   return w;
 }
 if (!save.wpn.inv.length && !save.wpn.gift) { save.wpn.gift = 1; const w = mkWeapon('R', MECH(save.mech).el); save.wpn.inv.push(w); save.wpn.eq[save.mech] = w.u; }
 const wOf = (id) => save.wpn.inv.find((w) => w.u === save.wpn.eq[id]);
 const wDmg = (w) => Math.round((W_DMG[w.rar] + w.lv * 1.6) * (1 + .12 * (w.s || 0)));
+// ── 무기 도감: 장착 무기(속성 7 × 등급 7) · 전투 무기 · 진화 무기
+const CDW_G = { N: 3, A: 6, R: 9, SR: 17, SSR: 34, UQ: 57, UR: 114 };
+function wpnCodex() { const cd = (save.codex ||= {}), ws = (cd.wseen ||= {}), run = cd.run || {}, ev = cd.evo || {}; for (const w of save.wpn.inv) if (w && w.el && !w.slot && w.rar) ws[w.el + ':' + w.rar] = 1;
+  const out = [], wf = WICO[MECH(save.mech).arm] || 'w_rifle';
+  for (const r of WR) for (const el of EL_KEYS) out.push({ k: 'eq_' + el + '_' + r, nm: `${ELEM[el].wn} 무기`, sub: `${RAR[r].nm} · ${ELEM[el].nm} 속성`, rar: r, own: !!ws[el + ':' + r], g: CDW_G[r] || 5,
+    ico: `<img class="iic wel-${el}" src="img/icon/${wf}.webp?v=1" alt="" style="width:78%;height:78%;object-fit:contain">` });
+  for (const k of Object.keys(UP)) { const u = UP[k]; if (!u || u.kind !== 'w' || u.sig || k === 'rifle') continue; const tr = (typeof tierOf === 'function' ? tierOf(k) : 'norm'); out.push({ k: 'run_' + k, nm: u.nm, sub: '전투 무기' + (u.unl ? ` · ${u.unl}장부터` : ''), rar: tr === 'gold' ? 'SSR' : tr === 'rare' ? 'SR' : 'R', own: !!run[k], g: 10, ico: ico2(k, '#ffd98a') }); }
+  for (const k of Object.keys(EVO)) out.push({ k: 'evo_' + k, nm: EVO[k].nm, sub: '진화 무기 · ' + ((UP[k] && UP[k].nm) || k) + ' + ' + ((UP[EVO[k].need] && UP[EVO[k].need].nm) || EVO[k].need), rar: 'UQ', own: !!ev[k], g: 15, ico: ico2(k, '#ffcf5a') });
+  return out; }
 const wName = (w, m) => `${ELEM[w.el].wn} ${(ARM_NAME[(m || MECH(save.mech)).prim] || { nm: '무기' }).nm}`;
 const wUpCost = (w) => ({ core: Math.round(25 * (w.lv + 1) * (1 + gI(w) * .45)), ore: 1 + Math.floor(w.lv / 5) });
 const wSell = (w) => ({ core: 20 * (gI(w) + 1) + w.lv * 8, ore: 2 + gI(w) * 3 + Math.floor(w.lv / 5) });
@@ -4505,6 +4562,7 @@ function drawProfP() {
       <div class="str"><span><b>스킬 사용</b><small>자동: 적이 가까우면 E·R을 스스로 씀 · 수동: 버튼을 눌러야 씀 (전투 중 T 키)</small></span><button class="bs" id="stSk">${save.skMan ? '수동 · 자동으로' : '자동 · 수동으로'}</button></div>
       <div class="str"><span><b>파일럿 무전</b><small>적을 부수거나 맞을 때 파일럿이 무전·농담을 합니다 (자막 + 음성)${koVoice(pVoice().g) ? '' : ' · 이 기기에는 ' + (pVoice().g === 'm' ? '남자' : '') + ' 한국어 목소리가 없어 자막으로만 나옵니다(엣지 브라우저나 휴대폰에서는 나올 수 있어요)'}</small></span><button class="bs" id="stRad">${save.radioOff ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
       <div class="str"><span><b>화질</b><small>자동: 느려지면 스스로 효과를 줄임 · 높음: 가장 화려하게 · 낮음: 보급형 휴대폰용(빛 번짐 끔, 입자 절반, 해상도 낮춤)</small></span><button class="bs" id="stGq">${GQN[save.gq || 'auto']} · 바꾸기</button></div>
+      <div class="str"><span><b>언어 · Language</b><small>휴대폰 언어에 맞춰 자동으로 정해집니다. 노바베일 노래는 한국어 그대로 나옵니다</small></span><span style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${(I18N().supported || ['ko']).map((l) => `<button class="bs stLang" data-l="${l}" style="${l === I18N().lang ? 'box-shadow:inset 0 0 0 1px #f2b544;color:#f2b544' : ''}">${(I18N().names || {})[l] || l}</button>`).join('')}</span></div>
       <div class="str"><span><b>플레이 기록 보내기</b><small>누구인지 알 수 없는 판 결과(장·시간·고른 카드 등)를 보내 난이도 조정에 씁니다. 이름·이메일·IP는 보내지 않습니다</small></span><button class="bs" id="stLog">${save.noLog ? '꺼짐 · 켜기' : '켜짐 · 끄기'}</button></div>
       <div class="str"><span><b>저장</b><small>진행은 이 기기의 브라우저에 저장됩니다. 브라우저 기록을 지우면 사라집니다. 계정에 가입하면 다른 기기에서도 이어서 할 수 있습니다.</small></span></div>
       <div class="str"><span><b>의견 · 개인정보</b><small>좋았던 점, 불편했던 점, 기록 삭제 요청을 보내 주세요</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="bs" id="stFb">의견 보내기</button><a class="bs" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none">개인정보 안내</a></span></div></div>`;
@@ -4513,6 +4571,7 @@ function drawProfP() {
     $('#stSk').onclick = () => { save.skMan = !save.skMan; persist(); drawSkMode(); drawProfP(); };
     $('#stLog').onclick = () => { save.noLog = !save.noLog; persist(); drawProfP(); };
     $('#stFb').onclick = () => $('#fbBtn').click();
+    document.querySelectorAll('.stLang').forEach((b) => (b.onclick = () => { if (b.dataset.l !== I18N().lang && I18N().setLang) I18N().setLang(b.dataset.l); }));
     $('#stGq').onclick = () => { const o = ['auto', 'high', 'low']; save.gq = o[(o.indexOf(save.gq || 'auto') + 1) % 3]; persist(); applyQ(); drawProfP(); };
   }
 }
@@ -4975,7 +5034,7 @@ function runReward(won) {
 }
 
 // ── 뽑기(보급 신호): 확률 공개 · 10회 영웅 이상 1개 확정 · 60회 안에 신화 확정 · 중복은 별 +1
-const GACHA = { one: 100, ten: 900, pity: 60, rates: [['UR', 1.5], ['SSR', 3.5], ['SR', 10], ['R', 15], ['A', 15], ['core', 55]] };
+const GACHA = { one: 100, ten: 900, pity: 80, rates: [['UR', .8], ['SSR', 2], ['SR', 8], ['R', 15], ['A', 15], ['core', 59.2]] };   // 2026-11-30 하향(신화 1.5→0.8, 전설 3.5→2, 영웅 10→8, 신화 확정 60→80)
 function gachaRoll(forceSR) {
   const P0 = save.pity; P0.n = (P0.n || 0) + 1;
   let tier;
@@ -5243,7 +5302,7 @@ function drawStaticIcons() {
 let LS_NEXT = null; const LS_EV = {};
 function lsEmit(k, d) { for (const f of LS_EV[k] || []) { try { f(d); } catch (e) { console.warn('LS', k, e); } } }
 window.LS = {
-  version: 34, get save() { return save; }, persist, give: (rw) => { give(rw); persist(); try { drawTitle(); } catch (e) { } }, mail: (t, b, rw, days) => { pushMail(t, b, rw || {}, days); persist(); try { drawProf(); } catch (e) { } }, toast: (s) => flashMsg(s),
+  version: 36, get lang() { return I18N().lang; }, T: (s) => I18N_T(s), wpnCodex: () => wpnCodex(), get save() { return save; }, persist, give: (rw) => { give(rw); persist(); try { drawTitle(); } catch (e) { } }, mail: (t, b, rw, days) => { pushMail(t, b, rw || {}, days); persist(); try { drawProf(); } catch (e) { } }, toast: (s) => flashMsg(s),
   on: (k, f) => { (LS_EV[k] ||= []).push(f); }, get CHAPTERS() { return CHAPTERS; }, get MECHS() { return MECHS; }, get state() { return G.state; }, ico, ico2,
   startChallenge(cfg) { if (G.state !== 'title' && G.state !== 'over') return false; if (cfg.mech && save.own[cfg.mech]) { save.mech = cfg.mech; viewMech = cfg.mech; } LS_NEXT = Object.assign({ ch: save.ch || 1 }, cfg); ['#profP', '#gacha', '#arsenal', '#daily', '#rosterP', '#over'].forEach((s) => { const el = $(s); if (el) el.classList.add('hide'); }); startRun(); return true; },
   addRailButton(id, label, icon, onClick) { if (document.getElementById(id)) return document.getElementById(id); const b = document.createElement('button'); b.className = 'rl'; b.id = id; b.innerHTML = `${ico(icon || 'quest')}<span>${label}</span>`; b.onclick = onClick; $('#rail').appendChild(b); return b; },

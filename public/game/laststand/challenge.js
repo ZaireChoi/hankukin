@@ -413,15 +413,15 @@
   const CD_MECH = { N: 20, R: 40, SR: 80, SSR: 150, UR: 300 }, CD_WPN = { N: 10, A: 20, R: 30, SR: 60, SSR: 120, UQ: 200, UR: 400 };
   function cdSt() { const x = X(); const c = (x.cd ||= { m: {}, w: {}, seenW: {} }); for (const w of ((S().wpn || {}).inv || [])) if (w && w.rar) c.seenW[w.rar] = 1; return c; }
   const cdMechList = () => LS.MECHS.map((m) => ({ k: m.id, nm: m.nm, rar: m.rar, own: !!(S().own || {})[m.id], st: (S().own || {})[m.id] || 0, g: CD_MECH[m.rar] || 20 }));
-  const cdWpnList = () => { const c = cdSt(); return WR.map((r) => ({ k: r, nm: `${WRN[r]} 무기`, rar: r, own: !!c.seenW[r], g: CD_WPN[r] })); };
+  const cdWpnList = () => { if (LS.wpnCodex) { try { return LS.wpnCodex(); } catch (e) { } } const c = cdSt(); return WR.map((r) => ({ k: r, nm: `${WRN[r]} 무기`, rar: r, own: !!c.seenW[r], g: CD_WPN[r] })); };
   const cdDot = () => { const c = cdSt(); return cdMechList().some((m) => m.own && !c.m[m.k]) || cdWpnList().some((w) => w.own && !c.w[w.k]); };
   const RC = (r) => `var(--${r === 'UQ' ? 'UR' : r === 'A' ? 'R' : r},#a7b0c2)`;
   function vCodex(kind) {
     const c = cdSt(), L = kind === 'm' ? cdMechList() : cdWpnList(), have = L.filter((x) => x.own).length, ready = L.filter((x) => x.own && !c[kind][x.k]).length;
     const cells = L.map((x) => { const got = c[kind][x.k], ok = x.own && !got;
-      const pic = kind === 'm' ? `<img class="lsx-cdi" src="img/${x.k}.jpg?v=15" alt="" loading="lazy" style="${x.own ? '' : 'filter:brightness(.15) grayscale(1)'}">` : `<span class="lsx-cdw" style="--rc:${RC(x.rar)};${x.own ? '' : 'filter:brightness(.2) grayscale(1)'}">${(() => { try { return LS.ico2(CD_WIMG[x.rar] || 'rifle'); } catch (e) { return ic('wpn'); } })()}</span>`;
-      return `<div class="lsx-cd ${x.own ? '' : 'no'}" style="--rc:${RC(x.rar)}">${pic}<b>${x.own ? esc(x.nm) : '???'}</b>${kind === 'm' && x.own ? `<small>${'★'.repeat(x.st)}</small>` : `<small>${WRN[x.rar] || ''}</small>`}<button class="lsx-btn ${ok ? '' : 'dk'}" data-a="cd" data-v="${kind}|${x.k}" ${ok ? '' : 'disabled'}>${got ? '받음' : ok ? `${ic('gem')} ${x.g}` : '미발견'}</button></div>`; }).join('');
-    return `<div class="lsx-card"><div class="lsx-row"><div><div class="k">${kind === 'm' ? '기체 도감' : '무기 도감'} · 모은 것 ${have}/${L.length}</div><p>${kind === 'm' ? '기체를 처음 얻으면 등급에 따라 결정을 받습니다.' : '무기 등급을 처음 손에 넣으면 결정을 받습니다.'}</p></div><span class="lsx-sp"></span><button class="lsx-btn" data-a="cdAll" data-v="${kind}" ${ready ? '' : 'disabled'}>모두 받기${ready ? ` (${ready})` : ''}</button></div></div><div class="lsx-cds">${cells}</div>`;
+      const pic = kind === 'm' ? `<img class="lsx-cdi" src="img/${x.k}.jpg?v=15" alt="" loading="lazy" style="${x.own ? '' : 'filter:brightness(.15) grayscale(1)'}">` : `<span class="lsx-cdw" style="--rc:${RC(x.rar)};${x.own ? '' : 'filter:brightness(.2) grayscale(1)'}">${x.ico || (() => { try { return LS.ico2(CD_WIMG[x.rar] || 'rifle'); } catch (e) { return ic('wpn'); } })()}</span>`;
+      return `<div class="lsx-cd ${x.own ? '' : 'no'}" style="--rc:${RC(x.rar)}">${pic}<b>${x.own ? esc(x.nm) : '???'}</b>${kind === 'm' && x.own ? `<small>${'★'.repeat(x.st)}</small>` : `<small>${x.sub || WRN[x.rar] || ''}</small>`}<button class="lsx-btn ${ok ? '' : 'dk'}" data-a="cd" data-v="${kind}|${x.k}" ${ok ? '' : 'disabled'}>${got ? '받음' : ok ? `${ic('gem')} ${x.g}` : '미발견'}</button></div>`; }).join('');
+    return `<div class="lsx-card"><div class="lsx-row"><div><div class="k">${kind === 'm' ? '기체 도감' : '무기 도감'} · 모은 것 ${have}/${L.length}</div><p>${kind === 'm' ? '기체를 처음 얻으면 등급에 따라 결정을 받습니다.' : '장착 무기(속성 × 등급), 판 안 전투 무기, 진화 무기를 처음 얻으면 결정을 받습니다.'}</p></div><span class="lsx-sp"></span><button class="lsx-btn" data-a="cdAll" data-v="${kind}" ${ready ? '' : 'disabled'}>모두 받기${ready ? ` (${ready})` : ''}</button></div></div><div class="lsx-cds">${cells}</div>`;
   }
 
   // ───────── 화면 ─────────
