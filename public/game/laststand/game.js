@@ -1415,6 +1415,61 @@ addEventListener('pagehide', () => { if (G.state === 'play' || G.state === 'leve
 // 사용자 요청(11-30): 폰을 접거나 덮거나 화면 보호·잠금이 켜지거나 전화가 오면 → 전투를 멈추고(다시 켜면 '계속'을 눌러야 이어진다) 음악·효과음·음성을 바로 끈다. 잠금 화면 음악 조작도 없앤다
 function lsQuiet(h) { try { if (h) { if (G.state === 'play') togglePause(); try { music.pause(); } catch (e) { } for (const k in jingle) try { jingle[k].pause(); } catch (e) { } if (AC && AC.state === 'running') AC.suspend(); try { speechSynthesis.cancel(); } catch (e) { } }
   else if (AC && AC.state === 'suspended') AC.resume(); } catch (e) { } }
+
+// ───────── 안드로이드 고유기 (ASCEND 은하 원정에서 들어올 때: 기체에 탄 안드로이드가 넓은 범위 기술을 쓴다 · N 키 / 얼굴 단추)
+// 사용자 요청(11-30): "게임의 독창적인 내용은 기체와 안드로이드의 조합이다. 안드로이드만의 고유 기술(보통 광역기)."
+const ANDK = { nova: 70, prison: 62, stasis: 80, chain: 120, gale: 95, meteor: 140, quake: 85, shadow: 140, pillars: 150, tornado: 75, hole: 85 };
+const AND = { g: 0, fx: [], cfg: null, cut: null };
+function andCfg() { return (EMB && EMB.cfg && EMB.cfg.android) || null; }
+function andFoes(x, z, r) { const o = []; for (const e of E) { if (e.dead || e.ally) continue; if (Math.hypot(e.x - x, e.z - z) <= r + (e.T.r || 4)) o.push(e); } return o; }
+function andHit(e, d, x, z, stun, kb = 1.2) { const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz) || 1; dealDmg(e, d, dx / l, dz / l, kb); if (stun && !isBossy(e)) e.stun = Math.max(e.stun || 0, stun); }
+function andCutIn(c) { try {
+    let el = $('#andCut'); if (!el) { el = document.createElement('div'); el.id = 'andCut'; document.body.appendChild(el); const st = document.createElement('style');
+      st.textContent = '#andCut{position:fixed;left:0;right:0;top:28%;height:min(26vh,210px);z-index:60;pointer-events:none;opacity:0;transform:skewY(-4deg)}#andCut.on{animation:andCut 1.35s cubic-bezier(.2,.8,.2,1) forwards}@keyframes andCut{0%{opacity:0;transform:skewY(-4deg) translateX(-30%)}12%{opacity:1;transform:skewY(-4deg) translateX(0)}78%{opacity:1;transform:skewY(-4deg) translateX(2%)}100%{opacity:0;transform:skewY(-4deg) translateX(40%)}}#andCut .bd{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,var(--c) 18%,rgba(8,12,24,.92) 40%,rgba(8,12,24,.92) 70%,var(--c) 92%,transparent 100%);opacity:.92;box-shadow:0 0 40px var(--c)}#andCut img{position:absolute;left:12%;bottom:0;height:150%;filter:drop-shadow(0 0 18px var(--c))}#andCut .tx{position:absolute;left:38%;top:50%;transform:translateY(-50%) skewY(4deg);color:#fff}#andCut .tx small{display:block;font:800 clamp(11px,1.3vw,15px) Rajdhani,sans-serif;letter-spacing:.45em;color:var(--c)}#andCut .tx b{display:block;font:900 clamp(26px,4.6vw,58px)/1.05 "Noto Sans KR",sans-serif;text-shadow:0 0 18px var(--c)}#andCut .tx i{font-style:normal;font:700 clamp(12px,1.4vw,16px) "Noto Sans KR",sans-serif;opacity:.85}' +
+        '#bAnd{right:186px;bottom:150px;width:66px;height:66px;border-color:#7fe8ff88}#bAnd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%;z-index:1}#bAnd i{position:absolute;inset:0;z-index:2;border-radius:50%;background:conic-gradient(#000b var(--cd,100%),transparent 0)}#bAnd kbd{z-index:3}#bAnd.ready{box-shadow:0 0 22px var(--ac2,#7fe8ff);border-color:var(--ac2,#7fe8ff)}';
+      document.head.appendChild(st); }
+    el.style.setProperty('--c', c.col); el.innerHTML = `<div class="bd"></div><img src="${c.img}" alt=""><div class="tx"><small>ANDROID LINK · ${c.who}</small><b>${c.name}</b><i>${c.who}</i></div>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  } catch (e) { } }
+function andCast() {
+  const c = andCfg(); if (!c || G.state !== 'play' || G.won || P.fly) return false; if (AND.g < 100) { banner(`${c.name} ${Math.floor(AND.g)}%`, 900); return false; }
+  AND.g = 0; andCutIn(c); G.slow = Math.max(G.slow, .12);
+  const b = st('rifle', 'dmg') * 5.5 * (c.dmg || 1), R = (ANDK[c.kind] || 80) * (c.r || 1), col = new THREE.Color(c.col).getHex(), fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+  noise(.6, .3, 1600); tone(110, 40, .7, 'sine', .25); G.shake = Math.max(G.shake, 5);
+  const one = (m) => {
+    switch (c.kind) {
+      case 'nova': case 'prison': case 'stasis': {
+        ring(P.x, P.z, 4, R, .55, col); ring(P.x, P.z, 4, R * .6, .4, 0xffffff); burst(P.x, 8, P.z, 46, col, 130, .7, 9);
+        for (const e of andFoes(P.x, P.z, R)) andHit(e, b * (c.kind === 'stasis' ? 1.3 : 2.3) * m, P.x, P.z, c.kind === 'stasis' ? 3.2 : c.kind === 'prison' ? 2.2 : 1.8, .6);
+        if (c.kind === 'prison') P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .15);
+        if (c.kind === 'stasis') { for (const s of ebs) s.dead = true; } break; }
+      case 'chain': { let cx = P.x, cz = P.z; const hit = new Set(); for (let k = 0; k < Math.round(12 * (c.r || 1)); k++) { let best = null, bd = (k ? 60 : R) ** 2; for (const e of E) { if (e.dead || e.ally || hit.has(e)) continue; const d = (e.x - cx) ** 2 + (e.z - cz) ** 2; if (d < bd) { bd = d; best = e; } } if (!best) break; hit.add(best); beamFx(cx, 12, cz, best.x, 10, best.z, 1.3, col, .3); flare(best.x, 10, best.z, 0xffffff, 14, .12); andHit(best, b * 1.9 * m, cx, cz, .8); cx = best.x; cz = best.z; } break; }
+      case 'gale': { for (let i = -5; i <= 5; i++) { const a = P.yaw + i * .14; beamFx(P.x, 6, P.z, P.x + Math.sin(a) * R, 6, P.z + Math.cos(a) * R, .8, col, .25); }
+        for (const e of andFoes(P.x, P.z, R)) { const a = Math.atan2(e.x - P.x, e.z - P.z), da = Math.abs(Math.atan2(Math.sin(a - P.yaw), Math.cos(a - P.yaw))); if (da < 1.2) andHit(e, b * 2.2 * m, P.x, P.z, .6, 3.2); } break; }
+      case 'meteor': { const fs = andFoes(P.x, P.z, R).sort((p, q) => Math.hypot(p.x - P.x, p.z - P.z) - Math.hypot(q.x - P.x, q.z - P.z)); const n = Math.round(10 * (c.r || 1)); for (let i = 0; i < n; i++) { const e = fs[i % Math.max(1, fs.length)]; const x = e ? e.x + rand(-6, 6) : P.x + rand(-60, 60), z = e ? e.z + rand(-6, 6) : P.z + rand(-60, 60); mortar(x, z, b * 2.6 * m, 18, .5 + i * .12); } break; }
+      case 'quake': { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let k = 1; k <= 8; k++) later(k * .045, () => { const x = P.x + Math.sin(a) * R * k / 8, z = P.z + Math.cos(a) * R * k / 8; burst(x, 2, z, 4, col, 60, .5, 8, 1.4); mark(x, z, 6, 0x2a2016, 'scorch', 2, .2); for (const e of andFoes(x, z, 9)) { if (e.qkT === G.t) continue; e.qkT = G.t; andHit(e, b * 2.4 * m, P.x, P.z, 1.2); } }); } G.shake = Math.max(G.shake, 8); break; }
+      case 'shadow': { const fs = andFoes(P.x, P.z, R).sort((p, q) => q.max - p.max).slice(0, Math.round(8 * (c.r || 1))); fs.forEach((e, i) => { burst(e.x, e.T.h + 4, e.z, 10, col, 40, .6, 7); later(1.1 + i * .08, () => { if (e.dead) return; const ex = e.hp < e.max * .25 && !isBossy(e); andHit(e, ex ? e.hp * 3 + b * 4 : b * 4 * m, e.x, e.z, .5); burst(e.x, e.T.h * .6, e.z, 22, col, 140, .5, 8); flare(e.x, 10, e.z, col, 20, .15); }); }); break; }
+      case 'pillars': { const fs = andFoes(P.x, P.z, R).sort((p, q) => Math.hypot(p.x - P.x, p.z - P.z) - Math.hypot(q.x - P.x, q.z - P.z)).slice(0, Math.round(12 * (c.r || 1))); fs.forEach((e, i) => { const n = isBossy(e) ? 2 : 1; for (let j = 0; j < n; j++) later(.5 + i * .06 + j * .35, () => { if (e.dead) return; beamFx(e.x, 90, e.z, e.x, 0, e.z, 3.2, col, .35); flare(e.x, 8, e.z, 0xffffff, 26, .14); ring(e.x, e.z, 2, 16, .3, col); andHit(e, b * 3.2 * m, e.x, e.z, .4); }); }); break; }
+      case 'tornado': case 'hole': { let cx = P.x + fx * 40, cz = P.z + fz * 40, bn = -1; for (const a of andFoes(P.x, P.z, 120)) { let n = 0; for (const q of E) if (!q.dead && !q.ally && Math.hypot(a.x - q.x, a.z - q.z) < 40) n++; if (n > bn) { bn = n; cx = a.x; cz = a.z; } }
+        AND.fx.push({ x: cx, z: cz, r: R, t: c.kind === 'hole' ? 2.5 : 4, tick: 0, pull: c.kind === 'hole' ? 70 : 45, dmg: b * (c.kind === 'hole' ? .25 : .45) * m, end: c.kind === 'hole' ? b * 4 * m : 0, col }); break; }
+    }
+  };
+  one(1); if (c.twice) later(.9, () => { if (G.state === 'play') one(.6); });
+  return true;
+}
+function andTick(dt) {
+  const c = andCfg(); const btn = $('#bAnd');
+  if (!c) { if (btn) btn.style.display = 'none'; return; }
+  if (!btn) { const b = document.createElement('button'); b.className = 'rb'; b.id = 'bAnd'; b.setAttribute('aria-label', c.name); b.title = c.name + ' (N)'; b.innerHTML = `<img src="${c.img}" alt=""><i></i><kbd>N</kbd>`; b.style.setProperty('--ac2', c.col); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); andCast(); }); const host = $('#btns'); if (host) host.appendChild(b); andCutIn({ col: c.col, img: c.img, who: '', name: '' }); $('#andCut') && $('#andCut').classList.remove('on'); }
+  if (G.state === 'play' && !G.won) AND.g = Math.min(100, AND.g + dt * 100 / (c.cd || 28));
+  const bb = $('#bAnd'); if (bb) { bb.style.display = G.state === 'play' ? '' : 'none'; bb.style.setProperty('--cd', (100 - AND.g) + '%'); bb.classList.toggle('ready', AND.g >= 100); }
+  for (let i = AND.fx.length - 1; i >= 0; i--) { const f = AND.fx[i]; f.t -= dt;
+    for (const e of andFoes(f.x, f.z, f.r)) { if (isBossy(e)) continue; const dx = f.x - e.x, dz = f.z - e.z, d = Math.hypot(dx, dz); if (d > 3) { const mv = Math.min(d - 2, f.pull * dt); e.x += dx / d * mv; e.z += dz / d * mv; } }
+    if ((f.tick -= dt) <= 0) { f.tick = .25; for (const e of andFoes(f.x, f.z, f.r)) andHit(e, f.dmg, f.x, f.z, 0, .2); for (let q = 0; q < 5; q++) { const a = rand(0, TAU), rr = rand(0, f.r); burst(f.x + Math.sin(a) * rr, rand(2, 30), f.z + Math.cos(a) * rr, 1, f.col, 50, .5, 8, -.2); } }
+    if (f.t <= 0) { if (f.end) { ring(f.x, f.z, 4, 45, .5, f.col); burst(f.x, 8, f.z, 40, f.col, 150, .6, 9); for (const e of andFoes(f.x, f.z, 45)) andHit(e, f.end, f.x, f.z, .8, 2.5); G.shake = Math.max(G.shake, 7); noise(.5, .3, 900); } AND.fx.splice(i, 1); } }
+}
+{ let lastT = performance.now(); setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - lastT) / 1000); lastT = n; try { if (G.state === 'title') { AND.g = 35; AND.fx.length = 0; } andTick(G.state === 'play' ? dt * (G.slow > 0 ? .3 : 1) : 0); } catch (e) { window.__andErrLS = String(e).slice(0, 160); } }, 100); }
+addEventListener('keydown', (e) => { if (e.code === 'KeyN' && !e.repeat && G.state === 'play') { e.preventDefault(); andCast(); } });
 document.addEventListener('visibilitychange', () => lsQuiet(document.hidden));
 // 사용자 요청(11-30, 화면이 갑자기 검어짐): 그래픽이 끊기면 바로 스스로 다시 그리고, 안 되면 '화면 복구' 단추를 띄운다(전에는 복구 장치가 없어 검은 화면으로 남았다)
 { let glLost = 0, glBox = null; const box = (n) => { if (!n) { if (glBox) glBox.remove(); glBox = null; return; } if (!glBox) { glBox = document.createElement('div'); glBox.style.cssText = 'position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:99999;background:rgba(8,12,24,.92);border:1px solid rgba(120,170,255,.35);border-radius:12px;padding:16px 20px;color:#e8f0ff;font:700 15px "Noto Sans KR",sans-serif;text-align:center;max-width:86vw'; document.body.appendChild(glBox); }
