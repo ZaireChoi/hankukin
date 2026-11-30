@@ -125,5 +125,15 @@
   window.__lsKit = function (k) { var id = KIT[k] || 'mech3', v = KINFO[id]; return v ? { kit: id, w: v[0], e: v[1], ecd: v[2], q: v[3], pass: v[4] } : null; };
   // 사용자 요청(2026-11-30): 기체·적 발밑의 검은 동그라미 그림자(blob)는 어색해서 모든 전장에서 뺀다 (공유 재질 하나를 숨긴다)
   var noBlob = setInterval(function () { try { var R = window.R3; if (!R || !R.ready || typeof R.M !== 'function') return; var m = R.M('blobm', function () { return new window.THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }); }); if (m) { m.visible = false; clearInterval(noBlob); } } catch (e) { } }, 1000);
+  // 사용자 지적(2026-11-30): 기체 날개·장갑이 휘어 보인다 → 기체 모델(사람 파일럿·보병 제외)은 꼭짓점마다 가장 센 뼈 하나를 따르게 해서 판이 단단하게 움직인다
+  var MECH_RE = /models\/(?:mech\d|mech_leg|m_[a-z]+|god(?:_[a-z]+)?|saber\d*|fed_(?:leg|hero|myth)_[a-z]+|emp_(?:leg|hero|myth|mp)_[a-z]+|alp_[a-z_]+|omg_[a-z_]+)(?:_alt)?\.glb/i;
+  var rigidSkin = function (root) { try { root.traverse(function (o) { if (!o.isSkinnedMesh || o.geometry.userData.rigid) return; var w = o.geometry.attributes.skinWeight; if (!w) return;
+    for (var i = 0; i < w.count; i++) { var a = Math.pow(w.getX(i), 6), b2 = Math.pow(w.getY(i), 6), c = Math.pow(w.getZ(i), 6), d = Math.pow(w.getW(i), 6), s = a + b2 + c + d || 1; w.setXYZW(i, a / s, b2 / s, c / s, d / s); }
+    w.needsUpdate = true; o.geometry.userData.rigid = 1; }); } catch (e) { } };
+  var hookLoader = setInterval(function () { var X = window.__TX; if (!X || !X.GLTFLoader) return; clearInterval(hookLoader); var P0 = X.GLTFLoader.prototype; if (P0.__rigid) return; P0.__rigid = 1; var ld = P0.load;
+    P0.load = function (url, onLoad, onProg, onErr) { if (MECH_RE.test(String(url))) { var cb = onLoad; onLoad = function (g) { try { rigidSkin(g.scene); } catch (e) { } if (cb) cb(g); }; } return ld.call(this, url, onLoad, onProg, onErr); }; }, 30);
+  // 전투 성향 선택 화면: 파일럿 그림이 전신이라 작은 동그라미에서 얼굴이 안 보였다 → 머리·어깨만 확대해서 보여 준다. 늦게 뜨거나 실패한 그림은 한 번 다시 받는다
+  try { var pcs = document.createElement('style'); pcs.textContent = '#clsOv img[src*="portraits/"]{object-fit:cover!important;object-position:50% 0!important;object-view-box:inset(6% 33% 61% 33%)}'; document.head.appendChild(pcs);
+    document.addEventListener('error', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || im.__retry || !/portraits\/|thumbs\//.test(im.getAttribute('src') || '')) return; im.__retry = 1; setTimeout(function () { im.src = im.getAttribute('src').split('?')[0] + '?r=' + Date.now(); }, 800); }, true); } catch (e) { }
   window.__lsBridgeInfo = function () { return { on: S.on, KIT: KIT, ctxs: S.ctxs.length }; };
 })();
