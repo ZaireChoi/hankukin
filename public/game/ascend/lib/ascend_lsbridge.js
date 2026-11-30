@@ -73,8 +73,43 @@
   };
   function LLm(ko, en) { return LL(ko, en); }
 
+  /* v4.38 (user: the waiting screens looked like concept art, finish them): the sortie loading screen now looks like a real game's —
+     chapter art with a slow push-in, chapter / planet / mission, a progress bar that fills while the battlefield loads, rotating tips
+     and Sera on the radio. Errors still show the plain message with the two buttons. */
+  var LBG = { e_p: 'hangar', e0: 'seoul', e1: 'station', e2: 'fire', e3: 'ice', e4: 'temple', e5: 'gate', e6: 'sanctum' };
+  var TIPS = [['이동하면서 싸우세요. 적 무리 가장자리를 돌며 쏘면 포위당하지 않습니다.', 'Keep moving. Circle the edge of a swarm so you never get surrounded.'],
+    ['붉은 경고 표시가 뜨면 바로 옆으로 피하세요. 보스의 큰 공격입니다.', 'When a red warning appears, sidestep at once — it is a boss attack.'],
+    ['궁극기는 적이 가장 많이 모였을 때 쓰면 효과가 가장 큽니다.', 'Save your ultimate for the moment the enemy is most bunched up.'],
+    ['위기 때는 비행 형태로 변신해 빠르게 빠져나가세요.', 'In a pinch, transform into flight form and break away.'],
+    ['세라의 제안은 판세를 바꿉니다. 왼쪽 모니터를 확인하세요.', 'Sera\'s suggestions can turn a fight. Watch the left monitor.'],
+    ['정비소에서 장비를 강화하면 원정이 훨씬 쉬워집니다.', 'Upgrading gear in the hangar makes the expedition much easier.']];
+  var txo = function (o) { try { return RX().tx ? RX().tx(o) : (o && (o.ko || o.en)) || ''; } catch (e) { return (o && (o.ko || o.en)) || ''; } };
+  var loadScr = function (c) {
+    var E = S.E || {}, n = S.n || {}, ch = E.id === 'e_p' ? 'PROLOGUE' : /^e(\d)$/.test(E.id || '') ? 'CHAPTER 0' + (+E.id.slice(1) + 1) : 'SORTIE';
+    var obj = n.x ? txo(n.x) : n.boss ? LL('보스를 쓰러뜨려라', 'Defeat the boss') : LL('전장을 지켜 내라', 'Hold the battlefield');
+    c.style.cssText += ';align-items:stretch;justify-content:flex-end;gap:0;padding:0;overflow:hidden';
+    c.innerHTML = '<style>@keyframes lsbZoom{from{transform:scale(1.04)}to{transform:scale(1.14)}}@keyframes lsbIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes lsbScan{from{background-position:0 0}to{background-position:0 6px}}' +
+      '#lsBridge .lb-bg{position:absolute;inset:-4%;background:#05070d center/cover no-repeat;animation:lsbZoom 14s ease-out forwards;filter:saturate(1.1)}#lsBridge .lb-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,5,11,.55) 0%,rgba(3,5,11,.1) 35%,rgba(3,5,11,.7) 70%,rgba(3,5,11,.96) 100%),repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);animation:lsbScan .6s linear infinite}' +
+      '#lsBridge .lb-tp{position:absolute;left:max(4vw,22px);top:max(5vh,20px);animation:lsbIn .6s ease both}#lsBridge .lb-ch{font:800 12px Rajdhani,sans-serif;letter-spacing:.45em;color:#ffd166}#lsBridge .lb-ti{font:900 clamp(26px,4.4vw,52px)/1.08 "Noto Sans KR",sans-serif;margin:6px 0 4px;text-shadow:0 3px 22px rgba(0,0,0,.85)}#lsBridge .lb-pl{font-size:clamp(13px,1.4vw,16px);opacity:.85;letter-spacing:.06em}' +
+      '#lsBridge .lb-ob{margin-top:14px;display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-left:3px solid #ff6a5a;background:rgba(10,12,20,.6);font:700 clamp(12px,1.25vw,15px) "Noto Sans KR",sans-serif}' +
+      '#lsBridge .lb-bt{position:relative;padding:0 max(4vw,22px) max(4.5vh,18px);animation:lsbIn .6s .15s ease both}#lsBridge .lb-tip{font-size:clamp(12px,1.2vw,14.5px);opacity:.88;min-height:2.6em;max-width:780px;line-height:1.45}#lsBridge .lb-tip b{color:#9ff6ff;margin-right:6px;font-weight:800}' +
+      '#lsBridge .lb-row{display:flex;align-items:center;gap:12px;margin-top:8px}#lsBridge .lb-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}#lsBridge .lb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7df9ff,#ffd166);box-shadow:0 0 12px rgba(125,249,255,.6);transition:width .35s ease}#lsBridge .lb-st{font:700 12px Rajdhani,"Noto Sans KR",sans-serif;letter-spacing:.12em;min-width:150px;text-align:right;opacity:.8}' +
+      '#lsBridge .lb-se{position:absolute;right:max(4vw,22px);bottom:calc(max(4.5vh,18px) + 54px);display:flex;align-items:flex-end;gap:10px;animation:lsbIn .6s .35s ease both;max-width:46vw}#lsBridge .lb-se img{width:clamp(54px,7vw,84px);height:clamp(54px,7vw,84px);object-fit:cover;object-position:top;border-radius:10px;border:1px solid rgba(125,249,255,.5);background:#0b1426}#lsBridge .lb-se div{padding:8px 12px;border-radius:10px 10px 10px 2px;background:rgba(8,16,30,.82);border:1px solid rgba(125,249,255,.3);font-size:clamp(12px,1.15vw,14px);line-height:1.45}#lsBridge .lb-se small{display:block;color:#7df9ff;font-weight:800;font-size:11px;letter-spacing:.08em;margin-bottom:2px}' +
+      '@media(max-height:480px){#lsBridge .lb-se{display:none}#lsBridge .lb-ob{margin-top:8px}}</style>' +
+      '<div class="lb-bg" style="background-image:url(bg/' + (LBG[E.id] || 'space') + '.jpg)"></div><div class="lb-sh"></div>' +
+      '<div class="lb-tp"><div class="lb-ch">' + ch + '</div><div class="lb-ti">' + (E.t ? txo(E.t).replace(/^[^·]*·\s*/, '') : 'SORTIE') + '</div><div class="lb-pl">' + (E.planet ? txo(E.planet) : '') + '</div><div class="lb-ob">🎯 ' + obj + '</div></div>' +
+      '<div class="lb-se"><img src="models/portraits/link2.png" alt="" onerror="this.style.display=\'none\'"><div><small>SERA · LINK</small>' + LL('링크 연결 중… 조종사, 강하 준비하세요.', 'Linking… Pilot, prepare to drop.') + '</div></div>' +
+      '<div class="lb-bt"><div class="lb-tip"></div><div class="lb-row"><div class="lb-bar"><i></i></div><div class="lb-st"></div></div></div>';
+    var ti = 0, tip = c.querySelector('.lb-tip'), bar = c.querySelector('.lb-bar i'), stx = c.querySelector('.lb-st');
+    var showTip = function () { var t2 = TIPS[(ti++ + Math.floor(Math.random() * TIPS.length)) % TIPS.length]; tip.innerHTML = '<b>TIP</b>' + LL(t2[0], t2[1]); };
+    showTip(); clearInterval(S.tipT); S.tipT = setInterval(showTip, 4200);
+    clearInterval(S.barT); S.barT = setInterval(function () { if (!S.wrap) { clearInterval(S.barT); clearInterval(S.tipT); return; } var k = Math.min(.92, 1 - Math.exp(-(performance.now() - S.t0) / 4200)); bar.style.width = (k * 100).toFixed(1) + '%'; }, 200);
+    S.lb = { stx: stx, bar: bar };
+  };
   var cover = function (txt, err) {
     var c = S.wrap && S.wrap.querySelector('.lsb-msg'); if (!c) return;
+    if (!err) { if (!S.lb || !c.querySelector('.lb-bt')) loadScr(c); if (S.lb) S.lb.stx.textContent = txt; return; }
+    clearInterval(S.tipT); clearInterval(S.barT); S.lb = null; c.style.justifyContent = 'center'; c.style.alignItems = 'center'; c.style.gap = '12px';
     c.innerHTML = '<div style="font:800 12px Rajdhani,sans-serif;letter-spacing:.4em;opacity:.7">SORTIE</div><div>' + txt + '</div>' + (err ? '<div style="display:flex;gap:10px;margin-top:6px"><button class="lsb-old">' + LL('기존 전투로 출격', 'Use the classic battle') + '</button><button class="lsb-x">' + LL('취소', 'Cancel') + '</button></div>' : '');
     if (err) { c.querySelector('.lsb-old').onclick = function () { var E = S.E, n = S.n; close(); window.__lsSkip = 1; try { RX().go(E, Object.assign({}, n, { __picked: 1 })); } finally { window.__lsSkip = 0; } };
       c.querySelector('.lsb-x').onclick = function () { close(); try { RX().openRpg(); } catch (e) { } }; }
@@ -116,7 +151,7 @@
       S.poll = setInterval(function () {
         if (!S.on) { clearInterval(S.poll); return; }
         var LSw = null; try { LSw = fr.contentWindow && fr.contentWindow.LS; } catch (e) { }
-        if (!sent && LSw && LSw.ready) { sent = LSw.ascendRun(cfg); if (sent) { var m = w.querySelector('.lsb-msg'); if (m) m.style.display = 'none'; } }
+        if (!sent && LSw && LSw.ready) { sent = LSw.ascendRun(cfg); if (sent) { var m = w.querySelector('.lsb-msg'); if (m) { try { if (S.lb) { S.lb.bar.style.width = '100%'; S.lb.stx.textContent = LL('강하!', 'DROP!'); } } catch (e) { } clearInterval(S.barT); clearInterval(S.tipT); m.style.transition = 'opacity .5s'; setTimeout(function () { m.style.opacity = '0'; m.style.pointerEvents = 'none'; }, 250); setTimeout(function () { m.style.display = 'none'; }, 800); } } }
         if (!sent && performance.now() - S.t0 > 45000) { clearInterval(S.poll); cover(LL('전장을 불러오지 못했습니다.', 'The battlefield failed to load.'), true); }
       }, 250);
       return true;

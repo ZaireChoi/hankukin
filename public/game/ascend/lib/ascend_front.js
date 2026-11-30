@@ -131,7 +131,8 @@
       endMatch = function (w) { try { if (RUN && G && G.front && G.local) RES = { fid: RUN.fid, op: RUN.op, win: w === G.local.team }; } catch (e) { } return em.apply(this, arguments); }; }
     if (!window.__frStep && typeof step === 'function') { window.__frStep = 1; var st = step; step = function (dt) { st(dt); try { if (G && G.front) warTick(); } catch (e) { window.__frontErr = 'war ' + String(e).slice(0, 160); } }; }
     var m = document.getElementById('mSolo'); if (m && !m.__fr) { m.__fr = 1; m.onclick = function () { try { ensureName(); } catch (e) { } openFronts(); };
-      try { var sub = m.querySelector('small') || null; if (!sub) { sub = document.createElement('small'); sub.style.cssText = 'display:block;font-size:.72em;opacity:.75;font-weight:600;letter-spacing:.02em'; m.appendChild(sub); } sub.textContent = L2('행성 전선', 'Planet fronts'); } catch (e) { } }
+    }
+    if (m) { try { var tt = m.querySelector('.tt'), want = L2('행성 전선', 'Planet Fronts'); if (tt && tt.textContent !== want) tt.textContent = want; var sm = m.querySelector('small'); if (sm) sm.remove(); m.title = L2('은하 원정 · 행성별 대규모 전쟁', 'Galactic Expedition · planet-scale wars'); } catch (e) { } }
     // battle finished and the player left the result screen → back to the fronts with a debrief
     if (RUN && RUN.started && (typeof G === 'undefined' || !G)) { var run = RUN; RUN = null; window.__frontRun = null;
       try { P.mode = run.keep.mode; P.map = run.keep.map; P.size = run.keep.size; save(); } catch (e) { }
