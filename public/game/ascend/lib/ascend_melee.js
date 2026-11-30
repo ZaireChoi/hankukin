@@ -20,6 +20,21 @@
   var blade = function (a) { try { var m = (typeof MELT !== 'undefined' && MELT[a.melSub]) || null; return m && m.col ? '#' + m.col.toString(16).padStart(6, '0') : (a.team === (G.local && G.local.unit && G.local.unit.team) ? '#ff9be8' : '#ff6a6a'); } catch (e) { return '#ffffff'; } };
   // ---------------------------------------------------------------- hit feedback
   var last = new WeakMap();
+  /* v4.35 (user: blade sounds were like hitting a tin can, cheap): a low 'whoosh' as the blade passes and a heavy impact on contact —
+     a deep thud with a dull armour ring for machines, a thick wet cut for Zeta organics. No high beeps. */
+  var NB = null;
+  var AU = function () { try { if (typeof P !== 'undefined' && P && P.sfx === false) return null; return (typeof SFX !== 'undefined' && SFX && SFX.ctx) || null; } catch (e) { return null; } };
+  var nbuf = function (c) { if (!NB) { NB = c.createBuffer(1, c.sampleRate, c.sampleRate); var d = NB.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return NB; };
+  var tn = function (c, f0, f1, d, ty, v, dl) { var t = c.currentTime + (dl || 0), o = c.createOscillator(), g = c.createGain(); o.type = ty; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .02); };
+  var nz = function (c, d, v, f0, f1, ty, q, dl) { var t = c.currentTime + (dl || 0), s2 = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s2.buffer = nbuf(c); fl.type = ty || 'lowpass'; if (q) fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + d);
+    if (ty === 'bandpass') { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * .5); } else g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s2.connect(fl); fl.connect(g); g.connect(c.destination); s2.start(t); s2.stop(t + d + .02); };
+  var lastSnd = 0;
+  var sndHit = function (u, big) { var c = AU(); if (!c) return; var n = performance.now(); if (n - lastSnd < 55) return; lastSnd = n;
+    var bio = !!(u && (u.bio || /^(z|zerg|bug|ling|roach|hydra|bane|brood|queen)/i.test(String(u.cls || '')))); var v = big ? 1.25 : 1;
+    tn(c, 150, 50, .18, 'sine', .22 * v); nz(c, .15, .2 * v, 1000, 150);
+    if (bio) { tn(c, 95, 42, .13, 'triangle', .07, .02); nz(c, .09, .1, 2200, 400, 'lowpass', 0, .015); }
+    else { tn(c, 176, 169, .26, 'sine', .05 * v, .005); tn(c, 291, 280, .2, 'sine', .035 * v, .005); tn(c, 417, 400, .14, 'sine', .025 * v, .005); } };
+  var sndSwing = function (heavy) { var c = AU(); if (!c) return; nz(c, heavy ? .34 : .2, heavy ? .3 : .22, heavy ? 240 : 560, heavy ? 1000 : 2200, 'bandpass', heavy ? 1.1 : 1.8); if (heavy) tn(c, 120, 55, .26, 'sine', .06); };
   var onHit = function (u, a, ang) {
     if (!ready()) return; attach(); var now = performance.now(); var lt = last.get(u) || 0; if (now - lt < 60) return; last.set(u, now);
     var h = uh(u) + Math.max(26, (u.r || 20) * 1.1), big = (u.r || 20) > 26;
@@ -30,6 +45,7 @@
     try { for (var i = 0; i < (window.__phone ? 4 : 7); i++) { var b = (ang || 0) + (Math.random() - .5) * 1.4, sp = 160 + Math.random() * 260; part(u.x, u.y, Math.cos(b) * sp, Math.sin(b) * sp, .22, i % 2 ? '#ffffff' : blade(a), 3.5, h); } } catch (e) {}
     // knock-back (small units more), flinch timer for any animation code that reads it
     if (!u.boss && !u.fbs && u.cls !== 'sentry') { var kb = big ? 8 : 18; u.x += Math.cos(ang || 0) * kb; u.y += Math.sin(ang || 0) * kb; u._flinch = .15; }
+    try { if (G.local && (a === G.local.unit || u === G.local.unit)) sndHit(u, big); } catch (e) {}
     if (G.local && a === G.local.unit) { G.hstop = Math.max(G.hstop || 0, big ? .09 : .045); try { cam.shake = Math.min(10, (cam.shake || 0) + (big ? 3 : 1.5)); } catch (e) {} }
   };
   var tick = function (dt) {
@@ -52,7 +68,7 @@
     if (!window.__mlStep && typeof step === 'function') { window.__mlStep = 1; var st = step;
       step = function (dt) { st(dt);
         try { if (!G || G.over) return; for (var i = 0; i < G.units.length; i++) { var a = G.units[i]; if (a.cls !== 'arkframe' || a.dead) continue;
-            if (a.melSw && seen.get(a) !== a.melSw) { seen.set(a, a.melSw); stepIn(a); }
+            if (a.melSw && seen.get(a) !== a.melSw) { seen.set(a, a.melSw); stepIn(a); if (G.local && a === G.local.unit) { var hv = (a.melSw.T || .3) > .42; setTimeout(function () { sndSwing(hv); }, hv ? 90 : 40); } }
             if (a._mg && a._mg.t > 0) { var k = Math.min(dt, a._mg.t); a.x += a._mg.vx * k; a.y += a._mg.vy * k; a._mg.t -= k; try { collideGround(a); } catch (e) {} } }
           tick(dt); } catch (e) {} }; }
   };
