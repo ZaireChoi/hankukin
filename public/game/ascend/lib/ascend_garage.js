@@ -4,7 +4,7 @@
    (slow turntable, drag to turn, idle animation) · spec sheet on the right (grade, role, bars, Q/E/R kit, marks) ·
    actions: Sortie with this frame / Paint & marks / Equipment.
    Clicking a frame applies it at once and swaps only the model and the sheet - no full-page redraw.
-   Opens from the lobby dock "정비소" button (the old equipment page stays one click away). Wraps once: window.__hkGarage. */
+   Opens from the lobby dock "격납고" button (the old equipment page stays one click away). Wraps once: window.__hkGarage. */
 (function () {
   'use strict';
   var A = function () { return window.__A; };
@@ -254,7 +254,7 @@
         try { localStorage.setItem(thumbKey(k), url); } catch (e) {} out.push({ k: k, ok: 1, h: +(bb.max.y - bb.min.y).toFixed(1), jet: jetOf(k), url: url, ms: Math.round(performance.now() - t0) }); setTimeout(one, 20); };
       go(); };
     one(); };
-  // the lobby dock "정비소" opens the hangar
+  // the lobby dock "격납고" opens the hangar
   var mine = function () { open(); };
   var hook = function () { var b = document.getElementById('mHangar'); if (!b || b.onclick === mine) return; b.onclick = mine; };   /* replace the dock button's own handler (a listener would run after it and open both screens) */
   setInterval(function () { try { hook(); } catch (e) {} }, 800);

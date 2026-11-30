@@ -82,7 +82,7 @@
     ['궁극기는 적이 가장 많이 모였을 때 쓰면 효과가 가장 큽니다.', 'Save your ultimate for the moment the enemy is most bunched up.'],
     ['위기 때는 비행 형태로 변신해 빠르게 빠져나가세요.', 'In a pinch, transform into flight form and break away.'],
     ['세라의 제안은 판세를 바꿉니다. 왼쪽 모니터를 확인하세요.', 'Sera\'s suggestions can turn a fight. Watch the left monitor.'],
-    ['정비소에서 장비를 강화하면 원정이 훨씬 쉬워집니다.', 'Upgrading gear in the hangar makes the expedition much easier.']];
+    ['격납고에서 장비를 강화하면 원정이 훨씬 쉬워집니다.', 'Upgrading gear in the hangar makes the expedition much easier.']];
   var txo = function (o) { try { return RX().tx ? RX().tx(o) : (o && (o.ko || o.en)) || ''; } catch (e) { return (o && (o.ko || o.en)) || ''; } };
   var loadScr = function (c) {
     var OV = S.ov || null; var E = S.E || {}, n = S.n || {}, ch = OV ? OV.ch : E.id === 'e_p' ? 'PROLOGUE' : /^e(\d)$/.test(E.id || '') ? 'CHAPTER 0' + (+E.id.slice(1) + 1) : 'SORTIE';

@@ -74,7 +74,7 @@ var CARDS=[['mSq','main','#cfe0f2','swords',L('분대 던전','Squad Dungeon'),L
  ['mRpg','','#7fe8ff','planet',L('은하 원정','Galactic Expedition'),L('이야기 · 던전 · 보스 토벌','Story · dungeons · bosses')],
  ['mSolo','sm','#7dffd0','',L('즉시 출격','Instant Battle'),''],['mArena','sm','#b48cff','',L('5:5 궤도 전선','5v5 Orbit'),''],['mOnline','sm','#ff9b6b','',L('온라인 대전','Online'),''],['mDuel','sm','#ff6b6b','',L('결투장','Duel'),'']];
 // dock: [id, icon, label]
-var DOCK=[['mHangar','wrench',L('정비소','Hangar')],['mChar','user',L('파일럿','Pilot')],['mWing','users',L('동료','Wingmates')],['mGrow','grow',L('성장','Growth')],['mRank','trophy',L('순위','Rankings')],['mEvent','gift',L('행사','Events')],['mMail','mail',L('메일','Mail')],['mRec','chart',L('기록','Records')],['mCls','target',L('성향','Style')]];
+var DOCK=[['mHangar','wrench',L('격납고','Hangar')],['mChar','user',L('파일럿','Pilot')],['mWing','users',L('동료','Wingmates')],['mGrow','grow',L('성장','Growth')],['mRank','trophy',L('순위','Rankings')],['mEvent','gift',L('행사','Events')],['mMail','mail',L('메일','Mail')],['mRec','chart',L('기록','Records')],['mCls','target',L('성향','Style')]];
 var built=false;
 var build=function(){var menu=$('menu'),stack=menu&&menu.querySelector('.hm-stack'),lb=menu&&menu.querySelector('.lb'),top=menu&&menu.querySelector('.lb-top');if(!menu||!stack||!lb||!top||!$('mSq')||!$('mRpg'))return false;
  if(!$('lbyCss')){var st=document.createElement('style');st.id='lbyCss';st.textContent=CSS;document.head.appendChild(st);}
