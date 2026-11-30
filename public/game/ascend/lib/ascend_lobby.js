@@ -59,7 +59,7 @@ var CSS=[
 '#menu .lb-foot>div:last-child{display:none}','#menu .lb-foot .news{display:none!important}','#menu #ntBtn{display:none!important}',
 '@media (max-width:820px){',
 ' #menu .lb-left{top:66px!important;left:18px!important}#menu .logo h1{font-size:38px!important}#menu .logo .motto{display:none}',
-' #menu .lb-top{flex-wrap:wrap;gap:6px}#menu .lb-top #mHelp,#menu .lb-top #mLang{display:none}#lbyChip small{display:none}',
+' #menu .lb-top{flex-wrap:wrap;gap:6px}#menu .lb-top #mHelp{display:none}#lbyChip small{display:none}',
 ' #menu .hm-stack{left:14px!important;right:14px!important;width:auto!important;top:auto!important;bottom:150px!important;justify-content:flex-end}',
 ' #lbyMain{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}#lbySub{gap:6px}#menu .hm-stack{gap:6px!important;bottom:96px!important}#menu button.lbyCard{min-height:46px!important;padding:6px 8px!important;justify-content:center;text-align:center;gap:6px}#menu button.lbyCard::after{display:none}#menu button.lbyCard .ss{display:none!important}#menu button.lbyCard .ic{flex:0 0 22px;height:22px;background:none;border:0}#menu button.lbyCard .ic svg{width:18px;height:18px}#menu button.lbyCard .tt,#menu button.lbyCard.main .tt{font-size:13px!important}#menu button.lbyCard.sm{min-height:36px!important}#menu button.lbyCard.sm .tt{font-size:12px!important;font-weight:600}',
 ' #lbyDock{left:10px;right:10px;transform:none;bottom:34px;display:grid;grid-template-columns:repeat(9,1fr);gap:0;padding:3px 2px}#lbyDock>*{font-size:10px!important;gap:2px!important;padding:5px 0 4px!important}#lbyDock .di svg{width:18px!important;height:18px!important}#lbyDock>* .bd{top:0!important;right:2px!important}#lbyDock>*{min-width:0;padding:6px 2px}',

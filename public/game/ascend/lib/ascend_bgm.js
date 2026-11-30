@@ -86,7 +86,7 @@
     var anchor = document.getElementById('mSfx'); if (!anchor || document.getElementById('volBox')) return;
     var d = document.createElement('div'); d.id = 'volBox'; d.style.cssText = 'display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;margin:8px 0;font-size:13px';
     var row = function (id, lab, k, def) { return '<span>' + lab + '</span><input id="' + id + '" type="range" min="0" max="100" value="' + Math.round(pref(k, def) * 100) + '"><b id="' + id + 'V" style="min-width:34px;text-align:right">' + Math.round(pref(k, def) * 100) + '</b>'; };
-    var L2 = function (k, e) { try { return L(k, e); } catch (x) { return k; } };
+    var L2 = function (k, e) { try { return (typeof LANG !== 'undefined' && LANG === 'en') ? e : k; } catch (x) { return k; } };
     d.innerHTML = row('volMus', L2('음악 음량', 'Music'), 'musVol', .8) + row('volSfx', L2('효과음 음량', 'Effects'), 'sfxVol', 1);
     anchor.parentNode.insertBefore(d, anchor.nextSibling);
     [['volMus', 'musVol'], ['volSfx', 'sfxVol']].forEach(function (p) { var el = d.querySelector('#' + p[0]); el.oninput = function () { try { P[p[1]] = el.value / 100; saveP(); } catch (e) {} d.querySelector('#' + p[0] + 'V').textContent = el.value; apply(); }; });
