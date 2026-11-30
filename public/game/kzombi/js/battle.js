@@ -533,13 +533,18 @@ function hurtT(tg, dmg) {
     if (G.tonicT > 0) dmg *= 0.6;
     { const ch1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1; const cap = p.max * (G.nem && !G.nem.dead ? 0.15 : ch1 ? 0.06 : 0.11); if (dmg > cap) dmg = cap; if (ch1) { dmg *= 0.6; p.lastHitT = G.t; }   /* T7b */ if (G.night === 1 && typeof firstNightEase === 'function' && firstNightEase()) dmg *= 0.55; }   /* P2 1장 한 방 상한 6%, P3 숙적 장 2번째 밤 처용 피해 x0.55 */   /* BR1 한 방 상한(억울함 방지) */
     if (G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && G.night < 3) { const capE = p.max * 0.06; if (dmg > capE) dmg = capE; dmg *= 0.7; }   /* AD3 4~10막 앞 밤 처용 보호(첫 3밤 한 방 상한·피해 곱) — 판 기록: 빠른 계정은 한 방이 늘 상한(11%)이라 공격 수치와 상관없이 기마병·기마궁수 열 대 남짓에 첫 밤 쓰러짐. 센 계정은 앞 밤에 거의 안 맞아 영향 적음 */
+    { const rk = G.__rk; G.__rk = 0; if (rk && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') dmg *= rk; }   /* AD4 기마 처용 피해: 기마병·기마궁수·역병기마대장 x0.55(한 방 상한 뒤) */
+    if (G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && ((G.cfg.chapter | 0) === 22 || (G.cfg.chapter | 0) === 30)) { const cg = p.max * 0.07; if (dmg > cg) dmg = cg; }   /* AD4 관문 처용 상한: 22·30장 처용 한 방 상한 7%(11% 대신) — 빠른 계정은 검은 궁수 화살·핏빛 개 아홉 대에 쓰러짐(1~2시간 키워도 0~1/6) */
     if (G.shield > 0) { const a = Math.min(G.shield, dmg); G.shield -= a; dmg -= a; if (dmg <= 0) return; }
     if (fxN('lastStand') && !G.lastStandUsed && p.hp - dmg < p.max * 0.3) { G.lastStandUsed = true; p.invT = 2; FX.ring(p.x, p.y, 90, '255,240,160', 0.5, 8); G.banner = { s: '흑립의 가호! 잠시 무적', t: 1.6, kind: 'win' }; }
   }
+  G.__rk = 0;   /* AD4 기마 표 지우기 */
   if (tg === G.shrine) { if (G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1) dmg *= 0.45;   /* T8 1장 사당 피해 x0.45 */ { const capS = tg.max * (G.night === 0 ? 0.06 : 0.1); if (dmg > capS) dmg = capS; if (G.night <= 1 && firstNightEase()) dmg *= G.night === 0 ? 0.5 : 0.6; }   /* N1c 첫 밤 사당 피해 절반(상한 뒤) */   /* SF1 사당 한 방 상한(첫 밤 6%, 이후 10%) */ if (G.guards.some(g => g.id === 'turtle' && !(g.seal > 0))) dmg *= 0.7; if (G.shShield > 0) { const a = Math.min(G.shShield, dmg); G.shShield -= a; dmg -= a; if (dmg <= 0) { FX.ring(tg.x, tg.y - 40, 90, '255,215,110', 0.2, 4); return; } } G.alertT = 1.2; if (G.bubbleCd <= 0) { G.bubble = { s: '사당이 공격받고 있어!', t: 2.6 }; G.bubbleCd = 9; } }
   if ((tg === G.shrine || tg.kind === 'beacon') && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && G.night < 3) dmg *= 0.7;   /* AD3 4~10막 앞 밤 사당·봉화대 피해 곱(빠른 기마병·멧돼지가 첫 밤에 사당·봉화대를 무너뜨림) */
+  if (tg.kind === 'beacon' && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') dmg *= G.night < 2 ? 0.3 : 0.35;   /* AD4 앞 밤 봉화대: 4~10막 처음 2밤 봉화대 피해 x0.3, 그 뒤 x0.35(4막 18장 빠른 계정 첫 밤·3~5번째 밤 붕괴, 성장 계정도 5~6번째 밤 붕괴 3/6) */
   if (tg.kind === 'beacon') dmg *= (G.night === 0 ? 0.3 : 0.4) * (G.nm ? 0.55 : 0.45);   /* 1막 봉화대 x0.45(11-28 시뮬 30장: x0.7 에서도 패배 6/6 봉화대) */   /* 악몽·3막: 적 피해 배율이 커서 봉화대가 사당보다 먼저 무너짐(11-28 시뮬 90장 0/4) */
   if ((tg.kind === 'beacon' || tg.kind === 'ref') && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') dmg /= Math.max(1, (ACT_DMG[G.cfg.act] || 1) / ({ 4: 1.3, 5: 1.35, 6: 1.4, 7: 1.45, 8: 1.5, 9: 1.55, 10: 1.6 }[G.cfg.act] || 1) * actDsh() * gateK());   /* AD1 봉화대·피난민: 막 공격 올린 만큼 되돌림(봉화대 장 첫 밤 붕괴 방지) */
+  if (tg.kind === 'beacon' && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') { const cb = tg.max * 0.05; if (dmg > cb) dmg = cb; }   /* AD4 봉화대 한 방 상한 5%: 성벽 부수기 배율이 봉화대에도 붙어 귀신 양반·곰 한 방에 봉화대 30~86%(시뮬 기록) */
   if (tg.pad != null && TUR[tg.type]) dmg /= tScale() * (1 + 0.04 * G.ch + 0.03 * Math.max(0, G.ch - 14));
   if (tg.style === 'soldier' && tg.type === 's_sword' && actNum() >= 2) dmg *= 0.72;   /* 2막부터 검사 방패 막기 */
   if (tg.id === 'gwangdae' && tg.max && Math.random() < 0.3) { FX.num(tg.x, tg.y - 90, window.IS_EN ? 'Dodge' : '회피', false, '220,180,255'); return; }   /* 광대 회피 */
@@ -691,6 +696,7 @@ function spawnEnemy(type, x, y, o) {
   const e = { type, x, y, r: d.r * sc, hp, max: hp, sp: d.sp * rnd(0.92, 1.08) * (o.boss ? 0.85 : 1), cd: rnd(0.3, 1), hitT: 0, wob: rnd(0, 6.28), turn: Math.random() < 0.5 ? 1 : -1,
     gx: rnd(-46, 46), hk: (o.elite || o.boss) ? HK : 0, elite: !!o.elite, boss: !!o.boss, small: !!o.small, armor: d.armor || 0, sc, charmT: 0, burnT: 0, jumpT: 0, var: 'shamble', st: 'move', stT: 0, twT: rnd(1, 5), twA: 0, screamed: false, d8: 0, pile: 0, atkT: 0, hh: (d.h || 60) * sc, slowT: 0, frzT: 0, stunT: 0, t1: rnd(3, 5), t2: 6, chg: 0, tele: 0, squash: 0, flip: false };
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
+  if (!o.boss && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && G.night < 3 && /^(rider|harcher|plague_rider)$/.test(type)) e.sp *= 0.75;   /* AD4 첫 밤 기마 속도: 처음 3밤 기마 x0.75 */
   if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP * (G.night === 0 && firstNightEase() ? 0.8 : 1); e.max = e.hp; }   /* N1b */
   if (firstNightEase() && G.nights && G.night === G.nights.length - 1 && !(G.cfg && G.cfg.wbBoss)) { e.hp *= (o.boss || o.nem) ? 1.2 : 1.25; e.max = e.hp; }   /* N2 숙적 장 마지막 밤·숙적 강화(고비를 마지막으로) */
   if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1) * actDsh() * actRampD() * (G.night === 1 && firstNightEase() ? (NIGHT2_ADMG[G.cfg.act] || 1) : 1);   /* TN5 */
@@ -754,6 +760,7 @@ function spawnWave() {
   const r = Math.random();
   for (const k in N.mix) { acc += N.mix[k] * (0.6 + late); if (r < acc) { type = k; break; } }
   type = upgradeType(type);
+  if (G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && /^(rider|harcher|plague_rider)$/.test(type) && Math.random() < (G.night < 3 ? [0.6,0.5,0.4][G.night] : 0.3)) { const mp = ((G.C && G.C.pool) || []).concat(Object.keys(N.mix || {}), [N.base]).filter(k => EN[k] && !/^(rider|harcher|plague_rider)$/.test(k) && !EN[k].fly && !EN[k].boss); if (mp.length) type = mp[(Math.random() * mp.length) | 0]; }   /* AD4 첫 밤 기마 바꾸기: 4~10막 기마병·기마궁수·역병기마대장 일부(처음 3밤 0.6/0.5/0.4, 그 뒤 0.3)를 그 장 걷는 적으로 — 15·16장은 밤 물량이 전부 기마라 빠른 계정이 기마에 50대 넘게 맞아 쓰러짐 */
   /* 큰 적 마릿수: 무기 든·말 탄 좀비는 덩치·체력이 큰 대신 덜 나온다 */ if (EN[type] && EN[type].big && Math.random() < 0.38) return;
   const lane = (Math.random() * LANE_X.length) | 0;
   const x = LANE_X[lane] + rnd(-80, 80), y = camTop() - rnd(40, 100);
@@ -1392,6 +1399,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
 
   const N = curN(), p = G.player, sh = G.shrine;
   G.time += dt;
+  G.gtT = (G.gtT || 0) + dt;   /* AD4 싸운 시간(게임 시간, x2 배속 포함) */
   G.ult = Math.max(0, G.ult - dt); G.cult = Math.max(0, G.cult - dt); for (const hc of G.comps) { if (hc.cult == null) hc.cult = 18; hc.cult = Math.max(0, hc.cult - dt); } /* 영웅마다 궁극기 쿨타임 따로(사용자 11-29) */
 
   /* 등장 */
@@ -1419,6 +1427,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   { const k = sh.hp / sh.max; if (k < 0.3 && !G.sh30) { G.sh30 = 1; G.queue.push({ t: 0.6, fn: () => heroSay(2) }); } if (k < 0.5 && !G.sh50) { G.sh50 = 1; G.crisisT = 2.5; G.banner = { s: '사당 내구도 절반!', t: 2, kind: 'boss' }; sfx('warn'); vib([100, 60, 100]); FX.shake = 0.35; } if (k < 0.25 && !G.sh25) { G.sh25 = 1; G.crisisT = 3.5; G.banner = { s: '사당이 무너지기 직전!', t: 2.4, kind: 'boss' }; sfx('warn'); vib([150, 80, 150, 80, 250]); FX.shake = 0.6; } }
   if (p.hp <= 0 && pairOn('p_dae') && !G.daeRez) { G.daeRez = 1; p.hp = p.max * 0.5; p.invT = 2.5; FX.ring(p.x, p.y, 160, '160,255,180', 0.8, 14); G.banner = { s: '대장금의 탕약! 처용이 일어섰다', t: 2.2, kind: 'win' }; vib([60, 40, 60]); }
   if (G.obj && G.obj.beacon && G.obj.beacon.hp <= 0) { G.loseWhy = '봉화대가 무너졌다'; return endGame(false); }
+  if (p.max && !G.ended) { const pr = Math.max(0, p.hp) / p.max, sr = sh.max ? Math.max(0, sh.hp) / sh.max : 1; G.pMin = Math.min(G.pMin == null ? 1 : G.pMin, pr); G.sMin = Math.min(G.sMin == null ? 1 : G.sMin, sr); } if (G.bossRef) { if (G.bossRef !== G.__bR) { G.__bR = G.bossRef; G.__bA = G.gtT || 0; } if (G.bossRef.dead && G.__bR.__kt == null) { G.__bR.__kt = (G.gtT || 0) - G.__bA; G.bossKT = Math.max(G.bossKT || 0, G.__bR.__kt); } }   /* AD4 별 기록: 처용·사당 가장 낮은 체력, 우두머리 나온 뒤 쓰러뜨리기까지 걸린 시간(별 3개 도전) */
   if (sh.hp <= 0 || p.hp <= 0) { if (!G.loseWhy) G.loseWhy = sh.hp <= 0 ? (window.IS_EN ? 'The shrine fell' : '사당이 무너졌다') : (window.IS_EN ? 'Cheoyong fell' : '처용이 쓰러졌다') + (G.nem ? '·숙적' : G.bossRef && !G.bossRef.dead ? '·우두머리' : ''); return endGame(false); }
   if (G.mode === 'arena') { arenaTick(); if (G.arFoe && G.arFoe.dead) { G.title = null; G.banner = { s: '결투 승리!', t: 2, kind: 'win' }; return endGame(true); } if (G.time >= N.dur) { G.loseWhy = '시간 안에 이기지 못했다'; return endGame(false); } }
   const NEMC = (G.mode || 'adventure') === 'adventure' && (!G.nm || nemA()) && !(G.cfg && G.cfg.wbBoss) && G.night === G.nights.length - 1 ? NEM_CH[G.ch] : null;
@@ -2385,7 +2394,7 @@ function enemies(dt) {
     else if (e.type === 'spear' || d.tank || e.type === 'mujang' || d.siege) { let bd = 420; for (const t of G.turrets) { const dd = dist(e, t); if (dd < bd) { bd = dd; tg = t; } } }
     /* 우두머리·정예·거대 변이체는 사당을 노린다 */ if (e.boss || e.elite || e.mut === 'giant') tg = dist(e, p) < 90 ? p : sh; if (e.arena) tg = p; if (e.kdR && e.frenzy && e.kdP && !e.boss && dist(e, p) < 600) tg = p; /* KD9 */
     if (G.allies && !d.fly && !e.boss && !e.elite) { let bs = 70; for (const a of G.allies) if (a.style === 'soldier') { const da = Math.hypot(a.x - e.x, a.y - e.y); if (da < bs) { bs = da; tg = a; } } }
-    if (G.obj && !d.fly && !e.boss) { const O = G.obj; if (O.beacon && O.beacon.hp > 0 && dist(e, O.beacon) < 90 && !d.range) tg = O.beacon; if (O.refs) for (const r of O.refs) if (r.hp > 0 && dist(e, r) < 120) { tg = r; break; } }
+    if (G.obj && !d.fly && !e.boss) { const O = G.obj; if (O.beacon && O.beacon.hp > 0 && dist(e, O.beacon) < 90 && !d.range && !(G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && (e.__bs == null ? (e.__bs = Math.random() < 0.5) : e.__bs))) tg = O.beacon; /* AD4 봉화대 목표 나눔 */ if (O.refs) for (const r of O.refs) if (r.hp > 0 && dist(e, r) < 120) { tg = r; break; } }
     const dx = tg.x - e.x, dy = tg.y - e.y, dd = Math.hypot(dx, dy) || 1;
     if (Math.abs(dx) > 3) e.flip = dx < 0;
     if (e.st === 'climb') { e.stT -= dt; e.y = e.climbY0 + (1 - Math.max(0, e.stT) / 1.1) * 90; e.d8 = 4; if (e.stT <= 0) { e.st = 'move'; e.pile = 0; FX.smoke(e.x, e.y, 3, '120,100,80', 12, 20); } continue; }
@@ -2485,7 +2494,7 @@ function enemies(dt) {
       e.x += vx / vl * sp * dt; e.y += vy / vl * sp * dt;
       if (e.x < 60 || e.x > WW - 60 || e.y < camTop() - 60 || e.y > WALL_Y - 40) e.turn = -e.turn;
       e.x = clamp(e.x, 40, WW - 40); e.y = clamp(e.y, -120, WALL_Y - 30);
-      if (dd < d.range && e.cd <= 0) { e.cd = d.cd; abArrow(e, { kind: 'earrow', x: e.x, y: e.y - 40, vx: dx / dd * 250, vy: dy / dd * 250, dmg, life: 1.6 }); }
+      if (dd < d.range && e.cd <= 0) { e.cd = d.cd; abArrow(e, { rk: /^(rider|harcher|plague_rider)$/.test(e.type) ? 0.55 : 0 /* AD4 기마 화살 */, kind: 'earrow', x: e.x, y: e.y - 40, vx: dx / dd * 250, vy: dy / dd * 250, dmg, life: 1.6 }); }
       continue;
     }
     const reach = d.range ? d.range : e.r + (tg.r || 16) + (d.reach || 4);
@@ -2500,8 +2509,8 @@ function enemies(dt) {
       e.cd = d.cd * (e.boss ? 0.8 : 1);
       if (d.range && d.gun) { e.atkT = 0.5; G.eshots.push({ kind: 'ebullet', x: e.x, y: e.y - 40, vx: dx / dd * 430, vy: dy / dd * 430, dmg, life: 1.15 }); FX.p({ kind: 'glow', x: e.x + dx / dd * 20, y: e.y - 40 + dy / dd * 20, life: 0.08, s: 26, s2: 8, c: '255,220,140', hard: 1 }); FX.smoke(e.x + dx / dd * 22, e.y - 42, 2, '200,200,200', 8, 20); sfx('gun', 0.5); }
       else if (d.range) { if (d.plague) { const px = tg.x, py = tg.y; G.queue.push({ t: Math.min(1.1, dd / 220), fn: () => { if (G.pzs) G.pzs.push({ x: px, y: py, r: 56, t: 4, life: 4, tick: 0 }); FX.smoke(px, py, 4, '110,200,60', 14, 30); } }); }
-        e.atkT = 0.5; abArrow(e, { kind: d.caster ? 'curse' : 'earrow', x: e.x, y: e.y - 40, vx: dx / dd * (d.caster ? 210 : 250), vy: dy / dd * (d.caster ? 210 : 250), dmg, life: 1.8, slow: d.caster ? 1 : 0 }); if (d.caster) FX.p({ kind: 'glow', x: e.x, y: e.y - 44, life: 0.2, s: 26, s2: 8, c: '180,90,255' }); }
-      else { hurtT(tg, dmg * (d.siege && tg !== G.player && tg !== G.shrine ? d.siege : 1)); e.lunge = 0.15; e.atkT = 0.5; FX.hit((e.x + tg.x) / 2, (e.y + tg.y) / 2 - 24, '255,120,100'); }
+        e.atkT = 0.5; abArrow(e, { rk: /^(rider|harcher|plague_rider)$/.test(e.type) ? 0.55 : 0 /* AD4 기마 화살 */, kind: d.caster ? 'curse' : 'earrow', x: e.x, y: e.y - 40, vx: dx / dd * (d.caster ? 210 : 250), vy: dy / dd * (d.caster ? 210 : 250), dmg, life: 1.8, slow: d.caster ? 1 : 0 }); if (d.caster) FX.p({ kind: 'glow', x: e.x, y: e.y - 44, life: 0.2, s: 26, s2: 8, c: '180,90,255' }); }
+      else { G.__rk = /^(rider|harcher|plague_rider)$/.test(e.type) ? 0.55 : 0; /* AD4 기마 */ hurtT(tg, dmg * (d.siege && tg !== G.player && tg !== G.shrine ? d.siege : 1)); e.lunge = 0.15; e.atkT = 0.5; FX.hit((e.x + tg.x) / 2, (e.y + tg.y) / 2 - 24, '255,120,100'); }
     }
     if (e.lunge > 0) e.lunge -= dt;
   }
@@ -2520,7 +2529,7 @@ function enemies(dt) {
     if (Math.hypot(a.x - p.x, a.y - (p.y - 40)) < p.r + 18) tg = p;
     else if (Math.hypot(a.x - sh.x, a.y - (sh.y - 40)) < sh.r + 10) tg = sh;
     else for (const t of G.turrets) if (Math.hypot(a.x - t.x, a.y - (t.y - 30)) < t.r + 10) { tg = t; break; }
-    if (tg) { hurtT(tg, a.dmg); a.life = 0; FX.hit(a.x, a.y, a.kind === 'curse' ? '190,110,255' : '255,140,110'); if (a.slow && tg === p) p.slowT = 1.5; if (a.el) abArrowHit(a, tg); }
+    if (tg) { G.__rk = a.rk || 0; hurtT(tg, a.dmg); a.life = 0; FX.hit(a.x, a.y, a.kind === 'curse' ? '190,110,255' : '255,140,110'); if (a.slow && tg === p) p.slowT = 1.5; if (a.el) abArrowHit(a, tg); }
   }
   G.eshots = G.eshots.filter(a => a.life > 0);
   const before = G.turrets.length;
@@ -2640,7 +2649,7 @@ function finish() {
   const res = { win: G.phase === 'win', chapter: G.ch, wave: Math.min(G.night + 1, G.nights.length), waves: G.nights.length,
     dmg: { skill: Math.round(G.dmg.skill), hero: Math.round(G.dmg.hero), building: Math.round(G.dmg.building), player: Math.round(G.dmg.player) },
     hint: G.phase === 'lose' ? loseHint() : null, mode: G.mode, php: G.player ? Math.max(0, G.player.hp) / (G.player.max || 1) : 0, stars: G.missions ? G.missions.filter(m => m.ok()).length : null, bossDmg: Math.round(G.bossDmg), kills: G.kills, gold: G.gold, time: Math.round((performance.now() - G.startT) / 1000),
-    objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0 };
+    objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0, st3: { pMin: +(G.pMin == null ? 1 : G.pMin).toFixed(3), sMin: +(G.sMin == null ? 1 : G.sMin).toFixed(3), shr: G.shrine ? +(Math.max(0, G.shrine.hp) / (G.shrine.max || 1)).toFixed(3) : 0, rez: G.daeRez ? 1 : 0, gt: Math.round(G.gtT || 0), bk: G.bossKT == null ? null : Math.round(G.bossKT), durT: Math.round((G.nights || []).reduce((s, x) => s + (x.dur || 0), 0)) } };   /* AD4 별 3개 도전 */
   try { res.log = logFinish(res); } catch (e) { console.warn(e); }
   if (typeof JZB.onEnd === 'function' && JZB.onEnd !== defaultEnd) JZB.onEnd(res); else defaultEnd(res);
 }
