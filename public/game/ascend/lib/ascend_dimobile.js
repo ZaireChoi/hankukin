@@ -32,11 +32,14 @@
     'body.dim #touchUI #tA1,body.dim #touchUI #tA2,body.dim #touchUI #tUl,body.dim #touchUI #tAb,body.dim #touchUI #tMsl,body.dim #touchUI #tDash{display:none!important}' +
     'body.dim #skb2>div:nth-child(2)>*:nth-child(-n+5){display:none!important}body.dim #skb2{left:14px!important;transform:scale(var(--dimBar,.78))!important;transform-origin:0 100%!important}' + /* the desktop bar keeps items 1-6 and the orbs, moved to the left; attack/Q/E/R/T live in the thumb cluster */
     'body.inb canvas,body.dim,body.dim #touchUI{touch-action:none!important}' + /* v4.10 (user: phone could not move): the page allowed browser panning, so the browser cancelled the thumb drag (pointercancel) */
-    'body.dim #touchUI #tFly,body.dim #touchUI #tTF2,body.dim #touchUI #tArt{width:50px!important;height:50px!important;border-radius:50%!important;font-size:0!important;color:transparent!important;background-color:rgba(6,10,20,.72)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:62%!important;border:2px solid rgba(207,224,242,.4)!important;padding:0!important;left:auto!important;top:auto!important;transform:none!important}' +
-    'body.dim #touchUI #tFly{right:14px!important;bottom:var(--dimTop,300px)!important;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ff6ff%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M2 16l20-6-20-6 4 6z%27/%3E%3Cpath d=%27M6 10h8%27/%3E%3C/svg%3E")!important;border-color:#9ff6ff!important}' +
-    'body.dim #touchUI #tTF2{right:72px!important;bottom:var(--dimTop,300px)!important;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23ff8a70%27 stroke-width=%271.8%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M12 3v7M5 13l7-3 7 3M8 21l4-3 4 3M12 10v8%27/%3E%3C/svg%3E")!important;border-color:#ff8a70!important}' +
-    'body.dim #touchUI #tArt{right:130px!important;bottom:var(--dimTop,300px)!important;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23ffd166%27 stroke-width=%271.8%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M4 20L20 4M14 4h6v6M4 4l7 7M15 15l5 5M17 20l3-3%27/%3E%3C/svg%3E")!important;border-color:#ffd166!important}' +
+    'body.dim #touchUI #tFly,body.dim #touchUI #tTF2,body.dim #touchUI #tArt{width:56px!important;height:56px!important;border-radius:50%!important;font-size:0!important;color:transparent!important;background-color:rgba(6,10,20,.72)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:62%!important;border:2px solid rgba(207,224,242,.4)!important;padding:0!important;left:auto!important;top:auto!important;transform:none!important}' +
+    'body.dim #touchUI #tFly{right:14px!important;bottom:var(--dimTop,300px)!important;background-image:url("models/thumbs/a_fighter.jpg")!important;background-size:cover!important;border-color:#9ff6ff!important}' +
+    'body.dim #touchUI #tTF2{right:72px!important;bottom:var(--dimTop,300px)!important;background-image:url("models/thumbs/u_phoenix.jpg")!important;background-size:cover!important;border-color:#ff8a70!important}' +
+    'body.dim #touchUI #tArt{right:130px!important;bottom:var(--dimTop,300px)!important;background-image:url("models/thumbs/u_verdict.jpg")!important;background-size:cover!important;border-color:#ffd166!important}' +
     'body.dim #touchUI #tAuto{left:auto!important;right:calc(50% - 250px)!important;top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;transform:none!important}body.dim #touchUI #tSq{left:auto!important;right:calc(50% - 300px)!important;top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;transform:none!important}' + /* AUTO and squad sit on the top bar, away from the thumb cluster; FLY, MORPH and the weapon art are three picture buttons in one row above it - no text */
+    'body.dim #autoBtn{position:fixed!important;left:12px!important;right:auto!important;top:auto!important;bottom:calc(178px + env(safe-area-inset-bottom))!important;height:46px!important;min-width:130px!important;padding:0 18px!important;font:800 16px/46px "Noto Sans KR",sans-serif!important;border-radius:23px!important;transform:none!important;opacity:1!important;z-index:41!important;box-shadow:0 2px 10px rgba(0,0,0,.45)!important}' +
+    'body.dim #sqCmd{position:fixed!important;left:12px!important;bottom:calc(234px + env(safe-area-inset-bottom))!important;top:auto!important;height:40px!important;min-width:130px!important;padding:0 16px!important;font:700 14px/40px "Noto Sans KR",sans-serif!important;border-radius:20px!important;z-index:41!important}' +
+    '#dimSk .b.no{animation:dimNo .35s}@keyframes dimNo{0%,100%{transform:none}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}' +
     '';
   var POS = { atk: [205, 205, 92], q: [103, 207, 60], e: [133, 133, 60], c: [207, 103, 60], r: [52, 140, 54], t: [140, 52, 54], dash: [40, 240, 50] };
   var root = null, joy = null, hint = null, built = false;
@@ -58,12 +61,31 @@
       var down = function (ev) { ev.preventDefault(); ev.stopPropagation(); b.classList.add('on'); try { SFX && SFX.init && SFX.init(); } catch (e) {}
         if (k === 'atk') { ATK = true; return; }
         if (k === 'q') { hold('a1', 220); key('KeyQ'); } else if (k === 'e') { hold('a2', 200); key('KeyE'); } else if (k === 'r') { hold('ul', 220); key('KeyR'); } else if (k === 't') { hold('ab', 220); key('KeyT'); }
-        else if (k === 'c') key('KeyC', 900); else if (k === 'dash') { hold('dash', 200); key('Space', 160); } };   /* v4.09: tbtn.dash is now driven from the input hook (held for 3 reads), a 180 ms timer was lost on slow phones */
+        else if (k === 'c') key('KeyC', 900); else if (k === 'dash') { hold('dash', 200); key('Space', 160); }
+        if (k === 'q' || k === 'e' || k === 'r' || k === 't') { var t0 = performance.now(); setTimeout(function () { ensureFire(k, t0, b); }, 260); } };   /* v4.09: tbtn.dash is now driven from the input hook (held for 3 reads), a 180 ms timer was lost on slow phones */
       var up = function (ev) { b.classList.remove('on'); if (k === 'atk') ATK = false; };
       b.addEventListener('pointerdown', down, { passive: false }); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
       b.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
     });
   };
+  /* v4.31 (user: in manual play on the phone the skill buttons did nothing): the button used to only raise an input flag that the
+     game reads on its next input pass. If that pass did not use it (a phone-only input path), the press was lost. Now every press
+     is checked: if the skill did not fire within 260 ms it is fired directly, and if it really cannot (cooldown, gauge) the button
+     shakes and says why. */
+  var LAST = {};
+  var wrapFire = function () { if (window.__dimFireW) return; window.__dimFireW = 1;
+    try { var ab = window.ability; if (typeof ab === 'function') window.ability = function (u, n) { try { if (u && u === meU()) LAST[n === 1 ? 'q' : n === 2 ? 'e' : 'x'] = performance.now(); } catch (e) { } return ab.apply(this, arguments); }; } catch (e) { }
+    try { var ul = window.ultimate; if (typeof ul === 'function') window.ultimate = function (u) { try { if (u && u === meU()) LAST.r = performance.now(); } catch (e) { } return ul.apply(this, arguments); }; } catch (e) { }
+    try { var as = window.absolute; if (typeof as === 'function') window.absolute = function (u) { try { if (u && u === meU()) LAST.t = performance.now(); } catch (e) { } return as.apply(this, arguments); }; } catch (e) { } };
+  var say = function (b, ko, en) { try { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (typeof pop === 'function') pop(L2(ko, en), '#ffb3b3', false); } catch (e) { } };
+  var ensureFire = function (k, t0, b) {
+    try { if ((LAST[k] || 0) >= t0) return; var u = meU(); if (!u || u.dead || !G || G.over || G.paused) return; var s = u.slot || (G.local || {});
+      var tg = target(u, 1200), inp = { mx: 0, my: 0, mz: 0, aim: u.aa || 0, fire: false, a1: false, a2: false, ul: false, ab: false, steer: null, thr: 1, tx: u.x + Math.cos(u.aa || 0) * 500, ty: u.y + Math.sin(u.aa || 0) * 500 };
+      if (tg) { inp.aim = Math.atan2(tg.y - u.y, tg.x - u.x); inp.tx = tg.x; inp.ty = tg.y; u.aa = inp.aim; }
+      if (k === 'q' || k === 'e') { var n = k === 'q' ? 1 : 2, cd = n === 1 ? (u.cd1 || 0) : (u.cd2 || 0); if (cd > .05) { say(b, '재사용 대기 ' + Math.ceil(cd) + '초', 'Cooldown ' + Math.ceil(cd) + 's'); return; } if (typeof ability === 'function') ability(u, n, inp); return; }
+      if (k === 'r') { if ((s.ult || 0) < 100) { say(b, '궁극기 게이지 ' + Math.floor(s.ult || 0) + '%', 'Ultimate ' + Math.floor(s.ult || 0) + '%'); return; } if (typeof ultimate === 'function') ultimate(u, inp); return; }
+      if (k === 't') { if ((s.ab || 0) < 100 || !s.absK) { say(b, '절대 기술 게이지 ' + Math.floor(s.ab || 0) + '%', 'Absolute ' + Math.floor(s.ab || 0) + '%'); return; } if (typeof absolute === 'function') absolute(u, inp); return; }
+    } catch (e) { window.__dimErr = 'fire ' + String(e).slice(0, 140); } };
   // skill pictures: the same pictures as the PC skill bar (#skb2 cells hold them as img.ski), so each frame's own skills show
   var ICMAP = { atk: 'lmb', q: 'Q', e: 'E', r: 'R', t: 'T', c: 'C', dash: '-' };
   var ICFB = { c: 'models/thumbs/u_starswarm.jpg', dash: 'models/thumbs/dr_evader_1.jpg' };   // pictures for the two buttons the bar has no cell for
@@ -111,7 +133,7 @@
     return t;
   };
   var hook = function () {
-    if (window.__hkDim || typeof window.localInput !== 'function') return; window.__hkDim = 1; var li = window.localInput;
+    wrapFire(); if (window.__hkDim || typeof window.localInput !== 'function') return; window.__hkDim = 1; var li = window.localInput;
     var w = function (u) { try { if (active() && u && u === meU()) tbtn.dash = held('dash') ? 1 : 0; } catch (e) {} var inp = li(u); try { if (!active() || !u || u !== meU()) return inp;
         var moving = J.id !== null && J.mag > .12;
         if (moving) { var r = (typeof camRot === 'function') ? camRot(J.dx, J.dy) : [J.dx, J.dy]; var mm = Math.hypot(r[0], r[1]) || 1, mg = Math.min(1, J.mag * 1.15);

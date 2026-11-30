@@ -137,5 +137,13 @@
   try { var pcs = document.createElement('style'); pcs.textContent = '#clsOv img[src*="portraits/"]{object-fit:cover!important;object-position:50% 0!important;object-view-box:inset(6% 33% 61% 33%)}'; document.head.appendChild(pcs);
     document.addEventListener('error', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || im.__retry || !/portraits\/|thumbs\//.test(im.getAttribute('src') || '')) return; im.__retry = 1; setTimeout(function () { im.src = im.getAttribute('src').split('?')[0] + '?r=' + Date.now(); }, 800); }, true); } catch (e) { }
   // 언어 고르기(6개 언어)는 lib/ascend_i18n.js가 맡는다
+  // 사용자 요청(11-30): 폰 접기·덮기·화면 보호·잠금·전화 → 소리를 바로 끈다(전투 일시정지는 ascend_dimobile 이 한다). 다시 보이면 소리만 돌아오고 전투는 '계속하기'를 눌러야 이어진다
+  var quiet = function (h) { try { if (S.on && !h) return; for (var i = 0; i < S.ctxs.length; i++) { try { h ? S.ctxs[i].suspend() : S.ctxs[i].resume(); } catch (e) { } }
+      try { if (typeof SFX !== 'undefined' && SFX && SFX.ctx) { h ? SFX.ctx.suspend() : SFX.ctx.resume(); } } catch (e) { }
+      document.querySelectorAll('audio').forEach(function (a) { try { if (h) { if (!a.paused) { a.__qP = 1; a.pause(); } } else if (a.__qP) { a.__qP = 0; a.play().catch(function () { }); } } catch (e) { } });
+      if (h) { try { speechSynthesis.cancel(); } catch (e) { } } } catch (e) { } };
+  document.addEventListener('visibilitychange', function () { quiet(document.hidden); }); addEventListener('pagehide', function () { quiet(true); }); document.addEventListener('freeze', function () { quiet(true); });
+  try { if (navigator.audioSession && navigator.audioSession.addEventListener) navigator.audioSession.addEventListener('statechange', function () { if (navigator.audioSession.state === 'interrupted') quiet(true); }); } catch (e) { }
+  try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack'].forEach(function (a) { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) { } }); } } catch (e) { }
   window.__lsBridgeInfo = function () { return { on: S.on, KIT: KIT, ctxs: S.ctxs.length }; };
 })();
