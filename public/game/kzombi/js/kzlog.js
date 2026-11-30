@@ -104,7 +104,7 @@
   function tick(t) {
     var G = W.JZB && W.JZB.G;
     if (G && G !== lastG) { lastG = G; fr = 0; ft = 0; if (W.__kzPerf) { W.__kzPerf.miss = 0; W.__kzPerf.skip = 0; W.__kzPerf.calls = 0; }   /* LAG5-reset */ var c = G.cfg || {}; if (!c.mode || c.mode === 'adventure') step('start', (c.act >= 3 ? 1000 * c.act : 0) + (c.chapter | 0)); else step('start_' + c.mode, 0); }
-    if (G && !document.hidden && lt && t - lt < 500 && G.phase !== 'day' && G.phase !== 'level' && G.phase !== 'guard') { fr++; ft += t - lt; if (fr > 20) { W.__kzLastFps = Math.round(1000 * fr / ft); var P = W.__kzPerf; if (P) W.__kzLastPerf = { cm: Math.round(P.miss * 1000 / ft), cs: Math.round(P.skip * 1000 / ft) }; } }   /* LAG5-fps */
+    /* LAG10-kzfps 0.5초 넘는 장면도 셈(5초까지): 예전엔 다 빠져 fps 0 */ if (G && !document.hidden && lt && t - lt < 5000 && G.phase !== 'day' && G.phase !== 'level' && G.phase !== 'guard') { fr++; ft += t - lt; if (fr > 20) { W.__kzLastFps = Math.round(1000 * fr / ft); var P = W.__kzPerf; if (P) W.__kzLastPerf = { cm: Math.round(P.miss * 1000 / ft), cs: Math.round(P.skip * 1000 / ft) }; } }   /* LAG5-fps */
     lt = document.hidden ? 0 : t; requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
