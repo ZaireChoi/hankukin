@@ -2215,7 +2215,7 @@ R.menu=function(dt,now){if(this.g)this.clearMatch();if(this.mapId!==MAP.id)this.
  this.sun.position.set(c.x-700,1500,c.z+600);this.sun.target.position.copy(c);this.sun.target.updateMatrixWorld();this.envAnim(now);this.updFx(dt);
  if(this.tr8){this.tr8.count=0;this.orbs.count=0;}this.pts3.geometry.setDrawRange(0,0);this.pMat.uniforms.uScale.value=(VH*this.pr)/(2*Math.tan(this.cam.fov*Math.PI/360));this.draw();};
 // ---------- thumbnails ----------
-R.initThumb=function(){if(this.tr)return;this.tr=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});this.tr.outputColorSpace=T.SRGBColorSpace;this.tr.toneMapping=T.ACESFilmicToneMapping;this.tr.toneMappingExposure=1.15;
+R.initThumb=function(){if(this.tr&&!this.tr.__dead)return;this.tr=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});this.tr.outputColorSpace=T.SRGBColorSpace;this.tr.toneMapping=T.ACESFilmicToneMapping;this.tr.toneMappingExposure=1.15;
  this.ts=new T.Scene();this.ts.add(new T.HemisphereLight(0xcfe0ff,0x302418,1.5));const d=new T.DirectionalLight(0xffe0c0,2.6);d.position.set(-60,120,80);this.ts.add(d);const r2=new T.DirectionalLight(0x6fd8ff,1.4);r2.position.set(80,40,-80);this.ts.add(r2);this.tc=new T.PerspectiveCamera(30,2,1,4000);};
 R.thumb=function(cls,ch,w,h){const wk=(P.wsel[cls]&&W[P.wsel[cls]]&&W[P.wsel[cls]].rank<=P.rank)?P.wsel[cls]:CL[cls].wpns[0];const key=cls+this.chKey(ch)+wk+w+'x'+h;let src=this.thumbCache[key];
  if(!src){this.initThumb();const e=this.build({cls,layer:CL[cls].layer,r:CL[cls].r,wk},ch,0);if(e.ring)e.ring.visible=false;if(e.blob)e.blob.visible=false;if(e.bank)e.bank.rotation.x=-.35;
@@ -3526,7 +3526,7 @@ infModel=function(u){const s=u.slot;const mine=s&&(s===G.local);const fac=G&&G.i
 {const prev=$('#chPrev');if(prev){const box=document.createElement('div');box.id='chModel';box.innerHTML='<div class="small" style="margin:4px 0 6px" id="chMN"></div><h3 id="chFH"></h3><div id="chFac" class="row"></div><h3 id="chLH"></h3><div id="chLook" class="row"></div><h3 id="chKH"></h3><div id="chLink" class="row"></div><canvas id="chPrev3" width="760" height="330" style="width:100%;height:auto;background:#070b16;border-radius:12px;margin:8px 0"></canvas>';prev.parentNode.insertBefore(box,prev);}}
 const CP={r:null,s:null,c:null,objs:[],key:'',run:false};
 function chPreview(){const cv=$('#chPrev3');if(!cv)return;const T3=window.THREE,X=window.__TX||{};if(!T3||!X.GLTFLoader){return;}
- if(!CP.r){CP.r=new T3.WebGLRenderer({canvas:cv,antialias:true,alpha:false});CP.r.setPixelRatio(Math.min(2,devicePixelRatio||1));CP.r.setSize(760,330,false);CP.r.toneMapping=T3.ACESFilmicToneMapping;CP.r.outputColorSpace=T3.SRGBColorSpace;
+ if(!CP.r||CP.r.__dead||CP.r.domElement!==cv){if(CP.r&&!CP.r.__dead&&window.__glKill)__glKill(CP.r);CP.objs=[];CP.key='';CP.r=new T3.WebGLRenderer({canvas:cv,antialias:true,alpha:false});CP.r.setPixelRatio(Math.min(2,devicePixelRatio||1));CP.r.setSize(760,330,false);CP.r.toneMapping=T3.ACESFilmicToneMapping;CP.r.outputColorSpace=T3.SRGBColorSpace;
   CP.s=new T3.Scene();CP.s.background=new T3.Color(0x070b16);try{CP.s.environment=new T3.PMREMGenerator(CP.r).fromScene(new X.RoomEnvironment(),.04).texture;}catch(e){}
   CP.s.add(new T3.HemisphereLight(0xcfe0ff,0x20202a,.8));const k=new T3.DirectionalLight(0xfff0dd,2.2);k.position.set(3,6,5);CP.s.add(k);const r1=new T3.PointLight(0x7fd8ff,30,30,1.5);r1.position.set(-4,3,-2);CP.s.add(r1);const r2=new T3.PointLight(0xff6fd8,25,30,1.5);r2.position.set(4,3,-2);CP.s.add(r2);
   const fl=new T3.Mesh(new T3.CircleGeometry(6,48),new T3.MeshStandardMaterial({color:0x141a28,metalness:.6,roughness:.35}));fl.rotation.x=-Math.PI/2;CP.s.add(fl);const rg=new T3.Mesh(new T3.RingGeometry(1.15,1.22,64),new T3.MeshBasicMaterial({color:0x5ad1ff}));rg.rotation.x=-Math.PI/2;rg.position.y=.01;CP.s.add(rg);
@@ -4085,7 +4085,7 @@ function itemAct(it){const r=R();const A=$('#hgAct');if(!A)return;const cost=Mat
  mk(L('분해','Dismantle')+' +◆'+Math.round(40*(it.r+1)),()=>{if(Object.values(r.eq).includes(it.id))return toast(L('장착 중','Equipped'));r.inv=r.inv.filter(x=>x!==it);r.cred+=Math.round(40*(it.r+1));hgSel=null;saveP();render();});}
 const HP={r:null};
 function hangarPreview(){let cv=$('#hgPrev');if(cv&&HP.r&&HP.cv&&HP.cv!==cv){try{HP.cv.style.cssText=cv.style.cssText;HP.cv.id='hgPrev';cv.replaceWith(HP.cv);cv=HP.cv;}catch(e){}}if(!cv||!window.THREE||!window.__TX||!window.__TX.GLTFLoader)return;const T3=window.THREE,X=window.__TX;const r=R();
- if(!HP.r||HP.cv!==cv){HP.cv=cv;HP.r=new T3.WebGLRenderer({canvas:cv,antialias:true});HP.r.setPixelRatio(Math.min(2,devicePixelRatio||1));HP.r.setSize(560,320,false);HP.r.toneMapping=T3.ACESFilmicToneMapping;HP.r.outputColorSpace=T3.SRGBColorSpace;HP.s=new T3.Scene();HP.s.background=new T3.Color(0x070b16);try{HP.s.environment=new T3.PMREMGenerator(HP.r).fromScene(new X.RoomEnvironment(),.04).texture;}catch(e){}HP.s.add(new T3.HemisphereLight(0xcfe0ff,0x202030,.8));const k=new T3.DirectionalLight(0xfff0dd,2.2);k.position.set(3,6,5);HP.s.add(k);const fl=new T3.Mesh(new T3.CircleGeometry(9,48),new T3.MeshStandardMaterial({color:0x141a28,metalness:.6,roughness:.35}));fl.rotation.x=-Math.PI/2;HP.s.add(fl);HP.c=new T3.PerspectiveCamera(32,560/320,.1,300);HP.objs=[];HP.key='';}
+ if(!HP.r||HP.cv!==cv||HP.r.__dead){if(HP.r&&!HP.r.__dead&&window.__glKill)__glKill(HP.r);HP.cv=cv;HP.r=new T3.WebGLRenderer({canvas:cv,antialias:true});HP.r.setPixelRatio(Math.min(2,devicePixelRatio||1));HP.r.setSize(560,320,false);HP.r.toneMapping=T3.ACESFilmicToneMapping;HP.r.outputColorSpace=T3.SRGBColorSpace;HP.s=new T3.Scene();HP.s.background=new T3.Color(0x070b16);try{HP.s.environment=new T3.PMREMGenerator(HP.r).fromScene(new X.RoomEnvironment(),.04).texture;}catch(e){}HP.s.add(new T3.HemisphereLight(0xcfe0ff,0x202030,.8));const k=new T3.DirectionalLight(0xfff0dd,2.2);k.position.set(3,6,5);HP.s.add(k);const fl=new T3.Mesh(new T3.CircleGeometry(9,48),new T3.MeshStandardMaterial({color:0x141a28,metalness:.6,roughness:.35}));fl.rotation.x=-Math.PI/2;HP.s.add(fl);HP.c=new T3.PerspectiveCamera(32,560/320,.1,300);HP.objs=[];HP.key='';}
  const mf=r.mech;const seats=(MECHS[mf]&&MECHS[mf].god)?3:1;const lks=(r.links3||[]).slice(0,seats);const key=mf+'|'+lks.join(',');let ok=!!mdlGet(mf);for(const l of lks)if(!mdlGet(l))ok=false;
  if(ok&&HP.key!==key){for(const o of HP.objs)HP.s.remove(o.wrap);HP.objs=[];const m=mdlInstance(mf,0,7,'h');m.wrap.position.set(0,0,-1.2);HP.s.add(m.wrap);HP.objs.push(m);
   if(MECHS[mf]&&MECHS[mf].god){const tint={god:0xffd166,god_red:0xff3b3b,god_black:0x8a5cff,god_white:0xdfefff}[mf];const g=new T3.Group();for(let i=0;i<6;i++){const s=i<3?-1:1,j=i%3;const w=new T3.Mesh(new T3.PlaneGeometry(1.1,3.6),new T3.MeshBasicMaterial({color:tint,transparent:true,opacity:.45,side:T3.DoubleSide,blending:T3.AdditiveBlending,depthWrite:false}));w.position.set(s*(.9+j*.35),4.6+j*.5,-1.7);w.rotation.set(0,s*.6,s*(-.5-j*.35));g.add(w);}const halo=new T3.Mesh(new T3.TorusGeometry(.9,.05,8,64),new T3.MeshBasicMaterial({color:tint}));halo.position.set(0,6.6,-1.7);g.add(halo);HP.s.add(g);HP.objs.push({wrap:g});}
@@ -8285,7 +8285,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v420';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v421';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8667,7 +8667,30 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-window.__TX={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,GLTFLoader,SkeletonUtils,RoomEnvironment};window.THREE=THREE;
+window.__TX={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,GLTFLoader,SkeletonUtils,RoomEnvironment};
+/* v4.21 black-screen fix. Every 3D preview window (garage bay, blueprint, hangar, chapter stage) made its own WebGL context and
+   dispose() alone does NOT give the context back. After ~8 (phones) to ~16 (PC) openings the browser dropped the OLDEST context,
+   which is the battlefield (#gl): the HUD stayed but the 3D view went black. Now: helper contexts are really released when their
+   window closes or leaves the page, at most 4 stay alive, and if the battlefield context is ever lost it is restored. */
+const __WR=THREE.WebGLRenderer,__SUB=[];window.__glSub=__SUB;
+const __kill=r=>{if(!r||r.__dead)return;r.__dead=true;try{r.dispose();}catch(e){}try{r.forceContextLoss();}catch(e){}const i=__SUB.indexOf(r);if(i>=0)__SUB.splice(i,1);};
+const __sweep=all=>{for(const r of __SUB.slice()){const c=r.domElement;if(r.__conn&&(!c.isConnected||all))__kill(r);}while(__SUB.length>4){const v=__SUB.find(r=>r.__conn)||__SUB[0];__kill(v);}};
+window.__glKill=__kill;window.__glSweep=__sweep;
+const __guardMain=r=>{const c=r.domElement;let tm=0;
+ const box=n=>{let el=document.getElementById('glLost');if(!n){if(el)el.remove();return;}if(!el){el=document.createElement('div');el.id='glLost';el.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:9800;background:rgba(8,12,24,.92);border:1px solid rgba(120,170,255,.35);border-radius:12px;padding:16px 20px;color:#e8f0ff;font:700 15px "Noto Sans KR",sans-serif;text-align:center;max-width:86vw';document.body.appendChild(el);}
+  const ko=!(window.P&&P.lang==='en');el.innerHTML=n===1?(ko?'화면을 다시 불러오는 중…':'Restoring the battlefield…'):(ko?'그래픽이 끊겼습니다.<br><small style="font-weight:500;opacity:.8">다시 불러오면 진행 중인 전투만 처음부터 시작됩니다. 기록은 저장되어 있습니다.</small><br>':'Graphics were interrupted.<br>')+'<button id="glLostB" style="margin-top:10px;padding:8px 18px;border-radius:8px;border:0;background:#cfe0ff;color:#0a1020;font-weight:800">'+(ko?'화면 복구':'Restore')+'</button>';
+  const b=el.querySelector('#glLostB');if(b)b.onclick=()=>{try{r.forceContextRestore();}catch(e){}setTimeout(()=>{if(window.__glLost)location.reload();},1500);};};
+ c.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__glLost=1;for(const x of __SUB.slice())if(x.__conn)__kill(x);box(1);clearTimeout(tm);tm=setTimeout(()=>{if(window.__glLost)box(2);},5000);},false);
+ c.addEventListener('webglcontextrestored',()=>{window.__glLost=0;clearTimeout(tm);box(0);try{window.R3&&R3.scene&&R3.scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){m.needsUpdate=true;for(const k in m){const v=m[k];if(v&&v.isTexture)v.needsUpdate=true;}}});}catch(e){}try{window.R3&&R3.resize&&R3.resize();}catch(e){}},false);};
+class __GR extends __WR{constructor(o){super(o);const c=this.domElement;if(c&&c.id==='gl'){window.__glMain=this;__guardMain(this);return;}
+ this.__conn=!!(c&&c.isConnected);__SUB.push(this);const R=this.render,D=this.dispose;
+ this.render=function(s,k){if(this.__dead)return;if(!this.__conn&&this.domElement.isConnected)this.__conn=true;return R.call(this,s,k);};
+ this.dispose=function(){D.call(this);if(!this.__dead&&this.__conn){this.__dead=true;try{this.forceContextLoss();}catch(e){}const i=__SUB.indexOf(this);if(i>=0)__SUB.splice(i,1);}};
+ __sweep(false);}}
+const __T3=Object.assign({},THREE,{WebGLRenderer:__GR});window.THREE=__T3;
+/* entering a battle: release every preview context (they hold GPU memory the battlefield needs) */
+{let __inB=false;setInterval(()=>{let b=false;try{b=typeof G!=='undefined'&&!!G&&!G.over;}catch(e){}if(b&&!__inB)__sweep(true);__inB=b;},700);}
+
 </script>
 <script type="module" src="/game/account.js" data-game="ascend" data-prefix="ascend_"></script>
 <script>/* v3.98 (28-3): concrete slab picture for base and capture pads: panel seams, grit, oil stains; sand-tinted on the desert */
@@ -8726,7 +8749,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_story2.js?v=404"></script>
 <script src="lib/ascend_foes.js?v=403"></script>
 <script src="lib/ascend_frames.js?v=406"></script>
-<script src="lib/ascend_garage.js?v=423"></script>
+<script src="lib/ascend_garage.js?v=424"></script>
 <script src="lib/ascend_pilot.js?v=406"></script>
 <script src="lib/ascend_floor2.js?v=370"></script>
 </body>
