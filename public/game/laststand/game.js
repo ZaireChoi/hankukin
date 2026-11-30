@@ -119,7 +119,7 @@ const CLS = { 근접: { k: 'katana', ds: '가까이 붙어 베는 기체' }, 사
 const CLS_OF = { fortune: '기동', lumen: '근접', wraith: '기동', ironlead: '중장', arkos: '근접', zero: '기동', rex: '중장', mech4: '기동', m_samurai: '근접', m_striker: '사격', mech3: '근접', m_guardian: '중장', m_titan: '중장', m_ranger: '사격', m_artillery: '중장', m_sky: '기동', m_phantom: '기동', m_wizard: '사격', m_origin: '사격', mech_leg: '근접', god: '근접', god_white: '사격', god_red: '근접', god_black: '기동', astra: '사격' };
 for (const m of MECHS) m.cls = CLS_OF[m.id] || '사격';
 // 기체별 전투기 모델(변신 엔진 JETM과 같은 이름)
-const JET_OF = { fortune: 'm_sky_jet', lumen: 'm_samurai_jet', wraith: 'm_phantom_jet', ironlead: 'm_guardian_jet', arkos: 'm_phantom_jet', zero: 'm_sky_jet', rex: 'm_titan_jet', mech3: 'saberjet', mech4: 'mech4_jet', m_sky: 'm_sky_jet', m_striker: 'm_striker_jet', m_titan: 'm_titan_jet', m_ranger: 'm_ranger_jet', m_artillery: 'm_artillery_jet', m_wizard: 'm_wizard_jet', m_phantom: 'm_phantom_jet', m_samurai: 'm_samurai_jet', m_origin: 'm_origin_jet', m_guardian: 'm_guardian_jet', mech_leg: 'mech_leg_jet', god: 'm_wizard_jet', god_white: 'm_sky_jet', god_red: 'm_striker_jet', god_black: 'm_phantom_jet', astra: 'm_guardian_jet' };
+const JET_OF = { fortune: 'm_sky_jet', lumen: 'm_samurai_jet', wraith: 'm_phantom_jet', ironlead: 'm_wizard_jet', arkos: 'm_phantom_jet', zero: 'm_sky_jet', rex: 'm_titan_jet', mech3: 'saberjet', mech4: 'mech4_jet', m_sky: 'm_sky_jet', m_striker: 'm_striker_jet', m_titan: 'm_titan_jet', m_ranger: 'm_ranger_jet', m_artillery: 'm_artillery_jet', m_wizard: 'm_wizard_jet', m_phantom: 'm_phantom_jet', m_samurai: 'm_samurai_jet', m_origin: 'm_origin_jet', m_guardian: 'm_wizard_jet', mech_leg: 'm_origin_jet', god: 'm_wizard_jet', god_white: 'm_sky_jet', god_red: 'm_striker_jet', god_black: 'm_phantom_jet', astra: 'm_origin_jet' };   // 사용자 요청(11-30): 가디언·세라핌 프라임(과 같은 몸을 빌리는 아이언 리드·아스트라)은 날개 달린 사람 모양 대신 멋있는 비행 유닛으로
 // 주무기 이름: 같은 강화(rifle)라도 기체의 기본 무기에 맞춰 부른다
 const ARM_NAME = {
   pistol: { nm: '빔 권총', ic: '🔫', ds0: '가까운 적을 권총으로 자동 사격' },
@@ -2256,6 +2256,8 @@ async function loadJet(id) {
   s.position.sub(c); const rot = new THREE.Group(); rot.add(s); rot.rotation.y = Math.PI / 2;     // 기수(-X)를 앞(+Z)으로
   const inner = new THREE.Group(); inner.add(rot); inner.scale.setScalar(27 / L);
   s.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; const m = o.material; m.metalness = Math.min(m.metalness ?? 0, .3); m.roughness = Math.max(m.roughness ?? 1, .5); m.metalnessMap = null; if (m.map) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .9; } m.color.setScalar(1.5); m.needsUpdate = true; } });
+  // 세라핌 프라임은 같은 비행체라도 금빛으로(전설 기체 느낌)
+  if (id === 'mech_leg') s.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setRGB(1.75, 1.45, .95); o.material.emissiveIntensity = 1.05; } });
   const box = new THREE.Group(); box.add(inner);
   // 엔진 불꽃 두 개
   box.visible = false; scene.add(box); JETS[id] = box;
