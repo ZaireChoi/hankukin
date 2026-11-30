@@ -536,6 +536,7 @@ function hurtT(tg, dmg) {
   }
   if (tg === G.shrine) { if (G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1) dmg *= 0.45;   /* T8 1장 사당 피해 x0.45 */ { const capS = tg.max * (G.night === 0 ? 0.06 : 0.1); if (dmg > capS) dmg = capS; if (G.night <= 1 && firstNightEase()) dmg *= G.night === 0 ? 0.5 : 0.6; }   /* N1c 첫 밤 사당 피해 절반(상한 뒤) */   /* SF1 사당 한 방 상한(첫 밤 6%, 이후 10%) */ if (G.guards.some(g => g.id === 'turtle' && !(g.seal > 0))) dmg *= 0.7; if (G.shShield > 0) { const a = Math.min(G.shShield, dmg); G.shShield -= a; dmg -= a; if (dmg <= 0) { FX.ring(tg.x, tg.y - 40, 90, '255,215,110', 0.2, 4); return; } } G.alertT = 1.2; if (G.bubbleCd <= 0) { G.bubble = { s: '사당이 공격받고 있어!', t: 2.6 }; G.bubbleCd = 9; } }
   if (tg.kind === 'beacon') dmg *= (G.night === 0 ? 0.3 : 0.4) * (G.nm ? 0.55 : 0.45);   /* 1막 봉화대 x0.45(11-28 시뮬 30장: x0.7 에서도 패배 6/6 봉화대) */   /* 악몽·3막: 적 피해 배율이 커서 봉화대가 사당보다 먼저 무너짐(11-28 시뮬 90장 0/4) */
+  if ((tg.kind === 'beacon' || tg.kind === 'ref') && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') dmg /= Math.max(1, (ACT_DMG[G.cfg.act] || 1) / ({ 4: 1.3, 5: 1.35, 6: 1.4, 7: 1.45, 8: 1.5, 9: 1.55, 10: 1.6 }[G.cfg.act] || 1) * actDsh() * gateK());   /* AD1 봉화대·피난민: 막 공격 올린 만큼 되돌림(봉화대 장 첫 밤 붕괴 방지) */
   if (tg.pad != null && TUR[tg.type]) dmg /= tScale() * (1 + 0.04 * G.ch + 0.03 * Math.max(0, G.ch - 14));
   if (tg.style === 'soldier' && tg.type === 's_sword' && actNum() >= 2) dmg *= 0.72;   /* 2막부터 검사 방패 막기 */
   if (tg.id === 'gwangdae' && tg.max && Math.random() < 0.3) { FX.num(tg.x, tg.y - 90, window.IS_EN ? 'Dodge' : '회피', false, '220,180,255'); return; }   /* 광대 회피 */
@@ -667,6 +668,7 @@ const MELEE_MIX = 0.3;
 const HARD_A1 = { hp: 1.9, dmg: 1.4 }, HARD_A1_LATE = { from: 25, hp: 1.75, dmg: 1.35 };   /* SF2 */
 const HARD_TBL = [[3, 3.0, 1.65], [10, 1.95, 1.42], [13, 2.15, 1.46], [15, 2.3, 1.5]];   /* TN1 1막 장별 몹 체력·공격 배율 [시작 장, 체력, 공격] — 첫 도전 30~50% */
 const ACT_DMG = { 3: 1.3, 4: 2.91, 5: 2.9, 6: 2.8, 7: 2.9, 8: 3.22, 9: 3.06, 10: 3.12 };   /* AD1 막 공격 */   /* TN5 막별 일반·정예 몹 공격 배율(근접 포함, dmgK) */
+const ACT_DSH = {4:[1.3,1.3,1],5:[1.5,1.25,1],6:[1.25,1.1,1],7:[1,1,1],8:[1.4,1.3,1],9:[1.5,1.25,1],10:[1,1.2,1]}, ACT_GATE = {4:[1.8,1.25],5:[1.55,1.25],6:[1.45,1.25],7:[1.45,1.08],8:[1.8,1.12],9:[1.85,1.1],10:[1.5,1.1]};   /* AD1 장별 공격 곱 [1~8장, 16~24장, 25~30장] · 관문 장 체력·공격 곱 [22장, 30장] */ function actDsh() { const s = G && G.cfg && ACT_DSH[G.cfg.act], n = (G.cfg && G.cfg.chapter) || 1; return !s ? 1 : n <= 8 ? s[0] : n >= 16 && n <= 24 ? s[1] : n >= 25 ? s[2] : 1; } function gateK() { const g = G && G.cfg && (G.mode || 'adventure') === 'adventure' && ACT_GATE[G.cfg.act], n = (G.cfg && G.cfg.chapter) || 1; return !g ? 1 : n === 22 ? g[0] : n === 30 ? g[1] : 1; } function guardK() { const g = G && G.cfg && (G.mode || 'adventure') === 'adventure' ? (G.cfg.guardLv | 0) : 0; return g >= 2 ? 0.8 : g >= 1 ? 0.9 : 1; }   /* AD1 수호신의 가호 */
 const NIGHT2_ADMG = { 10: 0.5 };   /* T7 숙적 장 2번째 밤 막별 몹 공격(10막 30장 2번째 밤 처용 쓰러짐 3/8) */
 function hardV() { const c = (G.cfg && G.cfg.chapter) || 1; let v = HARD_TBL[0]; for (const r of HARD_TBL) if (c >= r[0]) v = r; return { hp: v[1], dmg: v[2] }; }   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
 function hardA1() { const a1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure', c = (G.cfg && G.cfg.chapter) || 1; return a1 && c >= 3; }   /* MX1 원거리 일반 몹 중 근접으로 바꿔 내는 비율 */
@@ -687,8 +689,9 @@ function spawnEnemy(type, x, y, o) {
   if (!o.boss && !o.elite && !d.fly && !o.small) { e.var = pickVar(type); const V = ZVAR[e.var]; e.sp *= V.sp; if (V.hp) { e.hp *= V.hp; e.max = e.hp; } if (V.low) e.hh *= 0.45; }
   if (!o.boss && !o.elite && !o.nem) { e.hp *= HORDE_HP * (G.night === 0 && firstNightEase() ? 0.8 : 1); e.max = e.hp; }   /* N1b */
   if (firstNightEase() && G.nights && G.night === G.nights.length - 1 && !(G.cfg && G.cfg.wbBoss)) { e.hp *= (o.boss || o.nem) ? 1.2 : 1.25; e.max = e.hp; }   /* N2 숙적 장 마지막 밤·숙적 강화(고비를 마지막으로) */
-  if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1) * (G.night === 1 && firstNightEase() ? (NIGHT2_ADMG[G.cfg.act] || 1) : 1);   /* TN5 */
+  if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1) * actDsh() * (G.night === 1 && firstNightEase() ? (NIGHT2_ADMG[G.cfg.act] || 1) : 1);   /* TN5 */
   if (!o.boss && !o.nem && hardA1()) { const HA = hardV();   /* TN1 */ e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
+  { const gk = guardK() * gateK(); if (gk !== 1) { e.hp *= gk; e.max = e.hp; e.dmgK = (e.dmgK || 1) * gk; } }   /* AD1 수호신의 가호·관문(적 생성) */
   mutate(e); actVar(e);
   if (!o.boss && G.C && G.C.fresh && G.C.fresh.includes(type)) { G.seenNew = G.seenNew || {}; if (!G.seenNew[type]) { G.seenNew[type] = 1; G.banner = { s: '새 좀비 등장: ' + vName(type, e), t: 2.2, kind: 'boss' }; FX.ring(e.x, e.y, 120, d.tint || '255,220,120', 0.5, 6); } }
   if (o.rise) { e.st = 'rise'; e.stT = 1.0; FX.debris(e.x, e.y, 8, '#4a3a2a', 160); FX.smoke(e.x, e.y, 4, '90,80,60', 16, 30); }
