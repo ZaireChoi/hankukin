@@ -263,6 +263,8 @@ const DICT = {
 '로그인이 필요해요': 'Login required', '온라인 연결 안 됨': 'Not connected', 'hankuk-in.com 에서 열면 친구·문파를 쓸 수 있어요.': 'Open on hankuk-in.com to use Friends and Clans.', '서버에 연결하지 못했어요': 'Could not reach the server', '구글로 가입·로그인': 'Sign up / log in with Google', '신청': 'Request', '받은 신청': 'Requests', '수락': 'Accept', '거절': 'Decline', '🔥 받기': '🔥 Take', '🔥 보내기': '🔥 Send', '보냄': 'Sent', '알 수 없음': 'Unknown', '아직 친구가 없어요. 친구 코드를 주고받아 보세요!': 'No friends yet. Trade friend codes!', '친구 코드 6자리': '6-letter friend code', '친구 코드를 넣어 주세요': 'Enter a friend code', '내 코드예요': 'That\'s your code', '없는 친구 코드예요': 'No such friend code', '이미 친구예요': 'Already friends', '친구는 30명까지예요': 'Up to 30 friends', '친구가 되었어요!': 'You are now friends!', '친구 신청을 보냈어요': 'Friend request sent', '신청을 거절했어요': 'Request declined', '횃불을 선물했어요': 'Torch sent', '오늘은 10개까지 받을 수 있어요': 'You can take up to 10 a day', '횃불 +1': 'Torch +1', '접속 중': 'Online', '내 문파': 'My Clan', '주간 순위': 'Weekly Rank', '문파 이름 검색': 'Search clan name', '검색': 'Search', '가입': 'Join', '문파가 없어요. 직접 세워 보세요!': 'No clans yet. Found one!', '문파 이름 (2~12자)': 'Clan name (2-12)', '세우기': 'Found', '이번 주 문파 기록이 아직 없어요': 'No clan records this week', '보상 받기': 'Claim', '문파원': 'Members', '문주': 'Leader', '강퇴': 'Kick', '문파 해산': 'Disband', '탈퇴': 'Leave', '문파 출석!': 'Clan check-in!', '내보냈어요': 'Kicked', '문파 이름은 2~12자예요': 'Clan name must be 2-12 characters', '엽전이 모자라요': 'Not enough coins', '이미 있는 문파 이름이에요': 'That clan name is taken', '문파원이 가득 찼어요': 'The clan is full', '이 문파에는 들어갈 수 없어요': 'You can\'t join this clan', '문파를 해산했어요': 'Clan disbanded', '문파에서 나왔어요': 'You left the clan', '문파에서 내보내졌어요': 'You were removed from the clan', '문파가 해산되었어요': 'The clan was disbanded', '이 문파원을 내보낼까요?': 'Remove this member?', '문파에서 나갈까요?': 'Leave the clan?', '문파를 해산할까요? 문파 이름은 다시 쓸 수 없어요.': 'Disband the clan? The name cannot be reused.', '출석한 문파원이 많을수록 모두의 보상이 커져요 (엽전 200×출석 인원, 5명 이상이면 옥 20 추가)': 'More members checking in means bigger rewards for all (200 coins × check-ins, +20 Jade at 5+)',
 /* 친구 초대 */
 '초대하기': 'Invite', '친구 초대하기': 'Invite friends', '친구에게 받기': 'Get from friends', '친구 초대': 'Invite a friend', '환영 선물': 'Welcome gift', '친구 초대로 왔어요!': 'You came by invitation!', '나중에': 'Later', '🙏 횃불 조름': '🙏 Asking for torches', '횃불을 졸랐어요': 'Asked for torches', '초대 링크를 보냈어요': 'Invite link sent', '초대 링크를 복사했어요. 카카오톡에 붙여넣어 보내 주세요': 'Invite link copied. Paste it in a chat app to send', '아래 링크를 길게 눌러 복사한 뒤 카카오톡에 붙여넣어 보내 주세요': 'Long-press the link below to copy it, then paste it in a chat app', 'hankuk-in.com 에서 열어 주세요': 'Please open on hankuk-in.com', '보상은 구글 로그인 뒤에 정산돼요': 'Rewards are settled after Google login', '챕터에 들어갈 때 5개를 써요. 6분마다 1개씩 최대 30개까지 차요. 친구 선물과 초대로 받은 횃불은 30개를 넘어 99개까지 쌓여요.': 'Entering a chapter costs 5. One refills every 6 minutes up to 30. Torches from friends and invites stack past 30, up to 99.'
+,/* I18N3d 문장 사전(화면에 나오는 한국어 전용 문장) */
+"(이미 있어 조각 10개)": "(already owned: 10 shards)",
 };
 
 /* 숫자가 섞인 문장 규칙 (앞에서부터 적용) */
@@ -462,6 +464,42 @@ let BIG = mkBig();
 const HAN = /[\uac00-\ud7a3]/, LAT = /[A-Za-z]/;
 const PARTICLE = /([A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\u3040-\u30FF\u3400-\u9FFF\)\]%!.])\s?(을|를|이|가|은|는|와|과|의|에게|으로|로|에)(?=[\s.,!?·)]|$)/g;
 const cache = new Map();
+/* I18N3s 문장 단위 번역: 사전에 문장이 통째로 있으면 그것(먼저). 없으면 ① 숫자 문장 틀(R3) ② 문장·구절(. ! ? / ' · ')로 나눠 조각마다 통째 번역
+   ③ 잘린 문장(앞부분·'…')은 방금 통째로 번역한 긴 문장에서 같은 비율만큼 ④ 그래도 안 되는 '문장'은 낱말 단위로 섞지 않고 원문 그대로.
+   낱말 치환은 짧은 낱말 묶음(문장이 아닌 것)에만. 사전에 없는 한국어가 나가면 window.JZI18N_MISS 에 모음(시험용). */
+const SENT = t => { const w = t.split(/\s+/).filter(x => HAN.test(x)).length; return w >= 3 || (w >= 2 && /([\uB2E4\uC694\uC8E0\uAE4C\uB124]|[.!?\u2026])[\s'"\u201D)]*$/.test(t)); };
+const MISS = window.JZI18N_MISS = window.JZI18N_MISS || {};
+const CJK3 = L === 'ja' || L === 'zh' || L === 'zh-TW', LI = { en: 0, zh: 1, 'zh-TW': 2, ja: 3, vi: 4, fr: 5 }[L] | 0;
+const R3 = [
+  [/^밤 (\d+)번을 버티면 이겨요\. 마지막 밤에는 우두머리가 나와요\.$/, ['Survive {1} nights to win. The boss appears on the last night.', '坚持{1}个夜晚即可获胜。最后一夜会出现首领。', '堅持{1}個夜晚即可獲勝。最後一夜會出現首領。', '夜を{1}回耐えれば勝利。最後の夜にはボスが現れる。', 'Trụ vững {1} đêm để thắng. Đêm cuối trùm sẽ xuất hiện.', 'Tenez {1} nuits pour gagner. Le boss apparaît la dernière nuit.']],
+  [/^피난민 (\d+)\/(\d+) 구출 \(잃음 (\d+)\)$/, ['Refugees saved {1}/{2} ({3} lost)', '难民救出 {1}/{2}（失去 {3}）', '難民救出 {1}/{2}（失去 {3}）', '避難民救出 {1}/{2}（失った数 {3}）', 'Cứu dân tị nạn {1}/{2} (mất {3})', 'Réfugiés sauvés {1}/{2} ({3} perdus)']],
+  [/^끝까지 버티기 (\d+)\/(\d+)$/, ['Survive to the end {1}/{2}', '坚持到底 {1}/{2}', '堅持到底 {1}/{2}', '最後まで耐える {1}/{2}', 'Trụ đến cùng {1}/{2}', "Tenir jusqu'au bout {1}/{2}"]],
+  [/^보상: 엽전·경험치 (\d+(?:\.\d+)?)배, 신화 장비 확률, 첫 클리어 옥 (\d+)$/, ['Rewards: coins & XP x{1}, chance of Mythic gear, first clear Jade {2}', '奖励：铜钱·经验 x{1}，有机会获得神话装备，首次通关玉 {2}', '獎勵：銅錢·經驗 x{1}，有機會獲得神話裝備，首次通關玉 {2}', '報酬：銭・経験値 x{1}、神話装備のチャンス、初クリア玉 {2}', 'Thưởng: xu & EXP x{1}, cơ hội trang bị Thần thoại, Ngọc lần đầu {2}', "Récompenses : pièces et XP x{1}, chance d'équipement Mythique, Jade 1re victoire {2}"]],
+  [/^우두머리 (\d+)초 안에!$/, ['Boss in {1}s!', '{1}秒内击倒首领！', '{1}秒內擊倒首領！', 'ボスを{1}秒以内に！', 'Hạ trùm trong {1} giây!', 'Boss en {1} s !']],
+  [/^우두머리 (\d+)초 안에 처치$/, ['Defeat the boss in {1}s', '{1}秒内击败首领', '{1}秒內擊敗首領', 'ボスを{1}秒以内に撃破', 'Hạ trùm trong {1} giây', 'Vaincre le boss en {1} s']],
+  [/^목표 · (.+)$/, ['Goal · {t1}', '目标 · {t1}', '目標 · {t1}', '目標・{t1}', 'Mục tiêu · {t1}', 'Objectif · {t1}']],
+  [/^추천: (.+) \(피해 \+(\d+)%\)$/, ['Recommended: {t1} (+{2}% damage)', '推荐：{t1}（伤害 +{2}%）', '推薦：{t1}（傷害 +{2}%）', 'おすすめ：{t1}（ダメージ +{2}%）', 'Gợi ý: {t1} (+{2}% sát thương)', 'Conseillé : {t1} (+{2} % de dégâts)']]
+];
+const R3T = t => { for (const [re, a] of R3) { const m = re.exec(t); if (m) { const r = a[LI].replace(/\{(t?)(\d)\}/g, (_, x, k) => { const v = m[+k]; return x ? tr(v) : v; }); if (!HAN.test(r)) return r; } } return null; }; /* 조각 번역이 안 되면 이 틀은 건너뜀 */
+const LONG = [], HC = new Set();
+const SNAP = (T, n) => { if (CJK3 || n <= 0 || n >= T.length) return n; const a = T.lastIndexOf(' ', n), b = T.indexOf(' ', n); const c = a < 0 ? b : b < 0 ? a : (n - a <= b - n ? a : b); return c < 0 ? n : c; };
+function cutTr(t) { /* 잘린 앞부분 또는 줄바꿈 조각 → 최근 통째 번역한 긴 문장에서 같은 자리만큼 */
+  const ell = /\u2026$/.test(t), base = t.replace(/\u2026$/, '').trimEnd();
+  if (base.indexOf(' \u00B7 ') > 0) { const sg = base.split(' \u00B7 '), tl = sg.pop(), hd = sg.map(x => tr(x)); if (!hd.some(x => HAN.test(x))) { const fk = LONG.find(x => x[0].startsWith(base) && x[0].length > base.length); if (fk) { const fs = fk[0].split(' \u00B7 ')[sg.length]; if (fs && fs !== tl) tr(fs); } let z = tl.length < 3 ? '' : cutTr(tl + (ell ? '\u2026' : '')); if (z == null || HAN.test(z)) z = ''; return hd.join(' \u00B7 ') + ' \u00B7 ' + (z || (ell ? '\u2026' : '')); } } if (base.length < 4 && !(ell && base.length >= 2)) return null;
+  { const q = ' \u00B7 ' + base, fk = LONG.find(x => x[0].indexOf(q) >= 0); if (fk) { const sg = fk[0].slice(fk[0].indexOf(q) + 3).split(' \u00B7 ')[0]; if (sg.length > base.length && !LONG.some(x => x[0] === sg)) tr(sg); } } /* 구절 머리에서 잘린 것은 그 구절을 먼저 통째 번역 */
+  for (const pass of [0, 1]) for (let i = LONG.length - 1; i >= 0; i--) { const [k, T] = LONG[i]; const at = k.indexOf(base); if (at < 0 || k.length === base.length || (at > 0 && k[at - 1] !== ' ') || (pass === 0) !== (at === 0)) continue; /* 앞부분 일치 먼저 */
+    const s0 = at ? SNAP(T, Math.round(T.length * at / k.length)) : 0, e0 = SNAP(T, Math.max(s0 + 1, Math.round(T.length * (at + base.length) / k.length)));
+    return T.slice(s0, e0).trim() + (ell ? '\u2026' : ''); }
+  return null;
+}
+function tr3(s, t, o1) {
+  const ps = t.split(/((?<=[.!?\u2026])\s+|\s\u00B7\s)/);
+  if (ps.length > 1) { let r = '', ok = true; for (let i = 0; i < ps.length; i++) { if (i % 2) { r += /\u00B7/.test(ps[i]) ? ' \u00B7 ' : (CJK3 ? '' : ' '); continue; } const x = ps[i] ? tr(ps[i]) : ''; if (HAN.test(x)) { ok = false; break; } r += x; } if (ok) return s.replace(t, r); }
+  const c = cutTr(t); if (c != null) return s.replace(t, c);
+  if (o1 === s && SENT(t)) return s; /* 문장 안 낱말 섞임 막기: 원문 그대로 */
+  return null;
+}
+
 const tx = a => { if (D[a] != null) return D[a]; if (a.indexOf(', ') > 0) return a.split(', ').map(x => D[x] != null ? D[x] : x).join(L === 'ja' || L === 'zh' || L === 'zh-TW' ? '、' : ', '); return a; };
 const FILL = (t, m, g) => t.replace(/\{(\d)\}/g, (_, k) => { const a = k === '0' ? m : g[k - 1]; return a == null ? '' : tx(String(a)); });
 window.JZI18N_ADD = function (P) {
@@ -483,13 +521,17 @@ function tr(s) {
   let o = s;
   if (h) { const t = s.trim();
     if (D[t] != null) o = s.replace(t, D[t]);
+    else if (R3T(t) != null) o = s.replace(t, R3T(t)); /* I18N3s1 숫자 문장 틀 */
     else {
       for (const [re, fn] of ALLR) { re.lastIndex = 0; o = o.replace(re, fn); }
+      const o1 = o; /* I18N3s1b */
       o = o.replace(BIG, (m, off, str) => { const pv = str[off - 1] || '', nx = str.slice(off + m.length); if (HAN.test(pv) && !/^[을를이가은는와과의에로]/.test(m)) return m; if (HAN.test(nx[0] || '') && !/^(을|를|이|가|은|는|와|과|의|에게|으로|로|에)(?![\uac00-\ud7a3])/.test(nx)) return m; return D[m]; });
       o = o.replace(PARTICLE, '$1').replace(/ {2,}/g, ' ');
+      if (HAN.test(o)) { const z = tr3(s, t, o1); if (z != null) o = z; } /* I18N3s2 */
     }
   } else o = trX(o);
-  if (cache.size > 6000) cache.clear();
+  if (cache.size > 6000) { cache.clear(); HC.clear(); }
+  if (h) { const t = s.trim(); if (HAN.test(o)) { HC.add(s); if (Object.keys(MISS).length < 300) MISS[t] = o.trim(); } else if (t.length >= 10 && t !== o.trim()) { if (!LONG.some(x => x[0] === t)) { LONG.push([t, o.trim()]); if (LONG.length > 80) LONG.shift(); for (const x of HC) cache.delete(x); HC.clear(); } } } /* I18N3s3 */
   cache.set(s, o); return o;
 }
 window.JZtr = tr;
