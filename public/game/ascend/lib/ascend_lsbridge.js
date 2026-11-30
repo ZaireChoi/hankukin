@@ -111,6 +111,7 @@
     if (!err) { if (!S.lb || !c.querySelector('.lb-bt')) loadScr(c); if (S.lb) S.lb.stx.textContent = txt; return; }
     clearInterval(S.tipT); clearInterval(S.barT); S.lb = null; c.style.justifyContent = 'center'; c.style.alignItems = 'center'; c.style.gap = '12px';
     c.innerHTML = '<div style="font:800 12px Rajdhani,sans-serif;letter-spacing:.4em;opacity:.7">SORTIE</div><div>' + txt + '</div>' + (err ? '<div style="display:flex;gap:10px;margin-top:6px"><button class="lsb-old">' + LL('기존 전투로 출격', 'Use the classic battle') + '</button><button class="lsb-x">' + LL('취소', 'Cancel') + '</button></div>' : '');
+    if (err && S.cb) { var ob = c.querySelector('.lsb-old'); if (ob) ob.remove(); var cb0 = S.cb; c.querySelector('.lsb-x').onclick = function () { S.cb = null; close(); try { cb0(null); } catch (e) { } }; return; }
     if (err) { c.querySelector('.lsb-old').onclick = function () { var E = S.E, n = S.n; close(); window.__lsSkip = 1; try { RX().go(E, Object.assign({}, n, { __picked: 1 })); } finally { window.__lsSkip = 0; } };
       c.querySelector('.lsb-x').onclick = function () { close(); try { RX().openRpg(); } catch (e) { } }; }
   };
@@ -121,6 +122,7 @@
     gl(false); audio(false);
   };
   var finish = function (res) {
+    var cb = S.cb; S.cb = null; if (cb) { close(); try { cb(res || null); } catch (e) { window.__lsErr = 'chal ' + String(e).slice(0, 160); } return; }
     var X = S.X; close(); if (!X) return;
     X.lsRun = res || null; window.__rpgRes = { win: !!(res && res.won), X: X };
     try { if (window.__ascend && __ascend.leaveMatch) __ascend.leaveMatch(); else leaveMatch(); } catch (e) { window.__lsErr = 'leave ' + String(e && e.stack || e).slice(0, 200); }
@@ -131,12 +133,28 @@
   }
 
   try { Object.defineProperty(window, '__lsOn', { get: function () { return !!S.on; }, configurable: true }); } catch (e) { }
+  /* v4.44 Challenge Dungeon (Last Stand's tower, now inside the Galactic Expedition, one economy): floor t → a Last Stand stage with
+     rising threat; the result comes back to the caller (rewards are paid by ascend_front.js) */
+  window.__lsChallenge = function (t, done) {
+    try {
+      if (S.on || window.__lsOff) return false; var X0 = RX(), EP = (window.__rpgF && __rpgF.EPIS) || X0.EPIS || [];
+      var ch = ((t - 1) % 28) + 1, loop = Math.floor((t - 1) / 28), E = EP[Math.min(EP.length - 1, Math.floor((ch - 1) / 4))] || EP[0] || {};
+      var n = { t: 'battle', x: { ko: '도전 던전 ' + t + '층 · ' + (t % 5 === 0 ? '수문장 격파' : '끝까지 살아남아라'), en: 'Challenge floor ' + t + ' · ' + (t % 5 === 0 ? 'defeat the warden' : 'survive to the end') }, boss: t % 5 === 0 };
+      var cfg = plan(E, n, {}); cfg.chal.ch = ch; cfg.chal.label = LL('도전 던전 ', 'Challenge ') + t + LL('층', 'F'); cfg.chal.threat = 1 + loop * .45 + (t % 5 === 0 ? .15 : 0); cfg.swarm = Math.min(2.2, 1.2 + t * .02);
+      S.cb = done; return launchCfg(E, n, cfg, { epi: 'chal', chal: t });
+    } catch (e) { window.__lsErr = String(e && e.stack || e).slice(0, 300); S.cb = null; return false; }
+  };
   window.__lsBattle = function (E, n) {
     try {
       if (window.__lsSkip || window.__lsOff || S.on || !E || !n) return false;
       if (n.obj || n.quest) return false;            // hunting field, squad dungeon, duel, side quests: ASCEND engine
       var X = { epi: E.id, map: E.map, waves: n.waves, boss: n.boss, diff: n.diff, rw: n.rw, choice: n.t !== 'battle', patrol: !!n.patrol, quest: null, obj: null };
       var cfg = plan(E, n, X);
+      return launchCfg(E, n, cfg, X);
+    } catch (e) { window.__lsErr = String(e && e.stack || e).slice(0, 300); S.on = false; return false; }
+  };
+  var launchCfg = function (E, n, cfg, X) {
+    try {
       S.on = true; S.X = X; S.E = E; S.n = n; S.gotEnd = null; S.t0 = performance.now();
       try { var hd = RX().hide; if (hd) hd('#rpg'); else document.getElementById('rpg').classList.add('hidden'); } catch (e) { }
       var w = document.createElement('div'); w.id = 'lsBridge';

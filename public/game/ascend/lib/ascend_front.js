@@ -185,6 +185,33 @@
     B.querySelectorAll('.frB').forEach(function (b) { b.onclick = function () { var fr = FR.find(function (x) { return x.id === b.dataset.f; }); if (!fr) return; launch(fr, b.dataset.o === 'r' ? Math.floor(Math.random() * 3) : +b.dataset.o); }; });
   };
   window.__frontRender = renderFront;
+
+  // ---------------------------------------------------------------- 도전 던전 (Last Stand tower inside the expedition, one economy)
+  var LSC = function () { var r = R(); if (!r) return { t: 1, best: 0 }; r.lsc = r.lsc || { t: 1, best: 0, runs: 0 }; return r.lsc; };
+  var chalRw = function (t) { return { shards: 150 + t * 30, cred: 250 + t * 40, item: t % 5 === 0 ? Math.min(4, 1 + Math.floor(t / 10)) : 0 }; };
+  var chalGo = function (t) {
+    var ok = window.__lsChallenge && window.__lsChallenge(t, function (res) {
+      var c = LSC(), f = F(), log = []; c.runs = (c.runs || 0) + 1; var won = !!(res && res.won);
+      if (won) { try { f.giveRw(chalRw(t), log); } catch (e) { } c.best = Math.max(c.best || 0, t); if (t >= c.t) c.t = t + 1; }
+      else { try { f.giveRw({ cred: 100 + t * 10 }, log); } catch (e) { } }
+      save(); openChal();
+      setTimeout(function () { var f2 = F(); if (f2 && f2.vnShow) f2.vnShow({ who: 'sera', bg: 'space', title: won ? L2('돌파 성공!', 'FLOOR CLEARED!') : L2('후퇴', 'RETREAT'), text: (won ? L2('도전 던전 ', 'Challenge floor ') + t + L2('층 돌파. 다음 층이 열렸어요.', ' cleared. The next floor is open.') : L2('이번 층은 버거웠어요. 정비하고 다시 가요.', 'This floor was too much. Refit and try again.')) + (log.length ? '\n' + L2('보상: ', 'Rewards: ') + log.join(' · ') : ''), opts: [{ l: 'OK', pri: 1, f: function () { openChal(); } }] }); }, 300);
+    });
+    if (!ok) { try { toast(L2('지금은 출격할 수 없습니다', 'Cannot deploy right now')); } catch (e) { } }
+  };
+  var renderChal = function (B) {
+    css(); var c = LSC(), t = c.t, rw = chalRw(t), floors = '';
+    for (var i = Math.max(1, t - 2); i <= t + 4; i++) { var st = i < t ? 'ok' : i === t ? 'nx' : ''; floors += '<div class="frOp ' + st + '" style="text-align:center;min-width:64px">' + (i < t ? '✔ ' : i % 5 === 0 ? '👑 ' : '') + i + L2('층', 'F') + (i % 5 === 0 ? '<br><small>' + L2('수문장', 'Warden') + '</small>' : '') + '</div>'; }
+    B.innerHTML = '<div id="frWrap"><div class="frHd" style="background:linear-gradient(90deg,rgba(60,20,90,.45),rgba(10,14,30,.6));border-color:rgba(197,140,255,.3)"><div class="sp"><b>' + L2('도전 던전', 'Challenge Dungeon') + ' <small style="font-weight:700;opacity:.75">· ' + L2('최고 ', 'Best ') + (c.best || 0) + L2('층', 'F') + '</small></b>' +
+      '<p>' + L2('끝없이 몰려오는 제타 군체 속에서 층을 하나씩 돌파하는 생존 전투(라스트 스탠드 방식). 5층마다 수문장이 기다린다. 보상은 은하 원정 재화로 바로 들어온다.', 'Fight floor by floor through endless Zeta swarms (Last Stand survival). Every 5th floor a warden waits. Rewards go straight into your expedition funds.') + '</p></div>' +
+      '<button class="frGo" id="chGo" style="border-color:#c58cff;background:linear-gradient(90deg,#6a2fb0,#3a1a6a)">⚔ ' + t + L2('층 도전', 'F — Challenge') + '</button></div>' +
+      '<div class="frC" style="min-height:220px;background-image:url(bg/gate.jpg)"><div class="frIn"><div class="frPl" style="color:#c58cff">' + L2('다음 층', 'Next floor') + '</div><div class="frNm">' + t + L2('층', 'F') + (t % 5 === 0 ? ' · ' + L2('수문장 격파', 'Defeat the warden') : ' · ' + L2('끝까지 살아남아라', 'Survive to the end')) + '</div>' +
+      '<div class="frOps" style="overflow-x:auto">' + floors + '</div><div class="frSt"><span>' + L2('돌파 보상', 'Clear reward') + ': ◆ ' + rw.shards + ' · ● ' + rw.cred + (rw.item ? ' · ' + L2('장비', 'gear') + ' ×' + (rw.item >= 3 ? 2 : 1) : '') + '</span><span>' + L2('누적 도전 ', 'Runs ') + (c.runs || 0) + '</span></div>' +
+      '<button class="frB" id="chGo2">▶ ' + L2('출격', 'Deploy') + '</button></div></div></div>';
+    B.querySelector('#chGo').onclick = B.querySelector('#chGo2').onclick = function () { chalGo(LSC().t); };
+  };
+  window.__chalRender = renderChal;
+  var openChal = function () { try { var m = document.getElementById('menu'); if (m) m.classList.add('hidden'); (window.openRpg || RX().openRpg)(); var f = F(); if (f && f.tab) f.tab('chal'); } catch (e) { } };
   var openFronts = function () { try { var m = document.getElementById('menu'); if (m) m.classList.add('hidden'); (window.openRpg || RX().openRpg)(); var f = F(); if (f && f.tab) f.tab('front'); } catch (e) { window.__frontErr = 'open ' + String(e).slice(0, 160); } };
   window.__openFronts = openFronts;
   setInterval(function () { try { hook(); } catch (e) { } }, 400);
