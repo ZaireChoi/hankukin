@@ -13,7 +13,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); };
   var F = function () { return window.__rpgF || null; };
   var RX = function () { return window.__rpgX || {}; };
-  var R = function () { try { return RX().R(); } catch (e) { return null; } };
+  var R = function () { try { var f = F(); return f && f.R ? f.R() : RX().R(); } catch (e) { return null; } };
   var S = function (w, ko, en) { return { w: w, x: K(ko, en) }; };
 
   // ---------------------------------------------------------------- fronts (one per chapter)
@@ -73,7 +73,7 @@
   var FS = function () { var r = R(); if (!r) return {}; r.front = r.front || {}; return r.front; };
   var opsDone = function (id) { var f = FS(); var a = f[id] || (f[id] = [0, 0, 0]); return a; };
   var libPct = function (id) { var a = opsDone(id); return Math.round((a[0] + a[1] + a[2]) / 3 * 100); };
-  var EPI = function (id) { try { return (RX().EPIS || []).find(function (e) { return e.id === id; }); } catch (e) { return null; } };
+  var EPI = function (id) { try { return ((F() && F().EPIS) || RX().EPIS || []).find(function (e) { return e.id === id; }); } catch (e) { return null; } };
   var open = function (fr) { var E = EPI(fr.id), f = F(); if (!E || !f || !f.epOpen) return fr.id === 'e_p'; try { return f.epOpen(E); } catch (e) { return false; } };
   var nextOp = function (fr) { var a = opsDone(fr.id); for (var i = 0; i < 3; i++) if (!a[i]) return i; return -1; };
   var current = function () { var last = null; for (var i = 0; i < FR.length; i++) { if (!open(FR[i])) break; last = FR[i]; if (nextOp(FR[i]) >= 0) return FR[i]; } return last || FR[0]; };
@@ -184,7 +184,7 @@
     B.querySelectorAll('.frB').forEach(function (b) { b.onclick = function () { var fr = FR.find(function (x) { return x.id === b.dataset.f; }); if (!fr) return; launch(fr, b.dataset.o === 'r' ? Math.floor(Math.random() * 3) : +b.dataset.o); }; });
   };
   window.__frontRender = renderFront;
-  var openFronts = function () { try { var m = document.getElementById('menu'); if (m) m.classList.add('hidden'); RX().openRpg(); var f = F(); if (f && f.tab) f.tab('front'); } catch (e) { window.__frontErr = 'open ' + String(e).slice(0, 160); } };
+  var openFronts = function () { try { var m = document.getElementById('menu'); if (m) m.classList.add('hidden'); (window.openRpg || RX().openRpg)(); var f = F(); if (f && f.tab) f.tab('front'); } catch (e) { window.__frontErr = 'open ' + String(e).slice(0, 160); } };
   window.__openFronts = openFronts;
   setInterval(function () { try { hook(); } catch (e) { } }, 400);
 })();
