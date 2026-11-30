@@ -666,7 +666,7 @@ function varBlast(e) { const p = G.player, dm = (EN[e.type].dmg || 8) * 0.7 * (e
 const MELEE_MIX = 0.3;
 const HARD_A1 = { hp: 1.9, dmg: 1.4 }, HARD_A1_LATE = { from: 25, hp: 1.75, dmg: 1.35 };   /* SF2 */
 const HARD_TBL = [[3, 3.0, 1.65], [10, 1.95, 1.42], [13, 2.15, 1.46], [15, 2.3, 1.5]];   /* TN1 1막 장별 몹 체력·공격 배율 [시작 장, 체력, 공격] — 첫 도전 30~50% */
-const ACT_DMG = { 3: 1.3, 4: 1.3, 5: 1.35, 6: 1.4, 7: 1.45, 8: 1.5, 9: 1.55, 10: 1.6 };   /* TN5 막별 일반·정예 몹 공격 배율(근접 포함, dmgK) */
+const ACT_DMG = { 3: 1.3, 4: 2.91, 5: 2.9, 6: 2.8, 7: 2.9, 8: 3.22, 9: 3.06, 10: 3.12 };   /* AD1 막 공격 */   /* TN5 막별 일반·정예 몹 공격 배율(근접 포함, dmgK) */
 const NIGHT2_ADMG = { 10: 0.5 };   /* T7 숙적 장 2번째 밤 막별 몹 공격(10막 30장 2번째 밤 처용 쓰러짐 3/8) */
 function hardV() { const c = (G.cfg && G.cfg.chapter) || 1; let v = HARD_TBL[0]; for (const r of HARD_TBL) if (c >= r[0]) v = r; return { hp: v[1], dmg: v[2] }; }   /* MX2 1막 3~30장 일반·정예 몹 체력·공격 배율 */
 function hardA1() { const a1 = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure', c = (G.cfg && G.cfg.chapter) || 1; return a1 && c >= 3; }   /* MX1 원거리 일반 몹 중 근접으로 바꿔 내는 비율 */
