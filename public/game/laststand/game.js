@@ -2026,7 +2026,7 @@ function doAuto(k, tg) {
     case 'iaido': { if (!tg) return false; const a = Math.atan2(tg.x - P.x, tg.z - P.z), L = 70, x0 = P.x, z0 = P.z; moveTo(P.x + Math.sin(a) * L, P.z + Math.cos(a) * L, .14); oneShot('cut1', .3); sfx.swing(true);
       later(.14, () => { lineHit(x0, z0, a, L + 8, 10, base * 5 * (P.meleeMul || 1), 1.8); beamFx(x0, 9, z0, x0 + Math.sin(a) * (L + 10), 9, z0 + Math.cos(a) * (L + 10), 1.6, 0xdff8ff, .25); crescent(P.x, P.z, a, 40, .4, 0xdff8ff); sfx.slash(); }); return true; }
     case 'overdrive': P.odT = 3.5; ring(P.x, P.z, 4, 26, .35, 0x9ff3ff); tone(400, 1600, .4, 'sawtooth', .05); num(P.x, 30, P.z, '과충전', '#9ff3ff', 16); return true;
-    case 'palm': { if (!tg) return false; gunShot(tg, 7, .12, base * 1.3, 2, { palm: 1, col: 0xffc060 }); P.palmT = .7; return true; }
+    case 'palm': { if (!tg) return false; P.palmT = .8; later(.1, () => { const t2 = tg.dead ? nearest(P.x, P.z, 170) : tg; if (t2) gunShot(t2, 7, .12, base * 1.3, 2, { palm: 1, col: 0xffc060 }); }); return true; }
     case 'backstep': { const a = tg ? Math.atan2(P.x - tg.x, P.z - tg.z) : fy + Math.PI, x0 = P.x, z0 = P.z; moveTo(P.x + Math.sin(a) * 55, P.z + Math.cos(a) * 55, .2); decal(x0, z0, 28, .55, 0x9ff6ff, () => { explode(x0, z0, 28, base * 4.5, 0x9ff6ff); }); sfx.dash(); return true; }
     case 'mortar3': { if (!tg) return false; for (let i = 0; i < 3; i++) later(i * .12, () => mortar(tg.x + rand(-20, 20), tg.z + rand(-20, 20), base * 4, 26 * (P.splash || 1), .8)); return true; }
     case 'bash': { if (!tg) return false; const a = Math.atan2(tg.x - P.x, tg.z - P.z); moveTo(P.x + Math.sin(a) * 45, P.z + Math.cos(a) * 45, .2); sfx.dash();
@@ -3908,12 +3908,18 @@ function placeArms(dt) {
   P.group.updateMatrixWorld(true);
   const B = armed.bones, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), mw = armed.main;
   // 왼손 레이저(손바닥 빔·알파 빔·빛 깃털): 쏘는 동안 왼팔을 적 쪽으로 뻗는다
-  P.lAimK = lerp(P.lAimK || 0, P.palmT > 0 && !P.fly ? 1 : 0, Math.min(1, dt * 16));
+  // 사용자 기준(아이언맨 리펄서 자세): 몸을 옆으로 돌려 왼쪽 어깨를 적에게 내밀고, 왼팔을 어깨 높이로 곧게 쭉 편 채 손바닥을 세워 쏜다
+  //  · 위팔(어깨→팔꿈치)과 아래팔(팔꿈치→손)을 각각 같은 방향으로 맞춰 팔꿈치가 완전히 펴진다(예전엔 어깨→손 선만 맞춰 팔이 굽어 보였다)
+  //  · 쏘기 직전에 팔이 먼저 올라가고, 마지막 발사 뒤 0.45초 동안 자세를 유지해 동작이 읽힌다
+  P.palmHold = Math.max(0, (P.palmHold || 0) - dt); if (P.palmT > 0) P.palmHold = .45;
+  const lOn = (P.palmT > 0 || P.palmHold > 0) && !P.fly && G.state !== 'title';
+  P.lAimK = lerp(P.lAimK || 0, lOn ? 1 : 0, Math.min(1, dt * (lOn ? 24 : 7)));
   if (P.lAimK > .02 && B.LeftArm && B.LeftForeArm && B.LeftHand) {
     const tg = nearest(P.x, P.z, 160); B.LeftShoulder && B.LeftShoulder.getWorldPosition(_va); const sx = B.LeftShoulder ? _va.x : P.x, sz = B.LeftShoulder ? _va.z : P.z;
-    const ax = tg ? tg.x - sx : fx, az = tg ? tg.z - sz : fz, al = Math.hypot(ax, az) || 1, dir = v3b.set(ax / al, -.04, az / al).normalize(), k = Math.min(1, P.lAimK * 1.05);
-    for (let it = 0; it < 2; it++) { pointArm(B.LeftArm, B.LeftHand, dir, k); pointArm(B.LeftForeArm, B.LeftHand, dir, k); }
-    palmFace(B.LeftHand, dir, k);
+    const ax = tg ? tg.x - sx : fx, az = tg ? tg.z - sz : fz, al = Math.hypot(ax, az) || 1, dir = v3b.set(ax / al, .02, az / al).normalize(), k = Math.min(1, P.lAimK * 1.05);
+    torsoAim(dir, -.55, 0, .9 * k);
+    for (let it = 0; it < 2; it++) { pointArm(B.LeftArm, B.LeftForeArm, dir, k); pointArm(B.LeftForeArm, B.LeftHand, dir, k); }
+    palmFace(B.LeftHand, dir, k); headAim(dir, .7 * k);
   }
   if (P.sw && G.state === 'play') meleePose();
   if (B.LeftHand) { B.LeftHand.getWorldPosition(_va); const tg = nearest(P.x, P.z, 160), a = tg ? Math.atan2(tg.x - _va.x, tg.z - _va.z) : P.yaw, ex = P.lAimK > .5 ? 2.6 : 1.5; P.palm = { x: _va.x + Math.sin(a) * ex, y: _va.y, z: _va.z + Math.cos(a) * ex }; }
