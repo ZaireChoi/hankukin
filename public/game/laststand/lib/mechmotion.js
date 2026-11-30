@@ -99,6 +99,7 @@
   // ── 매 프레임
   var pose = function (c) {
     if (!M.on || !c || !c.P || !c.bones) return;
+    if ((c.P.lAimK || 0) > .3) { try { undo(); } catch (e) { } return; }   // 손바닥 레이저 자세 중에는 덧입히지 않는다(팔·몸 방향을 흐트러뜨리지 않게)
     var P = c.P, B = c.bones, G = c.G || null, st = c.state || (G && G.state) || 'play';
     var dt = clamp(fin(c.dt) ? c.dt : 1 / 60, 0, .05); if (dt <= 0) return;
     var hips = B.Hips, spine = bone(B, 'Spine'), sp1 = bone(B, 'Spine01', 'Spine1'), sp2 = bone(B, 'Spine02', 'Spine2'), head = bone(B, 'Head', 'neck', 'Neck');
@@ -213,7 +214,8 @@
       if (!play) { SP.pitch.x *= .6; SP.roll.x *= .6; SP.twist.x *= .3; }   // 대기실은 잔잔하게
 
       // ── 적용(지금까지의 자세 위에 덧입힘)
-      var pit = clamp(SP.pitch.x, -.3, .3), rol = clamp(SP.roll.x, -.25, .25), tw = clamp(SP.twist.x, -.35, .35), cr = clamp(SP.crouch.x, -.05, .6);
+      // 사용자 지적(2026-11-30): 허리가 많이 휘면 사람처럼 보인다 → 상체 기울기·비틀기는 작게(기계는 몸통이 단단하다)
+      var pit = clamp(SP.pitch.x, -.12, .12), rol = clamp(SP.roll.x, -.08, .08), tw = clamp(SP.twist.x, -.1, .1), cr = clamp(SP.crouch.x, -.05, .45);
       // 무릎(먼저: 허리 높이가 바뀌므로)
       if (tuck > .01) crouch(B, f, tuck, tuck * 1.1, tuck * .9, true);
       else if (cr > .003 && !melee) { var lim = low ? .06 : 0; crouch(B, f, cr, cr + lim, Math.max(0, cr - lim)); }
