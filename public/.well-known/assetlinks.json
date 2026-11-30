@@ -20,7 +20,8 @@
       "namespace": "android_app",
       "package_name": "com.hankukin.ascend",
       "sha256_cert_fingerprints": [
-        "5A:19:44:18:E0:3F:8A:DF:11:B4:18:3A:8E:A7:6F:55:91:63:99:57:44:B5:BF:01:85:F8:14:EF:4D:4A:BE:B4"
+        "5A:19:44:18:E0:3F:8A:DF:11:B4:18:3A:8E:A7:6F:55:91:63:99:57:44:B5:BF:01:85:F8:14:EF:4D:4A:BE:B4",
+        "26:1E:2E:61:BC:58:82:BC:A5:7C:FE:02:7F:1C:F0:88:EF:D1:ED:45:D8:A4:E4:05:4F:9F:60:C8:47:C4:A1:F3"
       ]
     }
   },
