@@ -863,7 +863,7 @@ function poolFor(k) {
   }
   imShadow = instanced(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .5, depthWrite: false }), 180);
-  imShadow.renderOrder = 2;
+  imShadow.renderOrder = 2; imShadow.visible = false;   // 사용자 요청(2026-11-30): 기체·적 발밑의 검은 동그라미 그림자는 어색해서 뺀다
   imShot = instanced(new THREE.BoxGeometry(1.1, 1.1, 9), flatMat(), 260);
   imEB = instanced(new THREE.SphereGeometry(2.4, 12, 8), flatMat(), 280);
   // 재화: 각진 수정 껍질 + 빛나는 심, 회복 십자, 보급 코어(육각 결정+고리), 빛기둥
@@ -3917,7 +3917,7 @@ function placeArms(dt) {
   if (P.lAimK > .02 && B.LeftArm && B.LeftForeArm && B.LeftHand) {
     const tg = nearest(P.x, P.z, 160); B.LeftShoulder && B.LeftShoulder.getWorldPosition(_va); const sx = B.LeftShoulder ? _va.x : P.x, sz = B.LeftShoulder ? _va.z : P.z;
     const ax = tg ? tg.x - sx : fx, az = tg ? tg.z - sz : fz, al = Math.hypot(ax, az) || 1, dir = v3b.set(ax / al, .02, az / al).normalize(), k = Math.min(1, P.lAimK * 1.05);
-    torsoAim(dir, -.55, 0, .9 * k);
+    torsoAim(dir, window.__palmTw ?? -.55, 0, .9 * k);
     for (let it = 0; it < 2; it++) { pointArm(B.LeftArm, B.LeftForeArm, dir, k); pointArm(B.LeftForeArm, B.LeftHand, dir, k); }
     palmFace(B.LeftHand, dir, k); headAim(dir, .7 * k);
   }
@@ -5378,4 +5378,4 @@ async function makeThumb(id, size = 512, bg = 0x0d1428) {
   thumbR.render(sc, cam2); const url = thumbR.domElement.toDataURL('image/jpeg', .9);
   par.add(P.wrap); extra.forEach((o) => scene.add(o)); G.state = st; save.mech = sm; return url;
 }
-if (location.search.includes('dev')) window.__g = { hum: () => hum(), NVA, spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get UP() { return UP; }, get SGT() { return SGT; }, get SIG() { return SIG; }, setupSig: (m) => setupSig(m), reqPow: (c) => reqPow(c), get CHAPTERS() { return CHAPTERS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
+if (location.search.includes('dev')) window.__g = { palm: (s) => { P.palmT = s; }, get P() { return P; }, get G() { return G; }, hum: () => hum(), NVA, spawnDark: (k) => spawnDark(k), spawnE: (k, x, z) => spawn(k, x, z), seraSay: (k, c) => seraSay(k, c), ensureLazy: (k) => ensureLazy(k), get E() { return E; }, get IM() { return IM; }, get MODELS() { return MODELS; }, get UP() { return UP; }, get SGT() { return SGT; }, get SIG() { return SIG; }, setupSig: (m) => setupSig(m), reqPow: (c) => reqPow(c), get CHAPTERS() { return CHAPTERS; }, get lobby() { return lobby; }, G, P, ET, UP, inp, keys, stick, get ebs() { return ebs; }, get cards() { return cardKeys; }, sim(sec, auto, bot) { for (let t = 0; t < sec && G.state !== 'over'; t += 1 / 30) { if (G.state === 'levelup') { if (auto) pickCard(typeof auto === 'function' ? auto() : 0); else break; } bot && bot(); step(1 / 30, 1 / 30); } }, get E() { return E; }, spawn, kill, endRun, addXp, pickCard, startRun, camPos, AN, oneShot, setMech, ARMS, get acts() { return acts; }, get mixer() { return mixer; }, get armed() { return armed; }, get msl() { return msl; }, launchSalvo, scene, cam, renderer, get composer() { return composer; }, TF_E, startFly, endFly, FLY, save, MECHS, castUlt, doAuto, drawTitle, drawHangar, drawDaily, persist, get PRIM() { return PRIM; }, get ARM() { return ARM; }, get shells() { return shells; }, flare, mark, lightFlash, explode, ring, beamFx, screenFlash, xfBoom, crescent, castUlt2: castUlt, fire, mortar, MODELS, IM, midBoss, makeThumb, dropGem, get picks() { return picks; } };
