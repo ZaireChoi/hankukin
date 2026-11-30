@@ -125,7 +125,7 @@ function recolorMat(mat,pal){if(!mat||!pal||!mat.map||!mat.map.image)return mat;
  g.putImageData(D,0,0);var t=new T.CanvasTexture(c);t.colorSpace=mat.map.colorSpace;t.flipY=mat.map.flipY;t.wrapS=mat.map.wrapS;t.wrapT=mat.map.wrapT;var m2=mat.clone();m2.map=t;if(m2.color)m2.color.setScalar(1);m2.needsUpdate=true;PALC[key]=m2;return m2;}
 window.__tfPal=robotPal;window.__tfRecolor=recolorMat;
 // ================= v2: "shell" transform — a Meshy jet model split into armour pieces; each piece launches from the robot part it comes from and locks into the jet =================
-var JETM={mech3:'saberjet',mech3n:'saberjet',mech3w:'saberjet',mech3g:'saberjet',mech4:'mech4_jet',m_sky:'m_sky_jet',m_striker:'m_striker_jet',m_titan:'m_titan_jet',m_ranger:'m_ranger_jet',m_artillery:'m_artillery_jet',m_wizard:'m_wizard_jet',m_phantom:'m_phantom_jet',m_samurai:'m_samurai_jet',m_origin:'m_origin_jet',m_guardian:'m_guardian_jet',mech_leg:'mech_leg_jet'};
+var JETM={mech3:'saberjet',mech3n:'saberjet',mech3w:'saberjet',mech3g:'saberjet',mech4:'mech4_jet',m_sky:'m_sky_jet',m_striker:'m_striker_jet',m_titan:'m_titan_jet',m_ranger:'m_ranger_jet',m_artillery:'m_artillery_jet',m_wizard:'m_wizard_jet',m_phantom:'m_phantom_jet',m_samurai:'m_samurai_jet',m_origin:'m_origin_jet',m_guardian:'m_wizard_jet',mech_leg:'m_origin_jet'};
 /* v3.56: the jet follows the frame actually being flown (the arena skin first); frames without their own jet model borrow the closest one of their faction
    instead of falling back to a robot lying flat in the air */
 var JFAC=[[/^emp_|^god_red|^arkos/,'m_striker_jet'],[/^fed_|^god_white|^seraph/,'m_sky_jet'],[/^alp_|^god$|^m_wizard/,'m_wizard_jet'],[/^omg_|^god_black|^omega/,'m_phantom_jet']];
