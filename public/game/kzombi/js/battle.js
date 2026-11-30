@@ -869,7 +869,7 @@ function jangPair() { if (!G || !G.turrets) return false; let a = 0, b = 0; for 
 function lvInfo(k, lv) {
   const d = TUR[k], m = 3.4 * (1 + 0.4 * (lv - 1));
   if (k === 'arrow') { const c = crewOf({ lv }); return (c[0] === 's_gun' ? '조총수' : c[0] === 's_crossbow' ? '연노병' : '궁수') + ' ' + c[1] + '명이 쏜다'; }
-  if (k === 'barracks') return '병사 최대 ' + (2 + Math.floor(lv * 1.5)) + '명 · 한 번에 ' + Math.min(6, 2 + lv) + '명 · 전체 ' + (G && G.allies ? G.allies.filter(a => a.style === 'soldier').length : 0) + '/' + (G && G.hq ? soldierMax() : 9) + ' · ' + Object.keys(D.SOLDIER).filter(s => D.SOLDIER[s].unlock <= lv).map(s => D.SOLDIER[s].n).join(', ');
+  if (k === 'barracks') return '병사 최대 ' + (2 + Math.floor(lv * 1.5)) + '명 · ' + (window.IS_EN ? 'refill 1 per ' + solPT(lv).toFixed(1) + 's' : solPT(lv).toFixed(1) + '초마다 1명 보충') /* SOL5j */ + ' · 전체 ' + (G && G.allies ? G.allies.filter(a => a.style === 'soldier').length : 0) + '/' + (G && G.hq ? soldierMax() : 9) + ' · ' + Object.keys(D.SOLDIER).filter(s => D.SOLDIER[s].unlock <= lv).map(s => D.SOLDIER[s].n).join(', ');
   if (k === 'mine') return '밤마다 엽전 +' + d.income * lv;
   if (k === 'well') return '주변 회복 ' + d.heal * lv + '/초';
   if (k === 'general') return '광선 피해 ' + Math.round(d.dmg * m) + ' · 사거리 ' + d.range + (jangPair() ? ' · 짝 효과: 피해 +40%, 옆 적에게 튐' : ' · 지하여장군과 짝이면 더 강해짐');
@@ -1383,7 +1383,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
     return;
   }
   if (G.mode === 'arena' && G.phase === 'day') { startNight(); return; }
-  if (G.phase === 'day') { movePlayer(dt); moveComps(dt); buildUI(); collectAll(dt); return; }
+  if (G.phase === 'day') { movePlayer(dt); moveComps(dt); buildUI(); collectAll(dt); solDay(dt); /* SOL5g */ return; }
   if (G.phase === 'win' || G.phase === 'lose') { G.endT -= dtr; if (G.endT <= 0 && !G.ended) finish(); return; }
   if (!isNight()) return;
 
@@ -1477,9 +1477,15 @@ function spawnSoldier(home, type) {
   const slot = G.allies.filter(a => a.style === 'soldier').length;
   const li = slot % LANE_X.length, row = Math.floor(slot / LANE_X.length), lp = D.lanePt(LANE_X[li], clamp((WALL_Y - 200 - row * 30 + 40) / (WALL_Y + 40), 0.3, 0.95), li);
   const rx = clamp(lp.x + ((slot * 37) % 70) - 35, 60, WW - 60), ry = lp.y + rnd(-12, 12);
-  G.allies.push({ spr: type, type, style: 'soldier', home, x: home.x, y: home.y, rx, ry, hp: S.hp * k, max: S.hp * k, r: 12, k, atkM: atk, t: 1e9, life: 1e9, cd: rnd(0, 0.5), fdir: -Math.PI / 2, mv: false, elite: home.lv >= 5 });
+  home.solN = (home.solN || 0) + 1; /* SOL5a: 문에서 걸어 나옴 */ G.allies.push({ spr: type, type, style: 'soldier', home, sid: home.solN, outT: 0.7, x: home.x, y: home.y + 8, rx, ry, hp: S.hp * k, max: S.hp * k, r: 12, k, atkM: atk, t: 1e9, life: 1e9, cd: rnd(0, 0.5), fdir: -Math.PI / 2, mv: false, elite: home.lv >= 5 });
   FX.smoke(home.x, home.y, 4, '200,190,170', 14, 30); FX.ring(home.x, home.y, 50, '255,230,160', 0.4, 5);
 }
+/* SOL5b(사용자 11-30): 적이 없을 때만 병영 앞(또는 처용 곁) 진형에서 대기 — 성벽 앞에 몰리지 않게 */
+function solIdle(a) { const h = a.home, live = h && G.turrets.includes(h), P = G.player, i = (a.sid || 1) - 1, ang = i * 2.39996, R = 44 + 26 * Math.sqrt(i + 1); let x, y; if (live) { x = h.x + Math.cos(ang) * R * 1.25; y = h.y + 10 + Math.sin(ang) * R * 0.45; } else { x = P.x + Math.cos(ang) * (60 + R * 0.6); y = P.y + 50 + Math.sin(ang) * R * 0.4; } if (G.wallLv && Math.abs(y - WALL_Y) < 110) y = (live ? h.y : P.y) < WALL_Y ? WALL_Y - 110 : WALL_Y + 110; return { x: clamp(x, 60, WW - 60), y }; }
+/* SOL5b: 쓰러진 만큼 병영이 한 명씩 자동 보충 (낮·밤, 엽전 없음). 병영 위에 생산 막대 */
+function solProd(t, d, dt) { const lv = t.lv, cap = 2 + Math.floor(lv * 1.5) + (G.setBarracks || 0), mine = (G.allies || []).filter(a => a.style === 'soldier' && a.home === t).length, all = (G.allies || []).filter(a => a.style === 'soldier').length, PT = solPT(lv); if (mine < cap && all < soldierMax()) { t.solQ = (t.solQ || 0) + dt; t.solP = Math.min(1, t.solQ / PT); if (t.solQ >= PT) { t.solQ = 0; t.solP = 0; const types = Object.keys(D.SOLDIER).filter(k => D.SOLDIER[k].unlock <= lv); spawnSoldier(t, pick(types)); FX.num(t.x, t.y - 96, '+1', false, '#bfe8ff'); } } else { t.solQ = 0; t.solP = 0; } }
+function solPT(lv) { return Math.max(2, 4.2 - 0.4 * lv); }
+function solDay(dt) { for (const t of G.turrets) { const d = TUR[t.type]; if (d && d.kind === 'barracks' && !(t.seal > 0)) solProd(t, d, dt); } if (G.allies) for (const a of G.allies) if (a.style === 'soldier') updSoldier(a, dt); }
 function kimK(e) { if (!pairOn('p_kim') || !e || e.kimHit) return 1; e.kimHit = 1; FX.num(e.x, e.y - e.hh - 10, '기습!', true, '#ff5a6a'); return 3; }
 /* 장영실 화포 장치 + 자격루 종 */
 function updGadgets(...a) { return __kzT('updGadgets', updGadgets__k, this, a); } /* LAG6-sec */ function updGadgets__k(dt) {
@@ -1528,12 +1534,12 @@ function updSoldier(...a) { return __kzT('updSoldier', updSoldier__k, this, a); 
   if (a.hitT > 0) a.hitT -= dt;
   /* 병사는 집결지 둘레 넓게 적을 찾아 나가 싸운다. 너무 멀리(집결지에서 650 밖) 끌려가면 돌아온다 */
   /* 병사 전진(사용자 11-30): 맵 중간까지 달려 나가 싸우고, 같은 적에 몰리지 않게 나눠 맡고, 처용 쪽 적을 먼저, 다치면(30%) 집결지로 */
-  const SOL_LEASH = 1050; let e = (a.tg && !a.tg.dead && a.tg.hp > 0 && Math.hypot(a.tg.x - a.rx, a.tg.y - a.ry) < SOL_LEASH) ? a.tg : null;
+  /* SOL5c(사용자 11-30): 후퇴·휴식 없음 — 다쳐도 가장 가까운 적과 끝까지 싸운다 */ if (a.outT > 0) { a.outT -= dt; a.y += 70 * dt; a.mv = true; a.fdir = Math.PI / 2; return; }
+  let e = (a.tg && !a.tg.dead && a.tg.hp > 0) ? a.tg : null;
   a.rtT = (a.rtT || 0) - dt;
-  if (a.hp < a.max * 0.3) e = null;
-  else if (!e || a.rtT <= 0) { a.rtT = 0.4 + Math.random() * 0.2; const cnt = new Map(); for (const o of G.allies) if (o !== a && o.style === 'soldier' && o.tg) cnt.set(o.tg, (cnt.get(o.tg) || 0) + 1); let best = null, bs = 1e9; const pp = G.player; for (const o of G.enemies) { if (o.dead || o.hp <= 0) continue; if (Math.hypot(o.x - a.rx, o.y - a.ry) > SOL_LEASH) continue; let sc2 = Math.hypot(o.x - a.x, o.y - a.y) + 170 * (cnt.get(o) || 0); if (pp && Math.hypot(o.x - pp.x, o.y - pp.y) < 320) sc2 -= 180; if (sc2 < bs) { bs = sc2; best = o; } } e = best || e; }
+  if (!e || a.rtT <= 0) { a.rtT = 0.4 + Math.random() * 0.2; const cnt = new Map(); for (const o of G.allies) if (o !== a && o.style === 'soldier' && o.tg) cnt.set(o.tg, (cnt.get(o.tg) || 0) + 1); let best = null, bs = 1e9; const pp = G.player; for (const o of G.enemies) { if (o.dead || o.hp <= 0) continue; /* SOL5d */ let sc2 = Math.hypot(o.x - a.x, o.y - a.y) + 170 * (cnt.get(o) || 0); if (pp && Math.hypot(o.x - pp.x, o.y - pp.y) < 320) sc2 -= 180; if (sc2 < bs) { bs = sc2; best = o; } } e = best || e; }
   a.tg = e;
-  let tx = a.rx, ty = a.ry;
+  let tx, ty; { const ip = solIdle(a); tx = ip.x; ty = ip.y; }   /* SOL5e: 적 없을 때 대기 자리 */
   if (e) {
     const dx = e.x - a.x, dy = e.y - a.y, d = Math.hypot(dx, dy) || 1; a.fdir = Math.atan2(dy, dx);
     if (S.range) { if (d > S.range) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.cd <= 0) { a.cd = S.rate; a.atk = 0.42; const dm = S.dmg * a.k * a.atkM * kimK(e) * (a.type === 's_archer' && actNum() >= 2 ? 1.2 : 1);   /* 2막부터 궁수 불화살 */
@@ -1570,7 +1576,7 @@ function drawAlly(...a) { return __kzT('drawAlly', drawAlly__k, this, a); } /* L
     const S = D.SOLDIER[a.type]; shadowE(a.x, a.y + 2, 14, 0.3);
     const spS = SPR[a.spr], still = spS && spS.still, gal = still && (a.mv || a.atk > 0) ? Math.abs(Math.sin(G.t * 11 + a.rx)) * 5 : (still ? Math.sin(G.t * 2 + a.rx) * 1 : 0); /* 기마병: 정지 그림이라 코드로 달리는 흔들림 */
     const am = mo(a, a.x, a.y, a.fdir, (spS && spS.height) || 60), aan = a.hitT > 0 ? 'hit' : a.atk > 0 ? 'atk' : a.mv ? 'walk' : 'idle', aat = a.atk > 0 ? Math.min(1, 0.25 + 0.75 * (1 - a.atk / 0.42)) : null /* MV2f */, asq = aat != null ? moSquash(aat) : aan === 'idle' ? [1 - Math.sin(G.t * 1.6 + a.rx) * 0.003, 1 + Math.sin(G.t * 1.6 + a.rx) * 0.007] /* IDL1e2 */ : [1, 1];
-    const ok = drawSprite(a.spr, a.x, a.y - gal, { anim: aan, at: aat, ph: aan === 'walk' && !still ? am.ph : null, dir: a.atk > 0 ? dir8(a.fdir) : dirH(am, am.ang), still: aan === 'idle' && !still, /* IDL1e */ t: G.t + a.rx, h: (spS && spS.height) || 60, mode: a.hitT > 0 ? 'white' : null, sx: asq[0], sy: asq[1] });
+    const ok = drawSprite(a.spr, a.x, a.y - gal, { anim: aan, at: aat, ph: aan === 'walk' && !still ? am.ph : null, dir: a.atk > 0 ? dir8(a.fdir) : dirH(am, am.ang), still: aan === 'idle' && !still, /* IDL1e */ t: G.t + a.rx, h: (spS && spS.height) || 60, mode: a.hitT > 0 ? 'white' : null, sx: asq[0], sy: asq[1], alpha: a.outT > 0 ? 1 - a.outT * 0.8 : 1 /* SOL5i */ });
     if (!ok) { const bob = a.mv ? Math.abs(Math.sin(G.t * 12 + a.rx)) * 3 : 0; rrPath(a.x - 11, a.y - 34 - bob, 22, 30, 8); ctx.fillStyle = 'rgb(' + S.col + ')'; ctx.fill(); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2.5; ctx.stroke(); circle(a.x, a.y - 44 - bob, 11); ctx.fillStyle = '#f2d2b0'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#17171a'; ctx.fillRect(a.x - 14, a.y - 56 - bob, 28, 4); ctx.fillRect(a.x - 7, a.y - 64 - bob, 14, 9); if (a.elite) { ctx.fillStyle = '#ffd34a'; ctx.fillRect(a.x - 11, a.y - 22 - bob, 22, 4); } txt(S.n[0], a.x, a.y - 20 - bob, 13, '#fff', 'center', '#1a1410', 3); }
     if (a.hp < a.max) hpBar(a.x - 14, a.y - 74, 28, 4, a.hp / a.max, '#6fdc6a');
     { const AB = { s_sword: [2, '▣', '#9fc7ff'], s_archer: [2, '▲', '#ff9a40'], s_spear: [3, '↑', '#ffe08a'], s_monk: [3, '+', '#8df08a'], s_gun: [4, '»', '#d8d8ff'], s_taoist: [4, '✦', '#f0f0ff'] }[a.type]; if (AB && actNum() >= AB[0]) { circle(a.x + 15, a.y - 70, 7); ctx.fillStyle = 'rgba(10,14,18,.8)'; ctx.fill(); ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = AB[2]; ctx.fillText(AB[1], a.x + 15, a.y - 69.5); ctx.textBaseline = 'alphabetic'; } }   /* 막이 오를수록 생긴 병사 능력 표시 */
@@ -1980,8 +1986,7 @@ function turrets(dt) {
     if (d.kind === 'mine') { if (Math.random() < dt * 0.6) FX.p({ kind: 'glow', x: t.x + rnd(-14, 14), y: t.y - rnd(10, 40), vy: -30, life: 0.8, s: 6, s2: 1, c: '255,220,90' }); continue; }
     const bl = bl0 * 3.4 * tScale() * (1 + 0.04 * Math.max(0, G.ch - 14)) * (1 + 0.1 * skLv('h_yisunsin')) * (1 + 0.4 * (t.lv - 1)) * (1 + 0.2 * fxN('build20')) * (1 + 0.05 * (G.cfg.heroLv - 1)) * chElK(TUR_EL[t.type]), oy = t.y - d.top * 0.75;
     if (d.kind === 'barracks') {
-      t.cd -= dt; const lv = t.lv, cap = 2 + Math.floor(lv * 1.5) + (G.setBarracks || 0), mine = (G.allies || []).filter(a => a.style === 'soldier' && a.home === t).length;
-      if (t.cd <= 0 && mine < cap && isNight() && (G.allies || []).filter(a => a.style === 'soldier').length < soldierMax()) { t.cd = Math.max(2.5, d.rate - lv * 0.9); const types = Object.keys(D.SOLDIER).filter(k => D.SOLDIER[k].unlock <= lv); { const all = (G.allies || []).filter(a => a.style === 'soldier').length, B = Math.min(6, 2 + lv, cap - mine, soldierMax() - all); for (let q = 0; q < B; q++) spawnSoldier(t, pick(types)); if (B > 1) FX.num(t.x, t.y - 96, '+' + B, false, '#bfe8ff'); } }   /* 병영 한 번에 Lv1 3명 → Lv4~ 6명 */
+      solProd(t, d, dt);   /* SOL5f: 쓰러진 만큼 한 명씩 보충 */
       continue;
     }
     if (d.kind === 'heal') {
@@ -2844,6 +2849,7 @@ function drawTurret(...a) { return __kzT('drawTurret', drawTurret__k, this, a); 
     if (t.type === 'well' && Math.random() < 0.08) FX.p({ kind: 'glow', x: x + rnd(-16, 16), y: y - d.top * 0.25 + rnd(-4, 4), life: 0.5, s: 5, s2: 1, c: '170,230,255' });
     if (t.type === 'mine' && Math.random() < 0.12) FX.p({ kind: 'glow', x: x + rnd(-20, 20), y: y - rnd(6, 30), vy: -20, life: 0.7, s: 4, s2: 1, c: '255,225,100' });
     if (t.type === 'talisman') { glowL(x, y - d.top * 0.55, 26, '120,190,255', 0.35 + 0.25 * Math.abs(Math.sin(G.t * 2.3 + x))); }
+    if (t.type === 'barracks' && t.solP > 0) { /* SOL5h: 생산 막대 */ const by = y + 18 - (HOV.barracks || 170) * (1 + 0.07 * Math.min(4, (t.lv || 1) - 1)) - 22; ctx.fillStyle = 'rgba(10,14,18,.8)'; rrPath(x - 48, by - 4, 96, 18, 8); ctx.fill(); ctx.fillStyle = '#bfe8ff'; rrPath(x - 44, by, Math.max(8, 88 * t.solP), 10, 5); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; rrPath(x - 48, by - 4, 96, 18, 8); ctx.stroke(); }
     if (t.type === 'arrow' || t.type === 'barracks') { const fx0 = x + (t.type === 'arrow' ? 26 : 34), fy = y + 18 - d.top * 0.98; ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx0, fy + 16); ctx.lineTo(fx0, fy - 12); ctx.stroke(); ctx.fillStyle = '#c8322a'; ctx.beginPath(); ctx.moveTo(fx0, fy - 12); for (let k = 0; k <= 6; k++) ctx.lineTo(fx0 + k * 3.4, fy - 12 + Math.sin(G.t * 7 - k * 0.8 + x) * 2.2 + k * 0.3); for (let k = 6; k >= 0; k--) ctx.lineTo(fx0 + k * 3.4, fy - 2 + Math.sin(G.t * 7 - k * 0.8 + x) * 2.2 - k * 0.6); ctx.closePath(); ctx.fill(); }
   }
   /* 탑 위 병사: 망루 */
