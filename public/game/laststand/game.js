@@ -2706,7 +2706,8 @@ function bossPhase(e, th) {
   const n = th < .5 ? 10 : 7; for (let i = 0; i < n; i++) { const a = i / n * TAU, ty = pickType(); spawn(ty === 'jet' ? 'robo' : ty, e.x + Math.cos(a) * 40, e.z + Math.sin(a) * 40); }
 }
 function spawnFinal() {
-  if (G.bossOn || G.won) return; G.finalT = G.t; const bk = CH().rush ? CH().rush[0] : CH().boss; if (CH().rush) later(.1, () => banner(`연전 1/${CH().rush.length} · ${ET[bk].boss}`, 2600)); later(1.4, () => radio('boss', 1));
+  // v76(사용자: 은하 원정 보스가 제타 여왕뿐이다): 원정·도전에서 보스를 지정해 보내면 그 보스가 나온다
+  if (G.bossOn || G.won) return; G.finalT = G.t; const cb = G.chal && G.chal.boss && ET[G.chal.boss] ? G.chal.boss : null; const bk = cb || (CH().rush ? CH().rush[0] : CH().boss); if (!cb && CH().rush) later(.1, () => banner(`연전 1/${CH().rush.length} · ${ET[bk].boss}`, 2600)); later(1.4, () => radio('boss', 1));
   const [x, z] = spawnPos(150, 170);
   if (bk && ET[bk]) {
     banner(`결전 · ${ET[bk].boss}`, 3000); sfx.warn(); screenFlash('#c9a8ff', .3, .8);
@@ -3359,7 +3360,7 @@ function kill(e) {
     ring(e.x, e.z, 6, 70, .6, T.col); sfx.boom(); G.shake = 6; G.slow = .35; G.hstop = .1; P.ult = Math.min(100, P.ult + 25 * (P.ultGain || 1)); G.st.big++;
     xfBoom(e.x, e.z, e.t === 'queen' ? 'boss' : 'elite', T.h * .9, 'zeta');
     if (e.vis) dropBossVis(e);
-    if (e === G.boss && CH().rush && (G.rushI = (G.rushI || 0) + 1) < CH().rush.length) { if (e.vis) dropBossVis(e); later(1.2, () => spawnBossK(CH().rush[G.rushI], `연전 ${G.rushI + 1}/${CH().rush.length}`)); return; }
+    if (e === G.boss && !(G.chal && G.chal.boss) && CH().rush && (G.rushI = (G.rushI || 0) + 1) < CH().rush.length) { if (e.vis) dropBossVis(e); later(1.2, () => spawnBossK(CH().rush[G.rushI], `연전 ${G.rushI + 1}/${CH().rush.length}`)); return; }
     if (e.t === 'queen' || e === G.boss) { radio('win', 1); win(); return; }
     radio('big', 1);
     picks.push({ kind: 'chest', x: e.x, z: e.z, t: 0 }); picks.push({ kind: 'heal', x: e.x + 12, z: e.z + 6, t: 0 });
@@ -3533,7 +3534,7 @@ async function startRun() {
   if (!ENEMY.ok && ENEMY.p) { const iv = setInterval(() => { $('#start').textContent = `전장 준비 중 ${Math.round(ENEMY.n / ENEMY.all * 100)}%`; }, 250); try { await ENEMY.p; for (let i = 0; i < 40 && !ENEMY.ok; i++) await new Promise((r) => setTimeout(r, 50)); } catch (e) { } clearInterval(iv); }
   $('#start').textContent = st0; $('#retry').disabled = false;
   const CHN = LS_NEXT; LS_NEXT = null;
-  G.chi = (CHN ? clamp(CHN.ch || 1, 1, CHAPTERS.length) : clamp(save.ch, 1, save.chMax)) - 1; G.threat = CHAPTERS[G.chi].th; leaveLobby(); resetRun(); G.chal = CHN || null; if (CHN && CHN.threat) G.threat = CHN.threat; await setMech(save.mech);
+  G.chi = (CHN ? clamp(CHN.ch || 1, 1, CHAPTERS.length) : clamp(save.ch, 1, save.chMax)) - 1; G.threat = CHAPTERS[G.chi].th; leaveLobby(); resetRun(); G.chal = CHN || null; if (CHN && CHN.threat) G.threat = CHN.threat; try { if (CHN && CHN.boss && ET[CHN.boss]) { if (ET[CHN.boss].virt) loadBossVis(CHN.boss).catch(() => { }); else if (ET[CHN.boss].lazy) ensureLazy(CHN.boss); } } catch (e) { } await setMech(save.mech);
   applyMech(MECH(save.mech)); applyChapterLook(CHAPTERS[G.chi]); P.rr = 2;
   if (G.chal) { if (G.chal.pDmg) P.dmgMul *= G.chal.pDmg; if (G.chal.pHp) { P.maxHp = Math.round(P.maxHp * G.chal.pHp); P.hp = P.maxHp; } if (G.chal.noRegen) P.regen = 0; }
   G.recOk = (CHAPTERS[G.chi].rec || []).includes(MECH(save.mech).cls) || !!MECH(save.mech).allCls; if (G.recOk) { P.dmgMul *= 1.15; P.maxHp = Math.round(P.maxHp * 1.1); P.hp = P.maxHp; }
