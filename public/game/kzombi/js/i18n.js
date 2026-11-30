@@ -503,9 +503,10 @@ P.measureText = function (s) { return mT.call(this, tr(s)); };
 
 /* 화면 글자(DOM) */
 const ATTR = ['title', 'placeholder', 'aria-label', 'data-t'];
+const HKIN = e => { try { return !!(e && e.closest && e.closest('[class*=hkacc]')); } catch (x) { return false; } }; /* FIT1-hkf */
 function walk(n) {
-  if (n.nodeType === 3) { const v = n.data; if (NEED(v)) { /* I18N2w */ const t = tr(v); if (t !== v) n.data = t; } return; }
-  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.id === 'kzLangMenu' || n.id === 'kzLangBtn') return; /* I18N2w2 */
+  if (n.nodeType === 3) { const v = n.data; if (NEED(v)) { /* I18N2w */ const t = tr(v); if (t !== v && !HKIN(n.parentElement)) n.data = t; } return; } /* FIT1-hkt 계정 창 안 글자는 그대로 */
+  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.id === 'kzLangMenu' || n.id === 'kzLangBtn' || (typeof n.className === 'string' && n.className.indexOf('hkacc') >= 0) ) return; /* I18N2w2 */ /* FIT1-hk 계정 창은 통째로 번역돼 있으니 낱말 단위로 건드리지 않음 */
   for (const a of ATTR) { const v = n.getAttribute && n.getAttribute(a); if (v && NEED(v)) { /* I18N2w3 */ const t = tr(v); if (t !== v) n.setAttribute(a, t); } }
   for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
 }
