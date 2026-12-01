@@ -165,7 +165,15 @@ if (window.IS_EN) document.title = 'K Zombi';
   });
   let S;
   function load() {
-    try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { S = fresh(); }
+    { let raw = null, p = null, rec = ''; try { raw = localStorage.getItem(KEY); } catch (e) {} try { p = JSON.parse(raw || 'null'); } catch (e) { p = null; }   /* SEC1-load 깨진 저장: 원문 보관 → 1분 백업으로 되살림 → 계정 기록을 조용히 덮지 않게 동기 표시 지움 */
+      if (raw && (!p || typeof p !== 'object' || Array.isArray(p))) { rec = 'broken'; try { localStorage.setItem('kz_save_broken', raw.slice(0, 400000)); } catch (e) {} try { const b = JSON.parse(localStorage.getItem('kz_save_bak') || 'null'); p = b && typeof b === 'object' && !Array.isArray(b) ? b : null; if (p) rec = 'bak'; } catch (e) { p = null; } try { localStorage.removeItem('hk_sync_kzombi'); } catch (e) {} }
+      S = Object.assign(fresh(), p && typeof p === 'object' && !Array.isArray(p) ? p : {}); const F = fresh(); let fx = 0;
+      for (const k of ['inv', 'team']) if (!Array.isArray(S[k])) { S[k] = F[k]; fx++; }
+      for (const k of ['comps', 'equip', 'stars', 'best', 'chest', 'skills', 'quests']) if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) { S[k] = F[k]; fx++; }
+      for (const k of ['nm', 'a3', 'ax', 'pass', 'plans', 'st', 'wk', 'codex', 'fr', 'ev']) if (S[k] != null && (typeof S[k] !== 'object' || Array.isArray(S[k]))) { delete S[k]; fx++; }
+      for (const k of ['gold', 'jade', 'stone', 'torch', 'lv', 'exp', 'chap', 'sel', 'uid']) if (typeof S[k] !== 'number' || !isFinite(S[k])) { const n = +S[k]; S[k] = typeof S[k] === 'string' && isFinite(n) && S[k] !== '' ? n : F[k]; fx++; }
+      S.inv = S.inv.filter(i => i && typeof i === 'object'); S.team = S.team.filter(x => typeof x === 'string');
+      if (rec || fx) { try { (window.__kzRec = window.__kzRec || []).push(rec || 'type' + fx); } catch (e) {} if (rec) setTimeout(() => { try { toast(rec === 'bak' ? '저장이 깨져 최근 백업으로 되살렸어요' : '저장이 깨져 처음 상태로 열었어요. 로그인했다면 계정 기록을 고를 수 있어요'); } catch (e) {} }, 2500); } }
     fixComps();
     if (!S.paceV) { try { const g = {}, st = o => o || {}; if (!localStorage.getItem(KEY)) throw 0; let pv = (S.stars && S.stars[30] || 0) >= 2; if (pv) g.nm = 1; pv = pv && (st(S.nm && S.nm.stars)[30] || 0) >= 1; if (pv) g[3] = 1; for (let N = 4; N <= 10 && pv; N++) { const P = N - 1 === 3 ? S.a3 : S.ax && S.ax[N - 1]; pv = !!(P && (st(P.stars)[30] || 0) >= 1); if (pv) g[N] = 1; } S.gOld = g; } catch (e) { S.gOld = {}; } S.paceV = 1; }   /* PACE12: 진행 속도 개편 전 열린 막은 계속 열림(소급 금지) */
     if ((S.gearV || 0) < 2) { for (const i of (S.inv || [])) { if (i.g === 5) i.g = 6; if (i.t == null) i.t = 1; } S.gearV = 2; }   /* 장비 개편: 옛 신화(5)→새 신화(6), 가진 장비는 그대로(T1) */
@@ -182,7 +190,9 @@ if (window.IS_EN) document.title = 'K Zombi';
     }
   }
   function fixComps() { for (const c of COMPS) { if (!S.comps[c.id]) S.comps[c.id] = { own: c.id === 'dokkaebi', lv: 1, sh: 0, star: 1 }; if (!S.comps[c.id].star) S.comps[c.id].star = 1; } S.team = S.team.filter(id => COMP[id]); }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  let svBak = 0, svWarn = 0;   /* SEC1-save 1분마다 백업(kz_save_bak, 계정 동기 대상 아님) · 용량 초과면 백업 지우고 다시 · 그래도 안 되면 한 번 알림 */
+  function save() { let s = ''; try { s = JSON.stringify(S); localStorage.setItem(KEY, s); } catch (e) { if (!s) return; try { localStorage.removeItem('kz_save_bak'); localStorage.removeItem('kz_save_broken'); localStorage.setItem(KEY, s); } catch (e2) { if (!svWarn++) setTimeout(() => { try { toast('저장 공간이 꽉 차 저장하지 못했어요. 브라우저 저장 공간을 비워 주세요'); } catch (e3) {} }, 0); } return; }
+    if (Date.now() - svBak > 60000) { svBak = Date.now(); try { localStorage.setItem('kz_save_bak', s); } catch (e) {} } }
   const WKIND = ['bow', 'nogi', 'jochong', 'seungja'], WN = { bow: '각궁', nogi: '수노기', jochong: '조총', seungja: '승자총통' };
   const SETS = { cheoyong: { n: '처용 세트', c: '#ff8a6a', b: ['공격력 +8%', '처용 진노 대기 -20%', '처용무로 시작'] }, mugwan: { n: '무관 세트', c: '#8ac8ff', b: ['체력 +10%', '받는 피해 -10%', '병영 병사 +2'] }, seonbi: { n: '선비 세트', c: '#b9f08a', b: ['경험치 +10%', '카드 다시 뽑기 +1', '공격 기술 하나로 시작'] } };
   const SG = { manpa: { slot: 'weapon', w: 'manpa', n: '만파식적', img: 's_manpa', d: '피리 소리가 부채꼴 음파로 퍼져 적을 밀어내고 뚫어요.' }, chilji: { slot: 'weapon', w: 'chilji', n: '칠지도', img: 's_chilji', d: '일곱 갈래 검기를 한꺼번에 날려요.' }, cheonbu: { slot: 'norigae', n: '천부인', img: 's_cheonbu', d: '모든 능력치가 크게 오르는 하늘의 신물이에요.' } };
@@ -1968,7 +1978,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="row"><div class="btn y" data-act="frInvite">친구 초대하기</div><div class="btn g" data-act="friend">친구에게 받기</div></div><div class="row"><div class="btn r" data-act="buy" data-v="torch30">옥 40으로 30개</div></div>');
   }
   /* 온라인 계정(hankuk-in.com 에서만): 순위표용 */
-  (function loadAccount() { /* REC1-acc 계정(account-core.js)은 게임 스크립트가 다 뜬 뒤 따로 불러옴. 실패하면 3초·6초 뒤 다시(주소 바꿔), 10초 넘게 걸리면 기록만. 끝내 못 오면 손님 모드 그대로(로그인·순위표만 안 됨) */ try { if (!/hankuk-in\.com$/.test(location.hostname) || document.querySelector('script[src*="/game/account.js"]') || window.HKAccount) return; window.__HKACC_CFG = window.__HKACC_CFG || { game: 'kzombi', prefix: 'jz_save' }; let n = 0; const st = (a, b, c) => { try { window.kzStep && window.kzStep(a, b, c); } catch (e) {} }; const go = () => { if (window.HKAccount) return; const t0 = Date.now(), to = setTimeout(() => st('acc_slow', n), 10000); import('/game/account-core.js?v=' + Math.floor(Date.now() / 600000) + (n ? '&r=' + n : '')).then(() => { clearTimeout(to); if (n || Date.now() - t0 > 10000) st('acc_ok', n, Date.now() - t0); }, e => { clearTimeout(to); n++; if (window.HKAccount) return; if (n <= 2) setTimeout(go, 3000 * n); else { window.__kzAccFail = 1; st('acc_fail', n, String(e && e.message || e).slice(0, 50)); } }); }; if (document.readyState !== 'loading') setTimeout(go, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0), { once: true }); } catch (e) {} })();
+  (function loadAccount() { try { if (!/hankuk-in\.com$/.test(location.hostname) || document.querySelector('script[src*="/game/account.js"]')) return; const s = document.createElement('script'); s.type = 'module'; s.src = '/game/account.js'; s.dataset.game = 'kzombi'; s.dataset.prefix = 'jz_save'; document.head.appendChild(s); } catch (e) {} })();
 
 
   /* ---------------- 계정: HANKUKIN PLAY 공용 계정(Anibrix·ASCEND와 같은 Firebase) + 구글 로그인 ----------------
