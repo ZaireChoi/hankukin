@@ -58,7 +58,7 @@
       else [].forEach.call(B.children, function (c) { var keep = rift && (c === rift || c.contains(rift)); c.style.display = keep ? '' : 'none'; });
     }
     if (FX.k === 'shop') shopCats(B);
-    if (FX.k === 'summon') sumCats(B);
+    if (FX.k === 'summon') { sumView(B); pullWin(); }
   };
   // hunting grounds as one screen of picture tiles (Blue Archive stage select): name, level band, field boss, one tag; tap = the zone's own Hunt button
   var huntGrid = function (B) {
@@ -126,6 +126,44 @@
     box.innerHTML = cards;
     [].forEach.call(box.querySelectorAll('.kC'), function (c) { var i = +c.getAttribute('data-i'), b = c.querySelector('.kBuy'); if (b) b.onclick = function () { var ob = src[i].querySelector('button'); if (ob) ob.click(); }; var im = c.querySelector('.kA img'); if (/saber_red/.test(im.src) && window.__frHero) { try { window.__frHero('mech3', function (u) { im.src = u; }); } catch (e) { } } });
   };
+
+  // v4.70 summon: our own gacha screen (user: the summon screen was concept level). Banner rail, ONE big banner with featured art,
+  // rates, pity bars and weekly count, 1x / 10x at a fixed place; pull results open in their own centred window.
+  var SUMI = 0;
+  var KK = function (ko, en) { return { ko: ko, en: en }; };
+  var SUMMETA = {
+    prem: { c: '#ffd166', sub: KK('신화 · 전설 기체 확률 상승 배너', 'Rate-up banner for Mythic & Legendary frames'), hero: 'fed_myth_libertas', tag: KK('한정', 'LIMITED') },
+    mech: { c: '#7df9ff', sub: KK('기동전사 부품과 설계도', 'Frame parts and blueprints'), hero: 'fed_leg_orion', tag: KK('상시', 'STANDARD') },
+    link: { c: '#ff9bf0', sub: KK('링크 안드로이드 동료', 'Link android companions'), img: 'models/vn/sera_base.webp', tag: KK('상시', 'STANDARD') },
+    gear: { c: '#ff9b40', sub: KK('무기 · 방패 · 날개 · 미사일 · 드론', 'Weapons · shields · wings · missiles · drones'), hero: 'm_striker', tag: KK('상시', 'STANDARD') },
+    skill: { c: '#c58cff', sub: KK('궁극 · 링크 특수 · 정신 기술', 'Ultimate · link · psychic skills'), img: 'models/thumbs/u_starswarm.jpg', round: 1, tag: KK('상시', 'STANDARD') }
+  };
+  var HEROC = {};
+  var sumView = function (B) {
+    var ban = B.querySelector('.ban'); if (!ban) return; var bs = [].slice.call(ban.children); if (!bs.length) return; if (SUMI >= bs.length) SUMI = 0;
+    var box = $('fxSum2'); if (!box || box.parentNode !== B) { box = document.createElement('div'); box.id = 'fxSum2'; B.appendChild(box); box.__sig = ''; }
+    var data = bs.map(function (b) { var t = (b.querySelector('h3') || b).textContent.trim(), sm = (b.querySelector('.small') || {}).textContent || '', pe = b.querySelector('[data-p]'), p = pe ? pe.getAttribute('data-p') : '';
+      var m = function (re) { var x = sm.match(re); return x ? [+x[1], +x[2]] : null; };
+      return { t: t, p: p, rates: sm.split('·').filter(function (x) { return /%/.test(x); }).map(function (x) { return x.trim(); }).join(' · '), pity: m(/천장 (\d+)\s*\/\s*(\d+)/), myth: m(/신화 확정 (\d+)\s*\/\s*(\d+)/), week: m(/이번 주 (\d+)\s*\/\s*(\d+)/), btns: [].slice.call(b.querySelectorAll('[data-p]')).map(function (x) { return { n: x.getAttribute('data-n'), h: x.innerHTML.replace(/^\s*\d+회\s*/, '') }; }) }; });
+    var top = B.firstElementChild, smalls = top ? top.querySelectorAll('.small') : [], bal = smalls.length > 1 ? smalls[1].innerHTML : '';
+    var sig = SUMI + '|' + JSON.stringify(data) + bal; if (box.__sig === sig) return; box.__sig = sig;
+    var d = data[SUMI], M = SUMMETA[d.p] || SUMMETA.mech;
+    var bar = function (lab, v) { if (!v) return ''; var pc = Math.min(100, Math.round(v[0] / v[1] * 100)); return '<div class="sbar"><span>' + lab + '</span><i><em style="width:' + pc + '%"></em></i><b>' + v[0] + ' / ' + v[1] + '</b></div>'; };
+    box.innerHTML = '<div class="sr">' + data.map(function (x, i) { var mm = SUMMETA[x.p] || SUMMETA.mech; return '<button data-i="' + i + '" style="--c:' + mm.c + '"' + (i === SUMI ? ' class="on"' : '') + '><small>' + tx(mm.tag) + '</small>' + x.t + '</button>'; }).join('') + '</div>' +
+      '<div class="sb" style="--c:' + M.c + '"><div class="art' + (M.round ? ' rd' : '') + '"><img alt="" id="sbImg"' + (M.img ? ' src="' + M.img + '"' : '') + '></div>' +
+      '<div class="si"><span class="stg">' + tx(M.tag) + '</span><b class="stt">' + d.t + '</b><div class="ssb">' + tx(M.sub) + '</div>' + (d.rates ? '<div class="srt">' + d.rates + '</div>' : '') +
+      '<div class="sbars">' + bar(L2('천장', 'Pity'), d.pity) + bar(L2('신화 확정', 'Mythic'), d.myth) + bar(L2('이번 주', 'This week'), d.week) + '</div></div>' +
+      '<div class="sact"><button class="sodds">' + L2('확률표', 'Rates') + '</button>' + d.btns.map(function (x) { return '<button class="spull' + (x.n === '10' ? ' ten' : '') + '" data-n="' + x.n + '"><small>' + (x.n === '10' ? L2('10회 소환', 'Summon x10') : L2('1회 소환', 'Summon x1')) + '</small><b>' + x.h + '</b></button>'; }).join('') + '</div></div>';
+    [].forEach.call(box.querySelectorAll('.sr button'), function (b) { b.onclick = function () { SUMI = +b.getAttribute('data-i'); sumView(B); }; });
+    [].forEach.call(box.querySelectorAll('.spull'), function (b) { b.onclick = function () { var o = bs[SUMI].querySelector('[data-n="' + b.getAttribute('data-n') + '"]'); if (o) o.click(); setTimeout(function () { box.__sig = ''; sumView(B); }, 300); }; });
+    var ob = $('oddsBtn'), sb = box.querySelector('.sodds'); if (sb) { if (ob) sb.onclick = function () { ob.click(); }; else sb.remove(); }
+    var im = box.querySelector('#sbImg'); if (M.hero && window.__frHero) { if (HEROC[M.hero]) im.src = HEROC[M.hero]; else try { window.__frHero(M.hero, function (u) { HEROC[M.hero] = u; if (im.isConnected) im.src = u; }); } catch (e) { } }
+  };
+  var pullWin = function () {
+    var pr = $('pullRes'), rp = $('rpg'), x = $('pullX'); var open = pr && rp && rp.classList.contains('fx-summon') && pr.children.length > 0;
+    if (open && !x) { x = document.createElement('button'); x.id = 'pullX'; x.textContent = L2('확인', 'OK'); x.onclick = function () { var p = $('pullRes'); if (p) p.innerHTML = ''; x.remove(); }; document.body.appendChild(x); }
+    if (!open && x) x.remove();
+  };
   var SHOPC = 'pkg';
   var shopCats = function (B) {
     var hg = B.querySelector('.hg'); if (!hg) return;
@@ -192,6 +230,24 @@
       '#rpg.fx #rpgTabs,#rpg.fx #rpgDaily,#rpg.fx #rpgM,#rpg.fx #rpgLang{display:none!important}body #rpg.fx #rpgBody{left:0!important}' +
       'body #rpg.fx .panel{position:fixed!important;inset:0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;border-radius:0!important}body #rpg.fx #rpgBody{position:fixed!important;left:0!important;right:0!important;top:var(--fxTop,52px)!important;bottom:0!important;max-height:none!important;margin:0!important}' +
       'body #rpg.fx-hunt #rpgBody{overflow:hidden!important}' +
+      'body #rpg.fx-summon #rpgBody{display:block!important}#rpg.fx-summon #rpgBody>*:not(#fxSum2):not(#pullRes){display:none!important}#rpg.fx-summon #pullRes:empty{display:none!important}' +
+      '#fxSum2{position:absolute;top:clamp(6px,1.6vh,12px);bottom:max(clamp(12px,3.4vh,22px),env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:grid;grid-template-columns:clamp(118px,15vw,190px) minmax(0,1fr);gap:clamp(8px,1.4vw,14px)}' +
+      '#fxSum2 .sr{display:flex;flex-direction:column;gap:6px;min-height:0}#fxSum2 .sr button{all:unset;box-sizing:border-box;cursor:pointer;padding:clamp(6px,1.6vh,11px) 12px;border-radius:11px;font-weight:800;font-size:clamp(11px,2.5vh,14px);line-height:1.25;color:#cfd8ea;border:1px solid rgba(255,255,255,.1);background:rgba(10,16,30,.6);position:relative;word-break:keep-all}#fxSum2 .sr button small{display:block;font-size:clamp(9px,1.9vh,10.5px);letter-spacing:.14em;color:var(--c);opacity:.85}' +
+      '#fxSum2 .sr button.on{color:#fff;border-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent),rgba(10,16,30,.6));box-shadow:0 0 16px color-mix(in srgb,var(--c) 25%,transparent)}' +
+      '#fxSum2 .sb{position:relative;min-height:0;border-radius:18px;overflow:hidden;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:radial-gradient(ellipse at 72% 85%,color-mix(in srgb,var(--c) 32%,transparent),transparent 55%),radial-gradient(ellipse at 70% 40%,rgba(90,150,255,.22),transparent 62%),repeating-linear-gradient(90deg,rgba(140,180,255,.045) 0 1px,transparent 1px 30px),repeating-linear-gradient(0deg,rgba(140,180,255,.045) 0 1px,transparent 1px 30px),linear-gradient(120deg,#0a1020 0%,#111a33 55%,#0a0f1e 100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:minmax(0,1fr) auto}' +
+      '#fxSum2 .art{grid-column:2;grid-row:1 / span 2;position:relative;min-height:0}#fxSum2 .art img{position:absolute;left:0;top:2%;width:98%;height:98%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6)) drop-shadow(0 0 24px color-mix(in srgb,var(--c) 30%,transparent))}' +
+      '#fxSum2 .art.rd img{left:12%;top:12%;width:76%;height:76%;object-fit:cover;object-position:50% 50%;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 40px var(--c)}' +
+      '#fxSum2 .si{grid-column:1;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,1vh,8px);padding:clamp(12px,3vh,26px) 0 0 clamp(14px,2vw,26px);position:relative;z-index:1}' +
+      '#fxSum2 .stg{align-self:flex-start;font-size:clamp(10px,2.1vh,12px);font-weight:900;letter-spacing:.14em;padding:3px 10px;border-radius:6px;background:var(--c);color:#111}' +
+      '#fxSum2 .stt{font-size:clamp(22px,6vh,40px);font-weight:900;line-height:1.1;text-shadow:0 2px 14px rgba(0,0,0,.6);word-break:keep-all}#fxSum2 .ssb{font-size:clamp(11px,2.5vh,14px);color:#cfd8ea}#fxSum2 .srt{align-self:flex-start;font-size:clamp(10px,2.3vh,13px);font-weight:800;color:var(--c);padding:3px 10px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:rgba(5,8,15,.6)}' +
+      '#fxSum2 .sbars{display:flex;flex-direction:column;gap:clamp(3px,.9vh,7px);margin-top:auto;max-width:360px}#fxSum2 .sbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:clamp(10px,2.2vh,12px);color:#b7c3da}#fxSum2 .sbar i{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}#fxSum2 .sbar em{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c))}#fxSum2 .sbar b{font:800 clamp(10px,2.2vh,12px) Rajdhani,sans-serif;color:#fff}' +
+      '#fxSum2 .sact{grid-column:1;grid-row:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:clamp(8px,2vh,16px) 0 clamp(10px,2.4vh,20px) clamp(14px,2vw,26px);position:relative;z-index:1}' +
+      '#fxSum2 .sodds{all:unset;cursor:pointer;font-size:clamp(10px,2.2vh,12px);font-weight:800;color:#cfd8ea;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2)}#fxSum2 .sbal{font:800 clamp(11px,2.4vh,13px) Rajdhani,"Noto Sans KR",sans-serif;color:#ffd166}' +
+      '#fxSum2 .spull{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:clamp(96px,13vw,150px);padding:clamp(5px,1.3vh,9px) 14px;border-radius:12px;background:linear-gradient(180deg,#f2f6fb,#aab8cc);color:#0a1322}#fxSum2 .spull small{font-size:clamp(10px,2.1vh,11.5px);font-weight:800;opacity:.75}#fxSum2 .spull b{font:900 clamp(14px,3.4vh,19px) Rajdhani,"Noto Sans KR",sans-serif;display:flex;align-items:center;gap:4px}#fxSum2 .spull.ten{background:linear-gradient(180deg,#ffe08a,#e0b04a);color:#1a1204}' +
+      '@media (max-aspect-ratio:4/3){#fxSum2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#fxSum2 .sr{flex-direction:row;flex-wrap:wrap}#fxSum2 .sr button{flex:1 1 30%}#fxSum2 .sb{grid-template-columns:minmax(0,1fr) minmax(0,52%)}}' +
+      '#rpg.fx-summon #pullRes:not(:empty){position:fixed!important;inset:0!important;z-index:60;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(150px,18vw),1fr));align-content:center;justify-content:center;gap:10px;padding:10vh 6vw 14vh;background:radial-gradient(ellipse at 50% 40%,rgba(60,90,160,.35),transparent 60%),rgba(3,6,12,.95);margin:0!important}' +
+      '#rpg.fx-summon #pullRes .cd{animation:pullIn .45s ease both;min-height:0}#rpg.fx-summon #pullRes .cd img{background:radial-gradient(ellipse at 50% 80%,rgba(255,186,90,.25),transparent 60%),#0b1121}@keyframes pullIn{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}' +
+      '#pullX{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:9999;padding:12px 44px;border-radius:12px;border:0;font-weight:900;font-size:16px;color:#1a1204;background:linear-gradient(180deg,#ffe08a,#e0b04a);cursor:pointer}' +
       'body #rpg.fx-summon #rpgBody{overflow:hidden!important;display:grid!important;grid-template-columns:clamp(110px,14vw,180px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.4vh,12px) clamp(10px,1.4vw,16px);padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(14px,4vh,24px),env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important}' +
       '#rpg.fx-summon #rpgBody>div:first-child{grid-column:2;grid-row:1;margin:0!important}#rpg.fx-summon #fxSum{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;gap:6px;order:-1}' +
       '#fxSum button{all:unset;box-sizing:border-box;cursor:pointer;padding:clamp(7px,2vh,13px) 12px;border-radius:10px;font-weight:800;font-size:clamp(11px,2.6vh,14px);color:#9fb0cc;border:1px solid transparent;position:relative}#fxSum button.on{color:#fff;background:linear-gradient(90deg,rgba(255,209,102,.16),rgba(255,209,102,.03));border-color:rgba(255,209,102,.35)}#fxSum button.on:before{content:"";position:absolute;left:-1px;top:22%;bottom:22%;width:3px;border-radius:3px;background:#ffd166}' +

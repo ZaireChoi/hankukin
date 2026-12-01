@@ -14,7 +14,7 @@
   var SA = 'max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))';
   var GEAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var css = function () {
-    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '468b') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '468b');
+    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '470') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '470');
     var Q = '#sqOv>div>:nth-child(';
     s.textContent =
       /* ---------------- squad dungeon ---------------- */
@@ -83,7 +83,22 @@
       /* shared art backdrop behind frame / pilot / android pictures: hangar light instead of empty boxes */
       '#wingOv [data-wk] img,#duOv>div>:nth-child(4)>*>:first-child,body #garage .roster .fc,#pilotDos .pd-card img,#sqOv>div>:nth-child(6)>div>img,#sqRoster img{background:radial-gradient(ellipse at 50% 92%,rgba(255,186,90,.30),transparent 52%),radial-gradient(ellipse at 50% 35%,rgba(90,150,255,.30),transparent 68%),repeating-linear-gradient(90deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),linear-gradient(180deg,#17223c 0%,#0b1121 72%,#070b16 100%)!important}' +
       '#duOv>div>:nth-child(4)>*>:first-child{border-radius:10px;overflow:hidden}#duOv>div>:nth-child(4) img{mix-blend-mode:lighten}' +
-            /* ---------------- missions / mail / records / game info: full screen, rail on the left, two-column lists, no scrolling ---------------- */
+            /* ---------------- expedition tabs (galaxy map / quests / collection / archive): two columns, lists page instead of scrolling ---------------- */
+      '#rpg[data-tab] #rpgBody{overflow:hidden!important}' +
+      '#rpg[data-tab="map"] #rpgBody{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(240px,33vw,420px);grid-template-rows:auto minmax(0,1fr);gap:8px 12px}' +
+      '#rpg[data-tab="map"] #rpgBody>.ns-btn{grid-column:2;grid-row:1;margin:0!important;width:auto!important}#rpg[data-tab="map"] #gmap{grid-column:1;grid-row:1 / span 2;height:auto!important;min-height:0;margin:0!important}#rpg[data-tab="map"] #epiP{grid-column:2;grid-row:2;min-height:0;overflow:hidden;margin:0!important}' +
+      '#rpg[data-tab="map"] #epiP .chc{height:100%;box-sizing:border-box;overflow:hidden}' +
+      '#rpg[data-tab="quest"] #rpgBody>.hg,#rpg[data-tab="arc"] #rpgBody>.hg{height:100%;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0!important;max-width:none!important}' +
+      '#rpg[data-tab="arc"] #rpgBody{display:flex!important;flex-direction:column;gap:8px}#rpg[data-tab="arc"] #rpgBody>.hg{flex:1;min-height:0;height:auto}' +
+      '#rpg[data-tab="quest"] .hg>div,#rpg[data-tab="arc"] .hg>div{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:clamp(4px,1vh,8px);padding-bottom:30px!important;margin:0!important}' +
+      '#rpg[data-tab="quest"] .hg>div>*,#rpg[data-tab="arc"] .hg>div>*{margin:0!important;flex:0 0 auto}#rpg[data-tab="quest"] .hg .epi,#rpg[data-tab="arc"] .hg .epi{padding:clamp(5px,1.4vh,10px) 12px!important}' +
+      '#rpg[data-tab="arc"] .hg>div>.epi{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
+      '#rpg[data-tab="dex"] #rpgBody{display:flex!important;flex-direction:column;gap:8px}#rpg[data-tab="dex"] #rpgBody>*{margin:0!important}#rpg[data-tab="dex"] #rpgBody>h3{display:none}' +
+      '#rpg[data-tab="dex"] #rpgBody>.dxOff{display:none!important}#rpg[data-tab="dex"] #rpgBody>.cards{position:relative;flex:1;min-height:0;overflow:hidden;align-content:start;grid-template-columns:repeat(auto-fill,minmax(clamp(70px,9vw,104px),1fr))!important;gap:6px!important;padding-bottom:30px!important}' +
+      '#rpg[data-tab="dex"] .cards .cd{padding:4px!important;min-height:0}#rpg[data-tab="dex"] .cards .cd img{height:clamp(44px,12vh,84px)!important;width:100%!important;object-fit:contain!important}#rpg[data-tab="dex"] .cards .cd small,#rpg[data-tab="dex"] .cards .cd div+div{font-size:10px!important}' +
+      '#dxTabs{display:flex;gap:6px;flex:0 0 auto}#dxTabs button{all:unset;cursor:pointer;padding:6px 14px;border-radius:99px;font-weight:800;font-size:clamp(11px,2.5vh,13px);color:#9fb0cc;border:1px solid rgba(255,255,255,.16)}#dxTabs button.on{color:#ffd166;border-color:#ffd166;background:rgba(255,209,102,.1)}' +
+      '.pgBar{position:absolute;right:6px;bottom:2px;display:flex;align-items:center;gap:8px;font:800 12px Rajdhani,"Noto Sans KR",sans-serif;color:#cfd8ea;z-index:2}.pgBar button{all:unset;cursor:pointer;width:26px;height:24px;display:grid;place-items:center;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(8,12,22,.8);font-size:15px}.pgBar button[disabled]{opacity:.3;cursor:default}' +
+      /* ---------------- missions / mail / records / game info: full screen, rail on the left, two-column lists, no scrolling ---------------- */
       '#m3ov{padding:0!important}#m3ov .m3p{position:fixed!important;inset:0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;border-radius:0!important;overflow:hidden!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;gap:clamp(5px,1.2vh,9px) clamp(8px,1.2vw,14px);padding:' + SA + '!important;padding-left:calc(max(14px,env(safe-area-inset-left)) + clamp(110px,14vw,170px) + 14px)!important}' +
       '#m3ov .m3p>div:first-child{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding-right:96px;margin-left:calc(-1 * (clamp(110px,14vw,170px) + 14px))!important}#m3ov .m3p>div:first-child h3{margin:0!important;font-size:clamp(17px,4vh,24px)!important}#m3ov .m3p>div:first-child #m3x{margin-left:auto}' +
       '#m3ov .m3tabs button{flex:0 0 auto!important;height:auto!important;min-height:0!important}#m3ov .m3p #m3All,body #m3ov #m3All.pri{position:absolute!important;top:auto!important;right:auto!important;left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:clamp(110px,14vw,170px);margin:0!important;z-index:2}' +
@@ -162,8 +177,39 @@
         var lim = innerHeight - 8; for (var g = 0; g < 14 && cur.getBoundingClientRect().bottom > lim && fs > 7.5; g++) { fs -= .5; cur.style.fontSize = fs + 'px'; [].forEach.call(cur.querySelectorAll('table,td,th,small,b,div,span'), function (z) { z.style.fontSize = fs + 'px'; z.style.lineHeight = '1.25'; }); } }
     } else if (rail) rail.style.display = 'none';
   };
-  var run = function () { css(); try { squad(); } catch (e) { } var g = $('garage'); if (g) try { bolt(g); clean(g); } catch (e) { } var gw = $('gw348'); if (gw) try { names(gw); clean(gw); } catch (e) { } var wo = $('wingOv'); if (wo) try { clean(wo); } catch (e) { } try { info(); } catch (e) { } ['m3ov', 'ml348', 'gi348', 'ev348'].forEach(function (id) { var x = $(id); if (x) try { clean(x); } catch (e) { } }); ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
+  // ---- pager: a list that does not fit its box shows one page at a time with ‹ n/m › (no scrolling)
+  var pager = function (box, items) {
+    if (!box || !items.length) return; var key = items.length + ':' + box.clientHeight + ':' + box.clientWidth;
+    if (box.__pk !== key) { box.__pk = key; box.__pg = 0; items.forEach(function (it) { it.style.display = ''; }); var bar0 = box.querySelector(':scope > .pgBar'); if (bar0) bar0.style.display = 'none';
+      var lim = box.getBoundingClientRect().bottom - 30, fit = items.filter(function (it) { return it.getBoundingClientRect().bottom <= lim + 1; }).length; box.__per = fit >= items.length ? 0 : Math.max(1, fit); }
+    var per = box.__per, bar = box.querySelector(':scope > .pgBar');
+    if (!per) { if (bar) bar.style.display = 'none'; items.forEach(function (it) { if (it.style.display === 'none') it.style.display = ''; }); return; }
+    var pages = Math.ceil(items.length / per); if (box.__pg >= pages) box.__pg = pages - 1;
+    items.forEach(function (it, i) { var v = Math.floor(i / per) === box.__pg ? '' : 'none'; if (it.style.display !== v) it.style.display = v; });
+    if (!bar) { bar = document.createElement('div'); bar.className = 'pgBar'; bar.innerHTML = '<button data-d="-1">‹</button><span></span><button data-d="1">›</button>'; box.appendChild(bar); [].forEach.call(bar.querySelectorAll('button'), function (b) { b.onclick = function (e) { e.stopPropagation(); box.__pg = Math.max(0, Math.min(Math.ceil(box.__n / box.__per) - 1, box.__pg + (+b.getAttribute('data-d')))); expTabs(); }; }); }
+    box.__n = items.length; bar.style.display = ''; bar.querySelector('span').textContent = (box.__pg + 1) + ' / ' + pages; bar.children[0].disabled = box.__pg === 0; bar.children[2].disabled = box.__pg >= pages - 1;
+  };
+  var DXC = 0;
+  var expTabs = function () {
+    var rp = $('rpg'); if (!rp) return; var B = $('rpgBody');
+    if (rp.classList.contains('hidden') || rp.classList.contains('fx') || !B) { if (rp.hasAttribute('data-tab')) rp.removeAttribute('data-tab'); return; }
+    var on = [].slice.call(document.querySelectorAll('#rpgTabs button')).filter(function (b) { return b.classList.contains('on'); })[0], t = '';
+    if (on) { var tx0 = on.textContent; t = /은하 지도|Galaxy/.test(tx0) ? 'map' : /퀘스트|Quest/.test(tx0) ? 'quest' : /도감|Collection/.test(tx0) ? 'dex' : /기록 보관소|Archive/.test(tx0) ? 'arc' : ''; }
+    if (!t) { if (rp.hasAttribute('data-tab')) rp.removeAttribute('data-tab'); return; }
+    if (rp.getAttribute('data-tab') !== t) { rp.setAttribute('data-tab', t); if (t === 'map') setTimeout(function () { try { dispatchEvent(new Event('resize')); } catch (e) { } }, 60); }
+    if (t === 'quest' || t === 'arc') { [].forEach.call(B.querySelectorAll(':scope > .hg > div'), function (col) { var its = [].slice.call(col.children).filter(function (c) { return !c.classList.contains('pgBar') && !/^H3$/.test(c.tagName) && c.offsetHeight >= 0 && !(c.children.length === 0 && (c.textContent || '').length < 30 && c === col.firstElementChild); }); pager(col, its); }); }
+    if (t === 'dex') {
+      var hs = [].slice.call(B.querySelectorAll(':scope > h3')), secs = [];
+      hs.forEach(function (h) { var nx = h.nextElementSibling; secs.push({ h: h, el: nx }); });
+      if (secs.length) { if (DXC >= secs.length) DXC = 0; var bar = $('dxTabs'); if (!bar || bar.parentNode !== B) { bar = document.createElement('div'); bar.id = 'dxTabs'; B.insertBefore(bar, B.firstChild); bar.__h = ''; }
+        var hh = secs.map(function (s0, i) { return '<button data-i="' + i + '"' + (i === DXC ? ' class="on"' : '') + '>' + s0.h.textContent.trim().replace(/ · 숨겨진 퀘스트.*/, '') + '</button>'; }).join('');
+        if (bar.__h !== hh) { bar.__h = hh; bar.innerHTML = hh; [].forEach.call(bar.querySelectorAll('button'), function (b) { b.onclick = function () { DXC = +b.getAttribute('data-i'); expTabs(); }; }); }
+        secs.forEach(function (s0, i) { if (s0.el) s0.el.classList.toggle('dxOff', i !== DXC); });
+        var cur = secs[DXC] && secs[DXC].el; if (cur && cur.classList.contains('cards')) pager(cur, [].slice.call(cur.children).filter(function (c) { return !c.classList.contains('pgBar'); })); }
+    }
+  };
+  var run = function () { css(); try { squad(); } catch (e) { } var g = $('garage'); if (g) try { bolt(g); clean(g); } catch (e) { } var gw = $('gw348'); if (gw) try { names(gw); clean(gw); } catch (e) { } var wo = $('wingOv'); if (wo) try { clean(wo); } catch (e) { } try { info(); } catch (e) { } try { expTabs(); } catch (e) { } ['m3ov', 'ml348', 'gi348', 'ev348'].forEach(function (id) { var x = $(id); if (x) try { clean(x); } catch (e) { } }); ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
   var pend = false; new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; if ($('sqOv') || $('arLobby') || $('duOv') || $('garage') || $('gw348') || $('wingOv') || $('m3ov') || $('ml348') || $('gi348') || $('ev348')) run(); }); }).observe(document.body, { childList: true, subtree: true });
-  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv') || $('garage') || $('gw348') || $('wingOv') || $('m3ov') || $('ml348') || $('gi348') || $('ev348')) run(); }, 700);
+  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv') || $('garage') || $('gw348') || $('wingOv') || $('m3ov') || $('ml348') || $('gi348') || $('ev348')) run(); try { expTabs(); } catch (e) { } }, 400);
   css();
 })();
