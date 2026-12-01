@@ -26,5 +26,7 @@
       return r;
     };
   };
-  setInterval(function () { try { hook(); } catch (e) { } }, 1000);
+  // toasts that arrive on the result screen (blueprints, unlocks) used to sit on top of the title line: move them to the bottom there
+  var st = document.createElement('style'); st.textContent = 'body.rsOn #toast{top:auto!important;bottom:9vh!important}'; document.head.appendChild(st);
+  setInterval(function () { try { hook(); var b = document.getElementById('rsBody'), on = !!(b && b.offsetParent !== null); document.body.classList.toggle('rsOn', on); } catch (e) { } }, 300);
 })();
