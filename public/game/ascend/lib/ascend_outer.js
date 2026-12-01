@@ -66,8 +66,8 @@
     // v4.93: each hunting ground follows its planet - ruined city, scrap world, crystal ice, the void
     z_ruin: { b: 'dune', c: 'ruin', rock: 0x5a5650, outer: 0x6e6a60, sky: [[.1, .1, .12], [.34, .32, .3], [.72, .64, .54]], hemi: [0xe8e0d8, 0x3a3430, 1.05], sun: [0xffe0c0, 2.3], fog: 0x8a8072 },
     z_scrap: { b: 'dune', c: 'scrap', rock: 0x5a4434, outer: 0x5e4636, sky: [[.08, .06, .06], [.36, .24, .18], [.8, .56, .38]], hemi: [0xffe0c8, 0x3a2a20, 1.05], sun: [0xffc89c, 2.5], fog: 0x7a5a44 },
-    z_crys: { b: 'frost', c: 'crystal', rock: 0xa8c8ff, outer: 0x9ab4dc, sky: [[.05, .08, .2], [.3, .4, .66], [.8, .88, 1]], fog: 0x9fb6d8 },
-    z_void: { b: 'volcano', c: 'void', rock: 0x241a34, outer: 0x1a1426, sky: [[.01, 0, .03], [.08, .03, .16], [.3, .14, .42]], hemi: [0xb8a0ff, 0x140c22, .95], sun: [0xc8a8ff, 2.2], fog: 0x241634 }
+    z_crys: { b: 'frost', c: 'crystal', rock: 0x9ab8f0, outer: 0x56688c, sky: [[.03, .05, .14], [.18, .26, .46], [.5, .6, .78]], hemi: [0xc8dcff, 0x2a3450, .9], sun: [0xd8e8ff, 1.7], fog: 0x4a5a7c },
+    z_void: { b: 'volcano', c: 'void', rock: 0x241a34, outer: 0x1a1426, sky: [[.01, 0, .03], [.08, .03, .16], [.3, .14, .42]], hemi: [0xa890e0, 0x100a1a, .8], sun: [0xc0a0ff, 1.6], fog: 0x1c1228 }
   };
   // ---- planet props: the obstacle circles of the map are dressed as the planet's own scenery ----
   var SCR = null;
@@ -123,8 +123,21 @@
     for (var i = 0; i < p.count; i++) { var x = p.getX(i) + ring.position.x, z = p.getZ(i) + ring.position.z, dx = Math.max(0, -x, x - WW), dz = Math.max(0, -z, z - WH); ringPaint(p.getY(i), Math.hypot(dx, dz), C, o3); c.setXYZ(i, o3[0], o3[1], o3[2]); }
     c.needsUpdate = true; try { ring.material.map = greyCliff(); ring.material.color && ring.material.color.setHex(0xffffff); ring.material.needsUpdate = true; } catch (e) { } ring.userData.tint491 = key;
   };
+  // ---- 4) glow on snow and ice: the bloom pass treated a whole snowfield as a highlight and washed the screen white.
+  // The renderer's own "bloom only on bright highlights" tuning looked for R3.bloom, which was never set, so it never ran:
+  // the pass is linked here, and on snow/ice planets its threshold is raised so only real light sources glow.
+  var bright = false;
+  var bloomFix = function () {
+    var R = window.R3; if (!R || !R.composer || !R.composer.passes) return;
+    var bp = null; R.composer.passes.forEach(function (p) { if (p && p.highPassUniforms && 'threshold' in p) bp = p; }); if (!bp) return;
+    if (R.bloom !== bp) R.bloom = bp;
+    if (bp.__br493) return; bp.__br493 = 1; var th = bp.threshold, st = bp.strength;
+    Object.defineProperty(bp, 'threshold', { configurable: true, get: function () { return bright ? Math.max(th, 1.55) : th; }, set: function (v) { th = v; } });
+    Object.defineProperty(bp, 'strength', { configurable: true, get: function () { return bright ? Math.min(st, .24) : st; }, set: function (v) { st = v; } });
+  };
   var apply = function () {
     hookEnv();
+    try { var k0 = window.__X348 && window.__X348.terr; bright = !!(typeof G !== 'undefined' && G && typeof MAP !== 'undefined' && MAP && !MAP.space && ((window.R3 && R3.th && R3.th.ice) || /^(s03|z_crys|sq_ice)$/.test(k0 || '') || MAP.theme === 'frost')); bloomFix(); } catch (e) { }
     try { if (typeof G !== 'undefined' && G && !G.over && window.R3 && R3.envG && R3.__nat491 && R3.__flav491 !== flav() && natKey()) { R3.rebuildEnv(); return; } } catch (e) { }
     if (typeof G === 'undefined' || !G || G.over || typeof MAP === 'undefined' || !MAP || MAP.space) return;
     var R = window.R3, X = window.__X348; if (!R || !R.envG || !X) return; T = window.THREE; if (!T) return;
