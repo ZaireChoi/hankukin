@@ -59,9 +59,19 @@ window.HKAccountScore = function (d) {
       '@media (max-height:520px){#l2 .x2lg b{font-size:clamp(26px,4vw,40px)}#l2 .x2ops{top:calc(clamp(52px,11vh,96px) + 60px)}#l2 .x2tb #lbyCur>span:nth-child(n+3){display:none}}' +
       '@media (max-width:760px){#l2 .x2ops{display:none}#l2 .x2dk>* span:not(.di):not(.bd){display:none}#l2 .x2tb #lbyChip b{display:none}}';
     document.head.appendChild(s); };
+
+  var css2 = function () { if ($('l2Css2')) return; var s = document.createElement('style'); s.id = 'l2Css2'; s.textContent =
+    '#l2 .x2so>small.h{display:none}#l2 .x2tray{display:none!important}#l2 .x2grid{display:block}' +
+    '#l2 .x2grid .x2cont{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;height:clamp(40px,8vh,56px);padding:0 14px;border-radius:12px;background:linear-gradient(180deg,rgba(20,28,48,.88),rgba(8,12,22,.9));border:1px solid rgba(255,255,255,.12);border-left:3px solid #ffd166;backdrop-filter:blur(8px);color:#eef3fb}' +
+    '#l2 .x2grid .x2cont:hover{border-color:#ffd166}#l2 .x2grid .x2cont .ic{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:rgba(255,209,102,.16);color:#ffd166;flex:0 0 auto}' +
+    '#l2 .x2grid .x2cont .tt{display:block;font:800 clamp(12px,1.1vw,14px) "Noto Sans KR"}#l2 .x2grid .x2cont .ss{display:block;font:600 clamp(10px,.9vw,12px) "Noto Sans KR";color:#b7c3da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#l2 .x2grid .x2cont>span:last-child{min-width:0}' +
+    '#l2 .x2go #l2Hub .tt{font-size:clamp(20px,2.2vw,28px);letter-spacing:.12em}' +
+    '#l2Pop{position:absolute;top:calc(clamp(10px,2vh,18px) + 46px);right:var(--pad);display:none;flex-direction:column;min-width:160px;padding:6px;border-radius:12px;background:rgba(8,12,22,.95);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.5);pointer-events:auto;z-index:3}#l2Pop.on{display:flex}' +
+    '#l2Pop button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;font:700 13px "Noto Sans KR";color:#dfe8f5}#l2Pop button:hover{background:rgba(255,255,255,.08);color:#fff}';
+    document.head.appendChild(s); };
   var build = function () {
     var menu = $('menu'); if (!menu || !menu.classList.contains('lobby') || !$('lbyDock') || !$('lbyMain') || !$('lbyChip')) return;
-    css();
+    css(); css2();
     var l2 = $('l2'); if (!l2) { l2 = document.createElement('div'); l2.id = 'l2'; l2.innerHTML = '<div class="x2shade"></div><div class="x2tb"></div><div class="x2lg"><small>GALACTIC FRONT</small><b>ASCEND</b></div><div class="x2ops"><small class="h">' + L2('작전 현황', 'OPERATIONS') + '</small></div><div class="x2so"><small class="h">' + L2('출격', 'SORTIE') + '</small><div class="x2tray"></div><div class="x2grid"></div><div class="x2go"></div></div><div class="x2dk"></div>'; (menu.querySelector('.lb') || menu).appendChild(l2); }
     var tb = l2.querySelector('.x2tb'), grid = l2.querySelector('.x2grid'), go = l2.querySelector('.x2go'), dk = l2.querySelector('.x2dk'), tray = l2.querySelector('.x2tray'), ops = l2.querySelector('.x2ops');
     // top bar
@@ -71,18 +81,32 @@ window.HKAccountScore = function (d) {
     if (!tb.querySelector('.x2sp')) { var sp = document.createElement('span'); sp.className = 'x2sp'; tb.appendChild(sp); }
     var icon = function (id, ico, title, badgeFrom) { var src = $(id); if (!src) return; var b = $('l2_' + id); if (!b) { b = document.createElement('button'); b.className = 'x2ib'; b.id = 'l2_' + id; b.innerHTML = svg(ico, 18); b.onclick = function () { var s0 = $(id); if (s0) s0.click(); }; tb.appendChild(b); } b.title = title;
       var n = ''; try { var d = badgeFrom ? badgeFrom() : (src.querySelector('.m3dot,.bd') || {}).textContent; n = (d || '').trim(); } catch (e) { } var bd = b.querySelector('.bd'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'bd'; b.appendChild(bd); } bd.textContent = n; } else if (bd) bd.remove(); };
-    icon('m3Btn', 'mission', L2('임무', 'Missions')); icon('mMail', 'mail', L2('메일', 'Mail')); icon('mInfo', 'info', L2('정보', 'Info')); icon('mHelp', 'book', L2('교범', 'Manual')); icon('mSet', 'gear', L2('설정', 'Settings')); icon('langPick', 'globe', L2('언어', 'Language'));
+    icon('m3Btn', 'mission', L2('임무', 'Missions')); icon('mMail', 'mail', L2('메일', 'Mail'));
+    ['l2_mInfo', 'l2_mHelp', 'l2_mSet', 'l2_langPick'].forEach(function (id) { var e = $(id); if (e) e.remove(); });
+    var mb = $('l2Menu'); if (!mb) { mb = document.createElement('button'); mb.id = 'l2Menu'; mb.className = 'x2ib'; mb.title = L2('메뉴', 'Menu'); mb.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      var pop = document.createElement('div'); pop.id = 'l2Pop'; l2.appendChild(pop);
+      mb.onclick = function (e) { e.stopPropagation(); if (pop.classList.toggle('on')) { pop.innerHTML = [['mRank', L2('순위', 'Ranking')], ['mRec', L2('전투 기록', 'Records')], ['mCls', L2('전투 성향', 'Play style')], ['mInfo', L2('게임 정보', 'Game info')], ['mHelp', L2('교범', 'Manual')], ['mSet', L2('설정', 'Settings')], ['langPick', L2('언어', 'Language')]].filter(function (x) { return $(x[0]); }).map(function (x) { return '<button data-id="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+        [].forEach.call(pop.querySelectorAll('button'), function (b) { b.onclick = function (ev) { ev.stopPropagation(); pop.classList.remove('on'); var s0 = $(b.getAttribute('data-id')); if (s0) s0.click(); }; }); } };
+      document.addEventListener('click', function () { pop.classList.remove('on'); }); }
+    if (mb.parentNode !== tb) tb.appendChild(mb);
     // operations (idle reward / chests / weekly boss)
     var loop = $('lbyLoop'); if (loop && loop.parentNode !== ops) ops.appendChild(loop);
     // sortie panel + dock: PROXY buttons (the lobby script keeps re-parenting its own cards, so we mirror them and click the original)
     var proxy = function (id, host, cls, render) { var src = $(id); if (!src) return null; var p = $('x2_' + id); if (!p) { p = document.createElement('button'); p.id = 'x2_' + id; p.className = cls; p.onclick = function (e) { e.stopPropagation(); var s0 = $(id); if (s0) s0.click(); }; }
-      if (p.parentNode !== host) host.appendChild(p); var h = render(src); if (p.__h !== h) { p.__h = h; p.innerHTML = h; } var ac = src.style.getPropertyValue('--ac'); if (ac) p.style.setProperty('--ac', ac); p.title = src.title || ''; return p; };
+      if (p.className !== cls) p.className = cls; if (p.parentNode !== host) host.appendChild(p); var h = render(src); if (p.__h !== h) { p.__h = h; p.innerHTML = h; } var ac = src.style.getPropertyValue('--ac'); if (ac) p.style.setProperty('--ac', ac); p.title = src.title || ''; return p; };
     var card = function (ico) { return function (src) { var t = (src.querySelector('.tt') || src).textContent.trim(); var ic = src.querySelector('.ic svg') ? src.querySelector('.ic').innerHTML : svg(ico, 20); return '<span class="ic">' + ic + '</span><span class="tt">' + t + '</span>'; }; };
-    proxy('mSolo', grid, 'x2card', card('globe')); proxy('mHunt', grid, 'x2card', card('globe')); proxy('mSq', grid, 'x2card', card('vs'));
-    var pv = $('l2Pvp'); if (!pv) { pv = document.createElement('button'); pv.className = 'x2pvp'; pv.id = 'l2Pvp'; pv.style.setProperty('--ac', '#ff7a6a'); pv.innerHTML = '<span class="ic">' + svg('vs', 20) + '</span><span class="tt">' + L2('대전', 'PvP') + '</span>'; pv.onclick = function () { tray.classList.toggle('on'); }; } if (pv.parentNode !== grid) grid.appendChild(pv);
-    ['mArena', 'mOnline', 'mDuel'].forEach(function (id) { proxy(id, tray, 'x2card', function (src) { return '<span class="tt">' + (src.querySelector('.tt') || src).textContent.trim() + '</span>'; }); });
-    proxy('mRpg', go, 'x2rpg', function () { var sub = ''; try { var X = window.__rpgF, ep = X && X.EPIS, r = X && X.R(); if (ep && r) { var nx = ep.find(function (E) { return !(r.epi[E.id] && r.epi[E.id].done); }); if (nx) sub = EN() ? nx.t.en : nx.t.ko; } } catch (e) { } return '<span class="ic">' + svg('planet', 24) + '</span><span><span class="tt">' + L2('은하 원정 출격', 'Galactic Expedition') + '</span><span class="ss">' + sub + '</span></span>'; });
-    var dock = $('lbyDock'); if (dock) [].slice.call(dock.children).forEach(function (c) { if (!c.id || c.id === 'mMail') return; proxy(c.id, dk, 'x2dkb', function (src) { return src.innerHTML; }); });
+    // v4.58: the 2x2 mode tiles and the PvP tray moved to the SORTIE screen (one door per mode). Here: Continue card + one big SORTIE button.
+    ['x2_mSolo', 'x2_mHunt', 'x2_mSq', 'l2Pvp', 'x2_mArena', 'x2_mOnline', 'x2_mDuel'].forEach(function (id) { var e = $(id); if (e) e.remove(); });
+    var hb = $('l2Hub'); if (!hb) { hb = document.createElement('button'); hb.id = 'l2Hub'; hb.className = 'x2rpg'; hb.innerHTML = '<span class="ic">' + svg('planet', 24) + '</span><span><span class="tt">' + L2('출격', 'SORTIE') + '</span><span class="ss">' + L2('원정 · 전선 · 던전 · 사냥 · 대전', 'Story · Fronts · Dungeons · Hunt · PvP') + '</span></span>'; hb.onclick = function (e) { e.stopPropagation(); if (window.__sortieHub) window.__sortieHub(); }; }
+    if (hb.parentNode !== go) go.appendChild(hb);
+    proxy('mRpg', grid, 'x2cont', function () { var sub = ''; try { var X = window.__rpgF, ep = X && X.EPIS, r = X && X.R(); if (ep && r) { var nx = ep.find(function (E) { return !(r.epi[E.id] && r.epi[E.id].done); }); if (nx) sub = EN() ? nx.t.en : nx.t.ko; } } catch (e) { } return '<span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><span class="tt">' + L2('이어하기', 'Continue') + '</span><span class="ss">' + sub + '</span></span>'; });
+    var cp = $('x2_mRpg'); if (cp && !cp.__st) { cp.__st = 1; cp.onclick = function (e) { e.stopPropagation(); if (window.__sortieGo) window.__sortieGo('story'); else { var s0 = $('mRpg'); if (s0) s0.click(); } }; }
+    var KEEP = ['mHangar', 'mWing', 'mGrow', 'x2sum', 'mEvent'];
+    [].slice.call(dk.children).forEach(function (c) { var id = c.id.replace(/^x2_/, ''); if (KEEP.indexOf(id) < 0 && c.id !== 'x2sum') c.remove(); });
+    ['mHangar', 'mWing', 'mGrow'].forEach(function (id) { proxy(id, dk, 'x2dkb', function (src) { return src.innerHTML; }); });
+    var sm = $('x2sum'); if (!sm) { sm = document.createElement('button'); sm.id = 'x2sum'; sm.className = 'x2dkb'; sm.innerHTML = '<span class="di"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></span><span>' + L2('소환', 'Summon') + '</span>'; sm.onclick = function (e) { e.stopPropagation(); var m = $('menu'); if (m) m.classList.add('hidden'); try { window.openRpg(); window.__rpgF.tab('summon'); } catch (er) { } }; }
+    if (sm.parentNode !== dk) dk.appendChild(sm);
+    proxy('mEvent', dk, 'x2dkb', function (src) { return src.innerHTML; });
     menu.classList.add('l2');
   };
   setInterval(function () { try { build(); var menu = $('menu'); if (menu && menu.classList.contains('l2')) { var l2 = $('l2'); if (l2) { var ib = l2.querySelectorAll('.x2ib'); ib.forEach(function (b) { var id = b.id.slice(3), src = $(id); if (!src) return; var d = (src.querySelector('.m3dot,.bd') || {}).textContent || ''; var bd = b.querySelector('.bd'); d = d.trim(); if (d) { if (!bd) { bd = document.createElement('span'); bd.className = 'bd'; b.appendChild(bd); } if (bd.textContent !== d) bd.textContent = d; } else if (bd) bd.remove(); }); } } } catch (e) { window.__l2Err = String(e).slice(0, 160); } }, 600);
