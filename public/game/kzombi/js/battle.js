@@ -416,7 +416,7 @@ function checkPairs() {
     else if (!ok && G.pairs[P.id]) delete G.pairs[P.id];
   }
 }
-function pairTxt(type) { const P = PAIRS.find(Q => Q.tur === type); if (!P || !COMP[P.hero]) return ''; return '<p class="nx" style="color:#ffd36b">' + (pairOn(P.id) ? '★ 짝 완성: ' : '짝: ' + COMP[P.hero].n + ' 함께 출전 시 ') + P.d + '</p>'; }
+function pairTxt(type) { const P = PAIRS.find(Q => Q.tur === type); if (!P || !COMP[P.hero]) return ''; return '<p class="nx" style="color:#ffd36b">' + (pairOn(P.id) ? '<span>★ 짝 완성:</span> ' : '<span>짝:</span> <span>' + COMP[P.hero].n + '</span> <span>함께 출전 시</span> ') + '<span>' + P.d + '</span>' /* QA1-pair 조각으로 나눠 외국어 사전이 번역 */ + '</p>'; }
 /* 판 목표 */
 function objInit() {
   const type = (G.mode === 'adventure' && G.C.objective) || 'defend', O = D.OBJ[type] || D.OBJ.defend;
@@ -1070,7 +1070,7 @@ function openLevel() {
   { const ft = $('lvFoot'); if (ft) { const fr = rrFree(), M = window.JZMeta && JZMeta.save ? JZMeta.save() : null, tor = M ? (M.torch | 0) : 0; let lab = '', ok = true; if (G.rerolls > 0) lab = '새로고침 · 남은 ' + G.rerolls; else if (fr > 0) lab = '새로고침 · 오늘 무료 ' + fr + '/3'; else if (tor > 0) lab = '새로고침 · 횃불 1 (' + tor + ')'; else { lab = '새로고침 · 횃불 없음'; ok = false; } ft.innerHTML = '<button id="btnReroll" class="reroll rr2' + (ok ? '' : ' off') + '">⟳ ' + lab + '</button>'; } }
   cards.innerHTML = '';
   /* 위쪽 슬롯 막대: 공격 5칸 / 보조 4칸 */
-  { const sbEl = $('slotBar'); if (sbEl) { const ids = Object.keys(G.sk || {}), A = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind === 'atk'), Bf = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind !== 'atk'); const slot = (k) => k ? '<div class="s"><img src="img/skills/' + (G.evo && G.evo[k] ? 'ev_' : '') + k + '.webp" onerror="this.style.display=\'none\'"><b>' + G.sk[k] + '</b></div>' : '<div class="s"></div>'; let h = '<div class="grp a"><div class="ico h">⚔</div>'; for (let i = 0; i < Math.max(5, A.length); i++) h += slot(A[i]); h += '</div><div class="grp b">'; for (let i = 0; i < Math.max(4, Bf.length); i++) h += slot(Bf[i]); h += '<div class="ico h">🛡</div></div>'; sbEl.innerHTML = h; } }
+  { const sbEl = $('slotBar'); if (sbEl) { const ids = Object.keys(G.sk || {}), A = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind === 'atk'), Bf = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind !== 'atk'); const slot = (k) => k ? '<div class="s"><img src="' + (/^h_/.test(k) ? 'img/ui/hero_' + k.slice(2) + '.webp?v=4' /* QA1-hico 영웅 기술은 영웅 얼굴(없는 그림 404 줄임) */ : 'img/skills/' + (G.evo && G.evo[k] ? 'ev_' : '') + k + '.webp') + '" onerror="this.style.display=\'none\'"><b>' + G.sk[k] + '</b></div>' : '<div class="s"></div>'; let h = '<div class="grp a"><div class="ico h">⚔</div>'; for (let i = 0; i < Math.max(5, A.length); i++) h += slot(A[i]); h += '</div><div class="grp b">'; for (let i = 0; i < Math.max(4, Bf.length); i++) h += slot(Bf[i]); h += '<div class="ico h">🛡</div></div>'; sbEl.innerHTML = h; } }
   const lcAll = cardRarity(levelChoices()); if (G.log && G.log.offers.length < 60) G.log.offers.push(lcAll.map(s => s.id));
   for (const s of lcAll) {
     const lv = s.evo ? 0 : skLv(s.id), b = document.createElement('button');

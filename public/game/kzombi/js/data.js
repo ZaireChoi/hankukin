@@ -91,7 +91,7 @@ D.CHAPTERS = [
 ];
 /* 11~30장: 테마를 돌려 쓰고 적을 섞는다 */
 (function () {
-  const names = ['피어린 성곽길', '역병 돈 포구', '버려진 광산', '귀신 우는 대숲', '얼음 동굴', '무너진 탑골', '핏빛 단풍 산사', '저주받은 왕릉', '불타는 한양 저잣거리', '역병 군영', '안개 덮인 섬', '검은 늪', '쟿빛 고개', '저승 문턱', '해골 성채', '얼어붙은 백두', '독기 서린 궁궐 지하', '하늘 다리', '어둠의 종묘', '역신의 옥좌'];
+  const names = ['피어린 성곽길', '역병 돈 포구', '버려진 광산', '귀신 우는 대숲', '얼음 동굴', '무너진 탑골', '핏빛 단풍 산사', '저주받은 왕릉', '불타는 한양 저잣거리', '역병 군영', '안개 덮인 섬', '검은 늪', '잿빛 고개' /* QA1-ash 오타 */, '저승 문턱', '해골 성채', '얼어붙은 백두', '독기 서린 궁궐 지하', '하늘 다리', '어둠의 종묘', '역신의 옥좌'];
   const th = ['fortress', 'ferry', 'burning', 'seowon', 'frozen', 'fortress', 'burning', 'hwangcheon', 'market', 'fortress', 'ferry', 'hwangcheon', 'burning', 'hwangcheon', 'seowon', 'snow', 'palace', 'hwangcheon', 'palace', 'palace'];
   const all = ['peasant', 'archer', 'spear', 'zsword', 'rider', 'zwaegun', 'yangban', 'zsamurai', 'munsin', 'zmonk', 'zdog', 'zrat', 'zcrow', 'zboar', 'zox'];
   const bosses = ['zgrand', 'zqueen2', 'mudang', 'zbear', 'yeoksin', 'zgrand', 'ztiger', 'mudang', 'yeoksin'];
