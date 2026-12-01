@@ -4,8 +4,8 @@
    en 이 아닌 외국어는 js/i18n_xx.js 사전을 그 언어일 때만 불러와 영어 사전 위에 얹는다(없는 낱말은 영어로). */
 (function () {
 'use strict';
-const LANGS = [['ko', '한국어'], ['en', 'English'], ['zh', '简体中文'], ['zh-TW', '繁體中文'], ['ja', '日本語'], ['vi', 'Tiếng Việt'], ['fr', 'Français']];
-const norm = x => { x = String(x || '').trim().toLowerCase().replace(/_/g, '-'); if (!x) return null; if (/^zh-(tw|hk|mo|hant)/.test(x)) return 'zh-TW'; if (/^zh/.test(x)) return 'zh'; const b = x.split('-')[0]; return ['ko', 'en', 'ja', 'vi', 'fr'].indexOf(b) >= 0 ? b : null; };
+const LANGS = [['ko', '한국어'], ['en', 'English'], ['zh', '简体中文'], ['zh-TW', '繁體中文'], ['ja', '日本語'], ['vi', 'Tiếng Việt'], ['fr', 'Français'], ['es', 'Español'], ['pt', 'Português'], ['id', 'Bahasa Indonesia'], ['th', 'ไทย'], ['ar', 'العربية']]; /* I18N4a 12개 언어 */
+const norm = x => { x = String(x || '').trim().toLowerCase().replace(/_/g, '-'); if (!x) return null; if (/^zh-(tw|hk|mo|hant)/.test(x)) return 'zh-TW'; if (/^zh/.test(x)) return 'zh'; const b = x.split('-')[0]; if (b === 'in') return 'id'; return ['ko', 'en', 'ja', 'vi', 'fr', 'es', 'pt', 'id', 'th', 'ar'].indexOf(b) >= 0 ? b : null; }; /* I18N4b es·pt(pt-BR·pt-PT)·id(in)·th·ar */
 let L = null;
 const q = /[?&]lang=([A-Za-z_-]+)/.exec(location.search);
 if (q) { L = norm(q[1]); if (L) { try { localStorage.setItem('kz_lang', L); } catch (e) {} } }
@@ -23,11 +23,11 @@ function langBtn() {
   b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3.2 3 15.8 0 19M12 2.5c-3 3.2-3 15.8 0 19"/></svg>';
   b.style.cssText = 'position:fixed;top:8px;right:8px;z-index:99999;width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #e8c868;background:rgba(20,18,24,.8);cursor:pointer;display:flex;align-items:center;justify-content:center';
   const m = document.createElement('div'); m.id = 'kzLangMenu';
-  m.style.cssText = 'position:fixed;top:50px;right:8px;z-index:99999;display:none;flex-direction:column;padding:4px;border-radius:12px;border:2px solid #e8c868;background:rgba(20,18,24,.95);box-shadow:0 6px 18px rgba(0,0,0,.6)';
+  m.style.cssText = 'position:fixed;top:50px;right:8px;z-index:99999;display:none;grid-template-columns:1fr 1fr;gap:2px;max-height:calc(100vh - 64px);max-width:calc(100vw - 16px);overflow-y:auto;box-sizing:border-box;padding:4px;/* I18N4c-css */border-radius:12px;border:2px solid #e8c868;background:rgba(20,18,24,.95);box-shadow:0 6px 18px rgba(0,0,0,.6)';
   for (const [c, n] of LANGS) { const i = document.createElement('button'); i.textContent = n + (c === L ? '  ✓' : ''); i.setAttribute('lang', c);
-    i.style.cssText = 'display:block;min-width:140px;text-align:left;padding:9px 12px;border:0;border-radius:8px;background:' + (c === L ? 'rgba(232,200,104,.18)' : 'none') + ';color:' + (c === L ? '#ffe08a' : '#fff') + ';font:800 15px ' + ({ zh: '"PingFang SC","Microsoft YaHei","Noto Sans SC",', 'zh-TW': '"PingFang TC","Microsoft JhengHei","Noto Sans TC",', ja: '"Hiragino Sans","Yu Gothic","Noto Sans JP",', ko: '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",' }[c] || 'Roboto,"Segoe UI",Arial,') + 'sans-serif;cursor:pointer';
+    i.dir = 'auto'; /* I18N4e */ i.style.cssText = 'display:block;min-width:0;width:100%;text-align:start;white-space:nowrap;padding:9px 10px;border:0;border-radius:8px;background:' + (c === L ? 'rgba(232,200,104,.18)' : 'none') + ';color:' + (c === L ? '#ffe08a' : '#fff') + ';font:800 15px ' + ({ zh: '"PingFang SC","Microsoft YaHei","Noto Sans SC",', 'zh-TW': '"PingFang TC","Microsoft JhengHei","Noto Sans TC",', ja: '"Hiragino Sans","Yu Gothic","Noto Sans JP",', /* I18N4f */ th: '"Thonburi","Leelawadee UI","Noto Sans Thai",Tahoma,', ar: '"Geeza Pro","Segoe UI","Noto Sans Arabic",Tahoma,', ko: '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",' }[c] || 'Roboto,"Segoe UI",Arial,') + 'sans-serif;cursor:pointer';
     i.addEventListener('click', ev => { ev.stopPropagation(); m.style.display = 'none'; if (c !== L) window.JZsetLang(c); }); m.appendChild(i); }
-  b.addEventListener('click', ev => { ev.stopPropagation(); m.style.display = m.style.display === 'none' ? 'flex' : 'none'; });
+  b.addEventListener('click', ev => { ev.stopPropagation(); m.style.display = m.style.display === 'none' ? 'grid' : 'none'; }); /* I18N4c 목록 2열(12개 언어), 화면 넘으면 스크롤 */
   document.addEventListener('click', () => { m.style.display = 'none'; }, true);
   document.body.appendChild(b); document.body.appendChild(m);
   /* 첫 화면에서만 보이게 */
@@ -37,7 +37,7 @@ function langBtn() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langBtn); else langBtn();
 
 if (L === 'ko') return;
-document.documentElement.lang = { en: 'en', zh: 'zh-CN', 'zh-TW': 'zh-TW', ja: 'ja', vi: 'vi', fr: 'fr' }[L] || 'en';
+document.documentElement.lang = { en: 'en', zh: 'zh-CN', 'zh-TW': 'zh-TW', ja: 'ja', vi: 'vi', fr: 'fr', es: 'es', pt: 'pt-BR', id: 'id', th: 'th', ar: 'ar' }[L] || 'en'; /* I18N4g */
 
 const DICT = {
   "불 바퀴가 처용 둘레를 태운다": "A fire wheel burns around Cheoyong", "서리 장판이 적을 얼려 멈춘다": "A frost field freezes enemies in place", "뇌성이 둘레 적을 치고 멈춘다": "A thunder pulse strikes and stuns nearby enemies", "정화의 빛기둥이 내려 저승 적을 녹인다": "A pillar of purifying light melts underworld foes", "칼춤 칼날이 사방으로 날아간다": "Sword-dance blades fly in all directions", "큰 검기가 일직선으로 벤다": "A great sword wave slashes in a straight line", "질풍이 둘레 적을 멀리 밀어낸다": "A gale pushes nearby enemies far away", "회오리가 적을 빨아들이며 벤다": "A whirlwind pulls in and slashes enemies", "저승 사슬이 적을 묶고 처용을 조금 회복한다": "Underworld chains bind enemies and heal Cheoyong a little", "덩굴이 솟아 적을 묶는다": "Vines burst up and bind enemies", "천화 부채": "Heavenfire Fan", "화륜천": "Blazing Wheel", "설한 부채": "Snowcold Fan", "만년 서리": "Eternal Frost", "천둥 북채": "Thunder Drumstick", "벽력 뇌성": "Thunderclap Roar", "벽사 광명": "Warding Radiance", "천광 정화": "Heavenly Purge", "검무 천지": "Sword Dance of Heaven and Earth", "천검": "Heaven Sword", "태풍": "Typhoon", "용권풍": "Dragon Twister", "백귀 야행": "Night Parade of Ghosts", "명부 사슬": "Ledger Chains", "천년 덩굴": "Thousand-Year Vines", "오방 꽃비": "Five-Color Petal Rain",
@@ -462,14 +462,14 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const mkBig = () => new RegExp(Object.keys(D).filter(k => k).sort((a, b) => b.length - a.length).map(esc).join('|'), 'g');
 let BIG = mkBig();
 const HAN = /[\uac00-\ud7a3]/, LAT = /[A-Za-z]/;
-const PARTICLE = /([A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\u3040-\u30FF\u3400-\u9FFF\)\]%!.])\s?(을|를|이|가|은|는|와|과|의|에게|으로|로|에)(?=[\s.,!?·)]|$)/g;
+const PARTICLE = /([A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\u3040-\u30FF\u3400-\u9FFF\u0E00-\u0E7F\u0600-\u06FF\)\]%!.])\s?(을|를|이|가|은|는|와|과|의|에게|으로|로|에)(?=[\s.,!?·)]|$)/g; /* I18N4h 태국어·아랍어 뒤 조사도 지움 */
 const cache = new Map();
 /* I18N3s 문장 단위 번역: 사전에 문장이 통째로 있으면 그것(먼저). 없으면 ① 숫자 문장 틀(R3) ② 문장·구절(. ! ? / ' · ')로 나눠 조각마다 통째 번역
    ③ 잘린 문장(앞부분·'…')은 방금 통째로 번역한 긴 문장에서 같은 비율만큼 ④ 그래도 안 되는 '문장'은 낱말 단위로 섞지 않고 원문 그대로.
    낱말 치환은 짧은 낱말 묶음(문장이 아닌 것)에만. 사전에 없는 한국어가 나가면 window.JZI18N_MISS 에 모음(시험용). */
 const SENT = t => { const w = t.split(/\s+/).filter(x => HAN.test(x)).length; return w >= 3 || (w >= 2 && /([\uB2E4\uC694\uC8E0\uAE4C\uB124]|[.!?\u2026])[\s'"\u201D)]*$/.test(t)); };
 const MISS = window.JZI18N_MISS = window.JZI18N_MISS || {};
-const CJK3 = L === 'ja' || L === 'zh' || L === 'zh-TW', LI = { en: 0, zh: 1, 'zh-TW': 2, ja: 3, vi: 4, fr: 5 }[L] | 0;
+const CJK3 = L === 'ja' || L === 'zh' || L === 'zh-TW', LI = { en: 0, zh: 1, 'zh-TW': 2, ja: 3, vi: 4, fr: 5, es: 6, pt: 7, id: 8, th: 9, ar: 10 }[L] | 0; /* I18N4i 칸이 없으면 사전 파일의 JZI18N_R3X(영어 틀→그 언어) */
 const R3 = [
   [/^밤 (\d+)번을 버티면 이겨요\. 마지막 밤에는 우두머리가 나와요\.$/, ['Survive {1} nights to win. The boss appears on the last night.', '坚持{1}个夜晚即可获胜。最后一夜会出现首领。', '堅持{1}個夜晚即可獲勝。最後一夜會出現首領。', '夜を{1}回耐えれば勝利。最後の夜にはボスが現れる。', 'Trụ vững {1} đêm để thắng. Đêm cuối trùm sẽ xuất hiện.', 'Tenez {1} nuits pour gagner. Le boss apparaît la dernière nuit.']],
   [/^피난민 (\d+)\/(\d+) 구출 \(잃음 (\d+)\)$/, ['Refugees saved {1}/{2} ({3} lost)', '难民救出 {1}/{2}（失去 {3}）', '難民救出 {1}/{2}（失去 {3}）', '避難民救出 {1}/{2}（失った数 {3}）', 'Cứu dân tị nạn {1}/{2} (mất {3})', 'Réfugiés sauvés {1}/{2} ({3} perdus)']],
@@ -492,7 +492,7 @@ const R3 = [
   [/^아니오$/, ['No', '否', '否', 'いいえ', 'Không', 'Non']],
   [/^뒤로 가기를 한 번 더 누르면 닫혀요$/, ['Press back once more to close', '再按一次返回即可关闭', '再按一次返回即可關閉', 'もう一度戻るを押すと閉じます', 'Nhấn quay lại lần nữa để đóng', 'Appuyez encore sur retour pour fermer']]
 ];
-const R3T = t => { for (const [re, a] of R3) { const m = re.exec(t); if (m) { const r = a[LI].replace(/\{(t?)(\d)\}/g, (_, x, k) => { const v = m[+k]; return x ? tr(v) : v; }); if (!HAN.test(r)) return r; } } return null; }; /* 조각 번역이 안 되면 이 틀은 건너뜀 */
+const R3T = t => { for (const [re, a] of R3) { const m = re.exec(t); if (m) { const r = (/* I18N4j */ a[LI] != null ? a[LI] : (window.JZI18N_R3X && window.JZI18N_R3X[a[0]]) || a[0]).replace(/\{(t?)(\d)\}/g, (_, x, k) => { const v = m[+k]; return x ? tr(v) : v; }); if (!HAN.test(r)) return r; } } return null; }; /* 조각 번역이 안 되면 이 틀은 건너뜀 */
 const LONG = [], HC = new Set();
 const SNAP = (T, n) => { if (CJK3 || n <= 0 || n >= T.length) return n; const a = T.lastIndexOf(' ', n), b = T.indexOf(' ', n); const c = a < 0 ? b : b < 0 ? a : (n - a <= b - n ? a : b); return c < 0 ? n : c; };
 function cutTr(t) { /* 잘린 앞부분 또는 줄바꿈 조각 → 최근 통째 번역한 긴 문장에서 같은 자리만큼 */
@@ -551,8 +551,10 @@ window.JZtr = tr;
 /* 캔버스 글자 */
 const P = CanvasRenderingContext2D.prototype, fT = P.fillText, sT = P.strokeText, mT = P.measureText;
 const fit = (ctx, s, t, mw) => { if (mw != null || s === t) return mw; const a = mT.call(ctx, s).width, b = mT.call(ctx, t).width; const lim = a * 1.3 + 36; return b > lim && a > 0 ? lim : undefined; };
-P.fillText = function (s, x, y, mw) { const t = tr(s); const w = fit(this, s, t, mw); return w === undefined ? fT.call(this, t, x, y) : fT.call(this, t, x, y, w); };
-P.strokeText = function (s, x, y, mw) { const t = tr(s); const w = fit(this, s, t, mw); return w === undefined ? sT.call(this, t, x, y) : sT.call(this, t, x, y, w); };
+/* I18N4k 아랍어: 아랍 글자가 든 줄만 ctx.direction='rtl'(숫자 섞인 문장 순서·글자 이음 바르게). 정렬 start/end 는 left/right 로 바꿔 그리는 자리는 그대로 */
+const ARB = /[\u0600-\u06FF]/, RT = (c, t, f) => { if (L !== 'ar' || !ARB.test(t)) return f(); const d = c.direction, a = c.textAlign; c.direction = 'rtl'; if (a === 'start') c.textAlign = d === 'rtl' ? 'right' : 'left'; else if (a === 'end') c.textAlign = d === 'rtl' ? 'left' : 'right'; try { return f(); } finally { c.direction = d; c.textAlign = a; } };
+P.fillText = function (s, x, y, mw) { const t = tr(s); const w = fit(this, s, t, mw); return RT(this, t, () => w === undefined ? fT.call(this, t, x, y) : fT.call(this, t, x, y, w)); };
+P.strokeText = function (s, x, y, mw) { const t = tr(s); const w = fit(this, s, t, mw); return RT(this, t, () => w === undefined ? sT.call(this, t, x, y) : sT.call(this, t, x, y, w)); };
 P.measureText = function (s) { return mT.call(this, tr(s)); };
 
 /* 화면 글자(DOM) */
@@ -576,17 +578,27 @@ const al = window.alert, cf = window.confirm; window.alert = m => al(tr(String(m
 const LF = { zh: ['"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC"', 'Noto+Sans+SC'],
   'zh-TW': ['"PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC","Source Han Sans TC"', 'Noto+Sans+TC'],
   ja: ['"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP","Source Han Sans JP"', 'Noto+Sans+JP'],
-  vi: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null], fr: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null] }[L];
+  vi: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null], fr: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null], /* I18N4l 태국어·아랍어: 시스템 글꼴 먼저, 웹글꼴은 그 언어일 때만 */
+  es: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null], pt: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null], id: ['Roboto,"Segoe UI","Noto Sans","Helvetica Neue",Arial', null],
+  th: ['"Thonburi","Sukhumvit Set","Leelawadee UI","Noto Sans Thai","Noto Sans Thai UI",Tahoma', 'Noto+Sans+Thai'], ar: ['"Geeza Pro","Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Tahoma', 'Noto+Sans+Arabic'] }[L];
 if (LF) {
   const F = LF[0], F1 = F.split(',')[0];
   if (LF[1]) { try { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=' + LF[1] + ':wght@500;700;900&display=swap'; document.head.appendChild(lk); } catch (e) {} }
-  try { const st = document.createElement('style'); st.id = 'kzLangFont'; st.textContent = 'body,#mroot,button:not([lang]),select,input,textarea{font-family:' + F + ',"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif!important}' + ({ ja: '#s-title .logo.logo-left-en .t{font-size:68px!important}', vi: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}', fr: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}' }[L] || ''); document.head.appendChild(st); } catch (e) {}
+  try { const st = document.createElement('style'); st.id = 'kzLangFont'; st.textContent = 'body,#mroot,button:not([lang]),select,input,textarea{font-family:' + F + ',"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif!important}' + ({ ja: '#s-title .logo.logo-left-en .t{font-size:68px!important}', vi: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}', fr: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}', /* I18N4n 언어별 화면 규칙: 태국어 띄어쓰기 없음→사전식 줄바꿈, 아랍어 글자만 오른쪽(배치는 그대로) */
+    es: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}.sidebtns .lb{letter-spacing:-.4px}.m-scr p,.modal p{word-break:normal;overflow-wrap:anywhere}', pt: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}.sidebtns .lb{letter-spacing:-.4px}.m-scr p,.modal p{word-break:normal;overflow-wrap:anywhere}', id: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}.sidebtns .lb{letter-spacing:-.4px}.m-scr p,.modal p{word-break:normal;overflow-wrap:anywhere}',
+    th: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}.sidebtns .lb{letter-spacing:-.4px}.m-scr p,.modal p{word-break:normal;overflow-wrap:anywhere}' + '*{word-break:normal!important;line-break:auto!important}body{line-height:1.45}',
+    ar: '.startbtn{font-size:34px!important}.startbtn span{line-height:1.05;text-align:center}.sidebtns .lb{letter-spacing:-.4px}.m-scr p,.modal p{word-break:normal;overflow-wrap:anywhere}' + '#mroot *:not(canvas),.modal *,.m-scr *,#kzExt *{unicode-bidi:plaintext}#mroot p,.modal p,.m-scr p,.modal h3,.modal .desc,.m-scr .desc{text-align:start}' }[L] || ''); document.head.appendChild(st); } catch (e) {}
   try { const fd = Object.getOwnPropertyDescriptor(P, 'font'); const fc = new Map();
     Object.defineProperty(P, 'font', { configurable: true, enumerable: fd.enumerable, get() { return fd.get.call(this); },
       set(v) { let w = fc.get(v); if (w === undefined) { w = String(v); if (w.indexOf(F1) < 0) w = w.replace(/(\d(?:\.\d+)?px(?:\/[\d.]+[a-z%]*)?\s+)/, '$1' + F + ','); if (fc.size > 400) fc.clear(); fc.set(v, w); } fd.set.call(this, w); } }); } catch (e) {}
 }
 /* I18N2p 언어 사전 파일: 그 언어일 때만 불러옴(파싱 중이면 바로 다음 차례로 끼워 넣어 게임 코드보다 먼저 들어옴) */
-const PK = { zh: 'zh', 'zh-TW': 'zhtw', ja: 'ja', vi: 'vi', fr: 'fr' }[L];
+/* I18N4m 단추 넘침 자동 줄이기(새 5개 언어): 글자가 단추보다 넓으면 글자 크기를 조금씩 줄임(최소 62%) */
+if (['es', 'pt', 'id', 'th', 'ar'].indexOf(L) >= 0) { const SEL = '.btn,button,.tab span,.tabs .stroke-s,.sidebtns .lb,.startbtn span,.pill,.chip';
+  const shrink = () => { try { for (const e of document.querySelectorAll(SEL)) { if (!e.offsetParent || e.id === 'kzLangBtn' || (e.closest && e.closest('#kzLangMenu,[class*=hkacc]'))) continue; let n = 0;
+    while (n++ < 6 && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) { const cs = getComputedStyle(e), f = parseFloat(cs.fontSize); if (!e.__f0) e.__f0 = f; if (f <= e.__f0 * 0.62) break; e.style.setProperty('font-size', (f * 0.92).toFixed(1) + 'px', 'important'); if (cs.letterSpacing === 'normal') e.style.setProperty('letter-spacing', '-.2px', 'important'); } } } catch (x) {} };
+  setInterval(shrink, 600); }
+const PK = { zh: 'zh', 'zh-TW': 'zhtw', ja: 'ja', vi: 'vi', fr: 'fr', es: 'es', pt: 'pt', id: 'id', th: 'th', ar: 'ar' }[L]; /* I18N4p 새 언어 사전 파일 */
 if (PK) { const cs = document.currentScript, vv = cs && /\?v=[^&#]+/.exec(cs.src || ''), src = 'js/i18n_' + PK + '.js' + (vv ? vv[0] : '');
   if (document.readyState === 'loading') document.write('<script src="' + src + '"><\/script>'); else { const e = document.createElement('script'); e.src = src; document.head.appendChild(e); } }
 
