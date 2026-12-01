@@ -41,6 +41,15 @@ async function verifyIdToken(tok) {
   return body;
 }
 /* 최근 오류 200건: Cloudflare 캐시(데이터센터마다 따로, 7일) — Firestore 권한이 없을 때 관리자 보기용 */
+
+/* FS1 Firestore 영구 저장(2026-12-03): 서비스 계정 GP_SA_JSON(역할: Cloud Datastore 사용자). 실패하면 기존 캐시 방식으로 대체(유실 방지). */
+const fv = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(fv) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fv(x)])) } } : { stringValue: String(v) };
+const vf = x => !x ? null : 'stringValue' in x ? x.stringValue : 'integerValue' in x ? +x.integerValue : 'doubleValue' in x ? x.doubleValue : 'booleanValue' in x ? x.booleanValue : 'timestampValue' in x ? x.timestampValue : 'arrayValue' in x ? (x.arrayValue.values || []).map(vf) : 'mapValue' in x ? Object.fromEntries(Object.entries(x.mapValue.fields || {}).map(([k, y]) => [k, vf(y)])) : null;
+const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+async function fsAuth(env) { let sa; try { sa = JSON.parse(env.GP_SA_JSON || ''); } catch (e) { return null; } try { return { authorization: 'Bearer ' + await saToken(sa), 'content-type': 'application/json' }; } catch (e) { return null; } }
+async function fsAdd(env, col, id, obj) { const H = await fsAuth(env); if (!H) return false; try { const r = await fetch(FS + '/' + col + '?documentId=' + id, { method: 'POST', headers: H, body: JSON.stringify({ fields: fv(obj).mapValue.fields }) }); return r.ok || r.status === 409; } catch (e) { return false; } }
+async function fsList(env, col, n) { const H = await fsAuth(env); if (!H) return null; try { const r = await fetch(FS + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: n } }) }); if (!r.ok) return null; const a = await r.json(); return a.filter(x => x.document).map(x => vf({ mapValue: { fields: x.document.fields } })); } catch (e) { return null; } }
+const merge = (a, b, n) => { const seen = new Set(), out = []; for (const x of a.concat(b)) { const k = x.id || JSON.stringify(x); if (seen.has(k)) continue; seen.add(k); out.push(x); } return out.sort((p, q) => String(q.t).localeCompare(String(p.t))).slice(0, n); };
 const RK = 'https://kzlog.local/recent';
 async function pushRecent(rec) { try { const c = caches.default; const old = await c.match(RK); let a = []; if (old) a = await old.json().catch(() => []); a.unshift(rec); a = a.slice(0, 200); await c.put(RK, new Response(JSON.stringify(a), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=604800' } })); } catch (e) {} }
 const S = (v, n) => String(v == null ? '' : v).slice(0, n || 200);
@@ -57,7 +66,7 @@ export async function onRequestPost({ request, env }) {
     k: S(b.k, 12), m: S(b.m, 300), src: S(b.src, 120), ln: N(b.ln), col: N(b.col), st: S(b.st, 900),
     v: S(b.v, 16), ch: S(b.ch, 12), ph: S(b.ph, 10), lang: S(b.lang, 4), app: S(b.app, 6),
     ua: S(b.ua, 160), w: N(b.w), h: N(b.h), dpr: N(b.dpr), q: S(b.q, 6), fps: N(b.fps), n: N(b.n), last: S(b.last, 60),
-    t: new Date().toISOString()
+    t: new Date().toISOString(), id: rid()
   };
   const day = rec.t.slice(0, 10).replace(/-/g, '');
   await pushRecent(rec);
@@ -71,17 +80,18 @@ export async function onRequestPost({ request, env }) {
     if (n >= DAY_CAP) return J({ ok: true, mode: 'cap' });
     await fetch(FS + '/kzlog_day/' + day + '?updateMask.fieldPaths=n', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { n: { integerValue: String(n + 1) } } }) });
     const fields = {}; for (const [kk, vv] of Object.entries(rec)) fields[kk] = typeof vv === 'number' ? { doubleValue: vv } : { stringValue: vv };
-    const wr = await fetch(FS + '/kzlogs', { method: 'POST', headers: H, body: JSON.stringify({ fields }) });
+    const wr = await fetch(FS + '/kzlogs?documentId=' + rec.id, { method: 'POST', headers: H, body: JSON.stringify({ fields }) });
     if (!wr.ok) { console.log('kzlog', JSON.stringify(rec)); return J({ ok: true, mode: 'log' }); }
     return J({ ok: true, mode: 'fs' });
   } catch (e) { console.log('kzlog', JSON.stringify(rec)); return J({ ok: true, mode: 'log' }); }
 }
 /* 관리자 보기: GET + Firebase 로그인 토큰(관리자 메일만) → 최근 오류 목록 */
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   let u; try { u = await verifyIdToken(tok); } catch (e) { return J({ ok: false, code: 'LOGIN_REQUIRED' }, 401); }
   if (!u.email || !u.email_verified || !ADMIN_H.includes(await sha256(u.email))) return J({ ok: false, code: 'NOT_ADMIN' }, 403);
   let a = []; try { const old = await caches.default.match(RK); if (old) a = await old.json(); } catch (e) {}
-  return J({ ok: true, items: a, note: 'Cloudflare 데이터센터별 최근 200건' });
+  const f = await fsList(env, 'kzlogs', 300);   /* FS1 Firestore 우선 + 캐시 합치기 */
+  return J({ ok: true, items: merge(f || [], a, 400), fs: !!f, note: (f ? 'Firestore 영구 기록 + ' : '') + 'Cloudflare 데이터센터별 최근 200건' });
 }
 export const onRequest = () => J({ ok: false, code: 'METHOD' }, 405);

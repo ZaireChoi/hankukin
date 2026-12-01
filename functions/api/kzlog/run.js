@@ -1,7 +1,7 @@
 /* 조선좀비 플레이 기록·퍼널·의견 수집 (검증 갈래, 2026-12-03)
    - 게임(js/kzlog.js)이 판 끝(run)·단계(step)·의견(fb)을 POST 로 보낸다.
    - 개인정보 없음: 계정·이메일·IP 저장 안 함. 기기 구분은 이 기기에서 만든 무작위 번호(did)뿐.
-   - 저장: Cloudflare 캐시(데이터센터마다 따로, 7일). run 3000건·step 4000건·fb 400건까지 최근 것만.
+   - 저장: Firestore kz_runs·kz_steps·kz_feedback(영구, FS1). 실패하면 Cloudflare 캐시(데이터센터마다 따로, 7일). run 3000건·step 4000건·fb 400건까지 최근 것만.
    - 하루 상한: 종류마다 하루 6000건(대략, 캐시 카운터).
    - 관리자 보기: GET + Firebase 로그인 토큰(관리자 메일만, report.js 와 같은 방식). */
 const PROJECT = 'hankukin-play';
@@ -23,6 +23,34 @@ async function verifyIdToken(tok) {
   if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uDec(p[2]), enc(p[0] + '.' + p[1])))) throw new Error('BAD_TOKEN');
   return body;
 }
+const FS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+const COL = { run: 'kz_runs', step: 'kz_steps', fb: 'kz_feedback' }, FS_CAP = { run: 5000, step: 5000, fb: 500 };   /* FS1 데이터센터별 하루 Firestore 상한(무료 한도 보호), 넘으면 캐시 */
+const b64u = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+let TOK = null;
+async function saToken(sa) {
+  if (TOK && TOK.exp > Date.now() + 60000) return TOK.v;
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64u(enc(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
+  const claim = b64u(enc(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const pem = String(sa.private_key || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc(head + '.' + claim));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + head + '.' + claim + '.' + b64u(sig) });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok || !t.access_token) throw new Error('TOKEN_FAIL');
+  TOK = { v: t.access_token, exp: Date.now() + (t.expires_in || 3600) * 1000 };
+  return TOK.v;
+}
+
+/* FS1 Firestore 영구 저장(2026-12-03): 서비스 계정 GP_SA_JSON(역할: Cloud Datastore 사용자). 실패하면 기존 캐시 방식으로 대체(유실 방지). */
+const fv = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(fv) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fv(x)])) } } : { stringValue: String(v) };
+const vf = x => !x ? null : 'stringValue' in x ? x.stringValue : 'integerValue' in x ? +x.integerValue : 'doubleValue' in x ? x.doubleValue : 'booleanValue' in x ? x.booleanValue : 'timestampValue' in x ? x.timestampValue : 'arrayValue' in x ? (x.arrayValue.values || []).map(vf) : 'mapValue' in x ? Object.fromEntries(Object.entries(x.mapValue.fields || {}).map(([k, y]) => [k, vf(y)])) : null;
+const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+async function fsAuth(env) { let sa; try { sa = JSON.parse(env.GP_SA_JSON || ''); } catch (e) { return null; } try { return { authorization: 'Bearer ' + await saToken(sa), 'content-type': 'application/json' }; } catch (e) { return null; } }
+async function fsAdd(env, col, id, obj) { const H = await fsAuth(env); if (!H) return false; try { const r = await fetch(FS + '/' + col + '?documentId=' + id, { method: 'POST', headers: H, body: JSON.stringify({ fields: fv(obj).mapValue.fields }) }); return r.ok || r.status === 409; } catch (e) { return false; } }
+async function fsList(env, col, n) { const H = await fsAuth(env); if (!H) return null; try { const r = await fetch(FS + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: n } }) }); if (!r.ok) return null; const a = await r.json(); return a.filter(x => x.document).map(x => vf({ mapValue: { fields: x.document.fields } })); } catch (e) { return null; } }
+const merge = (a, b, n) => { const seen = new Set(), out = []; for (const x of a.concat(b)) { const k = x.id || JSON.stringify(x); if (seen.has(k)) continue; seen.add(k); out.push(x); } return out.sort((p, q) => String(q.t).localeCompare(String(p.t))).slice(0, n); };
 const KEY = k => 'https://kzrun.local/' + k;
 async function getList(k) { try { const r = await caches.default.match(KEY(k)); return r ? await r.json() : []; } catch (e) { return []; } }
 async function putJson(k, v) { try { await caches.default.put(KEY(k), new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=604800' } })); } catch (e) {} }
@@ -38,24 +66,26 @@ function clean(b) {
   return null;
 }
 
-export async function onRequestPost({ request }) {
+export async function onRequestPost({ request, env }) {
   const txt = await request.text().catch(() => '');
   if (!txt || txt.length > 4000) return J({ ok: false, code: 'SIZE' }, 400);
   let b; try { b = JSON.parse(txt); } catch (e) { return J({ ok: false, code: 'BAD_JSON' }, 400); }
   const rec = clean(b || {}); if (!rec) return J({ ok: false, code: 'KIND' }, 400);
+  rec.id = rid();
   if (rec.k === 'fb' && !rec.m.trim()) return J({ ok: false, code: 'EMPTY' }, 400);
   const day = rec.t.slice(0, 10).replace(/-/g, ''), dk = 'day_' + rec.k + '_' + day;
   const cnt = await getList(dk); const n = (cnt && cnt.n) || 0;
   if (n >= DAY_CAP) return J({ ok: true, mode: 'cap' });
   await putJson(dk, { n: n + 1 });
+  if (n < FS_CAP[rec.k] && await fsAdd(env, COL[rec.k], rec.id, rec)) return J({ ok: true, mode: 'fs' });   /* FS1 */
   const a = await getList(rec.k); a.unshift(rec); await putJson(rec.k, a.slice(0, CAP[rec.k]));
-  return J({ ok: true });
+  return J({ ok: true, mode: 'cache' });
 }
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   let u; try { u = await verifyIdToken(tok); } catch (e) { return J({ ok: false, code: 'LOGIN_REQUIRED' }, 401); }
   if (!u.email || !u.email_verified || !ADMIN_H.includes(await sha256(u.email))) return J({ ok: false, code: 'NOT_ADMIN' }, 403);
-  const [run, step, fb] = await Promise.all([getList('run'), getList('step'), getList('fb')]);
-  return J({ ok: true, run, step, fb, note: 'Cloudflare 데이터센터별 최근 기록(7일)' });
+  const [run, step, fb, fr, fsp, ff] = await Promise.all([getList('run'), getList('step'), getList('fb'), fsList(env, 'kz_runs', 1000), fsList(env, 'kz_steps', 1500), fsList(env, 'kz_feedback', 300)]);   /* FS1 Firestore 우선 + 캐시 합치기 */
+  return J({ ok: true, run: merge(fr || [], run, CAP.run), step: merge(fsp || [], step, CAP.step), fb: merge(ff || [], fb, CAP.fb), fs: !!(fr && ff), note: (fr ? 'Firestore 영구 기록 + ' : '') + 'Cloudflare 데이터센터별 최근 기록(7일)' });
 }
 export const onRequest = () => J({ ok: false, code: 'METHOD' }, 405);
