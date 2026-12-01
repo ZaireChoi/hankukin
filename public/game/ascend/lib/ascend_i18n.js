@@ -32,6 +32,7 @@
   };
   window.__ascSetLang = choose;
   window.__ascLangMenu = function (a) { openMenu(a); };
+  window.__RE = function (r) { return r; };
 
   // ── language picker (main screen + Settings)
   var css = document.createElement('style');
@@ -100,6 +101,9 @@
     if (cache.size > 8000) cache.clear(); cache.set(s, out); return out;
   };
   window.__ascI18n.T = T;
+  // v4.72 code that finds buttons/cards by their English words also accepts the chosen language (e.g. /Hunting/ also matches the Japanese label)
+  var reC = new Map(), esc2 = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\  window.__ascI18n.T = T;'); };
+  window.__RE = function (re) { var key = re.source + '/' + re.flags; if (reC.has(key)) return reC.get(key); var out = re; try { var src = re.source.replace(/(^|\||\()([A-Za-z][A-Za-z .'-]*[A-Za-z])(?=\||\)|$)/g, function (m, p, w) { var lw = w.toLowerCase(), ex = []; for (var k in D) { if (!has(k) || k.length > w.length + 24) continue; var lk = k.toLowerCase(); if ((lk === lw || lk.indexOf(lw + ' ') === 0) && ex.indexOf(D[k]) < 0) ex.push(D[k]); if (ex.length > 6) break; } return p + w + ex.map(function (x) { return '|' + esc2(x); }).join(''); }); out = new RegExp(src, re.flags); } catch (e) { out = re; } reC.set(key, out); return out; };
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, NOSCRIPT: 1 };
   var ATTR = ['placeholder', 'title', 'aria-label'];
   var doText = function (n) { var p = n.parentNode; if (!p || SKIP[p.nodeName] || (p.closest && p.closest('#langMenu,#setLangRow2,#langPick'))) return; var v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v)) return; var o = T(v); if (o !== v) n.nodeValue = o; };

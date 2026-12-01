@@ -52,7 +52,7 @@ guard('auto',function(){var last={};
    // never "board" (that one makes the pilot climb OUT of the frame), never the repair kit (handled by health below).
    if(fd<650){tap('KeyT',2.2);var sm=P.skMap||[],k=Math.floor(G.t/0.45)%6,id=sm[k];if(id&&!/^(fly|board|kit|flight|unboard|eject|tf|transform|fusion)$/.test(id))tap('Digit'+(k+1),1.8);}
    // LINK combo strike: only when its button is up (the V key alone would switch the camera view)
-   if(fd<520&&(last.lk==null||G.t-last.lk>.6||G.t<last.lk)){last.lk=G.t;if(!last.lkBtn||!last.lkBtn.isConnected){last.lkBtn=null;var bs=document.body.children;for(var j=0;j<bs.length;j++){var b=bs[j];if(b.tagName==='BUTTON'&&/링크 연계 일격|LINK combo strike/.test(b.textContent)){last.lkBtn=b;break;}}}
+   if(fd<520&&(last.lk==null||G.t-last.lk>.6||G.t<last.lk)){last.lk=G.t;if(!last.lkBtn||!last.lkBtn.isConnected){last.lkBtn=null;var bs=document.body.children;for(var j=0;j<bs.length;j++){var b=bs[j];if(b.tagName==='BUTTON'&&(window.__RE||Object)(/링크 연계 일격|LINK combo strike/).test(b.textContent)){last.lkBtn=b;break;}}}
     if(last.lkBtn&&last.lkBtn.style.display==='block')last.lkBtn.click();}
    if(near>=3||boss)tap('KeyB',4);
    X.autoAct=(X.autoAct||0)+1;}catch(er){X.err.length<6&&X.err.push('auto:'+String(er).slice(0,120));}

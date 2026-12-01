@@ -44,7 +44,7 @@
   var tick = function () {
     var rp = $('rpg'); if (!rp) return;
     // squad / rift dungeons live behind the SORTIE screen's Dungeons card only: never inside the hunting list, whatever path opened it
-    if (!rp.classList.contains('hidden') && !(FX && FX.k === 'rift')) { var B0 = $('rpgBody'); if (B0) { var sq0 = $('sqCard'); if (sq0) sq0.style.display = 'none'; [].forEach.call(B0.querySelectorAll('.epi'), function (d) { if (d.id !== 'fxHunt' && /균열 던전|Rift dungeon|Rift Dungeon/.test(d.textContent || '') && d.querySelector('button') && !d.querySelector('[data-hz]')) d.style.display = 'none'; }); } }
+    if (!rp.classList.contains('hidden') && !(FX && FX.k === 'rift')) { var B0 = $('rpgBody'); if (B0) { var sq0 = $('sqCard'); if (sq0) sq0.style.display = 'none'; [].forEach.call(B0.querySelectorAll('.epi'), function (d) { if (d.id !== 'fxHunt' && (window.__RE||Object)(/균열 던전|Rift dungeon|Rift Dungeon/).test(d.textContent || '') && d.querySelector('button') && !d.querySelector('[data-hz]')) d.style.display = 'none'; }); } }
     if (rp.classList.contains('hidden')) { if (rp.classList.contains('fx')) { rp.className = rp.className.replace(/\bfx(-\w+)?\b/g, '').trim(); var fh = $('fxHunt'); if (fh) fh.remove(); } FX = null; return; }
     if (!FX || !rp.classList.contains('fx')) return;
     var rh = rp.querySelector('.rh'); if (rh) { var tb = Math.round(rh.getBoundingClientRect().bottom); if (tb > 20 && rp.__fxTop !== tb) { rp.__fxTop = tb; rp.style.setProperty('--fxTop', tb + 'px'); } }
@@ -53,7 +53,7 @@
     stripEmoji(B);
     if (FX.k === 'hunt' || FX.k === 'rift') {
       var sq = $('sqCard'); if (sq) sq.style.display = 'none';
-      var rift = [].slice.call(B.querySelectorAll('.epi')).filter(function (d) { return /균열 던전|Rift/.test(d.textContent || '') && d.querySelector('button') && d.id !== 'sqCard'; })[0];
+      var rift = [].slice.call(B.querySelectorAll('.epi')).filter(function (d) { return (window.__RE||Object)(/균열 던전|Rift/).test(d.textContent || '') && d.querySelector('button') && d.id !== 'sqCard'; })[0];
       if (FX.k === 'hunt') { if (rift) rift.style.display = 'none'; huntGrid(B); }
       else [].forEach.call(B.children, function (c) { var keep = rift && (c === rift || c.contains(rift)); c.style.display = keep ? '' : 'none'; });
     }
@@ -62,7 +62,7 @@
   };
   // hunting grounds as one screen of picture tiles (Blue Archive stage select): name, level band, field boss, one tag; tap = the zone's own Hunt button
   var huntGrid = function (B) {
-    var zones = [].slice.call(B.querySelectorAll('.epi')).filter(function (c) { return c.querySelector('[data-hz]') || /클리어 필요|requires|required/.test(c.textContent || ''); });
+    var zones = [].slice.call(B.querySelectorAll('.epi')).filter(function (c) { return c.querySelector('[data-hz]') || (window.__RE||Object)(/클리어 필요|requires|required/).test(c.textContent || ''); });
     if (!zones.length) return;
     var sig = zones.length + ':' + zones.map(function (z) { return (z.textContent || '').length; }).join(',');
     var box = $('fxHunt'); if (box && box.__sig === sig && box.parentNode === B) { box.style.display = ''; [].forEach.call(B.children, function (c) { if (c !== box && c.style.display !== 'none') c.style.display = 'none'; }); return; }
@@ -72,8 +72,8 @@
     if (evC) { var et = (evC.textContent || '').replace(/^\s*✦\s*/, '').split('·').slice(0, 2).join('·').trim(); top += '<span class="fh-chip ev">' + et + '</span>'; }
     var tiles = zones.map(function (z, i) {
       var hd = z.firstElementChild || z, bg = (hd.getAttribute('style') || '').match(/url\(([^)]+)\)/), nm = (hd.children[0] || {}).textContent || '', lv = (hd.children[1] || {}).textContent || '';
-      var boss = ''; var sp = [].slice.call(z.querySelectorAll('span')).filter(function (s) { return /필드 보스|Field boss/.test(s.textContent); })[0]; if (sp) boss = sp.textContent.replace(/필드 보스\s*·\s*|Field boss\s*·\s*/, '');
-      var btn = z.querySelector('[data-hz]'), lock = !btn, rec = /추천|Recommended/.test(z.textContent || ''), low = /경험치 크게 감소|reduced EXP/i.test(z.textContent || '');
+      var boss = ''; var sp = [].slice.call(z.querySelectorAll('span')).filter(function (s) { return (window.__RE||Object)(/필드 보스|Field boss/).test(s.textContent); })[0]; if (sp) boss = sp.textContent.replace(/필드 보스\s*·\s*|Field boss\s*·\s*/, '');
+      var btn = z.querySelector('[data-hz]'), lock = !btn, rec = (window.__RE||Object)(/추천|Recommended/).test(z.textContent || ''), low = (window.__RE||Object)(/경험치 크게 감소|reduced EXP/i).test(z.textContent || '');
       var tag = lock ? '<span class="tg lk">' + L2('잠김', 'Locked') + '</span>' : rec ? '<span class="tg rc">' + L2('추천', 'Best') + '</span>' : low ? '<span class="tg lo">' + L2('경험치 적음', 'Low EXP') + '</span>' : '';
       var why = lock ? ((z.textContent.match(/「([^」]+)」/) || [])[1] || '') : '';
       return '<button class="fh-t' + (lock ? ' lock' : '') + (rec ? ' rec' : '') + '" data-i="' + i + '" style="background-image:url(' + (bg ? bg[1] : 'bg/space.jpg') + ')">' + tag + '<span class="lv">' + lv + '</span><b>' + nm + '</b><span class="bs">' + (lock ? L2('필요: ', 'Needs: ') + why : (boss ? L2('보스 ', 'Boss ') + boss : '')) + '</span></button>';
@@ -110,7 +110,7 @@
       var img = e.querySelector('img'), im = img ? img.getAttribute('src') : '';
       var divs = [].slice.call(e.querySelectorAll('div,span,b'));
       var shortest = function (arr) { return arr.sort(function (a, b) { return (a.textContent || '').length - (b.textContent || '').length; })[0]; };
-      var tag = (shortest(divs.filter(function (d) { return /한정|Limited|limited/.test(d.textContent || '') && (d.textContent || '').length < 24; })) || {}).textContent || '';
+      var tag = (shortest(divs.filter(function (d) { return (window.__RE||Object)(/한정|Limited|limited/).test(d.textContent || '') && (d.textContent || '').length < 24; })) || {}).textContent || '';
       var ttl = (divs.filter(function (d) { var s = d.getAttribute('style') || ''; return /font-size:\s*(2\d|1[89])px/.test(s) && (d.textContent || '').length < 30; })[0] || {}).textContent || '';
       var price = (divs.filter(function (d) { return /^\s*₩[\d,]+\s*$/.test(d.textContent || ''); })[0] || {}).textContent || '';
       var items = [].slice.call(e.querySelectorAll('li')).map(function (l) { return (l.textContent || '').trim(); });
@@ -118,7 +118,7 @@
       var free = ''; var sm2 = e.querySelector('.small'); if (sm2 && /무료로 얻는 길[^.]*/.test(sm2.textContent)) free = sm2.textContent.match(/무료로 얻는 길[^.]*/)[0];
       var legal = (e.querySelector('small') || {}).textContent || '';
       var btn = e.querySelector('button'), state = '';
-      if (!btn) { var own = shortest(divs.filter(function (d) { return /보유 중|owned|Owned/.test(d.textContent || '') && (d.textContent || '').length < 14; })); var cond = shortest(divs.filter(function (d) { return /이하|only|구매할 수/.test(d.textContent || '') && (d.textContent || '').length < 50 && !d.querySelector('li'); })); state = own ? own.textContent.replace(/[✓✔]\s*/, '') : cond ? cond.textContent : ''; }
+      if (!btn) { var own = shortest(divs.filter(function (d) { return (window.__RE||Object)(/보유 중|owned|Owned/).test(d.textContent || '') && (d.textContent || '').length < 14; })); var cond = shortest(divs.filter(function (d) { return /이하|only|구매할 수/.test(d.textContent || '') && (d.textContent || '').length < 50 && !d.querySelector('li'); })); state = own ? own.textContent.replace(/[✓✔]\s*/, '') : cond ? cond.textContent : ''; }
       var col = i === 0 ? '#ff5a6e' : '#ff9b40';
       return '<div class="kC" data-i="' + i + '" style="--c:' + col + '"><div class="kA"><img alt="" src="' + im + '"><span class="kG">' + tag + '</span></div><div class="kI"><b class="kT">' + ttl + '</b><ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + (free ? '<div class="kF">' + free + '</div>' : '') +
         '<div class="kB"><span class="kP">' + price + '</span>' + (btn ? '<button class="kBuy">' + (btn.textContent || L2('구매하기', 'Buy')).trim() + '</button>' : '<span class="kS">' + state + '</span>') + '</div>' + (legal ? '<div class="kL">' + legal + '</div>' : '') + '</div></div>';
