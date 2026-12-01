@@ -43,6 +43,7 @@
     'html[lang=ar] body *:not(svg):not(svg *){unicode-bidi:plaintext}' +
     '#l2 .x2rpg>span:last-child{min-width:0;overflow:hidden}#l2 .x2rpg .ss{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#langMenu button{display:block;width:100%;text-align:left;padding:clamp(6px,1.8vh,10px) 12px;margin:0;border:0;border-radius:8px;background:transparent;color:#e8f0ff;font:inherit;cursor:pointer;white-space:nowrap}' +
+    '#rpgLang{display:none!important}' +
     '#langMenu button.on,#langMenu button:hover{background:#1c2a46;color:#ffd166}';
   document.head.appendChild(css);
   var globe = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>';

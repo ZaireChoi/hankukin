@@ -183,6 +183,8 @@
   };
   setInterval(tick, 250);
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#rpgBack'); var rp = $('rpg'); if (b && rp && rp.classList.contains('fx')) setTimeout(function () { var m = $('menu'); if (m && !m.classList.contains('hidden')) open(); }, 120); }, true);
+  // v4.75 the old instant-battle button opens the planet fronts in focus mode (one screen) instead of the long expedition list
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#mSolo'); if (b && window.__sortieGo) { e.stopImmediatePropagation(); e.preventDefault(); var m = $('menu'); if (m) m.classList.add('hidden'); window.__sortieGo('front'); } }, true);
   var GO = {
     story: function () { rpgTab('map'); },
     front: function () { var s = status(); focus('front', L2('행성 전선 · 해방 ', 'Planet Fronts · liberated ') + s.lib + ' / 8'); },
