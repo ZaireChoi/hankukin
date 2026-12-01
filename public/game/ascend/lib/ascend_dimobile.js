@@ -43,8 +43,8 @@
     '';
   /* v4.31 (user: skill buttons should fan around the attack button like Diablo Immortal): attack in the corner, the four skills on one
      inner arc (Q, E, R, T from the side up to the top), dodge, missiles, FLY, MORPH and the weapon art on one outer arc */
-  var POS = {"atk": [205, 205, 96], "q": [93, 205, 62], "e": [108, 149, 62], "r": [149, 108, 62], "t": [205, 93, 62], "dash": [17, 198, 50], "c": [35, 126, 50]};
-  var OUT = {"tFly": [82, 63, 50], "tTF2": [150, 25, 50], "tArt": [228, 18, 50]};
+  var POS = {"atk": [205, 205, 104], "q": [83, 205, 66], "e": [99, 144, 66], "r": [144, 99, 66], "t": [205, 83, 66], "dash": [7, 202, 54], "c": [26, 121, 54]};   /* v4.80: bigger thumb cluster, inner ring r122 every 30°, outer ring r198 every 24° (Diablo Immortal) */
+  var OUT = {"tFly": [75, 56, 54], "tTF2": [147, 16, 54], "tArt": [229, 8, 54]};
   var root = null, joy = null, hint = null, built = false;
   var build = function () {
     if (built) return; built = true; var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -158,7 +158,7 @@
       document.body.classList.toggle('dim', on && !wrOn); root.style.display = (on && !wrOn) ? 'block' : 'none'; hint.style.display = (on && J.id === null) ? 'block' : 'none'; if (!on && joy) joy.style.display = 'none';
       if (on) { var tu = document.getElementById('touchUI'); if (tu && tu.classList.contains('hidden')) tu.classList.remove('hidden'); } /* FLY, MORPH, AUTO, menu buttons live there - it used to appear only after the first touch on the 3D view */
       if (on && wrOn) setIcons(document.getElementById('wrSk')); /* 5v5 thumb cluster gets the pictures too */
-      if (!on || wrOn) return; var s = Math.max(.6, Math.min(1, innerHeight / 560)); root.style.transform = 'scale(' + s + ')'; document.body.style.setProperty('--dimTop', Math.round(280 * s + 16) + 'px'); try { var bb = document.getElementById('skb2'); if (bb) { var bw = bb.scrollWidth || 640, room = innerWidth - 280 * s - 30; document.body.style.setProperty('--dimBar', String(Math.max(.5, Math.min(.85, room / Math.max(1, bw))))); } } catch (e) {} /* the item bar shrinks so it always ends before the thumb cluster */
+      if (!on || wrOn) return; var s = Math.max(.6, Math.min(1.05, innerHeight * .62 / 280)); root.style.transform = 'scale(' + s + ')'; document.body.style.setProperty('--dimTop', Math.round(280 * s + 16) + 'px'); try { var bb = document.getElementById('skb2'); if (bb) { var bw = bb.scrollWidth || 640, room = innerWidth - 280 * s - 30; document.body.style.setProperty('--dimBar', String(Math.max(.5, Math.min(.85, room / Math.max(1, bw))))); } } catch (e) {} /* the item bar shrinks so it always ends before the thumb cluster */
       for (var oid in OUT) { var ob = document.getElementById(oid); if (!ob) continue; var o = OUT[oid], sz = Math.round(o[2] * s); ob.style.setProperty('width', sz + 'px', 'important'); ob.style.setProperty('height', sz + 'px', 'important'); ob.style.setProperty('right', Math.round(8 + (280 - o[0]) * s - sz / 2) + 'px', 'important'); ob.style.setProperty('bottom', Math.round(6 + (280 - o[1]) * s - sz / 2) + 'px', 'important'); }
       var u = meU(); if (!u) return; setCd('q', u.cd1 || 0, 6); setCd('e', u.cd2 || 0, 4); setIcons(root);
     } catch (e) { window.__dimErr = String(e).slice(0, 160); }
