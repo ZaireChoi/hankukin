@@ -175,6 +175,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (!S.plans) S.plans = { weapon: 3, hat: 3, robe: 3, arm: 3, shoes: 3, norigae: 3 };
     if (!S.nm) S.nm = { chap: 1, stars: {}, best: {}, first: {} };
     if (!S.a3) S.a3 = { chap: 1, stars: {}, best: {}, first: {} };
+    try { const fx = o => { if (!o) return; const mx = Object.keys(o.stars || {}).filter(k => (+o.stars[k] || 0) >= 1).reduce((a, k) => Math.max(a, +k || 0), 0); const want = Math.min(30, mx + 1); if (!((o.chap | 0) >= want)) o.chap = Math.max(1, want); }; fx(S.nm); fx(S.a3); for (const k in (S.ax || {})) fx(S.ax[k]); const m1 = Object.keys(S.stars || {}).filter(k => (+S.stars[k] || 0) >= 1).reduce((a, k) => Math.max(a, +k || 0), 0); if (!((S.chap | 0) >= Math.min(30, m1 + 1))) S.chap = Math.max(1, Math.min(30, m1 + 1)); } catch (e) {}   /* UG1-fix 옛 저장: 깬 장 +1 이 다음 장 */
     for (const it of S.inv) if (it.s == null) it.s = 0;
     if (!S.inv.length && !Object.keys(S.equip).length) { // 첫 장비
       ['weapon', 'hat', 'robe'].forEach(sl => { const it = mkItem(sl, 0, 'bow'); it.src = '처음 장비'; it.nw = 0; S.inv.push(it); S.equip[sl] = it.uid; });
@@ -497,13 +498,13 @@ if (window.IS_EN) document.title = 'K Zombi';
   window.addEventListener('storage', e => { if (e.key === KEY) setTimeout(() => { try { load(); rdTick(true); } catch (x) {} }, 200); });
 
   function pgHome() {
-    const C = chapters(), c = C[S.sel - 1] || C[0], st = stats(), p = patrol();
+    const LB = lobSel(), LM = LB.M, LP = LB.P, C = lobC(LM), c = C[S.sel - 1] || C[0], st = stats(), p = patrol(), LST = lobST(LM);   /* UG1-lob 막에 맞는 장 카드 */
     const team = [0, 1].map(i => { const id = S.team[i]; return id ? '<div class="mini" style="background-image:url(' + COMP[id].img + ')" data-act="tab" data-v="comp"></div>' : '<div class="mini empty" data-act="tab" data-v="comp">+</div>'; }).join('');
-    const stars = [1, 2, 3].map(k => ic((S.stars[c.n] || 0) >= k ? 'star' : 'star0')).join('');
+    const stars = [1, 2, 3].map(k => ic((LST[c.n] || 0) >= k ? 'star' : 'star0')).join('');   /* UG1-lobst */
     return '' +
       (S.sel > 1 ? '<svg class="arrowbtn l" viewBox="0 0 64 76" data-act="chap" data-v="-1">' + I.arrowL + '</svg>' : '') +
-      (S.sel < S.chap ? '<svg class="arrowbtn r" viewBox="0 0 64 76" data-act="chap" data-v="1">' + I.arrowR + '</svg>' : '') +
-      '<div class="chapcard gold-frame" data-act="map"><div class="bg"></div><div class="n stroke-s">챕터 ' + c.n + ' · 밤 ' + c.waves + '번</div><div class="nm stroke">' + c.name + '</div>' +
+      (S.sel < LP /* UG1-arr */ ? '<svg class="arrowbtn r" viewBox="0 0 64 76" data-act="chap" data-v="1">' + I.arrowR + '</svg>' : '') +
+      '<div class="chapcard gold-frame" data-act="map"><div class="bg"></div><div class="n stroke-s">' + (LM >= 2 ? '<span style="color:' + (LM >= 3 ? actCol(LM) : '#ff7a6a') + '">' + (LM >= 3 ? TT(LM + '막', 'Act ' + LM) : '악몽') + '</span> ' : '') + '챕터 ' + (c.gn || c.n) /* UG1-card */ + ' · 밤 ' + c.waves + '번</div><div class="nm stroke">' + c.name + '</div>' +
       '<div class="arr stroke-s">지도 ▸</div><div class="best stroke-s" style="display:flex;gap:2px;align-items:center">' + stars.replace(/class="ic /g, 'style="width:26px;height:26px" class="ic ') + '</div></div>' +
       '<div class="sidebtns l n7">' +
       '<div class="sb" data-act="att">' + icL('att') + '<div class="lb stroke-s">출석</div>' + (attDot() ? '<i class="dot"></i>' : '') + '</div>' +
@@ -768,6 +769,12 @@ if (window.IS_EN) document.title = 'K Zombi';
   const actTT = N => { const D = window.JZD, t = D && D.actTitle ? D.actTitle(N) : ['3막 · 바다 너머로', 'Act 3 · Beyond the Sea']; return TT(t[0], t[1]); };
   const actCol = N => window.JZD && window.JZD.actCol ? window.JZD.actCol(N) : '#6ad0ff';
   const actDesc = (N, n) => { const D = window.JZD, NA = D.NEM_ACT && D.NEM_ACT[N] || {}, RU = D.actRule ? D.actRule(N, n) : null, RT = { solo: TT('재판정 규칙: 처용 홀로 싸워요(동료 없음).', 'Court rule: Cheoyong fights alone.'), longnight: TT('재판정 규칙: 밤이 1.5배 길어요.', 'Court rule: nights last 1.5x longer.'), nogold: TT('재판정 규칙: 엽전 없이 시작해요.', 'Court rule: start with no coins.'), towers: TT('재판정 규칙: 탑만 싸워요(동료·병영 없음, 처용 공격 약함).', 'Court rule: towers only (no companions or barracks, weak Cheoyong).'), heroes: TT('재판정 규칙: 영웅만 싸워요(건설 불가).', 'Court rule: heroes only (no building).'), equal: TT('재판정 규칙: 모두 같은 힘으로 싸워요.', 'Court rule: everyone fights at equal strength.'), sandstorm: TT('모래폭풍: 앞이 잘 안 보이고 처용이 느려져요.', 'Sandstorm: poor sight and Cheoyong moves slower.'), mirror: TT('거울 판: 모든 것이 뒤집혀 있어요.', 'Mirror stage: everything is reversed.') }; return TT('숙적 ' + NA.name + '이(가) 이 막 곳곳에 나타나고, 30장에서 결전해요.', NA.nameEn + ' haunts this act; the final duel is at stage 30.') + (RT[RU] ? ' <b style="color:#ffd36b">' + RT[RU] + '</b>' : ''); };
+    const lobMode = () => { const A = curAct(); return A >= 3 ? A : isNM() ? 2 : 1; };   /* UG1-lobh 로비 카드: 지금 고른 막(1 · 2=악몽 · 3~10) */
+  const lobPCH = M => Math.max(1, M >= 3 ? actSt(M).chap | 0 : M === 2 ? (S.nm && S.nm.chap) | 0 : S.chap | 0);
+  const lobC = M => M >= 3 ? actChapters(M) : chapters();
+  const lobST = M => M >= 3 ? actSt(M).stars : M === 2 ? ((S.nm && S.nm.stars) || {}) : S.stars;
+  const lobSel = () => { const M = lobMode(), P = lobPCH(M); if (S.selM !== M || !(S.sel >= 1 && S.sel <= P)) { S.sel = P; S.selM = M; } return { M, P }; };   /* 막이 바뀌었거나 옛 저장이면 그 막의 다음 장 */
+  window.KZ_lob = () => { const o = lobSel(), C = lobC(o.M), c = C[S.sel - 1] || {}; return { mode: o.M, pch: o.P, sel: S.sel, gn: c.gn || (o.M >= 3 ? 30 * (o.M - 1) + S.sel : S.sel), name: c.name, n: C.length }; };
   const a3chapters = () => { const D = window.JZD; return (D && D.ACT3C || []).map(c => ({ n: c.n, gn: c.gn, name: c.name, theme: c.theme, waves: c.nights || 6, story: c.story })); };
   function renderMap() {
     if (!S.nm) S.nm = { chap: 1, stars: {}, best: {}, first: {} };
@@ -913,7 +920,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
     const S3w = S3c ? (() => { const X = actSt(RAN), SB = X.sb = X.sb || {}, had = SB[n] != null ? SB[n] : ((STb[n] || 0) >= 3 ? 7 : (STb[n] || 0) >= 1 ? 1 : 0), nb = had | S3c.bits, cnt = ((nb & 1) ? 1 : 0) + ((nb & 2) ? 1 : 0) + ((nb & 4) ? 1 : 0), first3 = !(had & 4) && (nb & 4); SB[n] = nb; if (cnt > (STb[n] || 0)) STb[n] = cnt; return { cnt, first3 }; })() : null;   /* AD4 별 저장(조건별 모음) */
     if (wave > (BSb[n] || 0)) BSb[n] = wave;
     const unlocked = A3r ? (win && n === actSt(RAN).chap && actSt(RAN).chap < C.length) : NMr ? (win && n === S.nm.chap && S.nm.chap < C.length) : (win && n === S.chap && S.chap < C.length);
-    if (unlocked) { if (A3r) actSt(RAN).chap++; else if (NMr) S.nm.chap++; else { S.chap++; S.sel = S.chap; } }
+    if (unlocked) { if (A3r) actSt(RAN).chap++; else if (NMr) S.nm.chap++; else S.chap++; S.sel = A3r ? actSt(RAN).chap : NMr ? S.nm.chap : S.chap; S.selM = A3r ? RAN : NMr ? 2 : 1; }   /* UG1-next 3막·악몽도 다음 장으로 */
     { const lg = unlocked ? 1 : 0; if (lg) { S.lsh = (S.lsh || 0) + lg; setTimeout(() => { try { toast(TT('새 장 첫 클리어: 전설 조각 +1', 'New chapter cleared: Legend shard +1')); } catch (e) {} }, 2200); } try { msCheck(); } catch (e) {} setTimeout(() => { try { rkPost(true); } catch (e) {} }, 2500); }
     const nmFirst = NMr && win && !S.nm.first[n] ? 100 + 10 * n : 0; if (nmFirst) S.nm.first[n] = 1; const a3First = A3r && win && !actSt(RAN).first[n] ? 150 + 10 * (n + 30 * (RAN - 3)) : 0; if (a3First) actSt(RAN).first[n] = 1;
     if (A3r && win && !wasNext && actOpen(RAN + 1)) setTimeout(() => { try { modal('<h3 class="stroke" style="color:' + actCol(RAN + 1) + '">' + actTT(RAN + 1) + TT(' 열림!', ' is open!') + '</h3><div style="display:flex;gap:6px;margin:4px 0 10px">' + [1, 2, 3].map(k => '<img src="img/story/act' + RAN + '_end' + k + '.jpg" style="width:33%;border-radius:10px" onerror="this.remove()">').join('') + '</div>' + (window.JZD && window.JZD.ACT_END && window.JZD.ACT_END[RAN] ? '<p style="text-align:center;color:#ffe3a3;font-weight:700">' + TT(window.JZD.ACT_END[RAN][0], window.JZD.ACT_END[RAN][1]) + '</p>' : '') + '<p style="text-align:center">' + TT('지도 위 「' + (RAN + 1) + '막」을 눌러 떠나세요.', 'Tap "Act ' + (RAN + 1) + '" on the map to continue.') + '</p>'); } catch (e) {} }, 2600);   /* 다음 막 열림 */
@@ -2051,13 +2058,13 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'acc': settingsModal(); break;
       case 'guild': guildModal(); break;
       case 'mode': { const p = v.split(':'); S.nextMode = p[0]; S.modeCh = +p[1]; startBattle(+p[1]); break; }
-      case 'chap': S.sel = Math.max(1, Math.min(S.chap, S.sel + (+v))); refresh(); break;
+      case 'chap': { const LB = lobSel(); S.sel = Math.max(1, Math.min(LB.P, S.sel + (+v))); refresh(); break; }   /* UG1-chap */
       case 'map': renderMap(); break;
       case 'lobby': renderLobby(); break;
       case 'actPick': { const OA = [3, 4, 5, 6, 7, 8, 9, 10].filter(actOpen); if (!isA3() || OA.length < 2) { S.mapNM = false; S.mapA3 = true; S.mapAct = +v; save(); renderMap(); maybeActCard(+v); break; } modal('<h3 class="stroke">' + TT('막 고르기', 'Choose an act') + '</h3>' + OA.map(N => '<div class="row"><div class="btn ' + (N === curAct() ? 'y' : 'b') + '" data-act="actGo" data-v="' + N + '" style="width:100%">' + actTT(N) + '</div></div>').join('')); break; }
       case 'actGo': closeModal(); S.mapNM = false; S.mapA3 = true; S.mapAct = +v; save(); renderMap(); maybeActCard(+v); break;
       case 'mapNM': S.mapNM = v === '1'; S.mapA3 = +v >= 3; S.mapAct = +v >= 3 ? +v : 0; save(); renderMap(); maybeActCard(+v >= 3 ? +v : v === '1' ? 2 : 0); break;
-      case 'node': { const n = +v; if (n > (isA3() ? actSt(curAct()).chap : isNM() ? S.nm.chap : S.chap)) { toast('앞 챕터를 먼저 깨야 해요'); break; } S.sel = n; save(); chapModal(n); break; }
+      case 'node': { const n = +v; if (n > (isA3() ? actSt(curAct()).chap : isNM() ? S.nm.chap : S.chap)) { toast('앞 챕터를 먼저 깨야 해요'); break; } S.sel = n; S.selM = lobMode(); /* UG1-node */ save(); chapModal(n); break; }
       case 'chest': e.stopPropagation(); S.chest[v] = 1; S.jade += 50; S.stone += 5; save(); toast('보상 상자: 옥 50, 신력석 5'); renderMap(); break;
       case 'start': startBattle(S.sel); break;
       case 'go': startBattle(+v); break;
