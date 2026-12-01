@@ -66,7 +66,7 @@ export async function onRequestPost({ request, env }) {
     k: S(b.k, 12), m: S(b.m, 300), src: S(b.src, 120), ln: N(b.ln), col: N(b.col), st: S(b.st, 900),
     v: S(b.v, 16), ch: S(b.ch, 12), ph: S(b.ph, 10), lang: S(b.lang, 4), app: S(b.app, 6),
     ua: S(b.ua, 160), w: N(b.w), h: N(b.h), dpr: N(b.dpr), q: S(b.q, 6), fps: N(b.fps), n: N(b.n), last: S(b.last, 60),
-    t: new Date().toISOString(), id: rid()
+    t: new Date().toISOString(), id: rid(), did: S(b.did, 16), test: b.test ? 1 : 0, model: S(b.model, 40)   /* REC1-rep 기기 번호·시험 표시·모델 */
   };
   const day = rec.t.slice(0, 10).replace(/-/g, '');
   await pushRecent(rec);
@@ -92,6 +92,6 @@ export async function onRequestGet({ request, env }) {
   if (!u.email || !u.email_verified || !ADMIN_H.includes(await sha256(u.email))) return J({ ok: false, code: 'NOT_ADMIN' }, 403);
   let a = []; try { const old = await caches.default.match(RK); if (old) a = await old.json(); } catch (e) {}
   const f = await fsList(env, 'kzlogs', 300);   /* FS1 Firestore 우선 + 캐시 합치기 */
-  return J({ ok: true, items: merge(f || [], a, 400), fs: !!f, note: (f ? 'Firestore 영구 기록 + ' : '') + 'Cloudflare 데이터센터별 최근 200건' });
+  return J({ ok: true, items: merge(f || [], a, 400).filter(x => new URL(request.url).searchParams.get('test') === '1' || !x.test),   /* REC1-rtest */ fs: !!f, note: (f ? 'Firestore 영구 기록 + ' : '') + 'Cloudflare 데이터센터별 최근 200건' });
 }
 export const onRequest = () => J({ ok: false, code: 'METHOD' }, 405);

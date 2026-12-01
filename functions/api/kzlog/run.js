@@ -38,7 +38,7 @@ async function saToken(sa) {
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc(head + '.' + claim));
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + head + '.' + claim + '.' + b64u(sig) });
   const t = await r.json().catch(() => ({}));
-  if (!r.ok || !t.access_token) throw new Error('TOKEN_FAIL');
+  if (!r.ok || !t.access_token) throw new Error('TOKEN_FAIL ' + r.status + ' ' + String(t.error || '') + ' ' + String(t.error_description || '').slice(0, 80));   /* REC1-tok 실패 사유 남김 */
   TOK = { v: t.access_token, exp: Date.now() + (t.expires_in || 3600) * 1000 };
   return TOK.v;
 }
@@ -47,8 +47,10 @@ async function saToken(sa) {
 const fv = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(fv) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fv(x)])) } } : { stringValue: String(v) };
 const vf = x => !x ? null : 'stringValue' in x ? x.stringValue : 'integerValue' in x ? +x.integerValue : 'doubleValue' in x ? x.doubleValue : 'booleanValue' in x ? x.booleanValue : 'timestampValue' in x ? x.timestampValue : 'arrayValue' in x ? (x.arrayValue.values || []).map(vf) : 'mapValue' in x ? Object.fromEntries(Object.entries(x.mapValue.fields || {}).map(([k, y]) => [k, vf(y)])) : null;
 const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 20);
-async function fsAuth(env) { let sa; try { sa = JSON.parse(env.GP_SA_JSON || ''); } catch (e) { return null; } try { return { authorization: 'Bearer ' + await saToken(sa), 'content-type': 'application/json' }; } catch (e) { return null; } }
-async function fsAdd(env, col, id, obj) { const H = await fsAuth(env); if (!H) return false; try { const r = await fetch(FS + '/' + col + '?documentId=' + id, { method: 'POST', headers: H, body: JSON.stringify({ fields: fv(obj).mapValue.fields }) }); return r.ok || r.status === 409; } catch (e) { return false; } }
+/* REC1-fs Firestore 쓰기 결과를 { ok, dup, why } 로: 실패 사유(서비스 계정 없음·토큰·상태 코드·예외)를 버리지 않고 돌려준다 */
+async function fsAuthW(env) { if (!env.GP_SA_JSON) return { why: 'NO_SA' }; let sa; try { sa = JSON.parse(env.GP_SA_JSON); } catch (e) { return { why: 'SA_PARSE' }; } try { return { H: { authorization: 'Bearer ' + await saToken(sa), 'content-type': 'application/json' } }; } catch (e) { return { why: 'TOKEN:' + String(e && e.message || e).slice(0, 120) }; } }
+async function fsAuth(env) { return (await fsAuthW(env)).H || null; }
+async function fsAdd(env, col, id, obj) { const A = await fsAuthW(env); if (!A.H) return { ok: false, why: A.why }; try { const r = await fetch(FS + '/' + col + '?documentId=' + id, { method: 'POST', headers: A.H, body: JSON.stringify({ fields: fv(obj).mapValue.fields }) }); if (r.ok) return { ok: true }; if (r.status === 409) return { ok: true, dup: 1 }; const t = await r.text().catch(() => ''); return { ok: false, why: 'FS' + r.status + ':' + t.replace(/\s+/g, ' ').slice(0, 160) }; } catch (e) { return { ok: false, why: 'EXC:' + String(e && e.message || e).slice(0, 120) }; } }
 async function fsList(env, col, n) { const H = await fsAuth(env); if (!H) return null; try { const r = await fetch(FS + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: n } }) }); if (!r.ok) return null; const a = await r.json(); return a.filter(x => x.document).map(x => vf({ mapValue: { fields: x.document.fields } })); } catch (e) { return null; } }
 const merge = (a, b, n) => { const seen = new Set(), out = []; for (const x of a.concat(b)) { const k = x.id || JSON.stringify(x); if (seen.has(k)) continue; seen.add(k); out.push(x); } return out.sort((p, q) => String(q.t).localeCompare(String(p.t))).slice(0, n); };
 const KEY = k => 'https://kzrun.local/' + k;
@@ -59,33 +61,40 @@ const N = v => (isFinite(+v) ? Math.round(+v * 100) / 100 : 0);
 const A = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map(x => S(Array.isArray(x) ? x.join(':') : x, m || 24)) : []);
 
 function clean(b) {
-  const base = { k: S(b.k, 6), did: S(b.did, 16), v: S(b.v, 16), app: S(b.app, 6), lang: S(b.lang, 4), q: S(b.q, 6), dev: S(b.dev, 60), w: N(b.w), h: N(b.h), t: new Date().toISOString() };
-  if (b.k === 'run') return Object.assign(base, { ch: N(b.ch), act: N(b.act), mode: S(b.mode, 12), nm: b.nm ? 1 : 0, win: b.win ? 1 : 0, why: S(b.why, 24), time: N(b.time), lv: N(b.lv), sh: N(b.sh), hp: N(b.hp), wave: N(b.wave), waves: N(b.waves), heroes: A(b.heroes, 2, 16), cards: A(b.cards, 30, 20), fps: N(b.fps), plays: N(b.plays), stars: N(b.stars), retry: N(b.retry), perf: (b.perf && typeof b.perf === 'object') ? Object.fromEntries(Object.entries(b.perf).filter(([k, v]) => /^[a-z_A-Z0-9]{1,16}$/.test(k) && typeof v === 'number' && isFinite(v)).slice(0, 60).map(([k, v]) => [k, Math.round(v * 10) / 10])) : null });   /* LAG6-store */
-  if (b.k === 'step') return Object.assign(base, { s: S(b.s, 24), ch: N(b.ch), plays: N(b.plays) });
+  const base = { k: S(b.k, 6), did: S(b.did, 16), test: b.test ? 1 : 0, sid: S(b.sid, 12), dn: N(b.dn), model: S(b.model, 40), ms: N(b.ms), /* REC1-fld 시험 표시·세션·설치 후 며칠째·기기 모델·켠 뒤 ms */ v: S(b.v, 16), app: S(b.app, 6), lang: S(b.lang, 4), q: S(b.q, 6), dev: S(b.dev, 60), w: N(b.w), h: N(b.h), t: new Date().toISOString() };
+  if (b.k === 'run') return Object.assign(base, { ch: N(b.ch), act: N(b.act), mode: S(b.mode, 12), nm: b.nm ? 1 : 0, win: b.win ? 1 : 0, why: S(b.why, 24), time: N(b.time), lv: N(b.lv), sh: N(b.sh), hp: N(b.hp), wave: N(b.wave), waves: N(b.waves), heroes: A(b.heroes, 2, 16), cards: A(b.cards, 30, 20), fps: N(b.fps), plays: N(b.plays), stars: N(b.stars), retry: N(b.retry), quit: b.quit ? 1 : 0, night: N(b.night), qd: b.qd ? 1 : 0, /* REC1-q 판 도중 나감 */ perf: (b.perf && typeof b.perf === 'object') ? Object.fromEntries(Object.entries(b.perf).filter(([k, v]) => /^[a-z_A-Z0-9]{1,16}$/.test(k) && typeof v === 'number' && isFinite(v)).slice(0, 60).map(([k, v]) => [k, Math.round(v * 10) / 10])) : null });   /* LAG6-store */
+  if (b.k === 'step') return Object.assign(base, { s: S(b.s, 24), ch: N(b.ch), plays: N(b.plays), x: S(b.x, 60) });   /* REC1-x 단계 덧붙임 값 */
   if (b.k === 'fb') return Object.assign(base, { m: S(b.m, 400), ch: S(b.ch, 12), ph: S(b.ph, 10) });
   return null;
 }
 
 export async function onRequestPost({ request, env }) {
   const txt = await request.text().catch(() => '');
-  if (!txt || txt.length > 4000) return J({ ok: false, code: 'SIZE' }, 400);
+  if (!txt || txt.length > 8000) return J({ ok: false, code: 'SIZE' }, 400);   /* REC1-size 판 기록(perf 45칸+카드 30장)이 4000자를 넘으면 버려지던 것 */
   let b; try { b = JSON.parse(txt); } catch (e) { return J({ ok: false, code: 'BAD_JSON' }, 400); }
   const rec = clean(b || {}); if (!rec) return J({ ok: false, code: 'KIND' }, 400);
-  rec.id = rid();
+  rec.id = /^[a-z0-9_]{8,40}$/.test(String(b.rid || '')) ? String(b.rid) : rid();   /* REC1-rid 같은 판을 두 번 보내도 문서 하나(중복 방지) */
   if (rec.k === 'fb' && !rec.m.trim()) return J({ ok: false, code: 'EMPTY' }, 400);
   const day = rec.t.slice(0, 10).replace(/-/g, ''), dk = 'day_' + rec.k + '_' + day;
   const cnt = await getList(dk); const n = (cnt && cnt.n) || 0;
   if (n >= DAY_CAP) return J({ ok: true, mode: 'cap' });
   await putJson(dk, { n: n + 1 });
-  if (n < FS_CAP[rec.k] && await fsAdd(env, COL[rec.k], rec.id, rec)) return J({ ok: true, mode: 'fs' });   /* FS1 */
+  let why = 'FS_DAY_CAP';
+  if (n < FS_CAP[rec.k]) { const w = await fsAdd(env, COL[rec.k], rec.id, rec); if (w.ok) return J({ ok: true, mode: w.dup ? 'dup' : 'fs', at: COL[rec.k] + '/' + rec.id }); why = w.why || 'FS_FAIL'; }   /* FS1 */
+  /* REC1-why Firestore 실패: 사유를 서버 로그·캐시 fserr(최근 100)·kzlogs(k:'srv') 에 남기고 응답에도 돌려준다 */
+  rec.fsw = S(why, 160); console.log('kzrun_fs_fail', rec.k, rec.id, rec.fsw);
+  try { const fe = await getList('fserr'); fe.unshift({ t: rec.t, k: rec.k, id: rec.id, why: rec.fsw }); await putJson('fserr', fe.slice(0, 100)); } catch (e) {}
+  if (why !== 'FS_DAY_CAP' && !/^(NO_SA|SA_PARSE|TOKEN)/.test(why)) { try { await fsAdd(env, 'kzlogs', 'srv' + rec.id, { k: 'srv', m: 'kz_' + rec.k + ' Firestore 쓰기 실패: ' + rec.fsw, src: 'run.js', v: rec.v, app: rec.app, t: rec.t, id: 'srv' + rec.id }); } catch (e) {} }
   const a = await getList(rec.k); a.unshift(rec); await putJson(rec.k, a.slice(0, CAP[rec.k]));
-  return J({ ok: true, mode: 'cache' });
+  return J({ ok: true, mode: 'cache', at: 'cache:' + rec.k, why: rec.fsw });
 }
 export async function onRequestGet({ request, env }) {
   const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   let u; try { u = await verifyIdToken(tok); } catch (e) { return J({ ok: false, code: 'LOGIN_REQUIRED' }, 401); }
   if (!u.email || !u.email_verified || !ADMIN_H.includes(await sha256(u.email))) return J({ ok: false, code: 'NOT_ADMIN' }, 403);
   const [run, step, fb, fr, fsp, ff] = await Promise.all([getList('run'), getList('step'), getList('fb'), fsList(env, 'kz_runs', 1000), fsList(env, 'kz_steps', 1500), fsList(env, 'kz_feedback', 300)]);   /* FS1 Firestore 우선 + 캐시 합치기 */
-  return J({ ok: true, run: merge(fr || [], run, CAP.run), step: merge(fsp || [], step, CAP.step), fb: merge(ff || [], fb, CAP.fb), fs: !!(fr && ff), note: (fr ? 'Firestore 영구 기록 + ' : '') + 'Cloudflare 데이터센터별 최근 기록(7일)' });
+  const T = new URL(request.url).searchParams.get('test') === '1', nt = x => T || !(x.test || /^fs\dtest$/.test(x.did || '') || /\[시험\]/.test(String(x.dev || '') + String(x.m || '')));   /* REC1-test 시험 기기 기록은 기본으로 뺌(?test=1 이면 포함) */
+  const fe = await getList('fserr');
+  return J({ ok: true, run: merge(fr || [], run, CAP.run).filter(nt), step: merge(fsp || [], step, CAP.step).filter(nt), fb: merge(ff || [], fb, CAP.fb).filter(nt), fsErr: fe, fs: !!(fr && ff), note: (fr ? 'Firestore 영구 기록 + ' : '') + 'Cloudflare 데이터센터별 최근 기록(7일)' });
 }
 export const onRequest = () => J({ ok: false, code: 'METHOD' }, 405);
