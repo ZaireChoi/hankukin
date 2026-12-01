@@ -14,7 +14,7 @@
   var SA = 'max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))';
   var GEAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var css = function () {
-    if ($('scrCss')) return; var s = document.createElement('style'); s.id = 'scrCss';
+    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '463') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '463');
     var Q = '#sqOv>div>:nth-child(';
     s.textContent =
       /* ---------------- squad dungeon ---------------- */
@@ -40,6 +40,26 @@
       '#sqOv.sqE #sqRoster>div,#sqOv.sqE>div>:nth-child(10)>div{width:auto!important;padding:4px!important}#sqOv.sqE #sqRoster img,#sqOv.sqE>div>:nth-child(10) img{width:clamp(34px,9vh,52px)!important;height:clamp(34px,9vh,52px)!important}' +
       '#sqOv.sqE #sqRoster small,#sqOv.sqE>div>:nth-child(10) small{display:none}' +
       '#sqOv [data-gear]{display:inline-grid!important;place-items:center;color:#cfd8e6}' +
+      /* ---------------- hangar: Honkai Star Rail character-screen layout ---------------- */
+      'body #garage{--sw:clamp(270px,31vw,380px);--rh:clamp(54px,15vh,96px);--tp:clamp(50px,13vh,72px)}' +
+      'body #garage .top{height:var(--tp)!important;padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important}' +
+      'body #garage .roster{left:max(14px,env(safe-area-inset-left))!important;right:calc(var(--sw) + 34px)!important;top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important;width:auto!important;height:var(--rh)!important;overflow:hidden!important;padding:0!important;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:stretch}' +
+      'body #garage .roster .sec{display:none!important}' +
+      'body #garage .roster .fc{margin:0!important;padding:0!important;min-width:0;height:100%!important;position:relative;border-radius:10px!important;overflow:hidden;display:block!important;clip-path:none!important;border:1px solid rgba(255,255,255,.12);border-bottom:3px solid var(--g,#9fb0cc)!important;background:radial-gradient(circle at 50% 35%,#1c2c48,#0a1020)!important}' +
+      'body #garage .roster .fc img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;margin:0!important;border:0!important;background:none!important}' +
+      'body #garage .roster .fc>div{display:none!important}body #garage .roster .fc.on{border-color:#ffd166!important;box-shadow:0 0 0 1px #ffd166 inset,0 0 14px rgba(255,209,102,.35)}' +
+      'body #garage .roster .fc .tag{position:absolute;top:2px;left:2px;right:auto;font-size:9px!important;padding:0 4px!important}body #garage .roster .fc.lock{filter:grayscale(.8) brightness(.6)}' +
+      'body #garage canvas{left:max(14px,env(safe-area-inset-left))!important;right:auto!important;width:calc(100% - var(--sw) - 48px - env(safe-area-inset-left) - env(safe-area-inset-right))!important;top:var(--tp)!important;bottom:auto!important;height:calc(100% - var(--tp) - var(--rh) - 28px)!important}' +
+      'body #garage .pose{left:max(14px,env(safe-area-inset-left))!important;right:auto!important;top:calc(var(--tp) + 4px)!important;justify-content:flex-start!important}' +
+      'body #garage .name{left:max(14px,env(safe-area-inset-left))!important;right:calc(var(--sw) + 34px)!important;bottom:calc(var(--rh) + 18px)!important;text-align:left!important}' +
+      'body #garage .name b{font-size:clamp(20px,6vh,36px)!important}body #garage .name .gd{font-size:clamp(9px,2vh,12px)!important;letter-spacing:.2em!important}' +
+      'body #garage .sheet{right:max(14px,env(safe-area-inset-right))!important;left:auto!important;top:var(--tp)!important;bottom:max(10px,env(safe-area-inset-bottom))!important;width:var(--sw)!important;height:auto!important;overflow:hidden!important;gap:clamp(5px,1.2vh,10px)!important;font-size:inherit!important}' +
+      'body #garage .sheet>*{flex:0 0 auto;margin:0!important}body #garage .sheet .tabp{flex:1 1 auto!important;min-height:0;overflow:hidden!important;padding:clamp(8px,2vh,16px) clamp(10px,1.4vw,18px)!important}' +
+      'body #garage .sheet .seg button{padding:clamp(6px,1.6vh,10px) 4px!important;font-size:clamp(12px,2.8vh,15px)!important}' +
+      'body #garage .sheet .act{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.2vh,8px)}body #garage .sheet .act>.go{grid-column:1/-1}body #garage .sheet .act .row{display:contents!important}body #garage .sheet .act button:not(.go){margin:0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      'body #garage .sheet .act .go{padding:clamp(8px,2.2vh,14px) 10px!important;font-size:clamp(13px,3.2vh,17px)!important}body #garage .sheet .act .row button{padding:clamp(6px,1.8vh,12px) 6px!important;font-size:clamp(12px,2.8vh,15px)!important}' +
+      'body #garage .sheet .bar{margin:clamp(2px,.8vh,6px) 0!important}body #garage .tabp[data-t="spec"]{display:flex!important;flex-direction:column;justify-content:space-evenly}body #garage .tabp[data-t="spec"] .bar span{font-size:clamp(12px,2.6vh,17px)!important}body #garage .tabp[data-t="spec"] .bar i{height:clamp(6px,1.2vh,10px)!important}' +
+      'body #garage .tabp .sk{padding:clamp(1px,.6vh,5px) 0!important;margin:0!important;min-height:0!important}body #garage .tabp .sk kbd{min-width:clamp(22px,5.6vh,30px)!important;height:clamp(20px,5.2vh,28px)!important;line-height:clamp(20px,5.2vh,28px)!important;padding:0 4px!important;font-size:clamp(10px,2.4vh,12px)!important}body #garage .tabp details.more{margin:clamp(1px,.6vh,4px) 0 0!important}body #garage .tabp details.more summary{padding:clamp(2px,.8vh,6px) 0!important;font-size:clamp(11px,2.5vh,13px)!important}' +
       /* ---------------- orbit front 5v5 ---------------- */
       '#arLobby{overflow:hidden!important;padding:' + SA + '!important;background:linear-gradient(180deg,rgba(6,10,20,.96),rgba(4,7,14,.98))!important}' +
       '#arLobby>div{max-width:1180px!important;height:100%;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;gap:clamp(4px,1vh,8px) clamp(12px,2vw,22px)}' +
@@ -81,8 +101,9 @@
     if (bar.__h !== h) { bar.__h = h; bar.innerHTML = h; [].forEach.call(bar.querySelectorAll('button'), function (b) { b.onclick = function (e) { e.stopPropagation(); var t = +b.getAttribute('data-t'); ov.classList.remove('t1', 't2', 't3'); if (!t) ov.classList.remove('sqE'); else { ov.classList.add('sqE'); ov.classList.add('t' + t); } squad(); }; }); }
     clean(ov);
   };
-  var run = function () { css(); try { squad(); } catch (e) { } ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
-  var pend = false; new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; if ($('sqOv') || $('arLobby') || $('duOv')) run(); }); }).observe(document.body, { childList: true, subtree: true });
-  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv')) run(); }, 700);
+  var bolt = function (root) { var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t, L = []; while ((t = tw.nextNode())) if (t.nodeValue.indexOf('\u26A1') >= 0) L.push(t); L.forEach(function (x) { x.nodeValue = x.nodeValue.replace(/\u26A1\uFE0F?\s?/g, L2('전투력 ', 'Power ')); }); };
+  var run = function () { css(); try { squad(); } catch (e) { } var g = $('garage'); if (g) try { bolt(g); clean(g); } catch (e) { } ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
+  var pend = false; new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; if ($('sqOv') || $('arLobby') || $('duOv') || $('garage')) run(); }); }).observe(document.body, { childList: true, subtree: true });
+  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv') || $('garage')) run(); }, 700);
   css();
 })();
