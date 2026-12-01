@@ -1,0 +1,111 @@
+/* ASCEND v4.91 - the ground outside the playfield.
+   Maps with a terrain picture (hunting fields, the desert front, dungeons) used to stop at the border: the playfield wore the
+   picture, everything outside it was one flat colour, so the edge read like a cut-out board. Now:
+   1) the outer ground wears the same picture, mirrored at the border, so the land simply continues (no seam, same detail);
+      it darkens and fades a little with distance from the border, which tells "out of bounds" without a wall;
+   2) maps without a mountain ring get one, coloured from the terrain picture, so the horizon is closed by land, not by a plate. */
+(function () {
+  'use strict';
+  var T = null;
+  var outerOf = function (E) { var ch = E.children, inner = null, outer = null, ring = null; for (var i = 0; i < ch.length; i++) { var o = ch[i], g = o.geometry; if (!o.isMesh || !g || g.type !== 'PlaneGeometry' || !g.parameters) continue; var w = g.parameters.width; if (Math.abs(w - WW) < 1 && Math.abs(g.parameters.height - WH) < 1) inner = o; else if (w >= 40000) outer = o; else if (w >= 20000 && g.parameters.widthSegments > 20) ring = o; } return { inner: inner, outer: outer, ring: ring }; };
+  var mirrorTex = function (src, outer) {
+    var t = src.clone(); t.wrapS = t.wrapT = T.MirroredRepeatWrapping;
+    var cx = outer.position.x, cz = outer.position.z, S = outer.geometry.parameters.width;
+    t.repeat.set(S / WW, S / WH); t.offset.set((cx - S / 2) / WW, 1 - (cz + S / 2) / WH); t.needsUpdate = true; return t;
+  };
+  var edgeCol = function (img) { try { var cv = document.createElement('canvas'); cv.width = cv.height = 32; var c2 = cv.getContext('2d'); c2.drawImage(img, 0, 0, 32, 32); var d = c2.getImageData(0, 0, 32, 32).data, r = 0, g = 0, b = 0, n = 0; for (var y = 0; y < 32; y++) for (var x = 0; x < 32; x++) { if (x > 2 && x < 29 && y > 2 && y < 29) continue; var q = (y * 32 + x) * 4; r += d[q]; g += d[q + 1]; b += d[q + 2]; n++; } return [r / n / 255, g / n / 255, b / n / 255]; } catch (e) { return [.5, .45, .38]; } };
+  var outerMat = function (gm, outer) {
+    var m = new T.MeshStandardMaterial({ map: mirrorTex(gm.map, outer), roughness: gm.roughness, metalness: gm.metalness || 0 });
+    if (gm.normalMap) { m.normalMap = mirrorTex(gm.normalMap, outer); m.normalScale.copy(gm.normalScale); }
+    var inner = gm.onBeforeCompile, x0 = 0, z0 = 0, x1 = WW, z1 = WH;
+    m.onBeforeCompile = function (sh, rd) {
+      try { if (inner) inner.call(gm, sh, rd); } catch (e) { }
+      if (sh.vertexShader.indexOf('vWP8') < 0) {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP8;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP8=(modelMatrix*vec4(transformed,1.)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP8;');
+      }
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{vec2 q9=max(vec2(' + x0.toFixed(1) + ',' + z0.toFixed(1) + ')-vWP8.xz,vWP8.xz-vec2(' + x1.toFixed(1) + ',' + z1.toFixed(1) + '));float d9=length(max(q9,0.));float k9=smoothstep(60.,2600.,d9);float l9=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l9),k9*.35)*(1.-k9*.38);} /* v4.91 outside the border: same land, a little darker and greyer with distance */');
+    };
+    m.customProgramCacheKey = function () { return 'outer491|' + (gm.customProgramCacheKey ? gm.customProgramCacheKey() : '') + '|' + WW + 'x' + WH; };
+    m.userData.outer491 = 1; return m;
+  };
+  var makeRing = function (E, col) {
+    var N = 160, SZ = 26000, g = new T.PlaneGeometry(SZ, SZ, N, N); g.rotateX(-Math.PI / 2);
+    var p = g.attributes.position, cl = new Float32Array(p.count * 3), ph = [1.7, 4.2, 2.9];
+    var rock = [col[0] * .62, col[1] * .6, col[2] * .6], top = [Math.min(1, col[0] * 1.08 + .04), Math.min(1, col[1] * 1.06 + .04), Math.min(1, col[2] * 1.05 + .04)];
+    for (var i = 0; i < p.count; i++) {
+      var x = p.getX(i) + WW / 2, z = p.getZ(i) + WH / 2, dx = Math.max(0, -x, x - WW), dz = Math.max(0, -z, z - WH), d = Math.hypot(dx, dz), h = -8;
+      if (d > 380) { var t = Math.min(1, (d - 380) / 2800), ridge = Math.abs(Math.sin(x * .0011 + ph[0]) * Math.cos(z * .0013 + ph[1])) + .5 * Math.abs(Math.sin((x + z) * .0027 + ph[2])); h = -8 + t * t * (650 + 850 * ridge) + Math.sin(x * .004) * Math.cos(z * .005) * 55 * t; }
+      p.setY(i, h); var k = Math.min(1, Math.max(0, h / 1200)); for (var c = 0; c < 3; c++) cl[i * 3 + c] = d > 380 ? rock[c] + (top[c] - rock[c]) * k : col[c];
+    }
+    g.setAttribute('color', new T.BufferAttribute(cl, 3)); g.computeVertexNormals();
+    var tx = new T.TextureLoader().load('bg/t_cliff.jpg'); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(30, 30); try { tx.colorSpace = T.SRGBColorSpace; } catch (e) { }
+    var m = new T.Mesh(g, new T.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: 1, metalness: 0 }));
+    m.position.set(WW / 2, -4, WH / 2); m.userData.ring491 = 1; m.receiveShadow = false; m.castShadow = false; E.add(m); return m;
+  };
+  // ---- 3) a terrain picture decides the scenery: hunting fields that borrow the city or station map used to show neon towers,
+  // a straight canal, black metal pillars and a night sky on top of grass or sand. While the scenery is built, the map is drawn
+  // with a natural theme that matches the picture (rules, obstacles and their positions are unchanged - only how they look).
+  var DAY = [[.09, .2, .42], [.36, .54, .78], [.82, .87, .9]];
+  var NATK = {
+    s01: { b: 'dune', rock: 0x77736a, outer: 0x6f8a52, sky: DAY, hemi: [0xdfeaff, 0x4a5a3a, 1.15], sun: [0xfff0dc, 2.6] },
+    s02: { b: 'dune', rock: 0x6c675f, outer: 0x5d7a44, sky: [[.1, .16, .34], [.42, .44, .62], [.9, .72, .6]], hemi: [0xffe4d0, 0x4a3a30, 1.05], sun: [0xffc49c, 2.5] },
+    s03: { b: 'frost' },
+    s04: { b: 'dune', rock: 0x8a7c60, outer: 0x7d8a55, sky: DAY, hemi: [0xfff4dc, 0x5a5038, 1.15], sun: [0xfff0c8, 2.6] },
+    s05: { b: 'dune', rock: 0x6a6656, outer: 0x6e7050, sky: [[.08, .08, .22], [.34, .3, .56], [.78, .7, .86]], hemi: [0xe0d4ff, 0x3c3850, 1.05], sun: [0xe0d0ff, 2.3] },
+    s06: { b: 'frost', rock: 0xb9a6ff, outer: 0x7c6cbc, sky: [[.05, .03, .14], [.24, .14, .44], [.7, .56, .9]], hemi: [0xe4d8ff, 0x3a2a5a, 1.1], sun: [0xdcc8ff, 2.2], fog: 0x6a5498 },
+    s08: { b: 'dune', rock: 0x6e6a56, outer: 0x77795a, sky: [[.08, .2, .36], [.36, .58, .72], [.8, .9, .92]], hemi: [0xdff4ff, 0x45503a, 1.12], sun: [0xe8f6ff, 2.5] },
+    s09: { b: 'dune', rock: 0x5f6a52, outer: 0x5a7244, sky: [[.08, .2, .36], [.4, .6, .66], [.84, .92, .84]], hemi: [0xe6ffe0, 0x3a4a30, 1.12], sun: [0xf0ffe0, 2.5] },
+    s10: { b: 'dune', rock: 0x6e6450, outer: 0x7c7454, sky: [[.1, .14, .3], [.46, .46, .58], [.94, .8, .64]], hemi: [0xfff0dc, 0x4a4032, 1.1], sun: [0xffdcb0, 2.6] },
+    s11: { b: 'volcano' }
+  };
+  var natKey = function () { try { if (!G || !MAP || MAP.space || !window.__X348) return null; var k = window.__X348.terrKey(); if (!k || /^sq_/.test(k) || !NATK[k]) return null; var n = NATK[k]; if (MAP.theme === n.b && !n.sky) return null; return k; } catch (e) { return null; } };
+  var flav = function () { var k = natKey(); return (typeof MAP !== 'undefined' && MAP ? MAP.id : '') + '|' + (k || ''); };
+  var hookEnv = function () {
+    var R = window.R3; if (!R || !R.rebuildEnv || R.__nat491) return; R.__nat491 = 1;
+    var rb = R.rebuildEnv, sm = R.setupMatch;
+    R.rebuildEnv = function () {
+      var k = natKey(); R.__flav491 = flav(); if (!k) return rb.apply(this, arguments);
+      // the theme table lives inside the renderer: the base theme is read through applyTheme (with the map's theme name
+      // swapped for the build), then a copy with this picture's colours replaces it for the rest of the build
+      var n = NATK[k], th0 = MAP.theme, self = this, ap = this.applyTheme;
+      this.applyTheme = function () {
+        ap.apply(self, arguments); var base = self.th || {}, syn = Object.assign({}, base);
+        if (n.rock != null) syn.rock = n.rock; if (n.outer != null) syn.outer = n.outer; if (n.sky) syn.sky = n.sky; if (n.hemi) syn.hemi = n.hemi; if (n.sun) syn.sun = n.sun; if (n.fog != null) syn.fog = n.fog;
+        if (n.outer != null) { var oc = new THREE.Color(n.outer); syn.high = oc.clone().multiplyScalar(.78).getHex(); syn.mud = oc.clone().multiplyScalar(.62).getHex(); } /* raised ground and mud pools in the picture's colours */
+        syn.fn = Math.max(base.fn || 3000, 3600); syn.ff = Math.max(base.ff || 12000, 14000); syn.nat491 = k; self.th = syn;
+        try { var u = self.skyU; if (u && syn.sky) { u.uTop.value.setRGB(syn.sky[0][0], syn.sky[0][1], syn.sky[0][2]); u.uMid.value.setRGB(syn.sky[1][0], syn.sky[1][1], syn.sky[1][2]); u.uHor.value.setRGB(syn.sky[2][0], syn.sky[2][1], syn.sky[2][2]); }
+          if (self.scene.fog) { self.scene.fog.color.set(syn.fog); self.scene.fog.near = syn.fn; self.scene.fog.far = syn.ff; }
+          if (self.hemi && syn.hemi) { self.hemi.color.set(syn.hemi[0]); self.hemi.groundColor.set(syn.hemi[1]); self.hemi.intensity = syn.hemi[2]; }
+          if (self.sun && syn.sun) { self.sun.color.set(syn.sun[0]); self.sun.intensity = syn.sun[1]; } } catch (e) { }
+      };
+      try { MAP.theme = n.b; return rb.apply(this, arguments); } finally { MAP.theme = th0; this.applyTheme = ap; }
+    };
+    if (sm) R.setupMatch = function () { if (R.__flav491 !== flav()) this.mapId = null; return sm.apply(this, arguments); };
+  };
+  // the mountain ring that comes with natural themes is painted for the desert; on other pictures it takes the picture's colours
+  var tintRing = function (ring, col, key) {
+    var g = ring.geometry, p = g.attributes.position, c = g.attributes.color; if (!c) return; var snow = /^(s03|s06)$/.test(key);
+    var rock = [col[0] * .58, col[1] * .56, col[2] * .56], top = snow ? [.95, .96, 1] : [Math.min(1, col[0] * 1.05 + .05), Math.min(1, col[1] * 1.03 + .05), Math.min(1, col[2] * 1.02 + .05)];
+    for (var i = 0; i < p.count; i++) { var h = p.getY(i), k = Math.min(1, Math.max(0, h / 1300)); if (h <= 0) { c.setXYZ(i, col[0], col[1], col[2]); continue; } c.setXYZ(i, rock[0] + (top[0] - rock[0]) * k, rock[1] + (top[1] - rock[1]) * k, rock[2] + (top[2] - rock[2]) * k); }
+    c.needsUpdate = true; ring.userData.tint491 = key;
+  };
+  var apply = function () {
+    hookEnv();
+    try { if (typeof G !== 'undefined' && G && !G.over && window.R3 && R3.envG && R3.__nat491 && R3.__flav491 !== flav() && natKey()) { R3.rebuildEnv(); return; } } catch (e) { }
+    if (typeof G === 'undefined' || !G || G.over || typeof MAP === 'undefined' || !MAP || MAP.space) return;
+    var R = window.R3, X = window.__X348; if (!R || !R.envG || !X) return; T = window.THREE; if (!T) return;
+    var E = R.envG, f = outerOf(E); if (!f.inner || !f.outer) return;
+    var gm = f.inner.material; if (!gm || Array.isArray(gm) || !gm.userData || !gm.userData.t348 || !gm.map || !gm.map.image || !gm.map.image.width) return;
+    var key = gm.userData.t348;
+    // the soft hills of natural themes are sand-coloured for the desert: on other pictures they take the picture's raised-ground colour
+    try { var th = window.R3 && R3.th; if (th && th.nat491 && th.high != null && E.userData.hill491 !== th.nat491) { E.userData.hill491 = th.nat491; E.children.forEach(function (o) { var g = o.geometry; if (o.isMesh && g && g.type === 'SphereGeometry' && g.parameters && Math.abs(g.parameters.thetaLength - Math.PI / 2) < 1e-3 && o.material && o.material.color && o.material.color.getHex() === 0xb07448) o.material.color.setHex(th.high); }); } } catch (e) { }
+    if (!(f.outer.material && f.outer.material.userData && f.outer.material.userData.outer491 === key)) {
+      var om = outerMat(gm, f.outer); om.userData.outer491 = key; f.outer.material = om; f.outer.position.y = -1.5;
+    }
+    if (!/^sq_/.test(key) && !f.ring && E.userData.ring491 !== key) { E.userData.ring491 = key; try { makeRing(E, edgeCol(gm.map.image)); } catch (e) { } }
+    else if (f.ring && !f.ring.userData.ring491 && f.ring.userData.tint491 !== key && key !== 's07' && key !== 's11') { try { tintRing(f.ring, edgeCol(gm.map.image), key); } catch (e) { } }
+  };
+  window.__outer491 = apply;
+  setInterval(function () { try { apply(); } catch (e) { (window.__outerErr = window.__outerErr || []).push(String(e).slice(0, 160)); } }, 500);
+})();
