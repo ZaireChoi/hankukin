@@ -99,6 +99,7 @@
   var stepSeen = {};
   function step(s, ch) { var k = s + ':' + (ch || 0); if (stepSeen[k]) return; stepSeen[k] = 1; post({ k: 'step', s: s, ch: ch || 0, plays: plays() }); }
   W.kzStep = step;
+  W.kzPost = post; /* FB1-post 로비 '게임 어땠나요?' 창이 같은 길로 보냄 */
   step('boot', 0);
   /* 판 시작 감지 + 판 동안 평균 fps */
   var lastG = null, fr = 0, ft = 0, lt = 0;
@@ -144,6 +145,63 @@
       setTimeout(function () { d.remove(); }, 1300);
     };
   };
+})();
+
+/* FB1 게임 어땠나요? (의견 모으기, 12-01): 판 3번 끝낸 뒤 로비에서 한 번. '나중에'면 7판 뒤 한 번 더, 그 뒤엔 안 띄움.
+   보내면 설정 창 '의견 보내기'와 같은 곳(/api/kzlog/run, k:'fb')에 '★별 + 한 줄'로 저장(기기·버전·언어·장은 kzPost 가 붙임). 옥 +10 한 번.
+   상태는 저장 데이터 S.fbAsk = { n: 띄운 횟수, at: '나중에' 누른 때 판 수, done }. 전투 중·다른 창이 떠 있을 땐 안 뜸(로비가 5초 넘게 조용할 때만). */
+(function () {
+  var W = window; if (W.__kzfb1) return; W.__kzfb1 = 1;
+  var T = {"ko":["게임 어땠나요?","별을 눌러 주세요. 한 줄 의견도 좋아요(선택).","불편한 점, 렉, 번역 등 (선택)","보내기","나중에","보내면 옥 +10 (한 번)","고마워요! 옥 +10","Play 스토어에 리뷰 남기기"],"en":["How's the game so far?","Tap a star. A one-line comment helps too (optional).","Anything annoying, lag, translation… (optional)","Send","Later","Send to get Jade +10 (once)","Thank you! Jade +10","Leave a review on Play Store"],"zh":["游戏玩得怎么样？","请点星星评分，也欢迎写一句意见（可选）。","不方便的地方、卡顿、翻译等（可选）","发送","以后再说","发送可得 玉 +10（仅一次）","谢谢！玉 +10","在 Play 商店留下评价"],"zh-TW":["遊戲玩得怎麼樣？","請點星星評分，也歡迎寫一句意見（選填）。","不方便的地方、卡頓、翻譯等（選填）","送出","以後再說","送出可得 玉 +10（僅一次）","謝謝！玉 +10","在 Play 商店留下評論"],"ja":["ゲームはいかがですか？","星をタップしてください。ひとことコメントも歓迎です（任意）。","不便な点、カクつき、翻訳など（任意）","送信","あとで","送信で 玉 +10（1回のみ）","ありがとうございます！玉 +10","Play ストアでレビューを書く"],"vi":["Bạn thấy game thế nào?","Hãy chạm vào sao. Thêm một dòng góp ý cũng được (không bắt buộc).","Điều bất tiện, giật lag, bản dịch… (không bắt buộc)","Gửi","Để sau","Gửi để nhận Ngọc +10 (một lần)","Cảm ơn bạn! Ngọc +10","Đánh giá trên Play Store"],"fr":["Que pensez-vous du jeu ?","Touchez une étoile. Un petit commentaire aide aussi (facultatif).","Gêne, lag, traduction… (facultatif)","Envoyer","Plus tard","Envoyez pour gagner Jade +10 (une fois)","Merci ! Jade +10","Laisser un avis sur le Play Store"],"es":["¿Qué te parece el juego?","Toca una estrella. Un comentario breve también ayuda (opcional).","Molestias, lag, traducción… (opcional)","Enviar","Más tarde","Envía y recibe Jade +10 (una vez)","¡Gracias! Jade +10","Dejar una reseña en Play Store"],"pt":["O que está achando do jogo?","Toque em uma estrela. Um comentário curto também ajuda (opcional).","Incômodos, lag, tradução… (opcional)","Enviar","Mais tarde","Envie e ganhe Jade +10 (uma vez)","Obrigado! Jade +10","Avaliar na Play Store"],"id":["Bagaimana gamenya?","Ketuk bintang. Komentar singkat juga membantu (opsional).","Hal yang mengganggu, lag, terjemahan… (opsional)","Kirim","Nanti","Kirim untuk dapat Giok +10 (sekali)","Terima kasih! Giok +10","Beri ulasan di Play Store"],"th":["เกมเป็นอย่างไรบ้าง?","แตะดาวเพื่อให้คะแนน เขียนความเห็นสั้น ๆ ก็ได้ (ไม่บังคับ)","สิ่งที่ไม่สะดวก อาการกระตุก คำแปล… (ไม่บังคับ)","ส่ง","ไว้ทีหลัง","ส่งแล้วรับหยก +10 (ครั้งเดียว)","ขอบคุณ! หยก +10","เขียนรีวิวใน Play Store"],"ar":["ما رأيك في اللعبة؟","اضغط على نجمة. ويسعدنا تعليق قصير أيضًا (اختياري).","ما يزعجك، التقطيع، الترجمة… (اختياري)","إرسال","لاحقًا","أرسل واحصل على اليشم +10 (مرة واحدة)","شكرًا لك! اليشم +10","اترك تقييمًا على متجر Play"]};
+  var calm = 0, open = false;
+  function S() { try { return W.JZMeta && W.JZMeta.save ? W.JZMeta.save() : null; } catch (e) { return null; } }
+  function keep(s) { try { localStorage.setItem('jz_save', JSON.stringify(s)); } catch (e) {} }
+  function lobbyQuiet() {
+    var meta = document.getElementById('meta'), lob = document.getElementById('s-lobby'), sb = document.querySelector('#s-lobby .startbtn');
+    if (!meta || meta.classList.contains('off') || !lob || !lob.classList.contains('on') || !sb || !sb.offsetParent) return false;
+    if (document.getElementById('mdl') || document.getElementById('kzFb') || document.getElementById('kzAsk') || document.querySelector('.modal')) return false;
+    var G = W.JZB && W.JZB.G; if (G && meta.classList.contains('off')) return false;
+    return !document.hidden;
+  }
+  function due(s) {
+    var a = s.fbAsk || {}, p = s.plays | 0; if (a.done) return false;
+    if (!(a.n | 0)) return p >= 3;
+    return (a.n | 0) === 1 && p >= (a.at | 0) + 7;
+  }
+  function show(s) {
+    open = true; var L = W.JZL || (W.IS_EN ? 'en' : 'ko'), t = T[L] || T.en, star = 0, a = s.fbAsk = s.fbAsk || {}; a.n = (a.n | 0) + 1; if (a.n >= 2) a.done = 1; keep(s);
+    var d = document.createElement('div'); d.id = 'kzAsk'; d.setAttribute('translate', 'no'); d.className = 'notranslate';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99991;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+    var box = '<div ' + (L === 'ar' ? 'dir="rtl" ' : '') + 'style="width:84%;max-width:380px;background:#1d2236;border:3px solid #f3c552;border-radius:18px;padding:16px 16px 14px;color:#fff;font-family:sans-serif;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.5)">' +
+      '<div style="font:900 21px sans-serif;margin-bottom:4px">' + t[0] + '</div>' +
+      '<div style="font-size:13px;opacity:.82;margin-bottom:8px">' + t[1] + '</div>' +
+      '<div id="kzAskSt" dir="ltr" style="display:flex;justify-content:center;gap:4px;margin:4px 0 8px">' + [1, 2, 3, 4, 5].map(function (i) { return '<button data-s="' + i + '" style="border:0;background:none;font-size:38px;line-height:1;padding:2px 3px;color:#5a6080;cursor:pointer">★</button>'; }).join('') + '</div>' +
+      '<input id="kzAskT" maxlength="200" placeholder="' + t[2].replace(/"/g, '&quot;') + '" style="width:100%;height:40px;box-sizing:border-box;border-radius:10px;border:0;padding:0 10px;font-size:15px">' +
+      '<div style="font-size:12px;color:#ffd96a;margin-top:6px">' + t[5] + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:10px"><button id="kzAskX" style="flex:1;height:44px;border-radius:12px;border:0;background:#cfd3e0;font:700 16px sans-serif">' + t[4] + '</button>' +
+      '<button id="kzAskS" disabled style="flex:1;height:44px;border-radius:12px;border:0;background:#5fd39a;font:900 16px sans-serif;opacity:.45">' + t[3] + '</button></div></div>';
+    d.innerHTML = box; document.body.appendChild(d);
+    var sb = d.querySelector('#kzAskS');
+    d.querySelectorAll('#kzAskSt button').forEach(function (b) { b.onclick = function () { star = +b.getAttribute('data-s'); d.querySelectorAll('#kzAskSt button').forEach(function (x) { x.style.color = +x.getAttribute('data-s') <= star ? '#ffcf3a' : '#5a6080'; }); sb.disabled = false; sb.style.opacity = '1'; }; });
+    function close() { d.remove(); open = false; calm = 0; }
+    d.querySelector('#kzAskX').onclick = function () { var s2 = S() || s, a2 = s2.fbAsk = s2.fbAsk || {}; a2.at = s2.plays | 0; keep(s2); try { W.kzStep && W.kzStep('ask_later', a2.n | 0); } catch (e) {} close(); };
+    sb.onclick = function () {
+      if (!star) return; var m = (d.querySelector('#kzAskT').value || '').trim().slice(0, 200), s2 = S() || s, a2 = s2.fbAsk = s2.fbAsk || {};
+      a2.done = 1; a2.star = star; var rw = !s2.fbRw; if (rw) { s2.fbRw = 1; s2.jade = (s2.jade || 0) + 10; } keep(s2);
+      try { W.kzPost && W.kzPost({ k: 'fb', m: '★' + star + (m ? ' ' + m : ''), ch: 'lobby:' + (s2.chap || ''), ph: 'rate' }); } catch (e) {}
+      try { W.JZMeta && W.JZMeta.show && W.JZMeta.show(); } catch (e) {}
+      var rv = star >= 4 && W.KZ_PLAY_LIVE ? '<a id="kzAskR" href="https://play.google.com/store/apps/details?id=com.hankukin.kzombi" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:10px;border-radius:12px;background:#9be37a;color:#13240b;font:800 15px sans-serif;text-decoration:none">' + t[7] + '</a>' : '';   /* 정식 출시 뒤 window.KZ_PLAY_LIVE = true 로 켬 */
+      d.innerHTML = '<div ' + (L === 'ar' ? 'dir="rtl" ' : '') + 'style="width:80%;max-width:340px;background:#1d2236;border:3px solid #9ef0c0;border-radius:18px;padding:20px;color:#fff;font:700 18px sans-serif;text-align:center">' + (rw ? t[6] : t[6].replace(/[^!！?？]*\+10.*$/, '').trim() || t[6]) + rv + '</div>';
+      setTimeout(function () { d.onclick = function (e) { if (e.target && e.target.id === 'kzAskR') return; close(); }; }, 0);   /* 보내기 누른 클릭이 바로 닫지 않게 */
+      setTimeout(function () { if (d.parentNode && !rv) close(); }, 1800);
+    };
+  }
+  setInterval(function () {
+    if (open) return; var s = S(); if (!s || !due(s)) { calm = 0; return; }
+    if (!lobbyQuiet()) { calm = 0; return; }
+    calm += 1; if (calm >= 5) { calm = 0; show(s); }
+  }, 1000);
+  W.KZASK = { show: function () { var s = S(); if (s) show(s); }, due: function () { var s = S(); return !!(s && due(s)); } };   /* 시험용 */
 })();
 
 /* EXT1 */ (function () {
