@@ -166,63 +166,193 @@
       '#sktOv.v2 .sp2{margin-top:auto;flex:0 0 auto}#sktOv.v2 .up2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:clamp(40px,9.5vh,56px);border-radius:12px;font-weight:900;font-size:clamp(13px,3vh,17px);color:#1a1204;background:linear-gradient(180deg,#ffe08a,#e0b04a)}#sktOv.v2 .up2[disabled]{cursor:default;color:#8b95a8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}';
     document.head.appendChild(s);
   };
+  // v4.71 — every cell says what it is and where it leads (user: "각 칸을 선택하면 어떤 진화로 이어지는지 명확하게", "기존 게임을 참고해 세련되게").
+  // References: Honkai Star Rail traces (selected skill points up, one detail pane), Path of Exile / Last Epoch (route to the cell lights up,
+  // the cells it leads to are ringed, the branch goal is named), Crimson Desert (constellation look). Zoom view rotates so the chosen skill
+  // always grows upward; trunk cells carry their rank number, evolution ends carry the evolution name, key nodes are hexagons.
+  var CID = function (k, n, x) { return 't:' + k + ':' + n + (x ? ':' + x : ''); };
+  var perTxt = function (k) { return tx(SK[k].per).replace(/^단계마다 /, '').replace(/^Per rank: /, ''); };
+  var TRP = {};
+  ORDER.forEach(function (k) { var th = ANG[k]; for (var i = 0; i <= 5; i++) TRP[CID(k, i)] = PT(th, 13 + i * 8); ['a', 'b'].forEach(function (x) { var dd = x === 'a' ? -7 : 7; for (var j = 1; j <= 5; j++) TRP[CID(k, 5 + j, x)] = PT(th + dd * Math.min(1, j / 2), 53 + j * 9); }); });
+  var kids = function (id) { return NODES.filter(function (q) { return q.par === id; }); };
+  var sim = function (k, fn) { var s = ST(), b = JSON.stringify({ lv: s.lv || {}, ev: s.ev || {}, n: s.n || {} }), m0 = mult(k), c0 = cdm(k); try { fn(s); } catch (e) { } var m1 = mult(k), c1 = cdm(k), o = JSON.parse(b); s.lv = o.lv; s.ev = o.ev; s.n = o.n; return { m0: m0, m1: m1, c0: c0, c1: c1 }; };
+  var trunkPts = function (k, from, to) { var t = 0; for (var r = from; r < to; r++) t += costOf(r); return t; };
+  var cell = function (id, full) {
+    var S = ST(), d = NID[id], o;
+    if (d) {
+      var k = d.k, chain = [], p = d; while (p) { chain.unshift(p.id); p = p.par ? NID[p.par] : null; }
+      var route = chain.slice(); for (var i = 0; i <= d.rank; i++) route.push(CID(k, i));
+      var need = chain.filter(function (q) { return !has(q); }), lvk = lvOf(k), tN = Math.max(0, d.rank - lvk);
+      var m = +((/m(\d)/.exec(d.id) || [0, 0])[1]);
+      o = { id: id, k: k, kind: d.key ? 'key' : d.twig ? 'twig' : 'side', tag: tx(BR[k][d.j]) + (d.key ? ' · ' + L2('핵심', 'KEY') : d.twig ? ' · ' + L2('곁가지', 'TWIG') : ''),
+        name: d.key ? tx(KEYN[k][d.j]) : d.twig ? tx(BR[k][d.j]) + ' ' + L2('곁가지', 'twig') + ' ' + id.slice(-1) : tx(BR[k][d.j]) + ' ' + m,
+        eff: nodeTxt(d) + (d.key ? ' · ' + L2('갈래의 마지막 칸', 'last cell of the branch') : ''), on: has(id), av: canNode(d), cost: d.cost, route: route, leads: [], next: [], goal: null, opens: [],
+        why: has(id) ? '' : tN ? L2('몸통 ' + d.rank + '단계를 먼저 강화하세요', 'Upgrade the trunk to rank ' + d.rank + ' first') : d.par && !has(d.par) ? L2('앞 칸을 먼저 여세요', 'Unlock the cell before it first') : free() < d.cost ? L2('진화 포인트가 부족합니다', 'Not enough points') : '',
+        need: { cells: need.length + tN, pts: need.reduce(function (a, q) { return a + NID[q].cost; }, 0) + trunkPts(k, lvk, d.rank) }, act: canNode(d) ? 'node' : null };
+      var nx = kids(id); o.next = nx.map(function (q) { return q.id; });
+      var cur = d, steps = [], c2 = 0; for (;;) { var ch = kids(cur.id).filter(function (q) { return d.twig || !q.twig; }); if (!ch.length) break; cur = ch[0]; steps.push(cur.id); c2 += has(cur.id) ? 0 : cur.cost; }
+      o.leads = steps.concat(o.next.filter(function (q) { return steps.indexOf(q) < 0; }));
+      if (cur !== d) o.goal = { id: cur.id, name: cur.key ? tx(KEYN[k][d.j]) : tx(BR[k][d.j]) + ' ' + L2('곁가지 끝', 'twig end'), eff: nodeTxt(cur), n: steps.length, pts: c2 };
+      if (full) o.pv = sim(k, function (s) { if (lvOf(k) < d.rank) s.lv[k] = d.rank; var n0 = (s.n = s.n || {}); chain.forEach(function (q) { n0[q] = 1; }); });
+      return o;
+    }
+    var pp = id.split(':'), k2 = pp[1], n = +pp[2], x = pp[3] || '', lv = lvOf(k2), ev = S.ev[k2], E = x ? SK[k2].ev[x] : null;
+    var on = x ? ev === x && lv >= n : lv >= n, rt = []; for (var r = 0; r <= Math.min(n, 5); r++) rt.push(CID(k2, r)); if (x) for (var r2 = 6; r2 <= n; r2++) rt.push(CID(k2, r2, x));
+    var choose = !!x && !ev && lv >= 5, okPath = !x || ev === x;
+    o = { id: id, k: k2, kind: x ? 'fork' : n === 5 ? 'gate' : 'trunk', x: x, n: n, on: on, route: rt, leads: [], next: [], goal: null, opens: [],
+      tag: x ? L2('진화', 'EVOLUTION') + ' · ' + tx(E.n) : L2('몸통', 'TRUNK') + ' · ' + skName(k2),
+      name: x ? (n === 10 ? tx(E.n) + ' ' + L2('각성', 'awakening') : tx(E.n) + ' ' + (n - 5) + L2('단계', '')) : n === 5 ? L2('5단계 · 진화 갈림길', 'Rank 5 · evolution fork') : L2('몸통 ' + n + '단계', 'Trunk rank ' + n),
+      eff: perTxt(k2) + (n === 10 ? ' · ' + L2('각성: 피해 +30%', 'awakening: damage +30%') : '') + (x && n === 6 ? ' · ' + tx(E.d) : ''),
+      av: !on && (choose ? n === 6 : okPath && n === lv + 1 && free() >= costOf(lv) && !(lv === 5 && !ev)), cost: costOf(Math.min(9, n - 1)),
+      act: on ? null : choose ? 'choose' : okPath && n === lv + 1 ? 'rank' : null,
+      why: on ? '' : x && ev && ev !== x ? L2('다른 진화를 골랐습니다 · 초기화하면 바꿀 수 있습니다', 'Another evolution is chosen · reset to change') : x && lv < 5 ? L2('몸통 5단계에서 두 진화 중 하나를 고릅니다', 'At trunk rank 5 you pick one of two evolutions') : n > lv + 1 && !choose ? L2('앞 단계를 먼저 강화하세요', 'Upgrade the rank before it first') : !choose && free() < costOf(lv) ? L2('진화 포인트가 부족합니다', 'Not enough points') : '',
+      need: { cells: Math.max(0, n - lv), pts: okPath || choose ? trunkPts(k2, lv, n) : 0 } };
+    if (!x && n < 5) o.next.push(CID(k2, n + 1)); if (!x && n === 5) o.next.push(CID(k2, 6, 'a'), CID(k2, 6, 'b')); if (x && n < 10) o.next.push(CID(k2, n + 1, x));
+    if (!x) NODES.forEach(function (q) { if (q.k === k2 && !q.par && q.rank === n) { o.opens.push(q.j); o.next.push(q.id); } });
+    o.leads = o.next.slice(); if (x) for (var r3 = n + 2; r3 <= 10; r3++) o.leads.push(CID(k2, r3, x));
+    if (!x && n < 5) { o.goal = { name: L2('5단계 진화 갈림길', 'Rank-5 evolution fork'), eff: tx(SK[k2].ev.a.n) + ' / ' + tx(SK[k2].ev.b.n), n: 5 - n, pts: trunkPts(k2, Math.max(lv, n), 5) }; for (var r4 = n + 2; r4 <= 5; r4++) o.leads.push(CID(k2, r4)); }
+    if (x && n < 10) o.goal = { name: tx(E.n) + ' ' + L2('각성', 'awakening'), eff: L2('피해 +30%', 'damage +30%'), n: 10 - n, pts: trunkPts(k2, Math.max(lv, n), 10) };
+    if (full) o.pv = sim(k2, function (s) { if (x) s.ev[k2] = x; s.lv[k2] = Math.max(lv, n); });
+    return o;
+  };
+  var STARS = (function () { var a = [], sd = 7; var rnd = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (var i = 0; i < 170; i++) a.push([rnd() * 216 - 108, rnd() * 216 - 108, rnd() * .45 + .12, rnd() * .5 + .15]); return a; })();
+  var css3 = function () {
+    if (document.getElementById('sktCss3')) return; var s = document.createElement('style'); s.id = 'sktCss3';
+    s.textContent =
+      '#sktOv.v2 .tree svg .av{animation:sktAv 1.6s ease-in-out infinite}@keyframes sktAv{50%{stroke-opacity:.35}}' +
+      '#sktOv.v2 .tree svg .selr{transform-box:fill-box;transform-origin:center;animation:sktRot 6s linear infinite}@keyframes sktRot{to{transform:rotate(360deg)}}' +
+      '#sktOv.v2 .tree svg .flow{animation:sktFlow 1.2s linear infinite}@keyframes sktFlow{to{stroke-dashoffset:-2.4}}' +
+      '#sktOv.v2 .tree svg .nd:hover>*:first-child{stroke:#fff}' +
+      '#sktOv.v2 .tip{position:absolute;z-index:3;pointer-events:none;max-width:240px;padding:7px 10px;border-radius:9px;background:rgba(5,9,18,.95);border:1px solid var(--c,#7df9ff);font-size:12px;line-height:1.4;color:#c7d3ea;box-shadow:0 6px 20px rgba(0,0,0,.5);display:none}#sktOv.v2 .tip b{display:block;color:#fff;font-size:13px}#sktOv.v2 .tip i{font-style:normal;color:#ffd166;font-size:11px}' +
+      '#sktOv.v2 .lg{position:absolute;z-index:2;left:0;bottom:0;padding:4px 9px;border-radius:9px;background:rgba(5,8,15,.82);border:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:4px 10px;font-size:clamp(9.5px,2vh,11px);color:#9fb0cc;pointer-events:none;max-width:60%}#sktOv.v2 .lg span{display:inline-flex;align-items:center;gap:4px}#sktOv.v2 .lg svg{width:12px;height:12px;aspect-ratio:auto;height:12px!important}' +
+      '#sktOv.v2 .zs{position:absolute;left:0;top:clamp(34px,8vh,44px);display:flex;flex-direction:column;gap:5px;z-index:2}#sktOv.v2 .zs button{all:unset;cursor:pointer;width:clamp(28px,7.5vh,38px);height:clamp(28px,7.5vh,38px);border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 clamp(12px,3vh,15px) Rajdhani,sans-serif;color:#cfd8ea;border:1px solid rgba(255,255,255,.18);background:rgba(8,12,22,.75)}#sktOv.v2 .zs button.on{box-shadow:0 0 12px currentColor}' +
+      '#sktOv.v2 .hint{font-size:clamp(10px,2.2vh,12px);color:#9fb0cc;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}' +
+      '#sktOv.v2 .ph .bd{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font:800 clamp(9.5px,2vh,11px) "Noto Sans KR",sans-serif;vertical-align:middle;border:1px solid currentColor}#sktOv.v2 .bd.on{color:#a8ffd8}#sktOv.v2 .bd.av{color:#ffd166}#sktOv.v2 .bd.lk{color:#8b95a8}' +
+      '#sktOv.v2 .cx{border-radius:10px;padding:clamp(5px,1.4vh,10px) 10px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),rgba(255,255,255,.02));border-left:3px solid var(--c)}#sktOv.v2 .cx small{display:block;font-size:clamp(9.5px,2vh,11px);color:#9fb0cc;font-weight:700}#sktOv.v2 .cx b{display:block;font-size:clamp(12px,2.8vh,15px);color:#fff;line-height:1.35}' +
+      '#sktOv.v2 .pv{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:clamp(10.5px,2.3vh,12.5px);color:#9fb0cc}#sktOv.v2 .pv b{font:800 clamp(12px,2.7vh,14px) Rajdhani,"Noto Sans KR",sans-serif;color:#fff}#sktOv.v2 .pv b em{font-style:normal;color:#a8ffd8}' +
+      '#sktOv.v2 .nx{display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden}#sktOv.v2 .nx .nh{font-size:clamp(10px,2.2vh,12px);font-weight:800;color:var(--c)}#sktOv.v2 .nx>button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:clamp(2px,.8vh,6px) 8px;border-radius:8px;background:rgba(255,255,255,.035);font-size:clamp(10.5px,2.3vh,12.5px);color:#dfe7f5}#sktOv.v2 .nx>button:hover{background:rgba(255,255,255,.08)}' +
+      '#sktOv.v2 .nx>button i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--c)}#sktOv.v2 .nx>button.g i{border-radius:2px;transform:rotate(45deg);border-color:#ffd166;background:rgba(255,209,102,.3)}#sktOv.v2 .nx>button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sktOv.v2 .nx>button em{font-style:normal;color:#ffd166;font-size:clamp(9.5px,2.1vh,11.5px);white-space:nowrap}#sktOv.v2 .nx>button.g{border:1px solid rgba(255,209,102,.35)}' +
+      '#sktOv.v2 .why{font-size:clamp(10.5px,2.3vh,12.5px);color:#ffb38a}' +
+      '@media (max-height:520px){#sktOv.v2 .nx>button:nth-of-type(n+3):not(.g){display:none}#sktOv.v2 .nx .evo button{font-size:10.5px}#sktOv.v2 .lg{display:none}}';
+    document.head.appendChild(s);
+  };
   var openTree = function () {
-    css(); css2(); var o = document.getElementById('sktOv'); if (o) o.remove(); o = document.createElement('div'); o.id = 'sktOv'; o.className = 'v2'; document.body.appendChild(o);
+    css(); css2(); css3(); var o = document.getElementById('sktOv'); if (o) o.remove(); o = document.createElement('div'); o.id = 'sktOv'; o.className = 'v2'; document.body.appendChild(o);
     var close = function () { o.remove(); };
     var draw = function () {
       var S = ST(), mech = ''; try { var rr = R(); mech = window.__frThumb ? window.__frThumb(rr.mech) : ''; } catch (e) { }
-      var g = '<defs><filter id="sktG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-      g += '<circle r="98" fill="none" stroke="rgba(140,180,255,.08)"/><circle r="62" fill="none" stroke="rgba(140,180,255,.07)"/><circle r="30" fill="none" stroke="rgba(140,180,255,.06)"/>';
-      var seg = function (a, b, on, c) { return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="' + (on ? c : 'rgba(150,170,210,.2)') + '" stroke-width="' + (on ? .9 : .5) + '"' + (on ? ' filter="url(#sktG)"' : '') + '/>'; };
-      var zc0 = PT(ANG[SEL], 60), clampX = function (x) { return ZOOM ? Math.max(zc0[0] - 50 + 14, Math.min(zc0[0] + 50 - 14, x)) : x; }, clampY = function (y) { return ZOOM ? Math.max(zc0[1] - 50 + 6, Math.min(zc0[1] + 50 - 10, y)) : y; };
+      if (PICK && !NID[PICK] && !TRP[PICK]) PICK = null;
+      var P = PICK ? cell(PICK, true) : null; if (P) SEL = P.k;
+      var RT = {}, LD = {}; if (P) { P.route.forEach(function (q) { RT[q] = 1; }); P.leads.forEach(function (q) { LD[q] = 1; }); RT[CID(P.k, 0)] = 1; }
+      var rot = ZOOM ? (-90 - ANG[SEL]) * Math.PI / 180 : 0, cr = Math.cos(rot), sr = Math.sin(rot);
+      var rp = function (p) { return [p[0] * cr - p[1] * sr, p[0] * sr + p[1] * cr]; };
+      var pos = function (id) { var d = NID[id]; return rp(d ? [d.x, d.y] : TRP[id]); };
+      var f1 = function (v) { return v.toFixed(1); };
+      var g = '<defs><filter id="sktG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+        '<radialGradient id="sktNeb" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="' + COL[SEL] + '" stop-opacity=".16"/><stop offset="1" stop-color="' + COL[SEL] + '" stop-opacity="0"/></radialGradient></defs>';
+      STARS.forEach(function (s) { g += '<circle cx="' + f1(s[0]) + '" cy="' + f1(s[1]) + '" r="' + s[2].toFixed(2) + '" fill="#cfe0ff" opacity="' + s[3].toFixed(2) + '"/>'; });
+      if (ZOOM) g += '<circle cx="0" cy="-62" r="58" fill="url(#sktNeb)"/>';
+      [98, 62, 30].forEach(function (r) { g += '<circle r="' + r + '" fill="none" stroke="rgba(140,180,255,.08)" stroke-width=".35"/>'; });
+      for (var t0 = 0; t0 < 72; t0++) { var a0 = t0 * 5 * Math.PI / 180, L0 = t0 % 6 ? 1.2 : 2.6; g += '<line x1="' + f1(Math.cos(a0) * 101) + '" y1="' + f1(Math.sin(a0) * 101) + '" x2="' + f1(Math.cos(a0) * (101 + L0)) + '" y2="' + f1(Math.sin(a0) * (101 + L0)) + '" stroke="rgba(140,180,255,.16)" stroke-width=".3"/>'; }
+      var seg = function (ia, ib, on, c) {
+        var a = pos(ia), b = pos(ib), rtx = RT[ia] && RT[ib], ld = (RT[ia] || LD[ia] || ia === PICK) && LD[ib];
+        var st = on ? 'stroke="' + c + '" stroke-width=".9" filter="url(#sktG)"' : rtx ? 'class="flow" stroke="#fff" stroke-opacity=".85" stroke-width=".6" stroke-dasharray="1.2 1.2"' : ld ? 'stroke="#ffd166" stroke-opacity=".75" stroke-width=".5" stroke-dasharray=".7 .9"' : 'stroke="rgba(150,170,210,.2)" stroke-width=".5"';
+        var extra = on && rtx ? '<line x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '" class="flow" stroke="#fff" stroke-opacity=".7" stroke-width=".35" stroke-dasharray="1.2 1.2"/>' : '';
+        return '<line x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '" ' + st + '/>' + extra; };
+      var hexP = function (x, y, r) { var s = ''; for (var i = 0; i < 6; i++) { var a = (60 * i + 30) * Math.PI / 180; s += (i ? 'L' : 'M') + f1(x + Math.cos(a) * r) + ' ' + f1(y + Math.sin(a) * r); } return s + 'Z'; };
+      var nodeG = function (id, shape, r, on, av, c, inner) {
+        var p = pos(id), x = p[0], y = p[1], sel = id === PICK, lead = LD[id], rtx = RT[id] && !on;
+        var fill = on ? c : '#0b1222', stroke = sel ? '#fff' : av ? '#ffd166' : on ? '#fff' : rtx ? '#fff' : c, so = on || av || sel || rtx ? 1 : .45, sw = sel ? .7 : on ? .45 : .4, cls = av && !sel ? ' class="av"' : '';
+        var body = shape === 'hex' ? '<path d="' + hexP(x, y, r) + '"' : shape === 'dia' ? '<path d="M' + f1(x) + ' ' + f1(y - r) + 'L' + f1(x + r) + ' ' + f1(y) + 'L' + f1(x) + ' ' + f1(y + r) + 'L' + f1(x - r) + ' ' + f1(y) + 'Z"' : '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + r + '"';
+        body += cls + ' fill="' + fill + '" stroke="' + stroke + '" stroke-opacity="' + so + '" stroke-width="' + sw + '"' + (on ? ' filter="url(#sktG)"' : '') + '/>';
+        var ring = sel ? '<circle class="selr" cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + (r + 1.6).toFixed(2) + '" fill="none" stroke="#fff" stroke-width=".35" stroke-dasharray="1 .8"/>' : lead ? '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + (r + 1.1).toFixed(2) + '" fill="none" stroke="#ffd166" stroke-opacity=".8" stroke-width=".3" stroke-dasharray=".6 .6"/>' : '';
+        return '<g class="nd" data-c="' + id + '">' + body + (inner ? inner(x, y, on) : '') + ring + '</g>'; };
+      var glyph = function (d) { return function (x, y, on) { if (!ZOOM) return ''; var col = on ? '#05080f' : COL[d.k]; if (d.key) return '<path d="M' + f1(x) + ' ' + f1(y - 1.4) + 'l1.2 1.4-1.2 1.4-1.2-1.4z" fill="' + (on ? '#fff' : col) + '" pointer-events="none"/>'; if (d.eff.cd) return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r=".62" fill="none" stroke="' + col + '" stroke-width=".25" pointer-events="none"/><path d="M' + f1(x) + ' ' + f1(y - .4) + 'V' + f1(y) + 'h.35" stroke="' + col + '" stroke-width=".2" fill="none" pointer-events="none"/>'; return '<path d="M' + f1(x - .6) + ' ' + f1(y + .4) + 'L' + f1(x) + ' ' + f1(y - .55) + 'L' + f1(x + .6) + ' ' + f1(y + .4) + 'Z" fill="' + col + '" opacity=".85" pointer-events="none"/>'; }; };
+      var num = function (n) { return function (x, y, on) { return ZOOM ? '<text x="' + f1(x) + '" y="' + f1(y + .85) + '" text-anchor="middle" font-size="2.3" fill="' + (on ? '#05080f' : '#dfe7f5') + '">' + n + '</text>' : ''; }; };
+      var labels = '';
+      var pill = function (x, y, txt, c, anchor) { var w = Math.max(8, txt.length * 2.15 + 3), x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2; if (ZOOM) { x0 = Math.max(-50 + 1, Math.min(50 - 1 - w, x0)); y = Math.max(-110 + 3, y); } return '<g pointer-events="none"><rect x="' + f1(x0) + '" y="' + f1(y - 2.3) + '" width="' + f1(w) + '" height="3.9" rx="1.9" fill="rgba(5,8,15,.86)" stroke="' + c + '" stroke-opacity=".55" stroke-width=".22"/><text x="' + f1(x0 + w / 2) + '" y="' + f1(y + .55) + '" text-anchor="middle" font-size="2.15" fill="' + c + '">' + esc(txt) + '</text></g>'; };
       ORDER.forEach(function (k) {
-        var c = COL[k], th = ANG[k], lv = lvOf(k), ev = S.ev[k];
-        var main = [PT(th, 13)]; for (var i = 1; i <= 5; i++) main.push(PT(th, 13 + i * 8));
-        var fork = { a: [], b: [] }; ['a', 'b'].forEach(function (x) { var d = x === 'a' ? -7 : 7; for (var j = 1; j <= 5; j++) fork[x].push(PT(th + d * Math.min(1, j / 2), 53 + j * 9)); });
-        // side branches (drawn first, under the trunk)
-        NODES.forEach(function (d) { if (d.k !== k) return; var pa = d.par ? NID[d.par] : null, from = pa ? [pa.x, pa.y] : main[d.rank]; g += seg(from, [d.x, d.y], has(d.id), c); });
-        for (var i2 = 1; i2 <= 5; i2++) g += seg(main[i2 - 1], main[i2], i2 <= lv, c);
-        ['a', 'b'].forEach(function (x) { var pts = [main[5]].concat(fork[x]); for (var q = 1; q < pts.length; q++) g += seg(pts[q - 1], pts[q], ev === x && lv >= 5 + q, c); });
-        NODES.forEach(function (d) { if (d.k !== k) return; var on = has(d.id), av = !on && canNode(d), sel = PICK === d.id, r = d.key ? 2.6 : d.twig ? 1.15 : 1.4;
-          g += '<circle class="nd" data-n="' + d.id + '" cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="' + r + '" fill="' + (on ? c : '#0c1324') + '" stroke="' + (sel ? '#fff' : av ? '#ffd166' : c) + '" stroke-opacity="' + (on || av || sel ? 1 : .45) + '" stroke-width="' + (sel ? .7 : .4) + '"' + (on ? ' filter="url(#sktG)"' : '') + '/>' + (d.key ? '<path d="M' + d.x.toFixed(1) + ' ' + (d.y - 1.3).toFixed(1) + 'l1.1 1.3-1.1 1.3-1.1-1.3z" fill="' + (on ? '#fff' : c) + '" pointer-events="none"/>' : ''); });
-        for (var n = 1; n <= 5; n++) { var p = main[n], on = n <= lv; g += '<circle class="nd" data-k="' + k + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (n === 5 ? 3.2 : 2.2) + '" fill="' + (on ? c : '#0c1324') + '" stroke="' + (on ? '#fff' : c) + '" stroke-opacity="' + (on ? .9 : .6) + '" stroke-width=".5"' + (on ? ' filter="url(#sktG)"' : '') + '/>'; }
-        ['a', 'b'].forEach(function (x) { var mine = ev === x, other = ev && !mine; fork[x].forEach(function (p, j) { var rank = 6 + j, on = mine && rank <= lv; if (j === 4) { var R2 = 6.5; g += '<g class="nd" data-k="' + k + '" opacity="' + (other ? .3 : 1) + '"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (R2 + 1) + '" fill="#0c1324" stroke="' + c + '" stroke-width="' + (mine && lv >= 10 ? 1.2 : .6) + '"/><image href="' + esc(icon(k)) + '" x="' + (p[0] - R2).toFixed(1) + '" y="' + (p[1] - R2).toFixed(1) + '" width="' + R2 * 2 + '" height="' + R2 * 2 + '" preserveAspectRatio="xMidYMid slice" clip-path="circle(' + R2 + 'px at ' + R2 + 'px ' + R2 + 'px)" opacity="' + (mine && lv >= 10 ? 1 : .5) + '"/></g>'; } else g += '<circle class="nd" data-k="' + k + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="1.8" fill="' + (on ? c : '#0c1324') + '" stroke="' + c + '" stroke-opacity="' + (other ? .25 : .6) + '" stroke-width=".45"/>'; }); });
-        if (ZOOM && k === SEL) { [[0, 31, -1], [1, 31, 1], [2, 17, -1], [3, 17, 1]].forEach(function (q) { var j = q[0], side = q[2], kn = NID[k + j + 'm8'], kr = Math.hypot(kn.x, kn.y), tp0 = [kn.x * (kr + 8) / kr, kn.y * (kr + 8) / kr], tp = [clampX(tp0[0]), clampY(tp0[1])], dmg = brSum(k, j, 'dmg', 1), cdv = brSum(k, j, 'cd', 1), mxd = brSum(k, j, 'dmg'), mxc = brSum(k, j, 'cd');
-            g += '<g pointer-events="none"><rect x="' + (tp[0] - 13).toFixed(1) + '" y="' + (tp[1] - 4.2).toFixed(1) + '" width="26" height="' + (mxc ? 9.6 : 7) + '" rx="1.6" fill="rgba(5,8,15,.82)" stroke="' + c + '" stroke-opacity=".5" stroke-width=".25"/><text x="' + tp[0].toFixed(1) + '" y="' + (tp[1] - 1.2).toFixed(1) + '" text-anchor="middle" font-size="2.3" fill="' + c + '">' + esc(tx(BR[k][j])) + '</text><text x="' + tp[0].toFixed(1) + '" y="' + (tp[1] + 1.7).toFixed(1) + '" text-anchor="middle" font-size="2.1" fill="#fff">' + L2('피해 +', 'DMG +') + pc(dmg) + '% / ' + pc(mxd) + '%</text>' + (mxc ? '<text x="' + tp[0].toFixed(1) + '" y="' + (tp[1] + 4.4).toFixed(1) + '" text-anchor="middle" font-size="2.1" fill="#cfe8ff">' + L2('재사용 -', 'CD -') + pc(cdv) + '% / ' + pc(mxc) + '%</text>' : '') + '</g>'; }); }
-        if (!ZOOM) { var mp = PT(th, 40); g += '<text x="' + mp[0].toFixed(1) + '" y="' + (mp[1] + 1.4).toFixed(1) + '" text-anchor="middle" font-size="4" fill="#fff" stroke="#05080f" stroke-width=".8" paint-order="stroke">×' + mult(k).toFixed(2) + '</text>'; }
-        var lp = PT(th, 26); g += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 1.4).toFixed(1) + '" text-anchor="middle" font-size="3.6" fill="' + c + '">' + (k === 'A' ? 'N' : k) + '</text>';
+        var c = COL[k], lv = lvOf(k), ev = S.ev[k];
+        NODES.forEach(function (d) { if (d.k === k) g += seg(d.par || CID(k, d.rank), d.id, has(d.id), c); });
+        for (var i = 1; i <= 5; i++) g += seg(CID(k, i - 1), CID(k, i), i <= lv, c);
+        ['a', 'b'].forEach(function (x) { for (var q = 6; q <= 10; q++) g += seg(q === 6 ? CID(k, 5) : CID(k, q - 1, x), CID(k, q, x), ev === x && lv >= q, c); });
+        NODES.forEach(function (d) { if (d.k !== k) return; g += nodeG(d.id, d.key ? 'hex' : 'c', d.key ? 3 : d.twig ? 1.15 : 1.45, has(d.id), canNode(d), c, glyph(d)); });
+        var r0 = pos(CID(k, 0)); g += '<circle cx="' + f1(r0[0]) + '" cy="' + f1(r0[1]) + '" r="1.1" fill="' + c + '"/>';
+        for (var n = 1; n <= 5; n++) { var cn = cell(CID(k, n)); g += nodeG(CID(k, n), n === 5 ? 'dia' : 'c', n === 5 ? 3.6 : 2.3, cn.on, cn.av, c, num(n)); }
+        ['a', 'b'].forEach(function (x) { var mine = ev === x, other = ev && !mine;
+          for (var q = 6; q <= 9; q++) { var cq = cell(CID(k, q, x)); g += (other ? '<g opacity=".35">' : '') + nodeG(CID(k, q, x), 'c', 1.9, cq.on, cq.av, c, num(q)) + (other ? '</g>' : ''); }
+          var id10 = CID(k, 10, x), p = pos(id10), R2 = 6.2, aw = mine && lv >= 10, c10 = cell(id10), sel10 = PICK === id10;
+          g += '<g class="nd" data-c="' + id10 + '" opacity="' + (other ? .35 : 1) + '"><circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + (R2 + 1) + '" fill="#0b1222" stroke="' + (sel10 ? '#fff' : c10.av ? '#ffd166' : c) + '" stroke-width="' + (aw ? 1.2 : .6) + '"' + (aw ? ' filter="url(#sktG)"' : '') + '/><image href="' + esc(icon(k)) + '" x="' + f1(p[0] - R2) + '" y="' + f1(p[1] - R2) + '" width="' + R2 * 2 + '" height="' + R2 * 2 + '" preserveAspectRatio="xMidYMid slice" clip-path="circle(' + R2 + 'px at ' + R2 + 'px ' + R2 + 'px)" opacity="' + (aw ? 1 : mine ? .8 : .5) + '"/>' +
+            '<text x="' + f1(p[0]) + '" y="' + f1(p[1] + R2 * .35) + '" text-anchor="middle" font-size="' + (ZOOM ? 5 : 4) + '" fill="#fff" stroke="#05080f" stroke-width=".8" paint-order="stroke" opacity=".9">' + x.toUpperCase() + '</text>' + (sel10 ? '<circle class="selr" cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + (R2 + 2.4) + '" fill="none" stroke="#fff" stroke-width=".35" stroke-dasharray="1 .8"/>' : LD[id10] ? '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + (R2 + 1.9) + '" fill="none" stroke="#ffd166" stroke-width=".3" stroke-dasharray=".6 .6"/>' : '') + '</g>';
+          if (ZOOM && k === SEL) labels += pill(p[0], p[1] - R2 - 3.6, tx(SK[k].ev[x].n), mine ? '#ffd166' : '#e8f0ff', 'middle');
+        });
+        if (ZOOM && k === SEL) [0, 1, 2, 3].forEach(function (j) { var kp = pos(k + j + 'm8'), cnt = brCnt(k, j), t = tx(BR[k][j]) + ' ' + cnt[0] + '/' + cnt[1], side = j % 2 ? 1 : -1;
+          labels += j < 2 ? pill(kp[0], kp[1] - 5.8, t, c, 'middle') : pill(kp[0] - side * 3, kp[1] - 5.6, t, c, side > 0 ? 'start' : 'end'); });
+        if (!ZOOM) { var mp = PT(ANG[k], 40), lp = PT(ANG[k], 26); g += '<text x="' + f1(mp[0]) + '" y="' + f1(mp[1] + 1.4) + '" text-anchor="middle" font-size="4" fill="#fff" stroke="#05080f" stroke-width=".8" paint-order="stroke">×' + mult(k).toFixed(2) + '</text><text x="' + f1(lp[0]) + '" y="' + f1(lp[1] + 1.4) + '" text-anchor="middle" font-size="3.6" fill="' + c + '" stroke="#05080f" stroke-width=".6" paint-order="stroke">' + (k === 'A' ? 'N' : k) + '</text>'; }
       });
-      g += '<circle r="10" fill="#0c1324" stroke="rgba(255,209,102,.7)" stroke-width=".9"/>' + (mech ? '<image href="' + esc(mech) + '" x="-9" y="-9" width="18" height="18" preserveAspectRatio="xMidYMid slice" clip-path="circle(9px at 9px 9px)"/>' : '');
-      var vb = '-104 -104 208 208'; if (ZOOM) { var zc = PT(ANG[SEL], 60); vb = (zc[0] - 50).toFixed(1) + ' ' + (zc[1] - 50).toFixed(1) + ' 100 100'; }
+      g += labels + '<circle r="10" fill="#0c1324" stroke="rgba(255,209,102,.7)" stroke-width=".9"/>' + (mech ? '<image href="' + esc(mech) + '" x="-9" y="-9" width="18" height="18" preserveAspectRatio="xMidYMid slice" clip-path="circle(9px at 9px 9px)"/>' : '');
+      var vb = ZOOM ? '-50 -110 100 100' : '-108 -108 216 216';
       // ---- detail pane
-      var k = SEL, Sk = SK[k], lv = lvOf(k), ev = S.ev[k], d = PICK ? NID[PICK] : null; if (d && d.k !== k) d = null;
-      var unlocked = NODES.filter(function (x) { return x.k === k && has(x.id); }).length, all = NODES.filter(function (x) { return x.k === k; }).length;
-      var head = '<div class="ph" style="--c:' + COL[k] + '"><div class="em"><img src="' + esc(icon(k)) + '" alt="" style="' + (k === 'A' ? 'object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%' : '') + '"></div><div style="min-width:0"><small>' + (d ? esc(tx(BR[k][d.j])) : (k === 'A' ? 'ANDROID · N' : 'KEY · ' + k)) + '</small><b>' + (d ? (d.key ? esc(tx(KEYN[k][d.j])) : esc(tx(BR[k][d.j])) + ' ' + L2('노드', 'node')) : esc(skName(k))) + '</b><em>' + (d ? (has(d.id) ? L2('해금됨', 'Unlocked') : L2('필요 ', 'Cost ') + d.cost) : 'Lv ' + lv + ' / 10' + (lv >= 10 ? ' · ' + L2('각성', 'AWAKENED') : '')) + '</em></div></div>';
-      var body, btn, can, act;
-      if (d) {
-        var why = has(d.id) ? '' : d.par && !has(d.par) ? L2('앞 노드를 먼저 해금하세요', 'Unlock the node before it first') : !d.par && lv < d.rank ? L2('몸통 ' + d.rank + '단계에서 열립니다', 'Opens at trunk rank ' + d.rank) : free() < d.cost ? L2('진화 포인트가 부족합니다', 'Not enough points') : '';
-        body = '<div class="sep"></div><div class="ln"><b>' + nodeTxt(d) + '</b>' + (d.key ? '<br>' + L2('갈래 끝의 핵심 노드 · 효과가 큽니다', 'Key node at the end of the branch · big effect') : '') + (why ? '<br><span style="color:#ffb38a">' + why + '</span>' : '') + '</div>';
-        can = canNode(d); btn = has(d.id) ? L2('해금됨', 'Unlocked') : L2('해금', 'Unlock') + ' · ' + L2('진화 포인트 ', 'points ') + d.cost; act = 'node';
+      var k = SEL, Sk = SK[k], lv = lvOf(k), ev = S.ev[k], pane, can = false, act = '', btn = '';
+      var fx = function (v) { return v.toFixed(2); };
+      if (P) {
+        var badge = P.on ? '<span class="bd on">' + L2('열림', 'Unlocked') + '</span>' : P.av ? '<span class="bd av">' + L2('열 수 있음', 'Available') + '</span>' : '<span class="bd lk">' + L2('잠김', 'Locked') + '</span>';
+        var head = '<div class="ph" style="--c:' + COL[k] + '"><div class="em"><img src="' + esc(icon(k)) + '" alt="" style="' + (k === 'A' ? 'object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%' : '') + '"></div><div style="min-width:0"><small>' + esc(P.tag) + '</small><b>' + esc(P.name) + badge + '</b><em>' + (P.kind === 'fork' || P.kind === 'trunk' || P.kind === 'gate' ? skName(k) + ' · Lv ' + lv + ' / 10' : L2('필요 진화 포인트 ', 'Cost ') + P.cost) + '</em></div></div>';
+        var pv = P.pv, dm = Math.abs(pv.m1 - pv.m0) > .0005, dc = (k === 'Q' || k === 'E' || k === 'A') && Math.abs(pv.c1 - pv.c0) > .0005;
+        var pvH = P.on ? '<div class="pv">' + L2('이미 적용 중', 'Already active') + ' · ' + L2('피해', 'Damage') + ' <b>×' + fx(pv.m0) + '</b>' + (k === 'Q' || k === 'E' || k === 'A' ? ' ' + L2('재사용', 'Cooldown') + ' <b>×' + fx(pv.c0) + '</b>' : '') + '</div>' :
+          (dm || dc ? '<div class="pv">' + (P.need.cells > 1 ? L2('여기까지 열면', 'Up to here') : L2('열면', 'If opened')) + (dm ? ' · ' + L2('피해', 'Damage') + ' <b>×' + fx(pv.m0) + ' → <em>×' + fx(pv.m1) + '</em></b>' : '') + (dc ? ' · ' + L2('재사용', 'Cooldown') + ' <b>×' + fx(pv.c0) + ' → <em>×' + fx(pv.c1) + '</em></b>' : '') + '</div>' : '');
+        var row = function (id, gcls) { var q = cell(id); return '<button data-go="' + id + '"' + (gcls ? ' class="g"' : '') + '><i></i><span>' + esc(q.name) + '</span><em>' + esc(nodeTxt(NID[id] || { eff: {} }) || (q.kind === 'fork' && q.n === 6 ? tx(SK[q.k].ev[q.x].n) : perTxt(q.k).split('·')[0])) + '</em></button>'; };
+        var rows = '';
+        if (P.kind === 'gate' || (P.kind === 'fork' && P.act === 'choose')) {
+          rows = '<div class="nh">' + L2('여기서 두 진화 중 하나를 고릅니다', 'Pick one of two evolutions here') + '</div><div class="evo" style="--c:' + COL[k] + '">' + ['a', 'b'].map(function (x) { var E = Sk.ev[x], st = ev === x ? 'on' : ev ? 'off' : lv >= 5 ? 'pick' : ''; return '<button class="' + st + '" data-e="' + x + '" ' + (lv >= 5 && !ev ? '' : 'disabled') + '><b>' + x.toUpperCase() + ' · ' + esc(tx(E.n)) + '</b>' + esc(tx(E.d)) + '</button>'; }).join('') + '</div>';
+        } else {
+          var nx = P.next.filter(function (q) { return !(P.goal && P.goal.id === q); }).slice(0, 3);
+          if (nx.length || P.goal || P.opens.length) rows = '<div class="nh">' + L2('이어지는 길', 'Leads to') + '</div>' + nx.map(function (q) { return row(q); }).join('') +
+            (P.opens.length ? '<button data-go="' + P.next[P.next.length - 1] + '"><i></i><span>' + L2('갈래 열림 · ', 'Opens · ') + P.opens.map(function (j) { return esc(tx(BR[k][j])); }).join(', ') + '</span><em></em></button>' : '') +
+            (P.goal ? '<button class="g"' + (P.goal.id ? ' data-go="' + P.goal.id + '"' : '') + '><i></i><span>' + L2('도착 · ', 'Goal · ') + esc(P.goal.name) + ' · ' + esc(P.goal.eff) + '</span><em>' + P.goal.n + L2('칸 · ', ' cells · ') + P.goal.pts + 'P</em></button>' : '');
+          else if (P.kind === 'key') rows = '<div class="nh">' + L2('이 갈래의 마지막 칸입니다', 'This is the last cell of the branch') + '</div>';
+        }
+        var needH = !P.on && P.need.cells > 1 && !P.why.match(/다른 진화|Another/) ? '<div class="pv">' + L2('여기까지 남은 칸 ', 'Cells to here ') + '<b>' + P.need.cells + '</b> · ' + L2('진화 포인트 ', 'points ') + '<b>' + P.need.pts + '</b></div>' : '';
+        pane = head + '<div class="cx"><small>' + L2('이 칸의 효과', 'This cell') + '</small><b>' + esc(P.eff) + '</b></div>' + pvH + needH + '<div class="nx" style="--c:' + COL[k] + '">' + rows + '</div>' + (P.why ? '<div class="why">' + P.why + '</div>' : '');
+        act = P.act || ''; can = !!P.av || P.act === 'choose';
+        btn = P.on ? L2('열림', 'Unlocked') : P.act === 'choose' ? L2('이 진화 고르기 · ', 'Choose · ') + tx(Sk.ev[P.x].n) : P.act === 'node' ? L2('열기 · 진화 포인트 ', 'Unlock · points ') + P.cost : P.act === 'rank' ? (lv === 5 && !ev ? L2('먼저 진화를 고르세요', 'Choose an evolution first') : free() < costOf(lv) ? L2('진화 포인트 부족 · ', 'Not enough points · ') + costOf(lv) : L2('강화 · 진화 포인트 ', 'Upgrade · points ') + costOf(lv)) : L2('아직 열 수 없음', 'Not available yet');
       } else {
-        var c2 = lv < 10 ? costOf(lv) : 0; can = lv < 10 && free() >= c2 && !(lv === 5 && !ev);
-        var evb = ['a', 'b'].map(function (x) { var E = Sk.ev[x], st = ev === x ? 'on' : ev ? 'off' : lv >= 5 ? 'pick' : ''; return '<button class="' + st + '" data-e="' + x + '" ' + (lv >= 5 && !ev ? '' : 'disabled') + '><b>' + esc(tx(E.n)) + '</b>' + esc(tx(E.d)) + '</button>'; }).join('');
-        body = '<div class="sep"></div><div class="ln" style="color:' + COL[k] + ';font-weight:800">' + L2('5단계 진화 · 하나만 고릅니다', 'Rank 5 evolution · pick one') + '</div><div class="evo" style="--c:' + COL[k] + '">' + evb + '</div>';
-        btn = lv >= 10 ? L2('몸통 최대 단계', 'Trunk at max rank') : lv === 5 && !ev ? L2('먼저 진화를 고르세요', 'Choose an evolution first') : free() < c2 ? L2('진화 포인트 부족 · ', 'Not enough points · ') + c2 : L2('몸통 강화', 'Upgrade trunk') + ' · ' + L2('진화 포인트 ', 'points ') + c2; act = 'rank';
+        var unlocked = NODES.filter(function (x) { return x.k === k && has(x.id); }).length, all = NODES.filter(function (x) { return x.k === k; }).length;
+        var head2 = '<div class="ph" style="--c:' + COL[k] + '"><div class="em"><img src="' + esc(icon(k)) + '" alt="" style="' + (k === 'A' ? 'object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%' : '') + '"></div><div style="min-width:0"><small>' + (k === 'A' ? 'ANDROID · N' : 'KEY · ' + k) + '</small><b>' + esc(skName(k)) + '</b><em>Lv ' + lv + ' / 10' + (lv >= 10 ? ' · ' + L2('각성', 'AWAKENED') : '') + '</em></div></div>';
+        var stats = '<div class="st"><div><b>×' + mult(k).toFixed(2) + '</b><span>' + L2('피해', 'Damage') + '</span></div><div><b>×' + cdm(k).toFixed(2) + '</b><span>' + L2('재사용', 'Cooldown') + '</span></div><div><b>' + unlocked + '/' + all + '</b><span>' + L2('칸', 'Cells') + '</span></div></div>';
+        var brs = '<div class="br"><div class="bh">' + L2('갈래별 향상', 'Gains by branch') + '</div><div class="bt"><b>' + L2('몸통', 'Trunk') + '</b><span>' + lv + '/10</span><em>' + L2('피해 +', 'DMG +') + pc((k === 'R' || k === 'T' || k === 'A' ? .08 : .07) * lv) + '%</em></div>' +
+          [0, 1, 2, 3].map(function (j) { var cn = brCnt(k, j), dm2 = brSum(k, j, 'dmg', 1), cd2 = brSum(k, j, 'cd', 1); return '<div class="bt"><b>' + esc(tx(BR[k][j])) + '</b><span>' + cn[0] + '/' + cn[1] + '</span><em>' + L2('피해 +', 'DMG +') + pc(dm2) + '%' + (cd2 ? ' · ' + L2('재사용 -', 'CD -') + pc(cd2) + '%' : '') + '</em></div>'; }).join('') + '</div>';
+        pane = head2 + stats + brs + '<div class="why" style="color:#9fb0cc">' + L2('칸을 누르면 그 칸의 효과와 이어지는 진화가 보입니다.', 'Tap a cell to see its effect and where it leads.') + '</div>';
+        act = 'next'; can = true; btn = L2('다음 칸 보기', 'Show next cell');
       }
-      var stats = '<div class="st"><div><b>×' + mult(k).toFixed(2) + '</b><span>' + L2('피해', 'Damage') + '</span></div><div><b>×' + cdm(k).toFixed(2) + '</b><span>' + L2('재사용', 'Cooldown') + '</span></div><div><b>' + unlocked + '/' + all + '</b><span>' + L2('노드', 'Nodes') + '</span></div></div>';
-      var brs = '<div class="br"><div class="bh">' + L2('갈래별 향상', 'Gains by branch') + '</div><div class="bt"><b>' + L2('몸통', 'Trunk') + '</b><span>' + lv + '/10</span><em>' + L2('피해 +', 'DMG +') + pc((k === 'R' || k === 'T' || k === 'A' ? .08 : .07) * lv) + '%' + (k === 'Q' || k === 'E' || k === 'A' ? ' · ' + L2('재사용 -', 'CD -') + pc(.03 * lv) + '%' : '') + '</em></div>' +
-        [0, 1, 2, 3].map(function (j) { var cn = brCnt(k, j), dm = brSum(k, j, 'dmg', 1), cd = brSum(k, j, 'cd', 1); return '<div class="bt' + (d && d.j === j ? ' on' : '') + '"><b>' + esc(tx(BR[k][j])) + '</b><span>' + cn[0] + '/' + cn[1] + '</span><em>' + L2('피해 +', 'DMG +') + pc(dm) + '%' + (cd ? ' · ' + L2('재사용 -', 'CD -') + pc(cd) + '%' : '') + '</em></div>'; }).join('') + '</div>';
-      var pane = head + stats + (d ? body + brs : brs + body) + '<div class="sp2"><button class="up2" data-act="' + act + '" ' + (can ? '' : 'disabled') + '>' + btn + '</button></div>';
-      o.innerHTML = '<div class="hd"><div><small>SKILL CONSTELLATION</small><b>' + L2('전투 기술 진화', 'Skill Evolution') + '</b></div><span class="sp">' + L2('진화 포인트 ', 'Points ') + free() + ' / ' + total() + '</span><button class="rs" id="sktRs">' + L2('초기화 (무료)', 'Reset (free)') + '</button><button class="x" id="sktX">✕</button></div>' +
-        '<div class="tree"><div class="zb"><button data-z="1"' + (ZOOM ? ' class="on"' : '') + '>' + L2('확대', 'Zoom') + '</button><button data-z="0"' + (ZOOM ? '' : ' class="on"') + '>' + L2('전체', 'All') + '</button></div><svg viewBox="' + vb + '">' + g + '</svg></div><div class="pane" style="--c:' + COL[k] + '">' + pane + '</div>';
+      pane += '<div class="sp2"><button class="up2" data-act="' + act + '" ' + (can || act === 'next' ? '' : 'disabled') + '>' + btn + '</button></div>';
+      var lgS = function (sh) { return '<svg viewBox="-6 -6 12 12">' + sh + '</svg>'; };
+      var legend = '<div class="lg"><span>' + lgS('<circle r="4" fill="' + COL[k] + '" stroke="#fff" stroke-width="1"/>') + L2('열림', 'Unlocked') + '</span><span>' + lgS('<circle r="4" fill="#0b1222" stroke="#ffd166" stroke-width="1.4"/>') + L2('열 수 있음', 'Available') + '</span><span>' + lgS('<circle r="4" fill="#0b1222" stroke="' + COL[k] + '" stroke-opacity=".5" stroke-width="1"/>') + L2('잠김', 'Locked') + '</span><span>' + lgS('<path d="' + 'M0 -5L4.3 -2.5L4.3 2.5L0 5L-4.3 2.5L-4.3 -2.5Z" fill="#0b1222" stroke="' + COL[k] + '" stroke-width="1"/>') + L2('핵심', 'Key') + '</span><span>' + lgS('<path d="M-5 0H5" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 1.5"/>') + L2('고른 칸까지 길', 'Route') + '</span><span>' + lgS('<circle r="4" fill="none" stroke="#ffd166" stroke-width="1" stroke-dasharray="1.5 1.2"/>') + L2('이어지는 칸', 'Leads to') + '</span></div>';
+      o.innerHTML = '<div class="hd"><div><small>SKILL CONSTELLATION</small><b>' + L2('전투 기술 진화', 'Skill Evolution') + '</b></div><span class="sp">' + L2('진화 포인트 ', 'Points ') + free() + ' / ' + total() + '</span><button class="rs" id="sktRs">' + L2('초기화 (무료)', 'Reset (free)') + '</button><span class="hint">' + L2('칸을 누르면 효과와 이어지는 진화가 보입니다', 'Tap a cell to see where it leads') + '</span><button class="x" id="sktX">✕</button></div>' +
+        '<div class="tree" style="--c:' + COL[k] + '"><div class="zb"><button data-z="1"' + (ZOOM ? ' class="on"' : '') + '>' + L2('확대', 'Zoom') + '</button><button data-z="0"' + (ZOOM ? '' : ' class="on"') + '>' + L2('전체', 'All') + '</button></div>' +
+        (ZOOM ? '<div class="zs">' + ORDER.map(function (q) { return '<button data-s="' + q + '"' + (q === SEL ? ' class="on"' : '') + ' style="' + (q === SEL ? 'color:' + COL[q] + ';border-color:' + COL[q] : '') + '">' + (q === 'A' ? 'N' : q) + '</button>'; }).join('') + '</div>' : '') + '<svg viewBox="' + vb + '">' + g + '</svg>' + legend + '<div class="tip"></div></div><div class="pane" style="--c:' + COL[k] + '">' + pane + '</div>';
       o.querySelector('#sktX').onclick = close;
       o.querySelector('#sktRs').onclick = function () { var s = ST(); s.lv = {}; s.ev = {}; s.n = {}; PICK = null; save(); draw(); };
-      [].forEach.call(o.querySelectorAll('.zb button'), function (b) { b.onclick = function () { ZOOM = b.getAttribute('data-z') === '1'; draw(); }; });
-      [].forEach.call(o.querySelectorAll('.tree .nd'), function (el) { el.addEventListener('click', function () { var nid = el.getAttribute('data-n'); if (nid) { PICK = nid; SEL = NID[nid].k; } else { SEL = el.getAttribute('data-k'); PICK = null; } if (!ZOOM) ZOOM = true; draw(); }); });
+      [].forEach.call(o.querySelectorAll('.zb button[data-z]'), function (b) { b.onclick = function () { ZOOM = b.getAttribute('data-z') === '1'; draw(); }; });
+      [].forEach.call(o.querySelectorAll('.zs button[data-s]'), function (b) { b.onclick = function () { SEL = b.getAttribute('data-s'); PICK = null; draw(); }; });
+      var tip = o.querySelector('.tip'), tree = o.querySelector('.tree');
+      [].forEach.call(o.querySelectorAll('.tree .nd'), function (el) {
+        el.addEventListener('click', function () { PICK = el.getAttribute('data-c'); SEL = (NID[PICK] || { k: PICK.split(':')[1] }).k; if (!ZOOM) ZOOM = true; draw(); });
+        el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; var q = cell(el.getAttribute('data-c')), br = el.getBoundingClientRect(), tr = tree.getBoundingClientRect();
+          tip.style.setProperty('--c', COL[q.k]); tip.innerHTML = '<i>' + esc(q.tag) + '</i><b>' + esc(q.name) + '</b>' + esc(q.eff) + (q.goal ? '<br><i>' + L2('도착 · ', 'Goal · ') + esc(q.goal.name) + '</i>' : '');
+          tip.style.display = 'block'; var tw = tip.offsetWidth, th2 = tip.offsetHeight, lx = br.left - tr.left + br.width / 2 - tw / 2, ty = br.top - tr.top - th2 - 8; if (ty < 0) ty = br.bottom - tr.top + 8;
+          tip.style.left = Math.max(0, Math.min(tr.width - tw, lx)) + 'px'; tip.style.top = ty + 'px'; });
+        el.addEventListener('pointerleave', function () { tip.style.display = 'none'; });
+      });
+      [].forEach.call(o.querySelectorAll('.nx [data-go]'), function (b) { b.onclick = function () { PICK = b.getAttribute('data-go'); draw(); }; });
       o.querySelector('.up2').onclick = function () {
-        if (this.getAttribute('data-act') === 'node') { var dd = NID[PICK]; if (!dd || !canNode(dd)) return; NS()[dd.id] = 1; save(); draw(); return; }
-        var lv0 = lvOf(SEL); if (lv0 >= 10 || free() < costOf(lv0) || (lv0 === 5 && !ST().ev[SEL])) return; ST().lv[SEL] = lv0 + 1; save(); draw(); };
-      [].forEach.call(o.querySelectorAll('.evo button'), function (b) { b.onclick = function () { if (lvOf(SEL) < 5 || ST().ev[SEL]) return; ST().ev[SEL] = b.getAttribute('data-e'); save(); draw(); }; });
+        var a = this.getAttribute('data-act');
+        if (a === 'next') { var lvn = lvOf(SEL), evn = ST().ev[SEL]; PICK = lvn < 5 ? CID(SEL, lvn + 1) : lvn === 5 && !evn ? CID(SEL, 5) : lvn < 10 ? CID(SEL, lvn + 1, evn) : CID(SEL, 10, evn); ZOOM = true; draw(); return; }
+        if (a === 'node') { var dd = NID[PICK]; if (!dd || !canNode(dd)) return; NS()[dd.id] = 1; save(); var nx2 = kids(dd.id).filter(function (q) { return !q.twig; })[0]; if (nx2) PICK = nx2.id; draw(); return; }
+        if (a === 'choose') { var cc = cell(PICK); if (lvOf(SEL) < 5 || ST().ev[SEL]) return; ST().ev[SEL] = cc.x; save(); draw(); return; }
+        if (a === 'rank') { var lv0 = lvOf(SEL); if (lv0 >= 10 || free() < costOf(lv0) || (lv0 === 5 && !ST().ev[SEL])) return; ST().lv[SEL] = lv0 + 1; save(); var ev0 = ST().ev[SEL]; if (lv0 + 1 < 10) PICK = lv0 + 1 < 5 ? CID(SEL, lv0 + 2) : lv0 + 1 === 5 ? CID(SEL, 5) : CID(SEL, lv0 + 2, ev0); draw(); }
+      };
+      [].forEach.call(o.querySelectorAll('.evo button'), function (b) { b.onclick = function () { if (lvOf(SEL) < 5 || ST().ev[SEL]) return; ST().ev[SEL] = b.getAttribute('data-e'); PICK = CID(SEL, 6, b.getAttribute('data-e')); save(); draw(); }; });
     };
     draw();
     var esc0 = function (e) { if (e.key === 'Escape' && document.getElementById('sktOv')) { close(); removeEventListener('keydown', esc0); } }; addEventListener('keydown', esc0);
