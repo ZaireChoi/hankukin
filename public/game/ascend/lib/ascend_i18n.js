@@ -9,9 +9,9 @@
 (function () {
   'use strict';
   if (window.__ascI18n) return;
-  var SUP = ['ko', 'en', 'ja', 'zh-TW', 'fr', 'vi'];
-  var NAMES = { ko: '한국어', en: 'English', ja: '日本語', 'zh-TW': '繁體中文', fr: 'Français', vi: 'Tiếng Việt' };
-  var norm = function (l) { l = String(l || '').toLowerCase(); if (!l) return ''; if (l.indexOf('ko') === 0) return 'ko'; if (l.indexOf('ja') === 0) return 'ja'; if (l.indexOf('zh') === 0) return 'zh-TW'; if (l.indexOf('fr') === 0) return 'fr'; if (l.indexOf('vi') === 0) return 'vi'; if (l.indexOf('en') === 0) return 'en'; return ''; };
+  var SUP = ['ko', 'en', 'ja', 'zh-TW', 'fr', 'es', 'pt', 'vi', 'id', 'th', 'ar'];
+  var NAMES = { ko: '한국어', en: 'English', ja: '日本語', 'zh-TW': '繁體中文', fr: 'Français', es: 'Español', pt: 'Português', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', th: 'ไทย', ar: 'العربية' };
+  var norm = function (l) { l = String(l || '').toLowerCase(); if (!l) return ''; if (l.indexOf('ko') === 0) return 'ko'; if (l.indexOf('ja') === 0) return 'ja'; if (l.indexOf('zh') === 0) return 'zh-TW'; if (l.indexOf('fr') === 0) return 'fr'; if (l.indexOf('vi') === 0) return 'vi'; if (l.indexOf('es') === 0) return 'es'; if (l.indexOf('pt') === 0) return 'pt'; if (l.indexOf('id') === 0 || l.indexOf('in') === 0) return 'id'; if (l.indexOf('th') === 0) return 'th'; if (l.indexOf('ar') === 0) return 'ar'; if (l.indexOf('en') === 0) return 'en'; return ''; };
   var stored = ''; try { stored = norm(localStorage.getItem('asc_lang')); } catch (e) { }
   var cur = stored;
   if (!cur) { try { var pl = (typeof P !== 'undefined' && P && P.lang) ? P.lang : ''; if (pl === 'ko') cur = 'ko'; } catch (e) { } }
@@ -31,13 +31,16 @@
     setTimeout(function () { location.reload(); }, 80);
   };
   window.__ascSetLang = choose;
+  window.__ascLangMenu = function (a) { openMenu(a); };
 
   // ── language picker (main screen + Settings)
   var css = document.createElement('style');
   css.textContent = '#mLang,#pzLang{display:none!important}' +
     '#langPick{display:inline-flex;align-items:center;gap:6px}' +
-    '#langMenu{position:fixed;z-index:9990;min-width:180px;background:#0c1424f2;border:1px solid #2b3a58;border-radius:12px;padding:6px;box-shadow:0 10px 40px #000a;font:600 15px "Noto Sans KR",sans-serif}' +
-    '#langMenu button{display:block;width:100%;text-align:left;padding:10px 14px;margin:2px 0;border:0;border-radius:8px;background:transparent;color:#e8f0ff;font:inherit;cursor:pointer}' +
+    '#langMenu{position:fixed;z-index:9990;display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:3px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;background:#0c1424f2;border:1px solid #2b3a58;border-radius:12px;padding:6px;box-shadow:0 10px 40px #000a;font:600 clamp(12px,3.2vh,15px) "Noto Sans KR",sans-serif}' +
+    '@media (max-height:520px){#langMenu{grid-template-columns:repeat(3,minmax(112px,1fr))}}' +
+    'html[lang=ar] body *:not(svg):not(svg *){unicode-bidi:plaintext}' +
+    '#langMenu button{display:block;width:100%;text-align:left;padding:clamp(6px,1.8vh,10px) 12px;margin:0;border:0;border-radius:8px;background:transparent;color:#e8f0ff;font:inherit;cursor:pointer;white-space:nowrap}' +
     '#langMenu button.on,#langMenu button:hover{background:#1c2a46;color:#ffd166}';
   document.head.appendChild(css);
   var globe = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>';
@@ -47,7 +50,8 @@
     m.innerHTML = SUP.map(function (c) { return '<button data-l="' + c + '" class="' + (c === cur ? 'on' : '') + '">' + NAMES[c] + '</button>'; }).join('');
     document.body.appendChild(m);
     var r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.bottom + 6)) + 'px';
+    var top0 = r.bottom + 6; if (top0 + h > innerHeight - 8) top0 = r.top - h - 6; if (top0 < 8 || !r.width) top0 = Math.max(8, (innerHeight - h) / 2);
+    m.style.left = (r.width ? Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) : Math.max(8, (innerWidth - w) / 2)) + 'px'; m.style.top = top0 + 'px';
     m.querySelectorAll('button').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); choose(b.dataset.l); }; });
     setTimeout(function () { var off = function (e) { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0);
   };
@@ -74,7 +78,7 @@
 
   // ── dictionary swap (English → chosen language)
   var D = {};
-  try { var x = new XMLHttpRequest(); x.open('GET', 'lang/' + cur + '.json?v=430', false); x.send(); if (x.status === 200) D = JSON.parse(x.responseText) || {}; } catch (e) { }
+  try { var x = new XMLHttpRequest(); x.open('GET', 'lang/' + cur + '.json?v=472', false); x.send(); if (x.status === 200) D = JSON.parse(x.responseText) || {}; } catch (e) { }
   var has = function (k) { return Object.prototype.hasOwnProperty.call(D, k) && typeof D[k] === 'string' && D[k]; };
   var NUM = /\d+(?:[.,]\d+)*/g, TPL = {};
   for (var k in D) { if (!has(k) || !/\d/.test(k)) continue; var nums = []; var tk = k.replace(NUM, function (m) { nums.push(m); return '{' + (nums.length - 1) + '}'; }); var tv = D[k], ok = true, pos = 0;
