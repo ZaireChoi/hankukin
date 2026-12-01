@@ -89,7 +89,7 @@
   const DLG = {};
   for (const N in ACT) { const A = ACT[N], nm = A.nem, R = ROWS[N];
     DLG[N] = {
-      1: [['처용', R[0][3], EA[R[0][0]] ? EA[R[0][0]][1] : ''], ['처용', A.t[0] + '… 여기서도 어둠의 냄새가 난다.', 'The ' + A.t[1] + '… darkness smells here too.']],
+      1: [['처용', R[0][3], EA[R[0][0]] ? EA[R[0][0]][1] : ''], ['처용', A.t[0] + '… 여기서도 어둠의 냄새가 난다.', (/^the /i.test(A.t[1]) ? '' : 'The ') + A.t[1] + '… darkness smells here too.' /* TD1-the 막 이름이 The 로 시작하면 또 붙이지 않음 */]],
       7: [[nm[0], A.L.meet[0], A.L.meet[1]], ['처용', '네가 이 땅의 어둠이냐?', 'Are you the darkness of this land?'], [nm[0], A.L.peek[0], A.L.peek[1]]],
       14: [['처용', nm[0] + '이(가) 직접 나왔다. 모두 준비해!', nm[1] + ' is here. Everyone, ready!']],
       20: [['처용', R[19][3], EA[R[19][0]] ? EA[R[19][0]][1] : '']],
