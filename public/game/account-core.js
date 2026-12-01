@@ -339,6 +339,12 @@ async function syncGame(user) {
     else if (!mark && Object.keys(local).length < Object.keys(cloud.data || {}).length) pick = 'cloud';
     else if (sameAcc && cloudNewer && !localChanged) pick = 'cloud';
     else if (sameAcc && !cloudNewer) pick = 'local';
+    // 게임이 진행도 계산 함수를 주면 묻지 않고 진행이 더 많은 기록 하나로 맞춘다 (같으면 최근 것)
+    else if (typeof window.HKAccountScore === 'function') {
+      let sl = 0, sc = 0;
+      try { sl = +window.HKAccountScore(local) || 0; sc = +window.HKAccountScore(cloud.data || {}) || 0; } catch (e) {}
+      pick = sc > sl ? 'cloud' : sl > sc ? 'local' : (cloudNewer ? 'cloud' : 'local');
+    }
     else pick = await chooseModal();
     if (pick === 'cloud') {
       applyLocal(PREFIXES, cloud.data || {});
