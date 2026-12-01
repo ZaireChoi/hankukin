@@ -2,7 +2,7 @@
    POST /api/kzcoupon/redeem   헤더 Authorization: Bearer <Firebase ID 토큰>   본문 { code }
    - 로그인 사용자만. Firebase ID 토큰을 구글 공개키로 직접 검증(프로젝트 hankukin-play).
    - 쿠폰 표: ①기존 표(게임과 같은 해시, 코드 원문 없음) ②환경변수 KZ_COUPONS(JSON: { "<sha256(KZPAY_HMAC 키 HMAC)>": {jade, rep, starter} }) — 새 쿠폰은 여기에만 넣는다.
-   - 사용 기록: Firestore kzcoupon_use/{uid}_{key} (서비스 계정 GP_SA_JSON, datastore 범위). 1회 쿠폰은 문서 만들기(이미 있으면 거절), 반복 쿠폰은 횟수만 올림.
+   - 사용 기록: Firestore kz_coupon/{uid}_{key}(FS1, 예전 이름 kzcoupon_use 도 확인) (서비스 계정 GP_SA_JSON, datastore 범위). 1회 쿠폰은 문서 만들기(이미 있으면 거절), 반복 쿠폰은 횟수만 올림.
      Firestore 권한이 없으면 mode:'device' 로 답하고, 게임은 예전처럼 기기 기록으로 한 번만 지급한다.
    - 답: { ok, reward, key, mode, receipt } — receipt 는 KZPAY_HMAC 로 서명(uid·key·보상·시각). 게임은 receipt 마다 한 번만 지급. */
 const PROJECT = 'hankukin-play';
@@ -56,15 +56,16 @@ async function recordUse(env, uid, key, rep) {
   const id = (uid + '_' + key).replace(/[^A-Za-z0-9_-]/g, '');
   const H = { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' };
   if (!rep) {
-    const r = await fetch(FS + '/kzcoupon_use?documentId=' + id, { method: 'POST', headers: H, body: JSON.stringify({ fields: { uid: { stringValue: uid }, key: { stringValue: key }, n: { integerValue: '1' }, t: { timestampValue: new Date().toISOString() } } }) });
+    const old = await fetch(FS + '/kzcoupon_use/' + id, { headers: H }); if (old.ok) return 'used';   /* FS1 예전 모음 */
+    const r = await fetch(FS + '/kz_coupon?documentId=' + id, { method: 'POST', headers: H, body: JSON.stringify({ fields: { uid: { stringValue: uid }, key: { stringValue: key }, n: { integerValue: '1' }, t: { timestampValue: new Date().toISOString() } } }) });
     if (r.status === 409) return 'used';
     if (r.status === 403 || r.status === 401 || r.status === 404) return 'nofs';
     return r.ok ? 'ok' : 'nofs';
   }
-  const g = await fetch(FS + '/kzcoupon_use/' + id, { headers: H });
+  const g = await fetch(FS + '/kz_coupon/' + id, { headers: H });
   if (g.status === 403 || g.status === 401) return 'nofs';
   const cur = g.ok ? +(((await g.json()).fields || {}).n || {}).integerValue || 0 : 0;
-  const w = await fetch(FS + '/kzcoupon_use/' + id + '?updateMask.fieldPaths=uid&updateMask.fieldPaths=key&updateMask.fieldPaths=n&updateMask.fieldPaths=t', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { uid: { stringValue: uid }, key: { stringValue: key }, n: { integerValue: String(cur + 1) }, t: { timestampValue: new Date().toISOString() } } }) });
+  const w = await fetch(FS + '/kz_coupon/' + id + '?updateMask.fieldPaths=uid&updateMask.fieldPaths=key&updateMask.fieldPaths=n&updateMask.fieldPaths=t', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { uid: { stringValue: uid }, key: { stringValue: key }, n: { integerValue: String(cur + 1) }, t: { timestampValue: new Date().toISOString() } } }) });
   return w.ok ? 'ok' : 'nofs';
 }
 
@@ -79,6 +80,7 @@ export async function onRequestPost({ request, env }) {
   if (!c && env.KZ_COUPONS) { try { const T = JSON.parse(env.KZ_COUPONS); const k2 = 's' + (await hmac(env.KZPAY_HMAC, 'kzcpn:' + code)).slice(0, 24); if (T[k2]) { key = k2; c = T[k2]; } } catch (e) {} }
   if (!c) return J({ ok: false, code: 'NO_COUPON' }, 404);
   const st = await recordUse(env, uid, key, !!c.rep);
+  if (st === 'nofs') { try { const CK = 'https://kzcoupon.local/use', o = await caches.default.match(CK); let a = o ? await o.json().catch(() => []) : []; a.unshift({ uid, key, t: new Date().toISOString() }); await caches.default.put(CK, new Response(JSON.stringify(a.slice(0, 500)), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=604800' } })); } catch (e) {} }   /* FS1 Firestore 실패 시 임시 보관 */
   if (st === 'used') return J({ ok: false, code: 'USED' }, 409);
   const reward = { jade: c.jade || 0, starter: c.starter ? 1 : 0, mbow: c.mbow ? 1 : 0, rep: !!c.rep };
   const t = Date.now(), nonce = hex(crypto.getRandomValues(new Uint8Array(8)));
