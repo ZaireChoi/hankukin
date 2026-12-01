@@ -96,7 +96,7 @@ textarea{min-height:160px;resize:vertical;line-height:1.55}
 <section data-pane="plays" class="hide">
   <div class="card">
     <div class="row" style="justify-content:space-between"><h3>조선좀비 플레이 기록</h3><button id="btnPlays">새로고침</button></div>
-    <p style="opacity:.7;font-size:13px">휴대폰에서 끝난 판·처음 들어온 흐름·의견을 모아 보여요(개인정보 없음, 기기는 무작위 번호). Cloudflare 데이터센터별 최근 7일이라 지역에 따라 일부만 보일 수 있어요.</p>
+    <p style="opacity:.7;font-size:13px">휴대폰에서 끝난 판·처음 들어온 흐름·의견을 모아 보여요(개인정보 없음, 기기는 무작위 번호). 기록은 Firestore에 영구 보관돼요(여기엔 최근 판 1000개·단계 1500개·의견 300개까지). Firestore에 못 쓴 것(하루 한도 초과·오류)만 Cloudflare 임시 기록(데이터센터별, 7일)으로 남아 함께 보여요.<!-- TD1-play --></p>
     <div id="playBox" style="overflow:auto;font-size:13px"></div>
   </div>
 </section>
@@ -104,7 +104,7 @@ textarea{min-height:160px;resize:vertical;line-height:1.55}
 <section data-pane="errs" class="hide">
   <div class="card">
     <div class="row" style="justify-content:space-between"><h3>조선좀비 최근 오류</h3><button id="btnErrs">새로고침</button></div>
-    <p style="opacity:.7;font-size:13px">휴대폰에서 생긴 오류·멈춤을 모아 보여요(개인정보 없음). Cloudflare 데이터센터별 최근 200건이라, 지역에 따라 일부만 보일 수 있어요.</p>
+    <p style="opacity:.7;font-size:13px">휴대폰에서 생긴 오류·멈춤을 모아 보여요(개인정보 없음). 오류는 Firestore에 영구 보관돼요(여기엔 최근 300건까지). 최근 임시 기록(Cloudflare 데이터센터별 최근 200건)도 합쳐 보여요.<!-- TD1-err --></p>
     <div id="errList" style="overflow:auto;font-size:13px"></div>
   </div>
 </section>
