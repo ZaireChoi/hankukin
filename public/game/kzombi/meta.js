@@ -191,7 +191,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   function fixComps() { for (const c of COMPS) { if (!S.comps[c.id]) S.comps[c.id] = { own: c.id === 'dokkaebi', lv: 1, sh: 0, star: 1 }; if (!S.comps[c.id].star) S.comps[c.id].star = 1; } S.team = S.team.filter(id => COMP[id]); }
   let svBak = 0, svWarn = 0;   /* SEC1-save 1분마다 백업(kz_save_bak, 계정 동기 대상 아님) · 용량 초과면 백업 지우고 다시 · 그래도 안 되면 한 번 알림 */
-  function save() { let s = ''; try { s = JSON.stringify(S); localStorage.setItem(KEY, s); } catch (e) { if (!s) return; try { localStorage.removeItem('kz_save_bak'); localStorage.removeItem('kz_save_broken'); localStorage.setItem(KEY, s); } catch (e2) { if (!svWarn++) setTimeout(() => { try { toast('저장 공간이 꽉 차 저장하지 못했어요. 브라우저 저장 공간을 비워 주세요'); } catch (e3) {} }, 0); } return; }
+  function save() { if (window.__kzSyncHold) return; S.svAt = Date.now(); /* SEC2-hold */ let s = ''; try { s = JSON.stringify(S); localStorage.setItem(KEY, s); } catch (e) { if (!s) return; try { localStorage.removeItem('kz_save_bak'); localStorage.removeItem('kz_save_broken'); localStorage.setItem(KEY, s); } catch (e2) { if (!svWarn++) setTimeout(() => { try { toast('저장 공간이 꽉 차 저장하지 못했어요. 브라우저 저장 공간을 비워 주세요'); } catch (e3) {} }, 0); } return; }
     if (Date.now() - svBak > 60000) { svBak = Date.now(); try { localStorage.setItem('kz_save_bak', s); } catch (e) {} } }
   const WKIND = ['bow', 'nogi', 'jochong', 'seungja'], WN = { bow: '각궁', nogi: '수노기', jochong: '조총', seungja: '승자총통' };
   const SETS = { cheoyong: { n: '처용 세트', c: '#ff8a6a', b: ['공격력 +8%', '처용 진노 대기 -20%', '처용무로 시작'] }, mugwan: { n: '무관 세트', c: '#8ac8ff', b: ['체력 +10%', '받는 피해 -10%', '병영 병사 +2'] }, seonbi: { n: '선비 세트', c: '#b9f08a', b: ['경험치 +10%', '카드 다시 뽑기 +1', '공격 기술 하나로 시작'] } };
@@ -1051,11 +1051,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '</div><div class="row"><div class="btn y" data-act="mailGet">받기</div></div></div>'));
   }
   /* ---------------- 쿠폰(행사 코드) ----------------
-     코드 원문은 넣지 않고 해시만 둔다. rep: 여러 번 쓸 수 있는 시험용. 이 검사는 기기 안에서만 하므로
-     정식 유료 판매 전에는 서버 검사로 바꿔야 한다. */
-  const CPN_SALT = 'jz:MQMRT2QLZ2';
-  const CPN = { '1c3xotbdevi': { jade: 0, starter: 1 }, 'yq1o8r10h4': { jade: 0, mbow: 1 }, 'emcd515lgu': { jade: 10000, rep: true }, 'xtc3izhfdg': { jade: 300 }, '1g0kle3wmjk': { jade: 10000, rep: true }, 'ii2xa7zzi3': { jade: 300 }, '17tfciwa04h': { jade: 100000 }, '19go3zxjsvd': { jade: 100000 }, '25oggeu1hc9': { jade: 0, allHero: 1, rep: true } };
-  const cpnHash = (str, seed) => { let h1 = 0xdeadbeef ^ (seed || 0), h2 = 0x41c6ce57 ^ (seed || 0); for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+     SEC2-cpn(12-02) 쿠폰 판정은 서버(/api/kzcoupon/redeem, Firestore kz_coupon 사용 기록)만 한다. 게임 코드에는 쿠폰 표·해시가 없다. 로그인 필요. */
   /* 신규 스타트팩(990원, 계정당 1회): 홍길동 + 영웅 장비 4점 + 옥 300 + 횃불 20. 결제 전에는 시험 쿠폰으로만 받는다 */
   const stBorn = () => { if (!S.born) S.born = Date.now(); return S.born; };
   const stShow = () => !S.starter && Date.now() - stBorn() < 7 * 864e5;
@@ -1071,7 +1067,10 @@ if (window.IS_EN) document.title = 'K Zombi';
   /* ---------------- 결제 (웹: 토스페이먼츠 결제창 v2 / 앱: 구글 플레이 결제) ----------------
      지금은 '시험 결제'(토스 문서의 공개 시험 키) — 실제 돈은 나가지 않는다. 실결제는 PAY_CK 를 live_ck 로, 서버 환경변수 TOSS_SECRET_KEY 를 live_sk 로 바꾸면 된다.
      승인은 /api/kzpay/confirm (Cloudflare Pages Functions) 에서 하고, 받은 영수증(kz_pay_rcpt)의 주문번호마다 한 번만 지급한다. */
-  const PAY_CK = 'test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq', PAY_TEST = /^test_/.test(PAY_CK);
+  /* SEC2-pay 공개 시험 키 제거(12-02). 실결제 클라이언트 키(live_ck_)를 받으면 PAY_LIVE_CK 에 넣고 PAY_WEB_ON 을 켠다. 시험 키는 localhost 에서만(localStorage kz_pay_ck_test).
+     서버(/api/kzpay/confirm)도 실키가 아니면 localhost·관리자 말고는 승인하지 않고, 시험 영수증(test:1)은 실서버 게임이 지급하지 않는다. */
+  const PAY_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), PAY_LIVE_CK = '';
+  const PAY_CK = PAY_LIVE_CK || (PAY_LOCAL ? (function () { try { return localStorage.getItem('kz_pay_ck_test') || ''; } catch (e) { return ''; } })() : ''), PAY_TEST = !/^live_/.test(PAY_CK);
   /* 웹 결제 켜기: 사장님 토스 키(시험/실결제)를 받으면 true. 문서 공개 시험 키는 토스가 거부해 지금은 '결제 준비 중'으로 둔다. */
   const PAY_WEB_ON = false;
   const PLAY_PRICE = {}; /* 앱: 구글 플레이에서 읽은 실제 가격 표시 문자열 */
@@ -1129,7 +1128,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   async function payGo(item) {
     const P = PAY_ITEMS[item]; if (!P) return;
     if (isApp()) return payPlay(item);
-    if (!PAY_WEB_ON) { toast('웹 결제는 준비 중이에요'); return; }
+    if (!PAY_WEB_ON || !PAY_CK) { toast('웹 결제는 준비 중이에요'); return; }   /* SEC2-paygo */
     try {
       if (!window.TossPayments) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://js.tosspayments.com/v2/standard'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
       S.payCid = S.payCid || ('kzc_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36)); save();
@@ -1182,7 +1181,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     let a = []; try { a = JSON.parse(localStorage.getItem('kz_pay_rcpt') || '[]'); } catch (e) {}
     S.paidIds = S.paidIds || []; let got = '';
     for (const r of a) {
-      if (!r || !r.orderId || !r.sig || S.paidIds.indexOf(r.orderId) >= 0 || !PAY_ITEMS[r.item] || r.amount !== PAY_ITEMS[r.item][0]) continue;
+      if (!r || !r.orderId || !r.sig || (r.test && !PAY_LOCAL) /* SEC2-claim 시험 영수증은 localhost 만 */ || S.paidIds.indexOf(r.orderId) >= 0 || !PAY_ITEMS[r.item] || r.amount !== PAY_ITEMS[r.item][0]) continue;
       S.paidIds.push(r.orderId);
       if (r.item === 'jade300') S.jade += 300; else if (r.item === 'jade1k') S.jade += 1000;
       else if (r.item === 'starter') { if (!S.starter) grantStarter(); else S.jade += 300; }
@@ -1204,12 +1203,12 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="gd-af"><span>공격력</span><b>+30%</b></div><div class="gd-af"><span>치명 확률</span><b>+10%</b></div><div class="gd-af"><span>공격 속도</span><b>+15%</b></div><div class="gd-af"><span>정예·우두머리 피해</span><b>+25%</b></div></div>' +
       '<div class="gd-src">계정당 한 번 · 확정 구매(확률 상품 아님) · 결제 즉시 지급되는 디지털 상품이에요. 환불·청약 철회는 유료 상품 이용 안내를 따라요.</div>' +
       (mbowItem() === 'mbowL' && !S.mbow ? '<div class="gd-note" style="margin:6px 12px 0;font-size:14px"><b style="color:#ffd36b">출시 기념 990원</b> <s style="opacity:.6">1,900원</s> · 남은 기간 ' + mbowDays() + '일</div>' : '') +
-      '<div class="gd-foot">' + (S.mbow ? '<div class="gd-btn main dis">이미 받았어요</div>' : '<div class="gd-btn sub" data-act="coupon">시험 쿠폰</div><div class="gd-btn main" data-act="payBuy" data-v="' + mbowItem() + '" style="flex:2.4;flex-direction:column;display:flex;justify-content:center;align-items:center"><span>' + payPriceTxt(mbowItem()) + '</span><small style="font-size:11px">' + payNote() + '</small></div>') + '</div></div>'); }
+      '<div class="gd-foot">' + (S.mbow ? '<div class="gd-btn main dis">이미 받았어요</div>' : '<div class="gd-btn sub" data-act="coupon">쿠폰</div><!--SEC2-lbl--><div class="gd-btn main" data-act="payBuy" data-v="' + mbowItem() + '" style="flex:2.4;flex-direction:column;display:flex;justify-content:center;align-items:center"><span>' + payPriceTxt(mbowItem()) + '</span><small style="font-size:11px">' + payNote() + '</small></div>') + '</div></div>'); }
   function starterModal() {
     modal('<h3 class="stroke">신규 스타트팩</h3><div style="text-align:center"><div style="width:220px;height:220px;margin:0 auto;border-radius:20px;background:#2a1a3a url(img/ui/hero_honggildong.webp?v=4) center/cover;box-shadow:0 0 0 4px #e39bff"></div>' +
       '<p style="font-size:19px;line-height:1.6;margin:10px 0">영웅 <b style="color:#e39bff">홍길동</b> 바로 합류<br>영웅 등급 장비 4점 (무기·갓·도포·토시)<br>옥 300 · 횃불 20<br><small style="color:#ffd36b">계정당 한 번 · ' + (S.starter ? '이미 받았어요' : '남은 기간 ' + stDays() + '일') + '</small></p></div>' +
       '<div class="row">' + (S.starter ? '<div class="btn b dis">받음</div>' : '<div class="btn p" data-act="payBuy" data-v="starter" style="flex-direction:column;gap:0;min-width:300px"><span>990원</span><small style="font-size:16px">' + payNote() + '</small></div>') + '</div>' +
-      '<div class="row"><div class="btn b" data-act="coupon">시험 쿠폰 입력</div></div>');
+      '<div class="row"><div class="btn b" data-act="coupon">쿠폰 입력</div><!--SEC2-lbl2--></div>');
   }
   /* 영웅 고유 기술·궁극기 강화 Lv1~5 (사용자 11-29) */
   function hsCost(l, g) { return { gold: Math.round(1500 * l * (g + 1) * (1 + 0.5 * (l - 1))), sh: l * 3 }; }
@@ -1317,39 +1316,35 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="row"><div class="btn y" data-act="cpnUse">확인</div></div>');
     const i = $('#cpnIn', root); if (i) setTimeout(() => i.focus(), 60);
   }
-  function useCoupon() {
+  function useCoupon() {   /* SEC2-use 서버 판정만. 서버 기록(Firestore)이 안 될 때만 기기 기록(S.cpn)으로 한 번 */
     const i = $('#cpnIn', root), code = (i ? i.value : '').trim().toUpperCase();
     if (!code) return;
-    const k = cpnHash(CPN_SALT + code), c = CPN[k];
     S.cpn = S.cpn || {};
-    if (c && S.cpn[k] && !c.rep) { toast('이미 쓴 코드예요'); return; }
-    const grant = (kk, jade, starter, mb) => {
-      if (c && c.allHero && kk === k) { for (const cc of COMPS) { const x = S.comps[cc.id]; if (x && !x.own) { x.own = true; x.lv = Math.max(x.lv || 1, 1); x.star = Math.max(x.star || 1, 1); } } S.cpn[kk] = (S.cpn[kk] || 0) + 1; save(); closeModal(); refresh(); toast(window.IS_EN ? 'Admin coupon: all heroes unlocked' : '관리자 쿠폰: 모든 영웅을 쓸 수 있어요'); return; } /* 관리자 쿠폰(사용자 11-28) */
-      if (mb) { if (S.mbow) { toast('신화 활은 계정당 한 번이에요'); return; } S.cpn[kk] = 1; closeModal(); grantMbow(); return; }
-      if (starter) { if (S.starter) { toast('스타트팩은 계정당 한 번이에요'); return; } S.cpn[kk] = 1; grantStarter(); return; }
+    const grant = (kk, rw) => {
+      if (rw.allHero) { for (const cc of COMPS) { const x = S.comps[cc.id]; if (x && !x.own) { x.own = true; x.lv = Math.max(x.lv || 1, 1); x.star = Math.max(x.star || 1, 1); } } S.cpn[kk] = (S.cpn[kk] || 0) + 1; save(); closeModal(); refresh(); toast(window.IS_EN ? 'Admin coupon: all heroes unlocked' : '관리자 쿠폰: 모든 영웅을 쓸 수 있어요'); return; }
+      if (rw.mbow) { if (S.mbow) { toast('신화 활은 계정당 한 번이에요'); return; } S.cpn[kk] = 1; closeModal(); grantMbow(); return; }
+      if (rw.starter) { if (S.starter) { toast('스타트팩은 계정당 한 번이에요'); return; } S.cpn[kk] = 1; grantStarter(); return; }
+      const jade = Math.max(0, Math.min(100000, Math.floor(+rw.jade || 0)));
       S.cpn[kk] = (S.cpn[kk] || 0) + 1; S.jade += jade; save(); closeModal(); toast('쿠폰 보상: 옥 ' + fmt(jade)); refresh();
     };
-    const local = () => { if (!c) { toast('없는 코드예요'); return; } grant(k, c.jade, c.starter, c.mbow); };
-    /* 로그인했으면 서버에서 계정당 사용 횟수를 먼저 확인(3초 넘거나 실패하면 예전처럼 기기에서 확인) */
     const u = accUser();
-    if (!u || typeof u.getIdToken !== 'function' || !/hankuk-in\.com$/.test(location.hostname)) return local();
+    if (!u || typeof u.getIdToken !== 'function') { toast(accOnline() ? '로그인하면 쿠폰을 쓸 수 있어요' : 'hankuk-in.com 에서 로그인하면 쿠폰을 쓸 수 있어요'); return; }
     if (useCoupon.busy) return; useCoupon.busy = 1;
     (async () => {
       let r = null;
       try {
-        const to = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 3000));
-        const tk = await Promise.race([u.getIdToken(), to]);
-        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 3000);
+        const tk = await Promise.race([u.getIdToken(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000))]);
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
         const res = await fetch('/api/kzcoupon/redeem', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk }, body: JSON.stringify({ code }), signal: ctl.signal });
         clearTimeout(tm); r = await res.json().catch(() => null);
       } catch (e) { r = null; }
       useCoupon.busy = 0;
-      if (r && r.ok === false && r.code === 'USED') { toast('이미 쓴 코드예요'); return; }
-      if (r && r.ok && r.mode === 'server' && r.receipt && r.reward) {
-        S.cpnR = S.cpnR || {}; const rid = String(r.receipt.sig || '').slice(0, 16); if (!rid || S.cpnR[rid]) return; S.cpnR[rid] = 1;
-        grant(String(r.key || k), +r.reward.jade || 0, !!r.reward.starter, !!r.reward.mbow); return;
-      }
-      local();
+      if (!r) { toast('쿠폰 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요'); return; }
+      if (!r.ok) { toast(r.code === 'USED' ? '이미 쓴 코드예요' : r.code === 'NO_COUPON' ? '없는 코드예요' : r.code === 'ADMIN_ONLY' ? '관리자만 쓸 수 있는 코드예요' : r.code === 'LOGIN_REQUIRED' ? '다시 로그인해 주세요' : '쿠폰을 확인하지 못했어요'); return; }
+      const kk = String(r.key || ''); if (!kk || !r.receipt || !r.reward) { toast('쿠폰을 확인하지 못했어요'); return; }
+      S.cpnR = S.cpnR || {}; const rid = String(r.receipt.sig || '').slice(0, 16); if (!rid || S.cpnR[rid]) return; S.cpnR[rid] = 1;
+      if (r.mode !== 'server' && S.cpn[kk] && !r.reward.rep) { toast('이미 쓴 코드예요'); return; }
+      grant(kk, r.reward);
     })();
   }
   function settingsModal() {
@@ -1989,6 +1984,75 @@ if (window.IS_EN) document.title = 'K Zombi';
   const accUser = () => { try { const A = window.HKAccount; return A && !A.disabled ? A.user : null; } catch (e) { return null; } };
   const accName = () => { const u = accUser(); return (u && (u.displayName || (u.email || '').split('@')[0])) || S.name; };
   const accOnline = () => !!(window.HKAccount && !window.HKAccount.disabled);
+  /* SEC2-sync 두 기기 덮어쓰기 막기(12-02). account-core.js(공용)는 그대로 두고 조선좀비 쪽에서만 처리.
+     - 로그인 중이면 계정 기록 문서(users/{uid}/saves/kzombi)를 지켜본다(바뀔 때만 읽기 1번).
+     - 다른 기기가 새로 저장한 것을 알면: 그 기록을 hkbak_kzombi 에 보관하고, 이 기기 저장을 잠시 멈춘 뒤 이 기기 localStorage 를 계정 기록으로 맞춘다
+       (그래서 15초 자동 저장이 와도 계정에는 같은 값이 올라가 다른 기기 진행이 지워지지 않는다).
+       · 이 기기에 바뀐 게 없고 전투 중이 아니면 → 계정 기록으로 조용히 새로고침
+       · 이 기기 진행(최고 장·레벨)이 더 앞서면 → 이 기기 기록을 다시 올림(계정 기록은 hkbak_kzombi 에 남음)
+       · 그 밖(계정이 더 앞서거나 같음) → 두 기록 요약을 보여 주고 고르게 함
+     - '기록이 두 개 있어요'(account-core 공용 창)가 뜨면 두 기록 요약(레벨·최고 장·엽전·마지막 시각)을 덧붙인다. */
+  (function kzSyncGuard() {
+    if (!/hankuk-in\.com$/.test(location.hostname)) return;
+    const MK = 'hk_sync_kzombi', E = () => !!window.IS_EN;
+    const kzHash = obj => { const s = JSON.stringify(Object.keys(obj).sort().map(k => [k, obj[k]])); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };
+    const localData = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('jz_save')) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
+    const getMark = () => { try { return JSON.parse(localStorage.getItem(MK) || 'null'); } catch (e) { return null; } };
+    const prog = p => { try { const nm = p.nm || {}, a3 = p.a3 || {}, ax = p.ax || {}; return Math.max(1, (p.chap || 1) - 1, nm.chap > 1 ? 30 + nm.chap - 1 : 0, nm.stars && (nm.stars[30] || 0) >= 1 ? 60 : 0, a3.chap > 1 ? 60 + a3.chap - 1 : 0, ...Object.keys(ax).map(k => ax[k] && ax[k].stars && (ax[k].stars[30] || 0) >= 1 ? 30 * k : ax[k] && ax[k].chap > 1 ? 30 * (k - 1) + ax[k].chap - 1 : 0)); } catch (e) { return 1; } };
+    const sum = (data, t) => { let p = null; try { p = JSON.parse((data || {}).jz_save || 'null'); } catch (e) {} if (!p || typeof p !== 'object') return null; return { lv: +p.lv || 1, ch: prog(p), gold: +p.gold || 0, t: +p.svAt || t || 0 }; };
+    const score = x => x ? x.ch * 1e4 + x.lv : -1;
+    const tTxt = ms => { try { return ms ? new Date(ms).toLocaleString(E() ? undefined : 'ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '-'; } catch (e) { return '-'; } };
+    const line = (lb, x) => '<div style="margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;line-height:1.5"><b>' + lb + '</b><br>' + (x ? (E() ? 'Lv ' + x.lv + ' · Best Ch ' + x.ch + ' · Coins ' + fmt(x.gold) + '<br>Last saved ' : '레벨 ' + x.lv + ' · 최고 ' + x.ch + '장 · 엽전 ' + fmt(x.gold) + '<br>마지막 저장 ') + tTxt(x.t) : (E() ? 'No save' : '기록 없음')) + '</div>';
+    const inBattle = () => { try { const st = document.getElementById('stage'); return !!(window.JZB && window.JZB.G && st && st.style.display !== 'none'); } catch (e) { return false; } };
+    let unsub = null, uidOn = '', asking = false, mine = null;
+    function writeLocal(data) { try { const cur = localData(); for (const k in cur) if (!(k in data)) localStorage.removeItem(k); for (const k in data) localStorage.setItem(k, data[k]); } catch (e) {} }
+    function reloadNow() { window.__kzSyncHold = true; try { sessionStorage.setItem('hk_reloaded_kzombi', '1'); } catch (e) {} location.reload(); }
+    function keepMine() { if (!mine) return; writeLocal(mine); window.__kzSyncHold = false; mine = null; asking = false; try { save(); window.HKAccount && window.HKAccount.saveNow && window.HKAccount.saveNow(); } catch (e) {} toast(E() ? 'Kept this device\'s progress' : '이 기기 기록으로 계정을 맞췄어요'); }
+    function ask(cs, ls) {
+      const ov = document.createElement('div'); ov.className = 'hkacc-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(5,8,18,.78);display:flex;align-items:center;justify-content:center;padding:16px';
+      ov.innerHTML = '<div style="width:100%;max-width:390px;background:#121a30;border:1px solid rgba(120,150,220,.3);border-radius:18px;padding:20px;color:#e9eefc;font-family:system-ui,sans-serif"><h3 style="margin:0 0 6px;font-size:20px">' + (E() ? 'Another device saved newer progress' : '다른 기기에서 새로 저장했어요') + '</h3><p style="margin:0 0 8px;color:#9fb0d4;font-size:13.5px">' + (E() ? 'Pick the save to keep. The other one is kept as a backup on this device.' : '어느 기록을 쓸까요? 고르지 않은 기록은 이 기기에 한 벌 보관돼요.') + '</p>' +
+        line(E() ? 'Other device (account)' : '다른 기기(계정 기록)', cs) + line(E() ? 'This device' : '이 기기 기록', ls) +
+        '<button type="button" data-k="cloud" style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:linear-gradient(90deg,#3b82f6,#8b5cf6);color:#fff">' + (E() ? 'Use other device' : '다른 기기 기록 쓰기') + '</button>' +
+        '<button type="button" data-k="local" style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #2f4470;background:transparent;color:#cfdaf5;font-size:14px">' + (E() ? 'Keep this device' : '이 기기 기록 쓰기') + '</button></div>';
+      ov.addEventListener('click', e => { const k = e.target && e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return; ov.remove(); if (k === 'cloud') { mine = null; reloadNow(); } else keepMine(); });
+      document.body.appendChild(ov);
+    }
+    function onCloud(snap, uid) {
+      if (!snap.exists() || snap.metadata.hasPendingWrites || asking || document.querySelector('.hkacc-ov .hkacc-box')) return;   /* 공용 충돌 창이 떠 있으면 그쪽에 맡김 */
+      const c = snap.data() || {}, m = getMark();
+      if (!m || m.uid !== uid || !c.data) return;                                   /* 첫 동기 전: account-core 가 처리 */
+      if (c.hash === m.hash || (c.updatedAtMs || 0) <= (m.at || 0)) return;        /* 내가 쓴 것·옛 기록 */
+      const loc = localData(); if (c.hash === kzHash(loc)) return;                    /* 같은 내용(방금 내가 올린 것) */
+      const changed = kzHash(loc) !== m.hash, cs = sum(c.data, c.updatedAtMs), ls = sum(loc);
+      try { localStorage.setItem('hkbak_kzombi', JSON.stringify({ at: Date.now(), from: 'cloud', updatedAtMs: c.updatedAtMs || 0, data: c.data })); } catch (e) {}
+      try { (window.__kzSyncLog = window.__kzSyncLog || []).push({ t: Date.now(), changed, cs, ls }); } catch (e) {}
+      if (changed && score(ls) > score(cs)) return;                                 /* 이 기기가 더 앞섬: 그대로 올라감(계정 기록은 보관됨) */
+      asking = true; window.__kzSyncHold = true; mine = Object.assign({}, loc, { jz_save: JSON.stringify(S) });
+      try { localStorage.setItem('hkbak_kzombi_local', JSON.stringify({ at: Date.now(), from: 'local', data: loc })); } catch (e) {}
+      writeLocal(c.data); try { localStorage.setItem(MK, JSON.stringify({ uid, at: c.updatedAtMs || Date.now(), hash: c.hash })); } catch (e) {}
+      if (!changed && !inBattle()) { toast(E() ? 'Loading newer progress from your other device' : '다른 기기의 새 기록을 불러와요'); setTimeout(reloadNow, 900); return; }
+      ask(cs, ls);
+    }
+    async function watch(u) {
+      const id = u && u.uid || '';
+      if (id === uidOn) return; uidOn = id; if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
+      if (!id) return;
+      try { const { fs: F, db } = await fbDb(); if (uidOn !== id) return; let first = true; unsub = F.onSnapshot(F.doc(db, 'users', id, 'saves', 'kzombi'), snap => { if (first) { first = false; return; } /* 처음 상태는 account-core 가 맞춤 */ try { onCloud(snap, id); } catch (e) { console.warn('kzSync', e); } }, e => console.warn('kzSync', e)); } catch (e) { console.warn('kzSync', e); }
+    }
+    /* 공용 '기록이 두 개' 창에 요약 붙이기 */
+    async function decorate(ov) {
+      try {
+        const box = ov.querySelector('.hkacc-box'); if (!box || box.querySelector('.kzsum')) return;
+        const u = accUser(); if (!u) return; const { fs: F, db } = await fbDb(); const sn = await F.getDoc(F.doc(db, 'users', u.uid, 'saves', 'kzombi')); const c = sn.exists() ? sn.data() : {};
+        const d = document.createElement('div'); d.className = 'kzsum'; d.innerHTML = line(E() ? 'Account save' : '계정 기록', sum(c.data, c.updatedAtMs)) + line(E() ? 'This device' : '이 기기 기록', sum(localData()));
+        const b = box.querySelector('button'); if (b) box.insertBefore(d, b); else box.appendChild(d);
+      } catch (e) { console.warn('kzSync sum', e); }
+    }
+    try { new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList && n.classList.contains('hkacc-ov') && n.querySelector('.hkacc-box')) decorate(n); }).observe(document.body || document.documentElement, { childList: true }); } catch (e) {}
+    let tries = 0; const t = setInterval(() => { const A = window.HKAccount; if (A && A.onChange) { clearInterval(t); if (!A.disabled) A.onChange(u => { watch(u); }); } else if (++tries > 120) clearInterval(t); }, 500);
+    window.KZSYNC = { log: () => window.__kzSyncLog || [], sum: () => sum(localData()) };   /* 시험용 */
+  })();
+
   async function googleLogin() {
     if (!accOnline()) { toast('hankuk-in.com 에서 열어야 로그인할 수 있어요'); return; }
     try {
