@@ -1,3 +1,9 @@
+/* 기록 두 개 정리: 계정 동기화가 이 기기 기록과 계정 기록이 다를 때 묻지 않고 진행이 더 많은 쪽 하나로 맞춘다 */
+window.HKAccountScore = function (d) {
+  try { var p = JSON.parse(d['ascend_profile_v2'] || d['ascend_profile_v2_bak'] || 'null'); if (!p) return 0; var r = p.rpg || {};
+    return (r.exp || 0) + (p.merit || 0) * 10 + (r.mechs ? r.mechs.length : 0) * 5000 + (r.inv ? r.inv.length : 0) * 50 + (r.lv || 0) * 1000;
+  } catch (e) { return 0; }
+};
 /* ASCEND v4.55 — main screen rebuilt like a commercial mobile game lobby (user 12-01: "메인 화면은 정리가 너무 안 되어 있다. 심각하다.
    유저들이 게임도 하기 전에 품질이 떨어진 것을 눈치채고 나가버린다." · "게임 컨셉에 맞게 세련되게 배치")
    Reference layout (Genshin / Honkai Star Rail / NIKKE lobbies): the frame art owns the centre; thin top bar; one sortie panel on the right
