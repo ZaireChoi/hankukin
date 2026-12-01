@@ -32,17 +32,65 @@
     try { var done = F().EPIS.filter(function (e) { return r.epi[e.id] && r.epi[e.id].done; }).length; s.epP = done + ' / ' + F().EPIS.length; var st = r.epi[E.id] || {}; s.epN = (st.n || 0) + ' / ' + ((E.nodes || []).length || '?'); } catch (e) { s.epP = ''; s.epN = ''; }
     var fr = r.front || {}, lib = 0; Object.keys(fr).forEach(function (k) { var a = fr[k] || []; if ((a[0] || 0) + (a[1] || 0) + (a[2] || 0) >= 3) lib++; }); s.lib = lib;
     var c = r.lsc || {}; s.chal = c.best || 0; s.chalNext = c.t || 1;
-    s.sq = (r.sq && r.sq.best) || 0;
+    s.sq = (r.sq && r.sq.best) || 0; s.rift = r.riftBest || 0;
     return s;
   };
   // ---------------------------------------------------------------- actions (all reuse the game's own entry points)
   var hideMenu = function () { var m = $('menu'); if (m) m.classList.add('hidden'); };
   var rpgTab = function (t) { hideMenu(); try { (window.openRpg || (window.__rpgX && window.__rpgX.openRpg))(); var f = F(); if (f && f.tab) f.tab(t); } catch (e) { } };
+  // v4.61 focus mode: a mode opened from the SORTIE screen shows ONLY that mode (no expedition tabs, no other dungeons); Back returns here
+  var FX = null;
+  var focus = function (k, title) { css(); FX = { k: k, t: title }; rpgTab(k === 'rift' ? 'hunt' : k); var rp = $('rpg'); if (rp) { rp.className = rp.className.replace(/\bfx-\w+/g, '').trim(); rp.classList.add('fx'); rp.classList.add('fx-' + k); } tick(); };
+  var tick = function () {
+    var rp = $('rpg'); if (!rp) return;
+    if (rp.classList.contains('hidden')) { if (rp.classList.contains('fx')) { rp.className = rp.className.replace(/\bfx(-\w+)?\b/g, '').trim(); var fh = $('fxHunt'); if (fh) fh.remove(); } FX = null; return; }
+    if (!FX || !rp.classList.contains('fx')) return;
+    var T = $('rpgT'); if (T && T.textContent !== FX.t) T.textContent = FX.t;
+    var B = $('rpgBody'); if (!B) return;
+    stripEmoji(B);
+    if (FX.k === 'hunt' || FX.k === 'rift') {
+      var sq = $('sqCard'); if (sq) sq.style.display = 'none';
+      var rift = [].slice.call(B.querySelectorAll('.epi')).filter(function (d) { return /균열 던전|Rift/.test(d.textContent || '') && d.querySelector('button') && d.id !== 'sqCard'; })[0];
+      if (FX.k === 'hunt') { if (rift) rift.style.display = 'none'; huntGrid(B); }
+      else [].forEach.call(B.children, function (c) { var keep = rift && (c === rift || c.contains(rift)); c.style.display = keep ? '' : 'none'; });
+    }
+  };
+  // hunting grounds as one screen of picture tiles (Blue Archive stage select): name, level band, field boss, one tag; tap = the zone's own Hunt button
+  var huntGrid = function (B) {
+    var zones = [].slice.call(B.querySelectorAll('.epi')).filter(function (c) { return c.querySelector('[data-hz]') || /클리어 필요|requires|required/.test(c.textContent || ''); });
+    if (!zones.length) return;
+    var sig = zones.length + ':' + zones.map(function (z) { return (z.textContent || '').length; }).join(',');
+    var box = $('fxHunt'); if (box && box.__sig === sig && box.parentNode === B) { box.style.display = ''; [].forEach.call(B.children, function (c) { if (c !== box && c.style.display !== 'none') c.style.display = 'none'; }); return; }
+    var top = '', all = [].slice.call(B.querySelectorAll('.epi'));
+    var lvC = all.filter(function (c) { return /EXP\s*\d/.test(c.textContent || ''); })[0], evC = all.filter(function (c) { return /우주적 존재|Cosmic/.test(c.textContent || ''); })[0];
+    if (lvC) { var m1 = (lvC.textContent.match(/Lv\s*(\d+)/) || [])[1], m2 = lvC.textContent.match(/EXP\s*(\d+)\s*\/\s*(\d+)/); top += '<span class="fh-chip"><b>' + L2('파일럿', 'Pilot') + ' Lv ' + (m1 || '') + '</b>' + (m2 ? '<i class="fh-xp"><em style="width:' + Math.min(100, Math.round(m2[1] / m2[2] * 100)) + '%"></em></i>' : '') + '</span>'; }
+    if (evC) { var et = (evC.textContent || '').replace(/^\s*✦\s*/, '').split('·').slice(0, 2).join('·').trim(); top += '<span class="fh-chip ev">' + et + '</span>'; }
+    var tiles = zones.map(function (z, i) {
+      var hd = z.firstElementChild || z, bg = (hd.getAttribute('style') || '').match(/url\(([^)]+)\)/), nm = (hd.children[0] || {}).textContent || '', lv = (hd.children[1] || {}).textContent || '';
+      var boss = ''; var sp = [].slice.call(z.querySelectorAll('span')).filter(function (s) { return /필드 보스|Field boss/.test(s.textContent); })[0]; if (sp) boss = sp.textContent.replace(/필드 보스\s*·\s*|Field boss\s*·\s*/, '');
+      var btn = z.querySelector('[data-hz]'), lock = !btn, rec = /추천|Recommended/.test(z.textContent || ''), low = /경험치 크게 감소|reduced EXP/i.test(z.textContent || '');
+      var tag = lock ? '<span class="tg lk">' + L2('잠김', 'Locked') + '</span>' : rec ? '<span class="tg rc">' + L2('추천', 'Best') + '</span>' : low ? '<span class="tg lo">' + L2('경험치 적음', 'Low EXP') + '</span>' : '';
+      var why = lock ? ((z.textContent.match(/「([^」]+)」/) || [])[1] || '') : '';
+      return '<button class="fh-t' + (lock ? ' lock' : '') + (rec ? ' rec' : '') + '" data-i="' + i + '" style="background-image:url(' + (bg ? bg[1] : 'bg/space.jpg') + ')">' + tag + '<span class="lv">' + lv + '</span><b>' + nm + '</b><span class="bs">' + (lock ? L2('필요: ', 'Needs: ') + why : (boss ? L2('보스 ', 'Boss ') + boss : '')) + '</span></button>';
+    }).join('');
+    if (!box) { box = document.createElement('div'); box.id = 'fxHunt'; }
+    box.__sig = sig; var cols = zones.length <= 8 ? 4 : 5;
+    box.innerHTML = '<div class="fh-top">' + top + '</div><div class="fh-grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' + tiles + '</div>';
+    [].forEach.call(box.querySelectorAll('.fh-t'), function (t) { t.onclick = function () { var z = zones[+t.getAttribute('data-i')], b = z && z.querySelector('[data-hz]'); if (b) b.click(); }; });
+    [].forEach.call(B.children, function (c) { if (c !== box) c.style.display = 'none'; });
+    if (box.parentNode !== B) B.appendChild(box);
+  };
+  // no emoji on mode screens: pictographs in labels are removed (the label text stays)
+  var EMO = /[\u2600-\u27BF\u2B00-\u2BFF\u25B6\u25C0\u2694\u2B50]\uFE0F?\s?|[\uD83C-\uDBFF][\uDC00-\uDFFF]\uFE0F?\s?/g;
+  var stripEmoji = function (root) { var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, L = []; while ((n = tw.nextNode())) { if (EMO.test(n.nodeValue)) L.push(n); EMO.lastIndex = 0; } L.forEach(function (t) { t.nodeValue = t.nodeValue.replace(EMO, ''); }); };
+  setInterval(tick, 250);
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#rpgBack'); var rp = $('rpg'); if (b && rp && rp.classList.contains('fx')) setTimeout(function () { var m = $('menu'); if (m && !m.classList.contains('hidden')) open(); }, 120); }, true);
   var GO = {
     story: function () { rpgTab('map'); },
-    front: function () { if (window.__openFronts) window.__openFronts(); else rpgTab('front'); },
-    chal: function () { rpgTab('chal'); },
-    hunt: function () { var b = $('mHunt'); if (b) b.click(); else rpgTab('hunt'); },
+    front: function () { var s = status(); focus('front', L2('행성 전선 · 해방 ', 'Planet Fronts · liberated ') + s.lib + ' / 8'); },
+    chal: function () { var s = status(); focus('chal', L2('도전 던전 · 최고 ', 'Challenge · best ') + s.chal + L2('층', 'F')); },
+    hunt: function () { focus('hunt', L2('사냥터', 'Hunting grounds')); },
+    rift: function () { focus('rift', L2('균열 던전', 'Rift Dungeon')); },
     squad: function () { var b = $('mSq'); if (b) b.click(); },
     arena: function () { var b = $('mArena'); if (b) b.click(); },
     online: function () { var b = $('mOnline'); if (b) b.click(); },
@@ -60,7 +108,7 @@
       '#hub .hb-top{display:flex;align-items:center;gap:12px}' +
       '#hub .hb-ib{all:unset;box-sizing:border-box;cursor:pointer;width:clamp(34px,7vh,44px);height:clamp(34px,7vh,44px);padding:9px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(10,16,30,.6);color:#eef3fb}#hub .hb-ib:hover{color:#ffd166;border-color:#ffd166}' +
       '#hub .hb-tt small{display:block;font-size:clamp(9px,1.7vh,11px);letter-spacing:.32em;color:#c9a54e;font-weight:800}#hub .hb-tt b{font-size:clamp(17px,3.8vh,26px);font-weight:900;letter-spacing:.06em}' +
-      '#hub .hb-row{display:grid;gap:clamp(8px,1.2vw,14px);min-height:0}#hub .hb-big{grid-template-columns:1.45fr 1fr}#hub .hb-sm{grid-template-columns:repeat(4,1fr)}' +
+      '#hub .hb-row{display:grid;gap:clamp(8px,1.2vw,14px);min-height:0}#hub .hb-big{grid-template-columns:1.45fr 1fr}#hub .hb-sm{grid-template-columns:repeat(3,1fr)}' +
       '#hub .hc{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:#0b1224 center/cover no-repeat;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(8px,2vh,18px) clamp(10px,1.4vw,20px);transition:transform .15s,border-color .15s;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
       '#hub .hc:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,8,18,.94) 0%,rgba(4,8,18,.55) 45%,rgba(4,8,18,.08) 100%)}' +
       '#hub .hc:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac,#ffd166)}' +
@@ -78,7 +126,32 @@
       '#hub .hb-pv{position:absolute;inset:0;z-index:2;background:rgba(3,6,12,.78);display:none;align-items:center;justify-content:center;padding:4vh 4vw}#hub .hb-pv.on{display:flex}' +
       '#hub .hb-pv .box{width:min(980px,100%);height:min(70vh,420px);display:grid;grid-template-rows:auto 1fr;gap:12px}' +
       '#hub .hb-pv .hd{display:flex;align-items:center;justify-content:space-between}#hub .hb-pv .hd b{font-size:clamp(16px,3.6vh,22px);font-weight:900}' +
-      '#hub .hb-pv .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0}';
+      '#hub .hb-pv .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0}' +
+      '#rpg.fx #rpgTabs,#rpg.fx #rpgDaily,#rpg.fx #rpgM,#rpg.fx #rpgLang{display:none!important}body #rpg.fx #rpgBody{left:0!important}' +
+      'body #rpg.fx-hunt #rpgBody{overflow:hidden!important}' +
+      'body #rpg.fx-front #rpgBody,body #rpg.fx-chal #rpgBody{overflow:hidden!important;padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(16px,4.5vh,28px),env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important}' +
+      '#rpg.fx-front #frWrap,#rpg.fx-chal #frWrap{height:100%;display:flex;flex-direction:column;gap:8px}#rpg.fx-front #frWrap .frHd,#rpg.fx-chal #frWrap .frHd{display:none!important}' +
+      '#rpg.fx-front .frGrid{flex:1;min-height:0;display:grid!important;grid-template-columns:repeat(4,1fr)!important;grid-auto-rows:1fr!important;gap:clamp(6px,1vw,10px)!important;margin:0!important}' +
+      '#rpg.fx-front .frC{min-height:0!important;height:auto!important;margin:0!important;border-radius:12px!important}#rpg.fx-front .frIn{height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(6px,1.4vh,12px) 10px!important;gap:2px}' +
+      '#rpg.fx-front .frOps{display:none!important}#rpg.fx-front .frPl{font-size:clamp(9px,2vh,11px)!important}#rpg.fx-front .frNm{font-size:clamp(13px,3vh,17px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#rpg.fx-front .frSt{font-size:clamp(10px,2.1vh,12px)!important;margin:0!important}#rpg.fx-front .frBar{margin:2px 0!important}' +
+      '#rpg.fx-front .frB{padding:clamp(4px,1.2vh,8px) 6px!important;font-size:clamp(11px,2.5vh,14px)!important;margin-top:4px!important}' +
+      '#rpg.fx-chal #frWrap>*:not(.frHd){flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}' +
+      '#fxHunt{position:absolute;inset:0;padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(16px,4.5vh,28px),env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.4vh,12px)}' +
+      '#fxHunt .fh-top{display:flex;gap:8px;align-items:center;min-width:0}' +
+      '#fxHunt .fh-chip{display:flex;align-items:center;gap:10px;height:clamp(28px,6vh,38px);padding:0 14px;border-radius:99px;background:rgba(10,16,30,.7);border:1px solid rgba(255,255,255,.12);font-size:clamp(11px,2.5vh,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#fxHunt .fh-chip b{color:#ffd166}#fxHunt .fh-chip.ev{color:#7dffb0;flex:1}' +
+      '#fxHunt .fh-xp{display:block;width:clamp(60px,12vw,160px);height:5px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}#fxHunt .fh-xp em{display:block;height:100%;background:linear-gradient(90deg,#c9a54e,#ffd166)}' +
+      '#fxHunt .fh-grid{display:grid;grid-auto-rows:1fr;gap:clamp(6px,1vw,10px);min-height:0}' +
+      '#fxHunt .fh-t{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#0b1224 center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(6px,1.4vh,12px) 10px;min-height:0;transition:transform .12s,border-color .12s}' +
+      '#fxHunt .fh-t:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,8,18,.95) 0%,rgba(4,8,18,.5) 50%,rgba(4,8,18,.05) 100%)}#fxHunt .fh-t>*{position:relative}' +
+      '#fxHunt .fh-t:hover{transform:translateY(-2px);border-color:#7dffb0}#fxHunt .fh-t.rec{border-color:rgba(125,255,176,.7);box-shadow:0 0 0 1px rgba(125,255,176,.3) inset}' +
+      '#fxHunt .fh-t.lock{filter:grayscale(.8) brightness(.6);cursor:default}#fxHunt .fh-t.lock:hover{transform:none;border-color:rgba(255,255,255,.14)}' +
+      '#fxHunt .fh-t b{font-size:clamp(12px,2.9vh,16px);font-weight:900;line-height:1.2;text-shadow:0 2px 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#fxHunt .fh-t .bs{font-size:clamp(10px,2.2vh,12px);color:#ffb070;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}#fxHunt .fh-t.lock .bs{color:#cfd8ea}' +
+      '#fxHunt .fh-t .lv{position:absolute;top:clamp(5px,1.2vh,10px);right:8px;font-size:clamp(10px,2.2vh,12px);font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.6)}' +
+      '#fxHunt .fh-t .tg{position:absolute;top:clamp(5px,1.2vh,10px);left:8px;font-size:clamp(10px,2.1vh,11px);font-weight:800;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.6);border:1px solid currentColor}#fxHunt .tg.rc{color:#7dffb0}#fxHunt .tg.lo{color:#9fb0cc}#fxHunt .tg.lk{color:#cfd8ea}' +
+      'body #rpg.fx-rift #rpgBody{overflow:hidden!important;display:flex!important;align-items:center;background:linear-gradient(90deg,rgba(5,8,15,.94) 0%,rgba(5,8,15,.6) 50%,rgba(5,8,15,.15) 100%),url(bg/temple.jpg) center/cover!important}' +
+      '#rpg.fx-rift #rpgBody .epi{max-width:min(600px,62%)!important;margin:0 0 0 3vw!important;padding:clamp(14px,3.4vh,28px)!important;background:rgba(6,10,22,.75)!important;border-radius:16px!important;line-height:1.6}#rpg.fx-rift #rpgBody .epi b{font-size:clamp(20px,5.4vh,32px)!important}';
     document.head.appendChild(s);
   };
   var card = function (o) {
@@ -95,10 +168,14 @@
       { k: 'front', ac: '#7df9ff', bg: 'station', ic: 'front', ey: L2('행성 전선', 'PLANET FRONTS'), t: L2('행성 해방 작전', 'Liberation ops'), st: L2('해방한 행성 ', 'Liberated ') + s.lib + ' / 8', go: L2('작전 선택', 'Choose op') }
     ];
     var sm = [
-      { k: 'chal', ac: '#c58cff', bg: 'sanctum', ic: 'chal', ey: L2('도전', 'CHALLENGE'), t: L2('도전 던전', 'Challenge Dungeon'), st: s.chal ? L2('최고 ', 'Best ') + s.chal + L2('층', 'F') : L2('다음 ', 'Next ') + s.chalNext + L2('층', 'F') },
+      { k: 'dun', ac: '#c58cff', bg: 'sanctum', ic: 'chal', ey: L2('던전', 'DUNGEONS'), t: L2('던전', 'Dungeons'), st: L2('도전 · 균열 · 분대', 'Challenge · Rift · Squad') },
       { k: 'hunt', ac: '#7dffb0', bg: 'fire', ic: 'hunt', ey: L2('사냥', 'HUNTING'), t: L2('사냥터', 'Hunting grounds'), st: L2('경험치 · 장비 · 필드 보스', 'EXP · gear · field bosses') },
-      { k: 'squad', ac: '#9fb7ff', bg: 'ice', ic: 'squad', ey: L2('분대', 'SQUAD'), t: L2('분대 던전', 'Squad Dungeon'), st: L2('최고 단계 ', 'Best stage ') + s.sq },
       { k: 'pvp', ac: '#ff7a6a', bg: 'seoul', ic: 'pvp', ey: L2('대전', 'PVP'), t: L2('대전', 'PvP'), st: L2('5:5 · 온라인 · 결투', '5v5 · Online · Duel') }
+    ];
+    var dun = [
+      { k: 'chal', ac: '#c58cff', bg: 'sanctum', ic: 'chal', ey: L2('층 돌파', 'FLOORS'), t: L2('도전 던전', 'Challenge Dungeon'), st: s.chal ? L2('최고 ', 'Best ') + s.chal + L2('층', 'F') : L2('다음 ', 'Next ') + s.chalNext + L2('층', 'F') },
+      { k: 'rift', ac: '#ff9bf0', bg: 'temple', ic: 'front', ey: L2('5분 돌파', '5-MIN RUN'), t: L2('균열 던전', 'Rift Dungeon'), st: L2('최고 ', 'Best ') + s.rift + L2('단계', '') },
+      { k: 'squad', ac: '#9fb7ff', bg: 'ice', ic: 'squad', ey: L2('분대 편성', 'SQUAD'), t: L2('분대 던전', 'Squad Dungeon'), st: L2('최고 단계 ', 'Best stage ') + s.sq }
     ];
     var pv = [
       { k: 'arena', ac: '#ff7a6a', bg: 'station', ic: 'squad', ey: '5 : 5', t: L2('궤도 전선', 'Orbit Front'), st: L2('AI 아군과 함께 5:5 전투', '5v5 with AI allies') },
@@ -108,11 +185,12 @@
     var d = document.createElement('div'); d.id = 'hub';
     d.innerHTML = '<div class="hb-top"><button class="hb-ib" id="hbBack" aria-label="back">' + svg('back') + '</button><div class="hb-tt"><small>SORTIE</small><b>' + L2('출격', 'Sortie') + '</b></div></div>' +
       '<div class="hb-row hb-big">' + big.map(card).join('') + '</div><div class="hb-row hb-sm">' + sm.map(card).join('') + '</div>' +
-      '<div class="hb-pv"><div class="box"><div class="hd"><b>' + L2('대전 방식 선택', 'Choose PvP mode') + '</b><button class="hb-ib" id="hbPvX" aria-label="close">' + svg('x') + '</button></div><div class="cards">' + pv.map(card).join('') + '</div></div></div>';
+      '<div class="hb-pv" data-g="pvp"><div class="box"><div class="hd"><b>' + L2('대전 방식 선택', 'Choose PvP mode') + '</b><button class="hb-ib hbX" aria-label="close">' + svg('x') + '</button></div><div class="cards">' + pv.map(card).join('') + '</div></div></div>' +
+      '<div class="hb-pv" data-g="dun"><div class="box"><div class="hd"><b>' + L2('던전 선택', 'Choose dungeon') + '</b><button class="hb-ib hbX" aria-label="close">' + svg('x') + '</button></div><div class="cards">' + dun.map(card).join('') + '</div></div></div>';
     document.body.appendChild(d);
     d.querySelector('#hbBack').onclick = close;
-    var pvb = d.querySelector('.hb-pv'); d.querySelector('#hbPvX').onclick = function () { pvb.classList.remove('on'); };
-    [].forEach.call(d.querySelectorAll('.hc'), function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); if (k === 'pvp') { pvb.classList.add('on'); return; } close(); try { GO[k](); } catch (e) { } }; });
+    [].forEach.call(d.querySelectorAll('.hbX'), function (x) { x.onclick = function () { x.closest('.hb-pv').classList.remove('on'); }; });
+    [].forEach.call(d.querySelectorAll('.hc'), function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); if (k === 'pvp' || k === 'dun') { d.querySelector('.hb-pv[data-g="' + k + '"]').classList.add('on'); return; } close(); try { GO[k](); } catch (e) { } }; });
     var mi = d.querySelector('.hc.story .mech'); if (mi && window.__frHero) { try { window.__frHero(R().mech, function (u) { mi.src = u; mi.onload = function () { mi.classList.add('on'); }; }); } catch (e) { } }
   };
   window.__sortieHub = open; window.__sortieGo = function (k) { var h0 = $('hub'); if (h0) h0.remove(); try { GO[k](); } catch (e) { } };
