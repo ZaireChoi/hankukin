@@ -14,9 +14,18 @@
   var SA = 'max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))';
   var GEAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var css = function () {
-    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '470') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '470');
+    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '475') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '475');
     var Q = '#sqOv>div>:nth-child(';
     s.textContent =
+      /* ---------------- settings (v4.75: one screen, two columns) ---------------- */
+      '#rpg>.panel>.rh{padding-right:96px!important;padding-top:max(8px,env(safe-area-inset-top))!important}' +
+      '#settings .panel{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(980px,calc(100vw - 24px))!important;max-width:none!important;max-height:calc(100vh - 12px)!important;height:auto!important;margin:0!important;overflow:hidden!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;align-content:start;gap:clamp(4px,1.2vh,8px) clamp(12px,2vw,22px);padding:clamp(8px,2.2vh,18px) clamp(12px,2vw,22px)!important;box-sizing:border-box}' +
+      '#settings .panel>.row:first-child{grid-column:1/-1;margin:0!important;padding-right:96px}#settings .panel>.row:first-child h2,#settings .panel>.row:first-child b{font-size:clamp(16px,4vh,22px)!important}' +
+      '#settings .panel>.setrow{margin:0!important;padding:clamp(3px,1vh,8px) 10px!important;min-height:clamp(34px,9.5vh,52px);box-sizing:border-box;border-radius:10px;background:rgba(255,255,255,.03);font-size:clamp(11px,2.9vh,14px)!important;gap:8px}' +
+      '#settings .panel>.setrow:nth-child(-n+5),#settings .panel>.setrow:nth-child(n+11){grid-column:1}#settings .panel>.setrow:nth-child(n+6):nth-child(-n+10){grid-column:2}#settings .panel>.setrow:nth-child(6){grid-row:span 2;flex-wrap:wrap;align-content:center}' +
+      '#settings .panel select{padding:clamp(2px,.8vh,6px) 8px!important;font-size:clamp(11px,2.8vh,14px)!important;max-width:58%}#settings .panel .setrow button{padding:clamp(3px,.9vh,7px) 14px!important;font-size:clamp(11px,2.8vh,14px)!important}' +
+      '#settings #volBox{margin:2px 0 0!important;width:100%;font-size:clamp(10px,2.6vh,13px)!important;gap:2px 10px!important}#settings #volBox input{height:clamp(14px,4vh,22px)}' +
+      '@media (max-aspect-ratio:1/1){#settings .panel{grid-template-columns:minmax(0,1fr)}#settings .panel>.setrow{grid-column:1!important}#settings .panel>.setrow:nth-child(6){grid-row:auto}}' +
       /* ---------------- squad dungeon ---------------- */
       '#sqOv{overflow:hidden!important;padding:' + SA + '!important}' +
       '#sqOv>div{max-width:1180px!important;height:100%;display:flex;flex-direction:column;gap:clamp(4px,1.1vh,9px)}#sqOv>div>*{margin:0!important;flex:0 0 auto}' +
