@@ -206,7 +206,7 @@ var m3All=function(){var ov=document.getElementById('m3ov');if(!ov)return;var bo
 guard('hgOff',function(){setInterval(function(){guard('hgOffT',function(){var a=$('hgAuto');if(!a||$('hgOff'))return;var b=document.createElement('button');b.id='hgOff';b.textContent=L('일괄 해제','Unequip all');b.onclick=function(){try{var A0=window.__A,r=A0.R(),n=0;for(var k in r.eq){if(r.eq[k]){n++;}delete r.eq[k];}try{window.__eqSync&&window.__eqSync();}catch(e){}A0.saveP();A0.render();try{toast(n?L('장비 ','Removed ')+n+L('개를 해제했습니다',' items'):L('장착한 장비가 없습니다','Nothing equipped'));}catch(e){}}catch(e){}};a.parentNode.insertBefore(b,a.nextSibling);});},600);});
 guard('m3all',function(){setInterval(function(){guard('m3t',m3All);},500);});
 // ---- back / home: one small control at the top-right of every sub screen ----
-var OVS=['gi348','odds348','ml348','gw348','ev348','rk348','pkOv','m3ov','sqOv','clsOv'];
+var OVS=['gi348','odds348','ml348','gw348','ev348','rk348','pkOv','m3ov','sqOv','clsOv','duOv'];
 var openList=function(){var out=[];OVS.forEach(function(id){var e=$(id);if(e&&e.isConnected&&getComputedStyle(e).display!=='none')out.push(e);});
  [].slice.call(document.querySelectorAll('.screen')).forEach(function(s){if(s.id==='menu'||s.id==='deploy'||s.id==='pause'||s.id==='result')return;if(!s.classList.contains('hidden')&&getComputedStyle(s).display!=='none')out.push(s);});
  var D=$('rpgDlg');return out;};
