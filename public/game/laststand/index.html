@@ -796,6 +796,7 @@ img.ico.ii.sq{object-fit:cover;border-radius:18%;box-shadow:0 0 0 1px #ffffff22}
 html:not([lang=ko]) #title #lsx-bar .rl{font-size:9.5px;letter-spacing:-.2px}html:not([lang=ko]) #title #lsx-bar .rl span{white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
 html:not([lang=ko]) .sr{grid-template-columns:minmax(26px,auto) 1fr 26px}html:not([lang=ko]) .sr>span{white-space:nowrap}html:not([lang=ko]) #start{letter-spacing:2px}
 </style>
+<style id="achCss">#dTabs{display:flex;gap:6px;margin:2px 0 10px}#dTabs button{position:relative;padding:8px 20px;border-radius:99px;border:1px solid #ffffff2a;background:#ffffff0d;color:#cfd8ea;font:800 14px var(--ff);cursor:pointer}#dTabs button.on{background:linear-gradient(180deg,#ffe08a,#ff9a3a);color:#1a0f08;border-color:transparent}#dTabs .dot{display:none;position:absolute;top:3px;right:6px;width:8px;height:8px;border-radius:50%;background:#ff4d5a}#dTabs .dotOn .dot{display:block}#dPaneD,#dPaneA{display:flex;flex-direction:column;align-items:center}#dPaneD.hide,#dPaneA.hide{display:none}#achList{display:grid;grid-template-columns:1fr;gap:6px;width:min(720px,94vw)}@media (min-width:900px){#achList{grid-template-columns:1fr 1fr;width:min(1040px,94vw)}}#achList .ms{padding:7px 10px}#achList .ms b{font-size:13px}#achList .ms .at{font-size:11px;opacity:.55;font-weight:700}#achList .ms.ok{box-shadow:inset 0 0 0 1px #ffcf5a88}#achList .ms.done{opacity:.5}#achList .ms button{min-width:118px;flex-wrap:wrap}#achList .ms button small{font-size:10px}@media (max-height:560px){#daily h2{margin:0 0 4px;font-size:18px}#dPaneA .pnote{margin:0 0 6px;font-size:12px}#achList{gap:4px}#achList .ms{padding:5px 9px}}</style>
 <style id="lvlShort">/* v79: level-up cards fit a phone held sideways */@media (max-height:560px){#lvl{justify-content:center!important;padding:6px 0!important}#lvlT{font-size:clamp(20px,6.5vh,32px)!important;letter-spacing:5px!important}#lvlS{margin:2px 0 8px!important;font-size:12px!important}#cards .card{min-height:0!important;width:min(236px,30vw)!important}#cards .card .med{width:min(112px,23vh)!important;height:min(112px,23vh)!important;margin:12px auto 6px!important}#cards .card .nm{font-size:clamp(14px,3.8vh,18px)!important}#cards .card .pips{margin:4px 0!important}#cards .card .ds{margin:0 10px 34px!important;font-size:12px!important}#lvlFoot{margin-top:8px!important}#lvl .rays{top:40%!important}}</style>
 </head>
 <body>
@@ -862,7 +863,7 @@ html:not([lang=ko]) .sr{grid-template-columns:minmax(26px,auto) 1fr 26px}html:no
 <div id="hangar" class="ov hide panel"><button class="close" id="hClose">✕</button><h2 id="hTitle"></h2><p class="pnote">모든 기체에 영구 적용됩니다 · 보유 코어 <b id="coreH">0</b></p><div id="upList"></div></div>
 <div id="arsenal" class="ov hide panel scr"><div class="scrH"><h2 id="aTitle"></h2><div class="tabs" id="aTabs"></div><div class="curS" id="aCur"></div><button class="close" id="aClose">✕</button></div><p class="snote" id="aNote"></p><div id="arsBody"></div></div>
 <div id="profP" class="ov hide panel scr"><div class="scrH"><h2 id="pfTitle"></h2><div class="tabs" id="pfTabs"></div><div class="curS" id="pfCur"></div><button class="close" id="pfClose">✕</button></div><div id="pfBody"></div></div>
-<div id="daily" class="ov hide panel"><button class="close" id="dClose">✕</button><h2 id="dTitle"></h2><p class="pnote" id="streak"></p><div id="loginRow"></div><button class="go small" id="claimLogin" style="margin-top:12px">출석 보상 받기</button><h3>오늘의 임무</h3><div id="msList"></div></div>
+<div id="daily" class="ov hide panel"><button class="close" id="dClose">✕</button><h2 id="dTitle"></h2><div id="dTabs"><button id="dTabD" class="on">출석 · 임무</button><button id="dTabA">업적<i class="dot"></i></button></div><div id="dPaneD"><p class="pnote" id="streak"></p><div id="loginRow"></div><button class="go small" id="claimLogin" style="margin-top:12px">출석 보상 받기</button><h3>오늘의 임무</h3><div id="msList"></div></div><div id="dPaneA" class="hide"><p class="pnote">장을 깨고 별을 모으고 적을 쓰러뜨릴 때마다, 240장 내내 보상이 이어집니다</p><div id="achList"></div><button class="go small" id="achAll" style="margin-top:10px">모두 받기</button></div></div>
 <div id="lvl" class="ov hide"><div class="rays"></div><h2 id="lvlT">LEVEL UP</h2><p id="lvlS">강화 하나를 고르세요</p><div id="cards"></div><div id="lvlFoot"><button class="ghost" id="reroll"></button></div></div>
 <div id="pause" class="ov hide"><h2 style="margin:0;letter-spacing:6px;font-size:30px">일시정지</h2><div id="build"></div>
   <button class="go" id="resume">계속</button><div style="display:flex;gap:8px"><button class="ghost" id="mute">소리 끄기</button><button class="ghost" id="quit">나가기</button></div></div>
@@ -877,9 +878,9 @@ html:not([lang=ko]) .sr{grid-template-columns:minmax(26px,auto) 1fr 26px}html:no
 <script src="lib/ascend_tf3.js?v=3"></script>
 <script src="lib/galaxy.js?v=1"></script>
 <script src="lib/gicons.js?v=1"></script>
-<script src="i18n.js?v=5"></script>
+<script src="i18n.js?v=6"></script>
 <script src="lib/mechmotion.js?v=2"></script>
-<script type="module" src="game.js?v=78"></script>
+<script type="module" src="game.js?v=80"></script>
 <script type="module" src="challenge.js?v=7"></script>
 </body>
 </html>

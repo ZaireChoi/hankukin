@@ -22,7 +22,7 @@
   if (lang === 'ko') return;
   // 사전은 게임보다 먼저 있어야 해서 동기로 받는다(작은 파일, 브라우저 캐시)
   // 그 언어 사전이 없거나 비어 있으면 영어 사전으로 대신 보여 준다
-  const load = (l) => { try { const x = new XMLHttpRequest(); x.open('GET', 'lang/' + l + '.json?v=4', false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && Object.keys(o).length) return o; } } catch (e) { console.warn('[i18n] 사전 없음', l, e); } return null; };
+  const load = (l) => { try { const x = new XMLHttpRequest(); x.open('GET', 'lang/' + l + '.json?v=5', false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && Object.keys(o).length) return o; } } catch (e) { console.warn('[i18n] 사전 없음', l, e); } return null; };
   D = load(lang) || (lang !== 'en' && load('en')) || {};
   const NUM = /\d+(?:[.,]\d+)*/g;
   // 숫자가 든 키 → {0},{1}… 틀(값에서도 같은 숫자를 앞에서부터 찾아 자리표로)

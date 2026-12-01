@@ -4985,7 +4985,7 @@ function rollDaily() {
   persist();
 }
 const loginReady = () => save.daily.lastClaim !== dayKey();
-const dailyPending = () => loginReady() || (save.daily.ms || []).some((m) => m.done && !m.got);
+const dailyPending = () => loginReady() || (save.daily.ms || []).some((m) => m.done && !m.got) || (() => { try { return achPending(); } catch (e) { return false; } })();
 
 // ── 챕터: 1장은 처음 난이도 그대로. 장이 오를수록 적 구성·땅 색·중간 보스가 바뀌고 강해진다
 // 막 = ASCEND 은하 지도의 행성, 장 = 그 행성의 전장. 기체는 유저가 고르고, 장마다 추천 기종만 있다
@@ -5145,7 +5145,7 @@ function chStarsTxt(i) { const s = save.stars[i + 1] || 0; return '★'.repeat(s
 function runReward(won) {
   const mul = 1 + .25 * (G.threat - 1), a = Math.round(G.kills / 9), b = Math.round(G.t / 5), c = won ? Math.round(120 * G.threat) : 0, d = G.st.big * 15;
   let earned = Math.round((a + b + c + d) * mul * (G.chi < 24 ? 1 : .38) * (1 + (G.modCore || 0))) + (G.bonusCore || 0); save.core += earned; G.lastCore = earned;
-  save.stat.kills += G.kills; if (won) save.stat.wins++;
+  save.stat.kills += G.kills; if (won) save.stat.wins++; save.stat.big = (save.stat.big || 0) + (G.st.big || 0);
   // 별: 클리어 · 내구 50% 이상 · 여왕을 60초 안에
   const ci = G.chi, got = [won, won && P.hp >= P.maxHp * .5, won && G.t <= (G.finalT ?? RUN_TIME) + 60], n = got.filter(Boolean).length, prev = save.stars[ci + 1] || 0;
   let gem = 0; const notes = [];
@@ -5158,6 +5158,7 @@ function runReward(won) {
         if (A.star) { const s0 = starOf(A.star), m2 = MECH(A.star); if (!s0) { save.own[A.star] = 1; notes.push(`${m2.nm} 각성 · 기체 획득`); } else if (s0 < 5) { save.own[A.star] = s0 + 1; notes.push(`${m2.nm} 각성 · 별 +1`); } else { gem += 300; notes.push(`${m2.nm} 별 최대 · ✦300`); } } } } }
   if (n > prev && !G.chal) { gem += (n - prev) * CH_STAR_GEM; save.stars[ci + 1] = n; notes.push(`별 ${n - prev}개 ✦${(n - prev) * CH_STAR_GEM}`); }
   save.gem += gem; G.lastGem = gem; G.lastStars = got;
+  try { if (!G.chal) { const na = ACH.filter(achReady).length; if (na) notes.push(`업적 ${na}개 달성 — 임무 창의 업적에서 받으세요`); } } catch (e) { }
   // 임무 진행
   rollDaily(); const D = save.daily, done = [];
   for (const m of D.ms || []) {
@@ -5423,6 +5424,45 @@ $('#mechs').addEventListener('click', (e) => { if (e.target.closest('.mech')) se
 $('#mPrev').addEventListener('click', () => stepMech(-1)); $('#mNext').addEventListener('click', () => stepMech(1));
 $('#aClose').addEventListener('click', () => $('#arsenal').classList.add('hide'));
 $('#dClose').addEventListener('click', () => $('#daily').classList.add('hide'));
+// ── 업적 (v80, 2026-12-01 사용자: "여러가지 달성에 대한 보수가 스토리 총 240장에 대해 꾸준히 발생하도록")
+// 줄마다 지금 목표 하나만 보인다. 받으면 다음 목표로 넘어간다. 장 돌파는 5장마다(48번), 부 정복은 24장마다(10번),
+// 별은 15개마다(48번) — 240장 내내 보상이 끊기지 않는다. 격파·거대 개체·승리·출격·기체 수집은 플레이 양에 따라 계속 쌓인다.
+const ACH_RANGE = (a, b, s) => { const o = []; for (let v = a; v <= b; v += s) o.push(v); return o; };
+const achCleared = () => { let n = 0; for (const k in save.stars) if (save.stars[k] > 0) n++; return n; };
+const achStars = () => { let n = 0; for (const k in save.stars) n += save.stars[k] || 0; return n; };
+const achThree = () => { let n = 0; for (const k in save.stars) if ((save.stars[k] || 0) >= 3) n++; return n; };
+const achParts = () => { let n = 0; for (let p = 1; p <= 10; p++) { const idx = []; CHAPTERS.forEach((c, i) => { if (c.part === p) idx.push(i + 1); }); if (idx.length && idx.every((i) => (save.stars[i] || 0) > 0)) n++; } return n; };
+const achOwn = () => Object.keys(save.own || {}).filter((k) => save.own[k] > 0).length;
+const ACH = [
+  { k: 'ch', nm: '장 돌파', v: achCleared, tiers: ACH_RANGE(5, 240, 5), t: (n) => `장 ${n}개 클리어`, rw: (i) => ({ g: 60 + i * 6, c: 400 + i * 80 }) },
+  { k: 'part', nm: '부 정복', v: achParts, tiers: ACH_RANGE(1, 10, 1), t: (n) => `${n}부 전체 클리어`, rw: (i) => ({ g: 500 + i * 100, c: 3000 + i * 600, em: `${i + 1}부 정복` }) },
+  { k: 'star', nm: '별 수집', v: achStars, tiers: ACH_RANGE(15, 720, 15), t: (n) => `별 ${n}개 모으기`, rw: (i) => ({ g: 40 + i * 4 }) },
+  { k: 'three', nm: '완벽한 장', v: achThree, tiers: [3, 6, 10, 15, ...ACH_RANGE(20, 240, 10)], t: (n) => `별 3개로 ${n}장 클리어`, rw: (i) => ({ g: 50 + i * 8, c: 300 + i * 60 }) },
+  { k: 'kills', nm: '제타 섬멸', v: () => save.stat.kills || 0, tiers: [1000, 3000, 6000, 10000, 20000, 35000, 50000, 75000, 100000, 150000, 200000, 300000, 400000, 500000, 750000, 1000000], t: (n) => `적 ${n.toLocaleString()}마리 격파 (누적)`, rw: (i) => ({ g: 30 + i * 10, c: 500 + i * 400 }) },
+  { k: 'big', nm: '거대 개체 사냥', v: () => save.stat.big || 0, tiers: [5, 15, 30, 50, 80, 120, 170, 240, 320, 420, 550, 700, 900, 1200], t: (n) => `거대 개체·보스 ${n}마리 격파`, rw: (i) => ({ g: 60 + i * 15, c: 300 + i * 150 }) },
+  { k: 'wins', nm: '승리의 기록', v: () => save.stat.wins || 0, tiers: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000], t: (n) => `${n}번 승리`, rw: (i) => ({ g: 30 + i * 8, c: 400 + i * 300 }) },
+  { k: 'runs', nm: '출격 횟수', v: () => save.stat.runs || 0, tiers: [10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000], t: (n) => `${n}번 출격`, rw: (i) => ({ g: 20 + i * 6, c: 300 + i * 250 }) },
+  { k: 'mechs', nm: '기동전사 수집', v: achOwn, tiers: [4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50].filter((n) => n <= MECHS.length), t: (n) => `기동전사 ${n}기 보유`, rw: (i) => ({ g: 100 + i * 30 }) },
+];
+save.ach ??= {};
+const achAt = (a) => { const i = save.ach[a.k] || 0; return { i, goal: a.tiers[i], max: i >= a.tiers.length, val: a.v() }; };
+const achReady = (a) => { const s = achAt(a); return !s.max && s.val >= s.goal; };
+const achPending = () => !EMBED && ACH.some(achReady);
+const achGive = (a) => { const s = achAt(a); if (s.max || s.val < s.goal) return null; const r = a.rw(s.i); save.gem += r.g || 0; save.core += r.c || 0; if (r.em && !(save.emblems || []).includes(r.em)) (save.emblems ||= []).push(r.em); save.ach[a.k] = s.i + 1; return r; };
+const achRwTxt = (r) => `${r.g ? `${ico('gem')}<b>${r.g}</b>` : ''}${r.c ? ` ${ico('core')}<b>${r.c.toLocaleString()}</b>` : ''}${r.em ? ` <small>칭호 「${esc(r.em)}」</small>` : ''}`;
+function drawAch() {
+  const box = $('#achList'); if (!box) return; let n = 0;
+  box.innerHTML = ACH.map((a) => { const s = achAt(a); if (s.max) return `<div class="ms ach done"><div class="tx"><b>${a.nm} · 모두 달성</b><i><em style="width:100%"></em></i><small>${a.tiers.length} / ${a.tiers.length}</small></div><button disabled>완료</button></div>`;
+    const ok = s.val >= s.goal; if (ok) n++; const pct = Math.min(1, s.val / s.goal);
+    return `<div class="ms ach ${ok ? 'ok' : ''}"><div class="tx"><b>${a.nm} <span class="at">${s.i + 1}/${a.tiers.length}</span> · ${a.t(s.goal)}</b><i><em style="width:${pct * 100}%"></em></i><small>${Math.min(s.val, s.goal).toLocaleString()} / ${s.goal.toLocaleString()}</small></div><button data-k="${a.k}" ${ok ? '' : 'disabled'}>${achRwTxt(a.rw(s.i))}</button></div>`; }).join('');
+  box.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', () => { const a = ACH.find((x) => x.k === b.dataset.k); if (!a || !achGive(a)) return; persist(); sfx.lvl(); drawAch(); drawDaily(); drawTitle(); }));
+  const all = $('#achAll'); if (all) { all.disabled = !n; all.textContent = n ? `모두 받기 (${n})` : '받을 업적이 없습니다'; }
+  const tb = $('#dTabA'); if (tb) tb.classList.toggle('dotOn', n > 0);
+}
+$('#achAll')?.addEventListener('click', () => { let any = 0; for (let k = 0; k < 400; k++) { let got = 0; for (const a of ACH) if (achGive(a)) { got++; any++; } if (!got) break; } if (!any) return; persist(); sfx.lvl(); drawAch(); drawDaily(); drawTitle(); });
+const dTab = (t) => { $('#dPaneD')?.classList.toggle('hide', t !== 'd'); $('#dPaneA')?.classList.toggle('hide', t !== 'a'); $('#dTabD')?.classList.toggle('on', t === 'd'); $('#dTabA')?.classList.toggle('on', t === 'a'); if (t === 'a') drawAch(); };
+$('#dTabD')?.addEventListener('click', () => dTab('d')); $('#dTabA')?.addEventListener('click', () => dTab('a'));
+
 function toTitle() { $('#over').classList.add('hide'); $('#pause').classList.add('hide'); $('#hud').classList.add('hide'); $('#title').classList.remove('hide'); G.state = 'title'; music.pause(); drawTitle(); enterLobby(); }
 $('#toTitle').addEventListener('click', () => { if (EMBED) { embBack(EMB.res); return; } toTitle(); });
 $('#resume').addEventListener('click', togglePause);
@@ -5434,7 +5474,7 @@ function drawStaticIcons() {
   $('#bGacha').innerHTML = `${ico('shop')}<span>상점</span>`; $('#bHangar').innerHTML = `${ico('upgrade')}<span>강화</span>`; $('#bRoster').innerHTML = `${ico('mech')}<span>기체</span>`; $('#rTitle').innerHTML = `${ico('mech')}기체`;
   $('#bSound').innerHTML = ico(muted ? 'soundOff' : 'soundOn'); $('#chMap').innerHTML = `${ico('map')}<span>지도</span>`;
   $('#bPause').innerHTML = ico('pause'); $('#bArms').innerHTML = `${ico('anvil')}<span>정비</span>`; $('#bFly').firstElementChild.innerHTML = ico('fly'); $('#bDash').firstElementChild.innerHTML = ico('dash');
-  $('#chTitle').innerHTML = `${ico('map')} 작전 지도<span class="gxs"> · ASCEND 은하</span>`; $('#hTitle').innerHTML = `${ico('repair')} 격납고 강화`; $('#dTitle').innerHTML = `${ico('calendar')} 출석 · 일일 임무`;
+  $('#chTitle').innerHTML = `${ico('map')} 작전 지도<span class="gxs"> · ASCEND 은하</span>`; $('#hTitle').innerHTML = `${ico('repair')} 격납고 강화`; $('#dTitle').innerHTML = `${ico('calendar')} 출석 · 임무 · 업적`;
 }
 
 
