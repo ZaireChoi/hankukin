@@ -19,16 +19,21 @@ var RC=['#c9d2e3','#7ee787','#5ab4ff','#c58cff','#ffd166','#ff6b6b'];
 // ---------- rewards ----------
 // t: shard | cred | gear(grade) | ticket | frame(grade)
 var CAL=[];(function(){for(var d=1;d<=28;d++){var x;
-  if(d===7)x={t:'frame',v:3};else if(d===14)x={t:'gear',v:4};else if(d===21)x={t:'ticket',v:1};else if(d===28)x={t:'frame',v:4};
+  /* v4.67 (user: one attendance only): days 1-7 carry the old 7-day check-in rewards; day 7 keeps its Epic frame and adds the old day-7 gold */
+  if(d<=7)x=[{t:'cred',v:500},{t:'shard',v:60},{t:'gear',v:2},{t:'cred',v:1000},{t:'shard',v:100},{t:'drone',v:3},{t:'frame',v:3,plus:{t:'shard',v:300}}][d-1];
+  else if(d===14)x={t:'gear',v:4};else if(d===21)x={t:'ticket',v:1};else if(d===28)x={t:'frame',v:4};
   else if(d%7===3)x={t:'gear',v:2+Math.floor(d/14)};else if(d%2)x={t:'shard',v:100+Math.floor(d/7)*50};else x={t:'cred',v:800+Math.floor(d/7)*400};CAL.push(x);}})();
 // daily lucky draw — published rates (sum 100)
 var LUCK=[[2,{t:'frame',v:4}],[8,{t:'frame',v:3}],[30,{t:'shard',v:300}],[60,{t:'cred',v:1500}]];
-var label=function(x){return x.t==='shard'?L('금화 ','Shards ')+fmt(x.v):x.t==='cred'?'◆ '+fmt(x.v):x.t==='gear'?[L('고급','Uncommon'),L('고급','Uncommon'),L('희귀','Rare'),L('영웅','Epic'),L('전설','Legendary')][x.v]+L(' 장비',' gear'):x.t==='ticket'?L('전설 확정 소환권','Legendary ticket'):(x.v===4?L('전설','Legendary'):L('영웅','Epic'))+L(' 기체 무작위',' frame (random)');};
+var label=function(x){if(x.plus)return label0(x)+' + '+label0(x.plus);return label0(x);};
+var label0=function(x){return x.t==='drone'?L('드론 ('+x.v+'등급)','Drone (grade '+x.v+')'):x.t==='shard'?L('금화 ','Shards ')+fmt(x.v):x.t==='cred'?'◆ '+fmt(x.v):x.t==='gear'?[L('고급','Uncommon'),L('고급','Uncommon'),L('희귀','Rare'),L('영웅','Epic'),L('전설','Legendary')][x.v]+L(' 장비',' gear'):x.t==='ticket'?L('전설 확정 소환권','Legendary ticket'):(x.v===4?L('전설','Legendary'):L('영웅','Epic'))+L(' 기체 무작위',' frame (random)');};
 var icon=function(x){return x.t==='shard'?'<i class="cn" style="margin:0"></i>':x.t==='cred'?'◆':'<span style="display:inline-block;width:14px;height:14px;transform:rotate(45deg);border:2px solid currentColor;border-radius:3px"></span>';};
 var colOf=function(x){return x.t==='frame'||x.t==='gear'?RC[x.v]:x.t==='ticket'?RC[4]:'#cfd8e6';};
 var framePool=function(g){var M=window.__MECHS||{};return Object.keys(M).filter(function(k){return M[k].r===g&&!M[k].god;});};
 // gives the reward and returns the line to show
-var give=function(x){var r=R(),a=A();if(!r)return '';
+var give=function(x){if(x&&x.plus){var a1=give1(x),a2=give1(x.plus);return a1+' + '+a2;}return give1(x);};
+var give1=function(x){var r=R(),a=A();if(!r)return '';
+ if(x.t==='drone'){try{r.inv.push(a.mkDrone(null,x.v));}catch(e){}return label0(x);}
  if(x.t==='shard'){r.shards=(r.shards||0)+x.v;return label(x);}
  if(x.t==='cred'){r.cred=(r.cred||0)+x.v;return label(x);}
  if(x.t==='gear'){try{var it=a.mkItem(x.v);r.inv.push(it);return label(x)+' · '+tx(it.n);}catch(e){return label(x);}}

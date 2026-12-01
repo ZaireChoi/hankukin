@@ -31,11 +31,11 @@
   var ST = function () { var r = R(); if (!r) return { lv: {}, ev: {} }; r.skt = r.skt || { lv: {}, ev: {} }; return r.skt; };
   var lvOf = function (k) { return ST().lv[k] || 0; };
   var costOf = function (lv) { return lv < 4 ? 1 : lv < 7 ? 2 : 3; };
-  var spent = function () { var s = 0; ORDER.forEach(function (k) { for (var i = 0; i < lvOf(k); i++) s += costOf(i); }); return s; };
+  var spent = function () { var s = 0; ORDER.forEach(function (k) { for (var i = 0; i < lvOf(k); i++) s += costOf(i); }); try { var n = (ST().n || {}); for (var id in n) if (n[id] && NID[id]) s += NID[id].cost; } catch (e) { } return s; };
   var total = function () { var r = R(); if (!r) return 0; var t = r.lv || 1; try { for (var id in r.epi || {}) if (r.epi[id] && r.epi[id].done) t += 2; } catch (e) { } try { for (var f in r.front || {}) { var a = r.front[f]; if (a && a[0] && a[1] && a[2]) t += 3; } } catch (e) { } try { t += Math.floor(((r.lsc || {}).best || 0) / 2); } catch (e) { } return t; };
   var free = function () { return Math.max(0, total() - spent()); };
-  var mult = function (k) { var lv = lvOf(k), ev = ST().ev[k], m = 1 + lv * (k === 'R' || k === 'T' || k === 'A' ? .08 : .07); if (lv >= 10) m *= 1.3; if (k === 'Q' && ev === 'b') m *= 1.45; if (k === 'R' && ev === 'b') m *= 1.5; if (k === 'T' && ev === 'b') m *= 1.4; return m; };
-  var cdm = function (k) { return Math.max(.55, 1 - lvOf(k) * .03); };
+  var mult = function (k) { var lv = lvOf(k), ev = ST().ev[k], m = 1 + lv * (k === 'R' || k === 'T' || k === 'A' ? .08 : .07); if (lv >= 10) m *= 1.3; if (k === 'Q' && ev === 'b') m *= 1.45; if (k === 'R' && ev === 'b') m *= 1.5; if (k === 'T' && ev === 'b') m *= 1.4; try { m *= 1 + bonus(k, 'dmg'); } catch (e) { } return m; };
+  var cdm = function (k) { var b = 0; try { b = bonus(k, 'cd'); } catch (e) { } return Math.max(.45, (1 - lvOf(k) * .03) * (1 - b)); };
   window.__skA = function () { var lv = lvOf('A'), ev = ST().ev.A; return { dmg: mult('A'), cd: cdm('A') * (lv >= 10 ? .8 : 1), r: (1 + lv * .02) * (ev === 'a' ? 1.35 : 1), twice: ev === 'b' }; };
   window.__skTree = { total: total, free: free, lvOf: lvOf, mult: mult };
 
@@ -95,23 +95,127 @@
     document.head.appendChild(s); };
   var icon = function (k) { if (k === 'A') { var r = R(), lead = (r && r.links3 && r.links3[0]) || 'link2'; return 'models/portraits/' + lead + '.png'; } var el = document.querySelector('#skb2 .sk2[data-k="' + k + '"] img.ski'); if (el && el.src) return el.src; try { var c = localStorage.getItem('skIcon_' + k); if (c) return c; } catch (e) { } return { Q: 'models/thumbs/u_verdict.jpg', E: 'models/thumbs/u_oath.jpg', R: 'models/thumbs/u_starswarm.jpg', T: 'models/thumbs/u_tempest.jpg' }[k]; };
   var skName = function (k) { try { if (k === 'A') { var r = R(), lead = (r && r.links3 && r.links3[0]) || 'link2', A = (window.__ANDSK || {})[lead]; return A ? tx(A.n) : tx(SK.A.n); } var B = window.__SKB; if (B) { var i = { Q: 0, E: 1, R: 2 }[k]; if (i != null && B[i] && B[i][2]) return tx(B[i][2]); } } catch (e) { } return tx(SK[k].n); };
+  // v4.68 — a deep skill constellation (user: at pilot level ~300 there will be 300+ points; look at Crimson Desert).
+  // Each of the 5 skills keeps its trunk of 10 ranks (evolution at 5, awakening at 10) and grows FOUR side branches, each a path of
+  // 8 nodes with two small twigs and a KEY node at its tip (12 nodes per branch, 48 per skill, 240 in total). Minor nodes add a little
+  // damage or cooldown to that skill; key nodes add a lot. A branch opens when the trunk reaches its rank; every node needs the one
+  // before it. Filling everything costs about 560 points, so even a level-300 pilot has to choose. Tap a skill to zoom into it.
+  var COL = { Q: '#5ab4ff', E: '#7dffb0', R: '#ff6b6b', T: '#c58cff', A: '#ffd166' };
+  var ANG = { Q: -90, E: -18, R: 54, T: 126, A: 198 };
+  var BR = {
+    Q: [K('출력 회로', 'Output circuit'), K('냉각 회로', 'Cooling loop'), K('집속 렌즈', 'Focus lens'), K('과부하', 'Overload')],
+    E: [K('날 연마', 'Edge honing'), K('반응 속도', 'Reflex'), K('검기', 'Blade wave'), K('전투 본능', 'Battle instinct')],
+    R: [K('탄두', 'Warheads'), K('장전 속도', 'Reload'), K('유도 체계', 'Guidance'), K('폭심', 'Epicentre')],
+    T: [K('동조', 'Resonance'), K('증폭', 'Amplifier'), K('지속', 'Persistence'), K('연쇄', 'Chain')],
+    A: [K('링크 동기', 'Link sync'), K('출력', 'Output'), K('범위', 'Area'), K('회복 회로', 'Recovery')]
+  };
+  var KEYN = {
+    Q: [K('광자 폭주', 'Photon surge'), K('무한 냉각', 'Endless cooling'), K('관통 초점', 'Piercing focus'), K('임계 출력', 'Critical output')],
+    E: [K('명검', 'Masterwork edge'), K('찰나', 'Instant'), K('천검', 'Heaven blade'), K('투신', 'War god')],
+    R: [K('대구경 탄두', 'Heavy warheads'), K('연속 장전', 'Rapid reload'), K('완전 유도', 'Perfect guidance'), K('섬멸 폭심', 'Annihilation')],
+    T: [K('완전 동조', 'Full resonance'), K('극한 증폭', 'Max amplifier'), K('영속', 'Everlasting'), K('연쇄 붕괴', 'Chain collapse')],
+    A: [K('완전 동기', 'Full sync'), K('한계 돌파', 'Limit break'), K('광역 전개', 'Wide deploy'), K('재생 회로', 'Regen circuit')]
+  };
+  var PT = function (deg, r) { var a = deg * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  var NODES = [], NID = {};
+  (function build() {
+    var cdOK = function (k) { return k === 'Q' || k === 'E' || k === 'A'; };
+    ORDER.forEach(function (k) {
+      var th = ANG[k];
+      [[2, -1, 0, 31], [2, 1, 1, 31], [4, -1, 2, 17], [4, 1, 3, 17]].forEach(function (b) {
+        var rank = b[0], side = b[1], j = b[2], off = b[3], r0 = 13 + rank * 8, prev = null;
+        for (var m = 1; m <= 8; m++) {
+          var key = m === 8, eff = key ? { dmg: .12 } : (cdOK(k) && m % 3 === 2 ? { cd: .015 } : { dmg: .02 + (m > 4 ? .005 : 0) });
+          if (key && cdOK(k) && j === 1) eff = { dmg: .06, cd: .06 };
+          var ang = th + side * off * Math.min(1, m / 2), rad = r0 + 3 + m * 5.6;
+          var id = k + j + 'm' + m, p = PT(ang, rad);
+          var n = { id: id, k: k, j: j, rank: rank, key: key, cost: key ? 5 : m <= 4 ? 1 : 2, eff: eff, par: prev, x: p[0], y: p[1] };
+          NODES.push(n); NID[id] = n;
+          if (m === 3 || m === 6) { var tp = null; for (var t = 1; t <= 2; t++) { var q = PT(th + side * (off + (off > 20 ? -5 : 5) * t), rad + 2.2 * t), tid = id + 't' + t; var tn = { id: tid, k: k, j: j, rank: rank, key: false, cost: 2, eff: cdOK(k) && t === 2 ? { cd: .02 } : { dmg: .025 }, par: tp || id, x: q[0], y: q[1], twig: 1 }; NODES.push(tn); NID[tid] = tn; tp = tid; } }
+          prev = id;
+        }
+      });
+    });
+  })();
+  var NS = function () { var s = ST(); s.n = s.n || {}; return s.n; };
+  var has = function (id) { return !!NS()[id]; };
+  var bonus = function (k, f) { var s = 0, n = NS(); for (var id in n) { var d = NID[id]; if (d && d.k === k && d.eff[f]) s += d.eff[f]; } return s; };
+  var canNode = function (d) { if (has(d.id)) return false; if (free() < d.cost) return false; if (d.par) return has(d.par); return lvOf(d.k) >= d.rank; };
+  var nodeTxt = function (d) { var t = []; if (d.eff.dmg) t.push(L2('피해 +', 'Damage +') + Math.round(d.eff.dmg * 1000) / 10 + '%'); if (d.eff.cd) t.push(L2('재사용 -', 'Cooldown -') + Math.round(d.eff.cd * 1000) / 10 + '%'); return t.join(' · '); };
+  var SEL = 'Q', PICK = null, ZOOM = true;
+  var css2 = function () {
+    if (document.getElementById('sktCss2')) return; var s = document.createElement('style'); s.id = 'sktCss2';
+    s.textContent =
+      '#sktOv.v2{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(250px,34vw,420px);grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.4vh,12px) clamp(10px,1.6vw,22px);overflow:hidden!important;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;background:radial-gradient(ellipse at 35% 55%,rgba(40,70,130,.35),transparent 60%),#05080f!important}' +
+      '#sktOv.v2 .hd{grid-column:1/-1;margin:0!important;padding-right:96px;flex-wrap:nowrap!important}#sktOv.v2 .hd b{font-size:clamp(17px,4vh,24px)!important}#sktOv.v2 .hd small{font-size:clamp(9px,1.8vh,11px)!important}#sktOv.v2 .hd .x{display:none}' +
+      '#sktOv.v2 .tree{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}#sktOv.v2 .tree svg{height:100%;max-width:100%;aspect-ratio:1;overflow:hidden;touch-action:manipulation}' +
+      '#sktOv.v2 .tree svg .nd{cursor:pointer}#sktOv.v2 .tree svg text{font-family:Rajdhani,"Noto Sans KR",sans-serif;font-weight:800;pointer-events:none}' +
+      '#sktOv.v2 .zb{position:absolute;left:0;top:0;display:flex;gap:6px}#sktOv.v2 .zb button{all:unset;cursor:pointer;padding:5px 11px;border-radius:99px;font-size:clamp(10px,2.3vh,12px);font-weight:800;color:#cfd8ea;border:1px solid rgba(255,255,255,.18);background:rgba(8,12,22,.7)}#sktOv.v2 .zb button.on{color:#ffd166;border-color:#ffd166}' +
+      '#sktOv.v2 .pane{min-height:0;display:flex;flex-direction:column;gap:clamp(5px,1.2vh,10px);border-radius:14px;padding:clamp(10px,2vh,18px);background:linear-gradient(180deg,rgba(14,22,40,.92),rgba(6,10,20,.95));border:1px solid rgba(255,255,255,.1);overflow:hidden}' +
+      '#sktOv.v2 .ph{display:flex;align-items:center;gap:12px}#sktOv.v2 .ph .em{width:clamp(44px,12vh,72px);height:clamp(44px,12vh,72px);border-radius:50%;overflow:hidden;flex:0 0 auto;border:2px solid var(--c);box-shadow:0 0 18px var(--c);background:#0a0e18}#sktOv.v2 .ph .em img{width:100%;height:100%;object-fit:cover}' +
+      '#sktOv.v2 .ph small{display:block;font:800 clamp(9px,1.9vh,11px) Rajdhani,"Noto Sans KR",sans-serif;letter-spacing:.2em;color:var(--c)}#sktOv.v2 .ph b{display:block;font-size:clamp(15px,3.6vh,20px);font-weight:900}#sktOv.v2 .ph em{font-style:normal;font:800 clamp(12px,2.8vh,15px) Rajdhani,"Noto Sans KR",sans-serif;color:#ffd166}' +
+      '#sktOv.v2 .ln{font-size:clamp(11px,2.4vh,13px);line-height:1.45;color:#c7d3ea}#sktOv.v2 .ln b{color:#fff}#sktOv.v2 .sep{height:1px;background:rgba(255,255,255,.08);flex:0 0 auto}' +
+      '#sktOv.v2 .evo{display:grid;grid-template-columns:1fr 1fr;gap:6px}#sktOv.v2 .evo button{all:unset;box-sizing:border-box;cursor:pointer;padding:clamp(5px,1.4vh,9px) 9px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);font-size:clamp(10px,2.2vh,12px);line-height:1.35;color:#c7d3ea;min-width:0}' +
+      '#sktOv.v2 .evo button b{display:block;font-size:clamp(11px,2.5vh,13px);color:#fff;margin-bottom:2px}#sktOv.v2 .evo button.on{border-color:var(--c);background:rgba(255,255,255,.07);box-shadow:0 0 0 1px var(--c) inset}#sktOv.v2 .evo button.off{opacity:.4}#sktOv.v2 .evo button.pick{border-color:#ffd166;animation:sktPulse 1.4s ease-in-out infinite}#sktOv.v2 .evo button[disabled]{cursor:default}' +
+      '@keyframes sktPulse{50%{box-shadow:0 0 14px rgba(255,209,102,.45)}}' +
+      '#sktOv.v2 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#sktOv.v2 .st div{border-radius:8px;background:rgba(255,255,255,.04);padding:clamp(3px,1vh,7px) 6px;text-align:center}#sktOv.v2 .st b{display:block;font:900 clamp(13px,3.2vh,18px) Rajdhani,"Noto Sans KR",sans-serif;color:#fff}#sktOv.v2 .st span{font-size:clamp(9px,2vh,11px);color:#9fb0cc}' +
+      '#sktOv.v2 .sp2{margin-top:auto;flex:0 0 auto}#sktOv.v2 .up2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:clamp(40px,9.5vh,56px);border-radius:12px;font-weight:900;font-size:clamp(13px,3vh,17px);color:#1a1204;background:linear-gradient(180deg,#ffe08a,#e0b04a)}#sktOv.v2 .up2[disabled]{cursor:default;color:#8b95a8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}';
+    document.head.appendChild(s);
+  };
   var openTree = function () {
-    css(); var o = document.getElementById('sktOv'); if (o) o.remove(); o = document.createElement('div'); o.id = 'sktOv'; document.body.appendChild(o);
+    css(); css2(); var o = document.getElementById('sktOv'); if (o) o.remove(); o = document.createElement('div'); o.id = 'sktOv'; o.className = 'v2'; document.body.appendChild(o);
+    var close = function () { o.remove(); };
     var draw = function () {
-      var h = '<div class="hd"><div><small>COMBAT SKILL MATRIX</small><b>' + L2('기술 강화 · 진화', 'Skill Upgrade · Evolution') + '</b></div><span class="sp">SP ' + free() + ' / ' + total() + '</span><button class="rs" id="sktRs">' + L2('초기화 (무료)', 'Reset (free)') + '</button><button class="x" id="sktX">✕</button></div><div class="grid">';
-      ORDER.forEach(function (k) { var S = SK[k], lv = lvOf(k), ev = ST().ev[k], c = lv < 10 ? costOf(lv) : 0, can = lv < 10 && free() >= c && !(lv === 5 && !ev);
-        h += '<div class="cd ' + (lv >= 10 ? 'aw' : '') + '"><div class="top"><div class="ic"><img src="' + esc(icon(k)) + '" alt="" onerror="this.style.display=\'none\'" style="' + (k === 'A' ? 'object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%' : '') + '"></div><div><div class="ky">' + (k === 'A' ? 'ANDROID · N' : 'KEY · ' + k) + '</div><div class="nm">' + esc(skName(k)) + '</div><div class="ky" style="color:#ffd166">Lv ' + lv + ' / 10' + (lv >= 10 ? ' · ' + L2('각성', 'AWAKENED') : '') + '</div></div></div>';
-        h += '<div class="pips">'; for (var i = 1; i <= 10; i++) h += '<i class="' + (i <= lv ? 'on ' : '') + (i === 5 || i === 10 ? 'v' : '') + '"></i>'; h += '</div>';
-        h += '<div class="now">' + L2('현재 피해 ×', 'Damage ×') + mult(k).toFixed(2) + (k === 'Q' || k === 'E' || k === 'A' ? ' · ' + L2('재사용 ×', 'Cooldown ×') + cdm(k).toFixed(2) : '') + '</div>';
-        h += '<div class="evs">'; ['a', 'b'].forEach(function (x) { var E = S.ev[x], st = ev === x ? 'on' : ev ? 'off' : ''; h += '<button class="ev ' + st + '" title="' + esc(tx(E.d)) + '" data-k="' + k + '" data-e="' + x + '" ' + (lv >= 5 && !ev ? '' : 'disabled') + '><b>' + (ev === x ? '✔ ' : lv < 5 ? '🔒 ' : '') + esc(tx(E.n)) + '</b></button>'; }); h += '</div><details class="more"><summary>ⓘ ' + L2('자세히', 'Details') + '</summary>' + esc(tx(S.per)) + '<br>' + esc(tx(S.ev.a.n)) + ': ' + esc(tx(S.ev.a.d)) + '<br>' + esc(tx(S.ev.b.n)) + ': ' + esc(tx(S.ev.b.d)) + '<br>' + L2('10단계 각성: 피해 +30%', 'Rank 10 awakening: +30% damage') + '</details>';
-        h += '<button class="up" data-k="' + k + '" ' + (can ? '' : 'disabled') + '>' + (lv >= 10 ? L2('최대 단계', 'Max rank') : lv === 5 && !ev ? L2('먼저 진화를 고르세요', 'Choose an evolution first') : L2('강화', 'Upgrade') + ' · SP ' + c) + '</button></div>'; });
-      h += '</div><details class="ft"><summary>ⓘ ' + L2('기술 점수(SP)란?', 'About skill points') + '</summary>' + L2('기술 점수(SP)는 파일럿 레벨, 이야기 장 클리어(×2), 행성 해방(×3), 도전 던전 최고층(÷2)으로 쌓입니다. 진화는 5단계에서 두 갈래 중 하나를 고르며, 초기화하면 SP를 모두 돌려받고 다시 고를 수 있습니다.', 'Skill points come from pilot level, cleared chapters (×2), liberated planets (×3) and your best Challenge floor (÷2). At rank 5 pick one of two evolutions; a reset refunds every point so you can choose again.') + '</details>';
-      o.innerHTML = h;
-      o.querySelector('#sktX').onclick = function () { o.remove(); }; o.querySelector('#sktRs').onclick = function () { var s = ST(); s.lv = {}; s.ev = {}; save(); draw(); };
-      o.querySelectorAll('.up').forEach(function (b) { b.onclick = function () { var k = b.dataset.k, lv = lvOf(k); if (lv >= 10 || free() < costOf(lv) || (lv === 5 && !ST().ev[k])) return; ST().lv[k] = lv + 1; save(); draw(); }; });
-      o.querySelectorAll('.ev').forEach(function (b) { b.onclick = function () { var k = b.dataset.k; if (lvOf(k) < 5 || ST().ev[k]) return; ST().ev[k] = b.dataset.e; save(); draw(); }; });
+      var S = ST(), mech = ''; try { var rr = R(); mech = window.__frThumb ? window.__frThumb(rr.mech) : ''; } catch (e) { }
+      var g = '<defs><filter id="sktG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+      g += '<circle r="98" fill="none" stroke="rgba(140,180,255,.08)"/><circle r="62" fill="none" stroke="rgba(140,180,255,.07)"/><circle r="30" fill="none" stroke="rgba(140,180,255,.06)"/>';
+      var seg = function (a, b, on, c) { return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="' + (on ? c : 'rgba(150,170,210,.2)') + '" stroke-width="' + (on ? .9 : .5) + '"' + (on ? ' filter="url(#sktG)"' : '') + '/>'; };
+      ORDER.forEach(function (k) {
+        var c = COL[k], th = ANG[k], lv = lvOf(k), ev = S.ev[k];
+        var main = [PT(th, 13)]; for (var i = 1; i <= 5; i++) main.push(PT(th, 13 + i * 8));
+        var fork = { a: [], b: [] }; ['a', 'b'].forEach(function (x) { var d = x === 'a' ? -7 : 7; for (var j = 1; j <= 5; j++) fork[x].push(PT(th + d * Math.min(1, j / 2), 53 + j * 9)); });
+        // side branches (drawn first, under the trunk)
+        NODES.forEach(function (d) { if (d.k !== k) return; var pa = d.par ? NID[d.par] : null, from = pa ? [pa.x, pa.y] : main[d.rank]; g += seg(from, [d.x, d.y], has(d.id), c); });
+        for (var i2 = 1; i2 <= 5; i2++) g += seg(main[i2 - 1], main[i2], i2 <= lv, c);
+        ['a', 'b'].forEach(function (x) { var pts = [main[5]].concat(fork[x]); for (var q = 1; q < pts.length; q++) g += seg(pts[q - 1], pts[q], ev === x && lv >= 5 + q, c); });
+        NODES.forEach(function (d) { if (d.k !== k) return; var on = has(d.id), av = !on && canNode(d), sel = PICK === d.id, r = d.key ? 2.6 : d.twig ? 1.15 : 1.4;
+          g += '<circle class="nd" data-n="' + d.id + '" cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="' + r + '" fill="' + (on ? c : '#0c1324') + '" stroke="' + (sel ? '#fff' : av ? '#ffd166' : c) + '" stroke-opacity="' + (on || av || sel ? 1 : .45) + '" stroke-width="' + (sel ? .7 : .4) + '"' + (on ? ' filter="url(#sktG)"' : '') + '/>' + (d.key ? '<path d="M' + d.x.toFixed(1) + ' ' + (d.y - 1.3).toFixed(1) + 'l1.1 1.3-1.1 1.3-1.1-1.3z" fill="' + (on ? '#fff' : c) + '" pointer-events="none"/>' : ''); });
+        for (var n = 1; n <= 5; n++) { var p = main[n], on = n <= lv; g += '<circle class="nd" data-k="' + k + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (n === 5 ? 3.2 : 2.2) + '" fill="' + (on ? c : '#0c1324') + '" stroke="' + (on ? '#fff' : c) + '" stroke-opacity="' + (on ? .9 : .6) + '" stroke-width=".5"' + (on ? ' filter="url(#sktG)"' : '') + '/>'; }
+        ['a', 'b'].forEach(function (x) { var mine = ev === x, other = ev && !mine; fork[x].forEach(function (p, j) { var rank = 6 + j, on = mine && rank <= lv; if (j === 4) { var R2 = 6.5; g += '<g class="nd" data-k="' + k + '" opacity="' + (other ? .3 : 1) + '"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (R2 + 1) + '" fill="#0c1324" stroke="' + c + '" stroke-width="' + (mine && lv >= 10 ? 1.2 : .6) + '"/><image href="' + esc(icon(k)) + '" x="' + (p[0] - R2).toFixed(1) + '" y="' + (p[1] - R2).toFixed(1) + '" width="' + R2 * 2 + '" height="' + R2 * 2 + '" preserveAspectRatio="xMidYMid slice" clip-path="circle(' + R2 + 'px at ' + R2 + 'px ' + R2 + 'px)" opacity="' + (mine && lv >= 10 ? 1 : .5) + '"/></g>'; } else g += '<circle class="nd" data-k="' + k + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="1.8" fill="' + (on ? c : '#0c1324') + '" stroke="' + c + '" stroke-opacity="' + (other ? .25 : .6) + '" stroke-width=".45"/>'; }); });
+        var lp = PT(th, 26); g += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 1.4).toFixed(1) + '" text-anchor="middle" font-size="3.6" fill="' + c + '">' + (k === 'A' ? 'N' : k) + '</text>';
+      });
+      g += '<circle r="10" fill="#0c1324" stroke="rgba(255,209,102,.7)" stroke-width=".9"/>' + (mech ? '<image href="' + esc(mech) + '" x="-9" y="-9" width="18" height="18" preserveAspectRatio="xMidYMid slice" clip-path="circle(9px at 9px 9px)"/>' : '');
+      var vb = '-104 -104 208 208'; if (ZOOM) { var zc = PT(ANG[SEL], 60); vb = (zc[0] - 50).toFixed(1) + ' ' + (zc[1] - 50).toFixed(1) + ' 100 100'; }
+      // ---- detail pane
+      var k = SEL, Sk = SK[k], lv = lvOf(k), ev = S.ev[k], d = PICK ? NID[PICK] : null; if (d && d.k !== k) d = null;
+      var unlocked = NODES.filter(function (x) { return x.k === k && has(x.id); }).length, all = NODES.filter(function (x) { return x.k === k; }).length;
+      var head = '<div class="ph" style="--c:' + COL[k] + '"><div class="em"><img src="' + esc(icon(k)) + '" alt="" style="' + (k === 'A' ? 'object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%' : '') + '"></div><div style="min-width:0"><small>' + (d ? esc(tx(BR[k][d.j])) : (k === 'A' ? 'ANDROID · N' : 'KEY · ' + k)) + '</small><b>' + (d ? (d.key ? esc(tx(KEYN[k][d.j])) : esc(tx(BR[k][d.j])) + ' ' + L2('노드', 'node')) : esc(skName(k))) + '</b><em>' + (d ? (has(d.id) ? L2('해금됨', 'Unlocked') : L2('필요 ', 'Cost ') + d.cost) : 'Lv ' + lv + ' / 10' + (lv >= 10 ? ' · ' + L2('각성', 'AWAKENED') : '')) + '</em></div></div>';
+      var body, btn, can, act;
+      if (d) {
+        var why = has(d.id) ? '' : d.par && !has(d.par) ? L2('앞 노드를 먼저 해금하세요', 'Unlock the node before it first') : !d.par && lv < d.rank ? L2('몸통 ' + d.rank + '단계에서 열립니다', 'Opens at trunk rank ' + d.rank) : free() < d.cost ? L2('진화 포인트가 부족합니다', 'Not enough points') : '';
+        body = '<div class="sep"></div><div class="ln"><b>' + nodeTxt(d) + '</b>' + (d.key ? '<br>' + L2('갈래 끝의 핵심 노드 · 효과가 큽니다', 'Key node at the end of the branch · big effect') : '') + (why ? '<br><span style="color:#ffb38a">' + why + '</span>' : '') + '</div>';
+        can = canNode(d); btn = has(d.id) ? L2('해금됨', 'Unlocked') : L2('해금', 'Unlock') + ' · ' + L2('진화 포인트 ', 'points ') + d.cost; act = 'node';
+      } else {
+        var c2 = lv < 10 ? costOf(lv) : 0; can = lv < 10 && free() >= c2 && !(lv === 5 && !ev);
+        var evb = ['a', 'b'].map(function (x) { var E = Sk.ev[x], st = ev === x ? 'on' : ev ? 'off' : lv >= 5 ? 'pick' : ''; return '<button class="' + st + '" data-e="' + x + '" ' + (lv >= 5 && !ev ? '' : 'disabled') + '><b>' + esc(tx(E.n)) + '</b>' + esc(tx(E.d)) + '</button>'; }).join('');
+        body = '<div class="sep"></div><div class="ln" style="color:' + COL[k] + ';font-weight:800">' + L2('5단계 진화 · 하나만 고릅니다', 'Rank 5 evolution · pick one') + '</div><div class="evo" style="--c:' + COL[k] + '">' + evb + '</div>';
+        btn = lv >= 10 ? L2('몸통 최대 단계', 'Trunk at max rank') : lv === 5 && !ev ? L2('먼저 진화를 고르세요', 'Choose an evolution first') : free() < c2 ? L2('진화 포인트 부족 · ', 'Not enough points · ') + c2 : L2('몸통 강화', 'Upgrade trunk') + ' · ' + L2('진화 포인트 ', 'points ') + c2; act = 'rank';
+      }
+      var stats = '<div class="st"><div><b>×' + mult(k).toFixed(2) + '</b><span>' + L2('피해', 'Damage') + '</span></div><div><b>×' + cdm(k).toFixed(2) + '</b><span>' + L2('재사용', 'Cooldown') + '</span></div><div><b>' + unlocked + '/' + all + '</b><span>' + L2('노드', 'Nodes') + '</span></div></div>';
+      var pane = head + stats + body + '<div class="sp2"><button class="up2" data-act="' + act + '" ' + (can ? '' : 'disabled') + '>' + btn + '</button></div>';
+      o.innerHTML = '<div class="hd"><div><small>SKILL CONSTELLATION</small><b>' + L2('전투 기술 진화', 'Skill Evolution') + '</b></div><span class="sp">' + L2('진화 포인트 ', 'Points ') + free() + ' / ' + total() + '</span><button class="rs" id="sktRs">' + L2('초기화 (무료)', 'Reset (free)') + '</button><button class="x" id="sktX">✕</button></div>' +
+        '<div class="tree"><div class="zb"><button data-z="1"' + (ZOOM ? ' class="on"' : '') + '>' + L2('확대', 'Zoom') + '</button><button data-z="0"' + (ZOOM ? '' : ' class="on"') + '>' + L2('전체', 'All') + '</button></div><svg viewBox="' + vb + '">' + g + '</svg></div><div class="pane" style="--c:' + COL[k] + '">' + pane + '</div>';
+      o.querySelector('#sktX').onclick = close;
+      o.querySelector('#sktRs').onclick = function () { var s = ST(); s.lv = {}; s.ev = {}; s.n = {}; PICK = null; save(); draw(); };
+      [].forEach.call(o.querySelectorAll('.zb button'), function (b) { b.onclick = function () { ZOOM = b.getAttribute('data-z') === '1'; draw(); }; });
+      [].forEach.call(o.querySelectorAll('.tree .nd'), function (el) { el.addEventListener('click', function () { var nid = el.getAttribute('data-n'); if (nid) { PICK = nid; SEL = NID[nid].k; } else { SEL = el.getAttribute('data-k'); PICK = null; } if (!ZOOM) ZOOM = true; draw(); }); });
+      o.querySelector('.up2').onclick = function () {
+        if (this.getAttribute('data-act') === 'node') { var dd = NID[PICK]; if (!dd || !canNode(dd)) return; NS()[dd.id] = 1; save(); draw(); return; }
+        var lv0 = lvOf(SEL); if (lv0 >= 10 || free() < costOf(lv0) || (lv0 === 5 && !ST().ev[SEL])) return; ST().lv[SEL] = lv0 + 1; save(); draw(); };
+      [].forEach.call(o.querySelectorAll('.evo button'), function (b) { b.onclick = function () { if (lvOf(SEL) < 5 || ST().ev[SEL]) return; ST().ev[SEL] = b.getAttribute('data-e'); save(); draw(); }; });
     };
     draw();
+    var esc0 = function (e) { if (e.key === 'Escape' && document.getElementById('sktOv')) { close(); removeEventListener('keydown', esc0); } }; addEventListener('keydown', esc0);
   };
   window.__openSkillTree = openTree;
 

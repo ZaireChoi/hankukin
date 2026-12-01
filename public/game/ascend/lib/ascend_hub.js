@@ -43,8 +43,11 @@
   var focus = function (k, title) { css(); FX = { k: k, t: title }; rpgTab(k === 'rift' ? 'hunt' : k); var rp = $('rpg'); if (rp) { rp.className = rp.className.replace(/\bfx-\w+/g, '').trim(); rp.classList.add('fx'); rp.classList.add('fx-' + k); } tick(); };
   var tick = function () {
     var rp = $('rpg'); if (!rp) return;
+    // squad / rift dungeons live behind the SORTIE screen's Dungeons card only: never inside the hunting list, whatever path opened it
+    if (!rp.classList.contains('hidden') && !(FX && FX.k === 'rift')) { var B0 = $('rpgBody'); if (B0) { var sq0 = $('sqCard'); if (sq0) sq0.style.display = 'none'; [].forEach.call(B0.querySelectorAll('.epi'), function (d) { if (d.id !== 'fxHunt' && /균열 던전|Rift dungeon|Rift Dungeon/.test(d.textContent || '') && d.querySelector('button') && !d.querySelector('[data-hz]')) d.style.display = 'none'; }); } }
     if (rp.classList.contains('hidden')) { if (rp.classList.contains('fx')) { rp.className = rp.className.replace(/\bfx(-\w+)?\b/g, '').trim(); var fh = $('fxHunt'); if (fh) fh.remove(); } FX = null; return; }
     if (!FX || !rp.classList.contains('fx')) return;
+    var rh = rp.querySelector('.rh'); if (rh) { var tb = Math.round(rh.getBoundingClientRect().bottom); if (tb > 20 && rp.__fxTop !== tb) { rp.__fxTop = tb; rp.style.setProperty('--fxTop', tb + 'px'); } }
     var T = $('rpgT'); if (T && T.textContent !== FX.t) T.textContent = FX.t;
     var B = $('rpgBody'); if (!B) return;
     stripEmoji(B);
@@ -95,6 +98,34 @@
     if (rail.__h !== hh) { rail.__h = hh; rail.innerHTML = hh; [].forEach.call(rail.querySelectorAll('button'), function (b) { b.onclick = function () { SUMC = +b.getAttribute('data-i'); sumCats(B); }; }); }
     bs.forEach(function (b, i) { b.classList.toggle('fxOn', i === SUMC); var p = b.querySelector('[data-p]'), k = p ? p.getAttribute('data-p') : ''; var art = SUMART[k] || 'space'; if (b.__art !== art) { b.__art = art; b.style.setProperty('--art', 'url(bg/' + art + '.jpg)'); } });
   };
+
+  // v4.67 packages: our own product cards (user: the package view must be clean on phone / tablet / PC). Full-body art on the left
+  // with a lit backdrop (never cropped), name, short contents, price and the real buy button on the right. Long text is shortened.
+  var pkgView = function (B, hg) {
+    var src = [].slice.call(hg.querySelectorAll('[data-cat="pkg"]'));
+    var box = $('fxPkg'); if (!box || box.parentNode !== B) { box = document.createElement('div'); box.id = 'fxPkg'; B.appendChild(box); box.__sig = ''; }
+    var sig = src.map(function (e) { return (e.textContent || '').length; }).join(',');
+    if (box.__sig === sig) return; box.__sig = sig;
+    var cards = src.map(function (e, i) {
+      var img = e.querySelector('img'), im = img ? img.getAttribute('src') : '';
+      var divs = [].slice.call(e.querySelectorAll('div,span,b'));
+      var shortest = function (arr) { return arr.sort(function (a, b) { return (a.textContent || '').length - (b.textContent || '').length; })[0]; };
+      var tag = (shortest(divs.filter(function (d) { return /한정|Limited|limited/.test(d.textContent || '') && (d.textContent || '').length < 24; })) || {}).textContent || '';
+      var ttl = (divs.filter(function (d) { var s = d.getAttribute('style') || ''; return /font-size:\s*(2\d|1[89])px/.test(s) && (d.textContent || '').length < 30; })[0] || {}).textContent || '';
+      var price = (divs.filter(function (d) { return /^\s*₩[\d,]+\s*$/.test(d.textContent || ''); })[0] || {}).textContent || '';
+      var items = [].slice.call(e.querySelectorAll('li')).map(function (l) { return (l.textContent || '').trim(); });
+      if (!items.length) { var sm = e.querySelector('.small'); var t = sm ? sm.textContent : ''; items = t.split(/\.\s+|\.$|\n/).map(function (x) { return x.trim().replace(/\.$/, ''); }).filter(function (x) { return x && !/무료로 얻는 길/.test(x); }).slice(0, 3); }
+      var free = ''; var sm2 = e.querySelector('.small'); if (sm2 && /무료로 얻는 길[^.]*/.test(sm2.textContent)) free = sm2.textContent.match(/무료로 얻는 길[^.]*/)[0];
+      var legal = (e.querySelector('small') || {}).textContent || '';
+      var btn = e.querySelector('button'), state = '';
+      if (!btn) { var own = shortest(divs.filter(function (d) { return /보유 중|owned|Owned/.test(d.textContent || '') && (d.textContent || '').length < 14; })); var cond = shortest(divs.filter(function (d) { return /이하|only|구매할 수/.test(d.textContent || '') && (d.textContent || '').length < 50 && !d.querySelector('li'); })); state = own ? own.textContent.replace(/[✓✔]\s*/, '') : cond ? cond.textContent : ''; }
+      var col = i === 0 ? '#ff5a6e' : '#ff9b40';
+      return '<div class="kC" data-i="' + i + '" style="--c:' + col + '"><div class="kA"><img alt="" src="' + im + '"><span class="kG">' + tag + '</span></div><div class="kI"><b class="kT">' + ttl + '</b><ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + (free ? '<div class="kF">' + free + '</div>' : '') +
+        '<div class="kB"><span class="kP">' + price + '</span>' + (btn ? '<button class="kBuy">' + (btn.textContent || L2('구매하기', 'Buy')).trim() + '</button>' : '<span class="kS">' + state + '</span>') + '</div>' + (legal ? '<div class="kL">' + legal + '</div>' : '') + '</div></div>';
+    }).join('');
+    box.innerHTML = cards;
+    [].forEach.call(box.querySelectorAll('.kC'), function (c) { var i = +c.getAttribute('data-i'), b = c.querySelector('.kBuy'); if (b) b.onclick = function () { var ob = src[i].querySelector('button'); if (ob) ob.click(); }; var im = c.querySelector('.kA img'); if (/saber_red/.test(im.src) && window.__frHero) { try { window.__frHero('mech3', function (u) { im.src = u; }); } catch (e) { } } });
+  };
   var SHOPC = 'pkg';
   var shopCats = function (B) {
     var hg = B.querySelector('.hg'); if (!hg) return;
@@ -108,6 +139,9 @@
     if (rail.__h !== hh) { rail.__h = hh; rail.innerHTML = hh; [].forEach.call(rail.querySelectorAll('button'), function (b) { b.onclick = function () { SHOPC = b.getAttribute('data-c'); shopCats(B); }; }); }
     secs.forEach(function (e) { var on = SHOPC === 'pkg' ? e.__cat === 'pkg' : e.__cat !== 'pkg'; e.classList.toggle('fxOn', on); });
     hg.setAttribute('data-c', SHOPC);
+    hg.classList.toggle('pkHide', SHOPC === 'pkg');
+    if (SHOPC === 'pkg') { pkgView(B, hg); var pv = $('fxPkg'); if (pv) pv.style.display = ''; } else { hg.style.display = ''; var pv2 = $('fxPkg'); if (pv2) pv2.style.display = 'none'; }
+    [].forEach.call(hg.querySelectorAll('[data-cat="pkg"] img'), function (im) { if (im.__hero || !/saber_red/.test(im.src) || !window.__frHero) return; im.__hero = 1; try { window.__frHero('mech3', function (u) { im.src = u; im.style.setProperty('object-fit', 'contain', 'important'); im.style.setProperty('object-position', '50% 100%', 'important'); }); } catch (e) { } });
   };
   setInterval(tick, 250);
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#rpgBack'); var rp = $('rpg'); if (b && rp && rp.classList.contains('fx')) setTimeout(function () { var m = $('menu'); if (m && !m.classList.contains('hidden')) open(); }, 120); }, true);
@@ -156,6 +190,7 @@
       '#hub .hb-pv .hd{display:flex;align-items:center;justify-content:space-between}#hub .hb-pv .hd b{font-size:clamp(16px,3.6vh,22px);font-weight:900}' +
       '#hub .hb-pv .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0}' +
       '#rpg.fx #rpgTabs,#rpg.fx #rpgDaily,#rpg.fx #rpgM,#rpg.fx #rpgLang{display:none!important}body #rpg.fx #rpgBody{left:0!important}' +
+      'body #rpg.fx .panel{position:fixed!important;inset:0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;border-radius:0!important}body #rpg.fx #rpgBody{position:fixed!important;left:0!important;right:0!important;top:var(--fxTop,52px)!important;bottom:0!important;max-height:none!important;margin:0!important}' +
       'body #rpg.fx-hunt #rpgBody{overflow:hidden!important}' +
       'body #rpg.fx-summon #rpgBody{overflow:hidden!important;display:grid!important;grid-template-columns:clamp(110px,14vw,180px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.4vh,12px) clamp(10px,1.4vw,16px);padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(14px,4vh,24px),env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important}' +
       '#rpg.fx-summon #rpgBody>div:first-child{grid-column:2;grid-row:1;margin:0!important}#rpg.fx-summon #fxSum{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;gap:6px;order:-1}' +
@@ -169,11 +204,24 @@
       '#fxShop button{all:unset;box-sizing:border-box;cursor:pointer;padding:clamp(8px,2.2vh,14px) 12px;border-radius:10px;font-weight:800;font-size:clamp(12px,2.8vh,15px);color:#9fb0cc;border:1px solid transparent;position:relative}#fxShop button.on{color:#fff;background:linear-gradient(90deg,rgba(255,209,102,.16),rgba(255,209,102,.03));border-color:rgba(255,209,102,.35)}#fxShop button.on:before{content:"";position:absolute;left:-1px;top:22%;bottom:22%;width:3px;border-radius:3px;background:#ffd166}' +
       '#rpg.fx-shop .hg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,auto);align-content:start;gap:clamp(6px,1.4vh,12px);height:100%;margin:0!important;max-width:none!important}#rpg.fx-shop .hg>div{display:contents!important}' +
       '#rpg.fx-shop .hg [data-cat]:not(.fxOn){display:none!important}#rpg.fx-shop .hg [data-cat]{margin:0!important}#rpg.fx-shop .hg h3[data-cat]{display:none!important}' +
-      '#rpg.fx-shop .hg[data-c="pkg"]{grid-template-rows:minmax(0,1fr)}#rpg.fx-shop .hg [data-cat="pkg"]{height:100%;min-height:0;overflow:hidden;display:grid!important;grid-template-columns:38% minmax(0,1fr);gap:10px;padding:clamp(8px,2vh,14px)!important;font-size:clamp(10px,2.3vh,13px)}' +
-      '#rpg.fx-shop [data-cat="pkg"] *{line-height:1.35}#rpg.fx-shop [data-cat="pkg"] img{width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:50% 100%!important;position:static!important}' +
-      '#rpg.fx-shop [data-cat="pkg"]>div:only-child{grid-column:1/-1;display:grid!important;grid-template-columns:38% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 10px;min-height:0;height:100%}#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:first-child{grid-row:1/-1;min-height:0;height:100%!important;width:auto!important;margin:0!important}' +
-      '#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:nth-child(2){min-height:0;overflow:hidden}#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:nth-child(3){display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
-      '#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child){position:relative;min-height:0;height:100%!important;overflow:hidden;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-end;padding:8px!important}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child)>img{position:absolute!important;inset:0;z-index:0}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child)>*:not(img){position:relative;z-index:1}' +
+      '#fxPkg{position:absolute;top:clamp(6px,1.6vh,12px);bottom:max(clamp(14px,4vh,24px),env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));left:calc(clamp(96px,11vw,150px) + 26px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.4vw,16px)}' +
+      '#fxPkg .kC{min-height:0;display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);border-radius:16px;overflow:hidden;background:linear-gradient(135deg,rgba(18,26,46,.96),rgba(8,12,24,.96));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--c) 18%,transparent)}' +
+      '#fxPkg .kA{position:relative;min-height:0;background:radial-gradient(ellipse at 50% 88%,color-mix(in srgb,var(--c) 45%,transparent),transparent 58%),radial-gradient(ellipse at 50% 92%,rgba(255,186,90,.30),transparent 52%),radial-gradient(ellipse at 50% 35%,rgba(90,150,255,.22),transparent 68%),repeating-linear-gradient(90deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),linear-gradient(180deg,#17223c 0%,#0b1121 72%,#070b16 100%)}' +
+      '#fxPkg .kA img{position:absolute;inset:6% 4% 0 4%;width:92%;height:94%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 16px rgba(0,0,0,.6))}' +
+      '#fxPkg .kG{position:absolute;left:8px;top:8px;font-size:clamp(10px,2.2vh,12px);font-weight:900;padding:3px 9px;border-radius:7px;background:var(--c);color:#fff;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#fxPkg .kI{min-width:0;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,1vh,8px);padding:clamp(10px,2.2vh,18px) clamp(10px,1.4vw,18px)}' +
+      '#fxPkg .kT{font-size:clamp(15px,3.6vh,22px);font-weight:900;line-height:1.2;word-break:keep-all}' +
+      '#fxPkg ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(2px,.7vh,5px);min-height:0;overflow:hidden}#fxPkg li{position:relative;padding-left:14px;font-size:clamp(11px,2.4vh,13.5px);line-height:1.35;color:#d7e0f0;word-break:keep-all}#fxPkg li:before{content:"";position:absolute;left:2px;top:.5em;width:6px;height:6px;border-radius:2px;transform:rotate(45deg);background:var(--c)}' +
+      '#fxPkg .kF{font-size:clamp(10px,2.2vh,12px);color:#7dffb0}' +
+      '#fxPkg .kB{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}#fxPkg .kP{font:900 clamp(20px,5vh,30px) Rajdhani,"Noto Sans KR",sans-serif;color:#ffd166}' +
+      '#fxPkg .kBuy{all:unset;box-sizing:border-box;cursor:pointer;margin-left:auto;padding:clamp(7px,1.8vh,11px) clamp(14px,2vw,24px);border-radius:10px;font-weight:900;font-size:clamp(13px,3vh,16px);color:#1a1204;background:linear-gradient(180deg,#ffe08a,#e0b04a)}' +
+      '#fxPkg .kS{margin-left:auto;font-size:clamp(10px,2.2vh,12px);font-weight:800;padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.2);color:#cfd8ea;max-width:60%;text-align:center}' +
+      '#fxPkg .kL{font-size:clamp(9px,1.9vh,10.5px);color:#8a96ad;line-height:1.35}' +
+      '#rpg.fx-shop .hg.pkHide{display:none!important}#rpg.fx-shop .hg[data-c="pkg"]{grid-template-rows:minmax(0,1fr)}#rpg.fx-shop .hg [data-cat="pkg"]{height:100%;min-height:0;overflow:hidden;display:grid!important;grid-template-columns:38% minmax(0,1fr);gap:10px;padding:clamp(8px,2vh,14px)!important;font-size:clamp(10px,2.3vh,13px)}' +
+      '#rpg.fx-shop [data-cat="pkg"] *{line-height:1.35}#rpg.fx-shop [data-cat="pkg"] img{width:100%!important;height:100%!important;max-height:100%!important;object-fit:cover!important;object-position:50% 22%!important;position:static!important;background:none!important;border-radius:10px}#rpg.fx-shop [data-cat="pkg"] *{word-break:keep-all;overflow-wrap:anywhere}#rpg.fx-shop [data-cat="pkg"] div[style*="font-size"]{font-size:clamp(14px,2.6vw,22px)!important}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:only-child{grid-column:1/-1;display:grid!important;grid-template-columns:38% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 10px;min-height:0;height:100%}#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:first-child{grid-row:1/-1;min-height:0;height:100%!important;width:auto!important;margin:0!important;padding:0!important;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 92%,rgba(255,186,90,.30),transparent 52%),radial-gradient(ellipse at 50% 35%,rgba(90,150,255,.30),transparent 68%),repeating-linear-gradient(90deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),linear-gradient(180deg,#17223c 0%,#0b1121 72%,#070b16 100%)!important}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:nth-child(2){min-height:0;overflow:hidden;min-width:0!important;width:auto!important;flex:none!important}#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:nth-child(3){display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child){position:relative;min-height:0;height:100%!important;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 50% 92%,rgba(255,186,90,.30),transparent 52%),radial-gradient(ellipse at 50% 35%,rgba(90,150,255,.30),transparent 68%),repeating-linear-gradient(90deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,rgba(140,180,255,.05) 0 1px,transparent 1px 28px),linear-gradient(180deg,#17223c 0%,#0b1121 72%,#070b16 100%)!important;display:flex;flex-direction:column;justify-content:flex-end;padding:8px!important}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child)>img{position:absolute!important;inset:0;z-index:0;object-position:50% 8%!important}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child):after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,8,15,.9),transparent 45%);z-index:0}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child)>*:not(img){position:relative;z-index:1}' +
       '#rpg.fx-shop [data-cat="pkg"]>div:nth-child(2){min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:0!important}#rpg.fx-shop [data-cat="pkg"] ul{margin:0!important;padding-left:16px!important}#rpg.fx-shop [data-cat="pkg"] li{margin:0!important}#rpg.fx-shop [data-cat="pkg"] small{font-size:.85em;opacity:.7}' +
       '#rpg.fx-shop [data-cat="pkg"] div[style*="font-size:2"],#rpg.fx-shop [data-cat="pkg"] div[style*="font-size:3"]{font-size:clamp(15px,3.6vh,22px)!important}' +
       '#rpg.fx-shop .hg[data-c="res"]{grid-template-rows:auto auto auto;align-content:start}#rpg.fx-shop .hg [data-cat="ex"]{grid-column:1/-1}#rpg.fx-shop .hg [data-cat="ex"]>div:last-child{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}#rpg.fx-shop .hg [data-cat="note"]{grid-column:1/-1;padding:4px 10px!important;background:none!important;border:0!important;opacity:.7}' +
