@@ -41,6 +41,7 @@
     '#langMenu{position:fixed;z-index:9990;display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:3px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;background:#0c1424f2;border:1px solid #2b3a58;border-radius:12px;padding:6px;box-shadow:0 10px 40px #000a;font:600 clamp(12px,3.2vh,15px) "Noto Sans KR",sans-serif}' +
     '@media (max-height:520px){#langMenu{grid-template-columns:repeat(3,minmax(112px,1fr))}}' +
     'html[lang=ar] body *:not(svg):not(svg *){unicode-bidi:plaintext}' +
+    '#l2 .x2rpg>span:last-child{min-width:0;overflow:hidden}#l2 .x2rpg .ss{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#langMenu button{display:block;width:100%;text-align:left;padding:clamp(6px,1.8vh,10px) 12px;margin:0;border:0;border-radius:8px;background:transparent;color:#e8f0ff;font:inherit;cursor:pointer;white-space:nowrap}' +
     '#langMenu button.on,#langMenu button:hover{background:#1c2a46;color:#ffd166}';
   document.head.appendChild(css);
@@ -79,7 +80,7 @@
 
   // ── dictionary swap (English → chosen language)
   var D = {};
-  try { var x = new XMLHttpRequest(); x.open('GET', 'lang/' + cur + '.json?v=472', false); x.send(); if (x.status === 200) D = JSON.parse(x.responseText) || {}; } catch (e) { }
+  try { var x = new XMLHttpRequest(); x.open('GET', 'lang/' + cur + '.json?v=474', false); x.send(); if (x.status === 200) D = JSON.parse(x.responseText) || {}; } catch (e) { }
   var has = function (k) { return Object.prototype.hasOwnProperty.call(D, k) && typeof D[k] === 'string' && D[k]; };
   var NUM = /\d+(?:[.,]\d+)*/g, TPL = {};
   for (var k in D) { if (!has(k) || !/\d/.test(k)) continue; var nums = []; var tk = k.replace(NUM, function (m) { nums.push(m); return '{' + (nums.length - 1) + '}'; }); var tv = D[k], ok = true, pos = 0;
