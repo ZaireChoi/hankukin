@@ -65,7 +65,7 @@ const DICT = {
 '구미호': 'Gumiho', '바리공주': 'Princess Bari', '전우치': 'Jeon Woo-chi', '사명대사': 'Samyeong', '대장금': 'Dae Jang-geum', '화랑 사다함': 'Hwarang Sadaham',
 '김충선': 'Kim Chung-seon', '이무기': 'Imugi', '도깨비': 'Dokkaebi', '해태': 'Haetae', '삼족오': 'Samjogo',
 '청룡': 'Azure Dragon', '백호': 'White Tiger', '주작': 'Vermilion Bird', '현무': 'Black Tortoise', '사방신을 깨운다': 'Awaken the Four Guardians',
-'사당': 'Shrine', '엽전': 'coins', '망루': 'Watchtower', '병영': 'Barracks', '성벽': 'Wall', '성문': 'Gate', '천하대장군': 'Great General Totem', '지하여장군': 'Lady General Totem',
+'사당': 'Shrine', '엽전': 'coins', '망루': 'Watchtower', '병영': 'Barracks', '성벽': 'Wall', '성문': 'Gate', '천하대장군': 'General Totem', '지하여장군': 'Lady Totem', /* UG1-short 건설 칸 이름 잘림 */
 '좀비': 'zombie', '본부': 'HQ', '옥': 'Jade', '신력': 'Spirit', '신력석': 'Spirit Stone', '횃불': 'Torch', '조각': 'Shards', '도면': 'Blueprints',
 /* 전투 */
 '번째 밤': 'Night', '우두머리 토벌': 'Defeat the boss', '적': 'enemies', '마리 물리치기': 'defeated', '사당 내구도 절반 넘게 지키기': 'Keep the Shrine above half HP',

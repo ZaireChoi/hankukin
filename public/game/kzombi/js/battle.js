@@ -216,7 +216,7 @@ const SFX_GAP = { die: 0.07, thud: 0.06, hit: 0.05, crit: 0.09, shoot: 0.045, gu
 /* 실제 녹음 효과음(CC0, Kenney — 조선좀비게임\\소리_출처.md). 파일이 있으면 재생, 없으면 아래 합성 소리(사용자 11-30: 상업 수준 소리) */
 const SAMP = {}, SAMP_N = { hit: 3, thud: 2, crit: 2, die: 3, shoot: 2, boom: 3, gun: 2, zap: 2, coin: 2, gem: 1, build: 2, level: 1, card: 1, legend: 1, ult: 1, elite: 1, boss: 2, nemIn: 1, hurt: 1, warn: 1 }, SAMP_V = { hit: 1.6, thud: 1.8, crit: 1.7, die: 1.3, shoot: 1.2, boom: 1.9, gun: 1.5, zap: 1.2, coin: 1.1, gem: 1, build: 1.5, level: 1.6, card: 1.3, legend: 1.8, ult: 2, elite: 1.8, boss: 2.2, nemIn: 2.2, hurt: 1.4, warn: 1.2 }; let sampReq = 0;
 const SFX_EXT = (() => { try { const a = document.createElement('audio'); return a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.mp3'; } catch (e) { return '.mp3'; } })();   /* IOS1: 옛 아이폰은 mp3 */
-function sampLoad() { if (sampReq || !AC) return; sampReq = 1; for (const k in SAMP_N) for (let i = 0; i < SAMP_N[k]; i++) fetch('audio/sfx/' + k + '_' + i + SFX_EXT).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && AC.decodeAudioData(b)).then(buf => { if (buf) (SAMP[k] = SAMP[k] || []).push(buf); }).catch(() => {}); }
+function sampLoad() { if (sampReq || !AC) return; sampReq = 1; for (const k in SAMP_N) for (let i = 0; i < SAMP_N[k]; i++) fetch('audio/sfx/' + k + '_' + i + SFX_EXT).then(r => r.ok || SFX_EXT === '.mp3' ? r : fetch('audio/sfx/' + k + '_' + i + '.mp3') /* UG1-sfx ogg 없으면 mp3 */).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && AC.decodeAudioData(b)).then(buf => { if (buf) (SAMP[k] = SAMP[k] || []).push(buf); }).catch(() => {}); }
 /* KD1 킹덤 좀비 수치(물량 갈래와 공유: window.KDZ 로 덮어쓰기 가능) */
 const KDZ = Object.assign({ r: 420, sp: 2.0, lunge: 2.6, rv: 0.05, rvMax: 6 }, window.KDZ || {}); window.KDZ = KDZ;
 function kdRate() { const c = G.cfg || {}, ch = G.ch || 1; if (c.act >= 2 || G.nm) return 0.55; if (ch <= 2) return 0.10; return Math.min(0.5, 0.3 + (ch - 3) * 0.008); }
@@ -3280,10 +3280,11 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
   /* 우두머리 체력 */
   const boss = G.bossRef && !G.bossRef.dead ? G.bossRef : null;
   if (boss) {
+    ctx.save(); ctx.translate(0, 30); /* UG1-bb 우두머리 띠가 왼쪽 위 장 정보 칸을 가리지 않게 */
     panel(90, 202, 540, 66, 14, 'rgba(10,6,8,.9)', '#8a1a1a');
     waveIcon('boss', 122, 236, 26, false, false);
     { const bE = boss.el && D.EL[boss.el], wk = bE && D.elVs ? Object.keys(D.EL).find(k => D.elVs(k, boss.el) > 1) : null, wE = wk && D.EL[wk]; txt((bE ? (bE.i || '') + ' ' : '') + (boss.nemName || EN[boss.type].n) + (boss.enr ? (window.IS_EN ? ' · Enraged' : ' · 분노') : ''), 372, 220, 26, boss.enr ? '#ff7a5a' : '#ffcfb0', 'center'); if (wE) txt((window.IS_EN ? 'Weak to ' : '약점: ') + (wE.i || '') + (window.IS_EN ? ({ fire: 'Fire', thunder: 'Lightning', ice: 'Water', qi: 'Light', metal: 'Metal', wind: 'Wind', dark: 'Underworld', nature: 'Nature' }[wk] || wk) : wE.n), 372, 286, 17, '#ffd890', 'center'); }   /* 보스 이름 옆 계열·약점(사용자 11-30) */
-    hpBar(156, 238, 452, 20, boss.hp / boss.max, boss.hp < boss.max * 0.5 ? '#ff3a1a' : '#e8322a');
+    hpBar(156, 238, 452, 20, boss.hp / boss.max, boss.hp < boss.max * 0.5 ? '#ff3a1a' : '#e8322a'); ctx.restore(); /* UG1-bb2 */
   }
   if (isNight() || G.phase === 'level') {
     /* 큰 기술 */
