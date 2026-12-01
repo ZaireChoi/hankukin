@@ -29,18 +29,23 @@
     m.customProgramCacheKey = function () { return 'outer491|' + (gm.customProgramCacheKey ? gm.customProgramCacheKey() : '') + '|' + WW + 'x' + WH; };
     m.userData.outer491 = 1; return m;
   };
-  var makeRing = function (E, col) {
+  // the cliff picture is red-brown (made for the desert): a grey copy lets the vertex colours decide the hue on every planet
+  var GREY = null; var greyCliff = function () { if (GREY) return GREY; var cv = document.createElement('canvas'); cv.width = cv.height = 512; GREY = new T.CanvasTexture(cv); GREY.wrapS = GREY.wrapT = T.RepeatWrapping; GREY.repeat.set(30, 30); try { GREY.colorSpace = T.SRGBColorSpace; } catch (e) { }
+    var im = new Image(); im.onload = function () { try { var c2 = cv.getContext('2d'); c2.filter = 'grayscale(1) brightness(1.55) contrast(1.15)'; c2.drawImage(im, 0, 0, 512, 512); GREY.needsUpdate = true; } catch (e) { } }; im.src = 'bg/t_cliff.jpg'; return GREY; };
+  var lin = function (c) { return [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)]; };
+  // ground colour at the foot, then grass/soil fading into grey-green rock, light tops (snow on cold planets)
+  var ringCols = function (col, key) { var e = lin(col), snow = /^(s03|s06)$/.test(key), g = (e[0] + e[1] + e[2]) / 3; return { foot: e, rock: [e[0] * .45 + g * .25, e[1] * .45 + g * .25, e[2] * .45 + g * .25], top: snow ? [.85, .88, .95] : [e[0] * .8 + .06, e[1] * .8 + .06, e[2] * .8 + .06] }; };
+  var ringPaint = function (h, d, C, out) { if (h <= 2 || d <= 380) { out[0] = C.foot[0]; out[1] = C.foot[1]; out[2] = C.foot[2]; return; } var k = Math.min(1, h / 1300), a = Math.min(1, h / 260), b = Math.max(0, (k - .45) / .55); for (var c = 0; c < 3; c++) { var v = C.foot[c] + (C.rock[c] - C.foot[c]) * a; out[c] = v + (C.top[c] - v) * b; } };
+  var makeRing = function (E, col, key) {
     var N = 160, SZ = 26000, g = new T.PlaneGeometry(SZ, SZ, N, N); g.rotateX(-Math.PI / 2);
-    var p = g.attributes.position, cl = new Float32Array(p.count * 3), ph = [1.7, 4.2, 2.9];
-    var rock = [col[0] * .62, col[1] * .6, col[2] * .6], top = [Math.min(1, col[0] * 1.08 + .04), Math.min(1, col[1] * 1.06 + .04), Math.min(1, col[2] * 1.05 + .04)];
+    var p = g.attributes.position, cl = new Float32Array(p.count * 3), ph = [1.7, 4.2, 2.9], C = ringCols(col, key), o3 = [0, 0, 0];
     for (var i = 0; i < p.count; i++) {
       var x = p.getX(i) + WW / 2, z = p.getZ(i) + WH / 2, dx = Math.max(0, -x, x - WW), dz = Math.max(0, -z, z - WH), d = Math.hypot(dx, dz), h = -8;
       if (d > 380) { var t = Math.min(1, (d - 380) / 2800), ridge = Math.abs(Math.sin(x * .0011 + ph[0]) * Math.cos(z * .0013 + ph[1])) + .5 * Math.abs(Math.sin((x + z) * .0027 + ph[2])); h = -8 + t * t * (650 + 850 * ridge) + Math.sin(x * .004) * Math.cos(z * .005) * 55 * t; }
-      p.setY(i, h); var k = Math.min(1, Math.max(0, h / 1200)); for (var c = 0; c < 3; c++) cl[i * 3 + c] = d > 380 ? rock[c] + (top[c] - rock[c]) * k : col[c];
+      p.setY(i, h); ringPaint(h, d, C, o3); cl[i * 3] = o3[0]; cl[i * 3 + 1] = o3[1]; cl[i * 3 + 2] = o3[2];
     }
     g.setAttribute('color', new T.BufferAttribute(cl, 3)); g.computeVertexNormals();
-    var tx = new T.TextureLoader().load('bg/t_cliff.jpg'); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(30, 30); try { tx.colorSpace = T.SRGBColorSpace; } catch (e) { }
-    var m = new T.Mesh(g, new T.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: 1, metalness: 0 }));
+    var m = new T.Mesh(g, new T.MeshStandardMaterial({ map: greyCliff(), vertexColors: true, roughness: 1, metalness: 0 }));
     m.position.set(WW / 2, -4, WH / 2); m.userData.ring491 = 1; m.receiveShadow = false; m.castShadow = false; E.add(m); return m;
   };
   // ---- 3) a terrain picture decides the scenery: hunting fields that borrow the city or station map used to show neon towers,
@@ -85,10 +90,9 @@
   };
   // the mountain ring that comes with natural themes is painted for the desert; on other pictures it takes the picture's colours
   var tintRing = function (ring, col, key) {
-    var g = ring.geometry, p = g.attributes.position, c = g.attributes.color; if (!c) return; var snow = /^(s03|s06)$/.test(key);
-    var rock = [col[0] * .58, col[1] * .56, col[2] * .56], top = snow ? [.95, .96, 1] : [Math.min(1, col[0] * 1.05 + .05), Math.min(1, col[1] * 1.03 + .05), Math.min(1, col[2] * 1.02 + .05)];
-    for (var i = 0; i < p.count; i++) { var h = p.getY(i), k = Math.min(1, Math.max(0, h / 1300)); if (h <= 0) { c.setXYZ(i, col[0], col[1], col[2]); continue; } c.setXYZ(i, rock[0] + (top[0] - rock[0]) * k, rock[1] + (top[1] - rock[1]) * k, rock[2] + (top[2] - rock[2]) * k); }
-    c.needsUpdate = true; ring.userData.tint491 = key;
+    var g = ring.geometry, p = g.attributes.position, c = g.attributes.color; if (!c) return; var C = ringCols(col, key), o3 = [0, 0, 0];
+    for (var i = 0; i < p.count; i++) { var x = p.getX(i) + ring.position.x, z = p.getZ(i) + ring.position.z, dx = Math.max(0, -x, x - WW), dz = Math.max(0, -z, z - WH); ringPaint(p.getY(i), Math.hypot(dx, dz), C, o3); c.setXYZ(i, o3[0], o3[1], o3[2]); }
+    c.needsUpdate = true; try { ring.material.map = greyCliff(); ring.material.color && ring.material.color.setHex(0xffffff); ring.material.needsUpdate = true; } catch (e) { } ring.userData.tint491 = key;
   };
   var apply = function () {
     hookEnv();
@@ -103,7 +107,7 @@
     if (!(f.outer.material && f.outer.material.userData && f.outer.material.userData.outer491 === key)) {
       var om = outerMat(gm, f.outer); om.userData.outer491 = key; f.outer.material = om; f.outer.position.y = -1.5;
     }
-    if (!/^sq_/.test(key) && !f.ring && E.userData.ring491 !== key) { E.userData.ring491 = key; try { makeRing(E, edgeCol(gm.map.image)); } catch (e) { } }
+    if (!/^sq_/.test(key) && !f.ring && E.userData.ring491 !== key) { E.userData.ring491 = key; try { makeRing(E, edgeCol(gm.map.image), key); } catch (e) { } }
     else if (f.ring && !f.ring.userData.ring491 && f.ring.userData.tint491 !== key && key !== 's07' && key !== 's11') { try { tintRing(f.ring, edgeCol(gm.map.image), key); } catch (e) { } }
   };
   window.__outer491 = apply;
