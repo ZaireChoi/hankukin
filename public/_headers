@@ -36,3 +36,28 @@
   Cache-Control: public, max-age=3600
 /rss.xml
   Cache-Control: public, max-age=3600
+
+# LD1-hdr 처용, 조선좀비 (2026-12-02). js·css 는 언제나 ?v=게임판 이 붙어 불러지므로 1년 고정 캐시(immutable) 안전.
+# 그림·소리는 같은 이름으로 바꿔 올리는 일이 있어 1일(서비스 워커가 새 판마다 다시 확인). sw.js 는 매번 확인.
+# 위 /* 규칙의 max-age=0 과 겹쳐 붙지 않게 '! Cache-Control' 로 떼고 다시 씀.
+/game/kzombi/js/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/game/kzombi/meta.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/game/kzombi/meta.css
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/game/kzombi/sprites/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/game/kzombi/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/game/kzombi/audio/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/game/kzombi/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
