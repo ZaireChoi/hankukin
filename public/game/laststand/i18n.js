@@ -3,9 +3,9 @@
  * 사전: lang/<코드>.json  { "한국어 원문": "번역" }  ({0},{1}… 은 숫자 자리)
  */
 (function () {
-  const SUP = ['ko', 'en', 'ja', 'zh-TW', 'fr', 'vi'];
-  const NAMES = { ko: '한국어', en: 'English', ja: '日本語', 'zh-TW': '繁體中文', fr: 'Français', vi: 'Tiếng Việt' };
-  const norm = (l) => { l = String(l || '').toLowerCase(); if (!l) return ''; if (l.startsWith('ko')) return 'ko'; if (l.startsWith('ja')) return 'ja'; if (l.startsWith('fr')) return 'fr'; if (l.startsWith('vi')) return 'vi'; if (l.startsWith('en')) return 'en';
+  const SUP = ['ko', 'en', 'ja', 'zh-TW', 'fr', 'es', 'pt', 'vi', 'id', 'th', 'ar'];
+  const NAMES = { ko: '한국어', en: 'English', ja: '日本語', 'zh-TW': '繁體中文', fr: 'Français', es: 'Español', pt: 'Português', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', th: 'ไทย', ar: 'العربية' };
+  const norm = (l) => { l = String(l || '').toLowerCase(); if (!l) return ''; if (l.startsWith('ko')) return 'ko'; if (l.startsWith('ja')) return 'ja'; if (l.startsWith('fr')) return 'fr'; if (l.startsWith('vi')) return 'vi'; if (l.startsWith('es')) return 'es'; if (l.startsWith('pt')) return 'pt'; if (l.startsWith('id') || l.startsWith('in')) return 'id'; if (l.startsWith('th')) return 'th'; if (l.startsWith('ar')) return 'ar'; if (l.startsWith('en')) return 'en';
     if (l.startsWith('zh')) return /hant|tw|hk|mo/.test(l) ? 'zh-TW' : 'zh-TW'; return ''; };
   let lang = '';
   try { const q = new URLSearchParams(location.search).get('lang'); if (q && norm(q)) { lang = norm(q); localStorage.setItem('ls_lang', lang); } } catch (e) { }
@@ -18,11 +18,11 @@
   let D = {}, TPL = {}, RX = null;
   const api = { lang, names: NAMES, supported: SUP, T: (s) => s, setLang(l) { try { localStorage.setItem('ls_lang', l); } catch (e) { } const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); } };
   window.LSI18N = api;
-  try { document.documentElement.lang = lang; } catch (e) { }
+  try { document.documentElement.lang = lang; if (lang === 'ar') { const st = document.createElement('style'); st.textContent = 'html[lang=ar] body *:not(svg):not(svg *){unicode-bidi:plaintext}'; document.head.appendChild(st); } } catch (e) { }
   if (lang === 'ko') return;
   // 사전은 게임보다 먼저 있어야 해서 동기로 받는다(작은 파일, 브라우저 캐시)
   // 그 언어 사전이 없거나 비어 있으면 영어 사전으로 대신 보여 준다
-  const load = (l) => { try { const x = new XMLHttpRequest(); x.open('GET', 'lang/' + l + '.json?v=3', false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && Object.keys(o).length) return o; } } catch (e) { console.warn('[i18n] 사전 없음', l, e); } return null; };
+  const load = (l) => { try { const x = new XMLHttpRequest(); x.open('GET', 'lang/' + l + '.json?v=4', false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && Object.keys(o).length) return o; } } catch (e) { console.warn('[i18n] 사전 없음', l, e); } return null; };
   D = load(lang) || (lang !== 'en' && load('en')) || {};
   const NUM = /\d+(?:[.,]\d+)*/g;
   // 숫자가 든 키 → {0},{1}… 틀(값에서도 같은 숫자를 앞에서부터 찾아 자리표로)

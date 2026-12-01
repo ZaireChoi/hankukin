@@ -1289,7 +1289,7 @@ const RAD = { t: 0, last: '', idleT: 0, voice: undefined };
 // 다국어(i18n.js): 화면은 i18n.js가 바꾸고, 음성 문장만 여기서 번역
 const I18N = () => window.LSI18N || { lang: 'ko', T: (s) => s };
 const I18N_T = (s) => I18N().T(s);
-const I18N_VP = () => ({ ko: 'ko', en: 'en', ja: 'ja', 'zh-TW': 'zh', fr: 'fr', vi: 'vi' })[I18N().lang] || 'ko';
+const I18N_VP = () => ({ ko: 'ko', en: 'en', ja: 'ja', 'zh-TW': 'zh', fr: 'fr', vi: 'vi', es: 'es', pt: 'pt', id: 'id', th: 'th', ar: 'ar' })[I18N().lang] || 'en';
 const V_MALE = /injoon|hyunsu|minsu|bongjin|gookmin|jinho|male|남성|남자|ko-kr-x-k[ocd]d|ko-kr-standard-c|ko-kr-standard-d|ko-kr-wavenet-c|ko-kr-wavenet-d|ko-kr-neural2-c/i;
 const vGender = (v) => (V_MALE.test(v.name) && !/female|여성/i.test(v.name) ? 'm' : 'f');
 const vScore = (v) => (/natural|neural|online|premium|enhanced|wavenet|google/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
