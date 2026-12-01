@@ -624,3 +624,6 @@ html[lang=en] .m-scr p,html[lang=en] .modal p{word-break:normal;overflow-wrap:an
 /* QA1-rb 결과 단추 3개가 좁은 폭에서 화면 끝에 붙고 외국어 글이 넘침 / QA1-fit 겹칠 때 피해 비율 칸 좁힘 */
 .rbtns{left:24px;right:24px;gap:14px}.rbtns .btn{min-width:0;flex:0 1 280px;padding-left:10px;padding-right:10px;text-align:center}.rbtns .btn span,.rbtns .btn small{display:block;line-height:1.08}
 #s-result.qa1t .dmg h4{margin-bottom:6px;font-size:24px}#s-result.qa1t .drow{margin:5px 0}#s-result.qa1t .drow .ic2{width:46px;height:46px}#s-result.qa1t .drow .ic2 svg{width:32px;height:32px}#s-result.qa1t .drow .bar{height:26px}
+
+/* UG1-kb 한국어는 낱말 단위로 줄바꿈 */
+html[lang=ko] body{word-break:keep-all;overflow-wrap:break-word}
