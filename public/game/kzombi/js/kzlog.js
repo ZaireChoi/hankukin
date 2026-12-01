@@ -55,11 +55,12 @@
     down: function () { if (!this.auto) return; var nx = this.lv === 'high' ? 'mid' : 'low'; if (nx === this.lv) return; this.lv = nx; this.kcap = KC[nx]; try { dispatchEvent(new Event('resize')); } catch (e) {} send({ k: 'boot', m: 'quality auto down → ' + nx }); } };
   /* 뒤로 가기(안드로이드·TWA 앱): 바로 꺼지지 않게 — 창 닫기 → 전투면 일시정지 → 로비면 '한 번 더 누르면 종료' */
   try {
-    var BK = function () { try { history.pushState({ kz: 1 }, ''); } catch (e) {} };
+    var SMAPP = function () { try { return !!(W.KZBACK && W.KZBACK.app && W.KZBACK.app()); } catch (e) { return false; } }; /*SM1-kzlog 앱이면 meta.js SM1-back 이 처리 */
+    var BK = function () { if (SMAPP()) return; try { history.pushState({ kz: 1 }, ''); } catch (e) {} };
     var note = function (s) { var d = document.createElement('div'); d.textContent = s; d.style.cssText = 'position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:rgba(10,10,20,.85);color:#fff;padding:10px 18px;border-radius:20px;font:600 15px sans-serif;z-index:99999;pointer-events:none'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800); };
     addEventListener('load', BK);
     addEventListener('popstate', function () {
-      W.KZLOG_LAST = 'back';
+      W.KZLOG_LAST = 'back'; if (SMAPP()) return; /*SM1-kzlog2*/
       var m = document.getElementById('mdl');
       if (m) { var x = m.querySelector('[data-act="close"]'); if (x) x.click(); else m.remove(); BK(); return; }
       var st = document.getElementById('stage'), J = W.JZB;

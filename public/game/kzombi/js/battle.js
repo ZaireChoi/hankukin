@@ -283,7 +283,11 @@ function setBgm(k) {
   const old = Object.keys(BGM).map(n => BGM[n]).filter(a => a.loop && !a.paused && a !== BGM[k]);
   if (old.length) { let left = old.length; old.forEach(a => bgmFade(a, 0, 650, () => { a.pause(); if (--left === 0) start(); })); } else start();
 }
-function sting(k) { const a = BGM[k]; if (!a || !bgmOn) return; try { a.currentTime = 0; a.volume = 0.7 * BGMV(); const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function sting(k) { const a = BGM[k]; if (!a || !bgmOn) return; try { a.currentTime = 0; a.volume = 0.7 * BGMV(); const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  /*SM1-sting 승리(22.8초)·패배 짧은 곡이 결과 화면에서 너무 김(사용자 12-01): 8초부터 2초 동안 줄이고 끝 → BGM1 관리자가 미뤄 둔 결과·로비 음악을 이어 틂 */
+  clearInterval(a._smI); const tk = a._smK = (a._smK || 0) + 1, t0 = Date.now();
+  a._smI = setInterval(() => { if (a._smK !== tk || a.ended || Date.now() - t0 > 40000) return clearInterval(a._smI); if (a.paused || a.currentTime < 8) return; clearInterval(a._smI); const v0 = a.volume, f0 = performance.now();
+    a._smI = setInterval(() => { const q = Math.min(1, (performance.now() - f0) / 2000); try { a.volume = Math.max(0, v0 * (1 - q)); } catch (e) {} if (q >= 1 || a.paused || a._smK !== tk) { clearInterval(a._smI); if (!a.paused && a._smK === tk) a.pause(); try { a.volume = v0; } catch (e) {} } }, 50); }, 100); }
 
 /* ---------- 상태 ---------- */
 let G = null, WORLD = null;
@@ -343,7 +347,7 @@ function newGame(cfg) {
     ult: 12, ultMax: 30 * (1 - 0.2 * Math.min(2, fx.ultCd20 || 0)), cult: 18, cultMax: 35, auto: false, banner: null, title: null, cutin: null, alertT: 0, bubble: null, bubbleCd: 0,
     dmg: { skill: 0, hero: 0, building: 0, player: 0 }, pendingLv: 0, rerolls: 1 + (fx.reroll1 || 0), padKey: '', nearPad: -1, bossRef: null, dark: 0
   };
-  (cfg.companions || []).slice(0, 2).forEach((id, i) => { if (COMP[id]) G.comps.push({ id, x: CX + (i ? 60 : -60), y: WALL_Y - 40, cd: 1 + i * 0.4, face: 0, t: 0, fire: 0, active: i < D.HQ[G.hq].comps, drop: 0 }); });
+  try { for (const id of (cfg.companions || []).slice(0, 2)) if (COMP[id]) { need(COMP[id].spr); } } catch (e) {} /*SM1-pre2*/ (cfg.companions || []).slice(0, 2).forEach((id, i) => { if (COMP[id]) G.comps.push({ id, x: CX + (i ? 60 : -60), y: WALL_Y - 40, cd: 1 + i * 0.4, face: 0, t: 0, fire: 0, active: i < D.HQ[G.hq].comps, drop: 0 }); });
   const els = G.comps.map(c => COMP[c.id].el);
   G.res = els.length === 2 && els[0] === els[1] ? els[0] : null;
   if (mode === 'dungeon' && cfg.dgHpF) G.player.hp = Math.max(1, Math.round(G.player.max * Math.min(1, cfg.dgHpF)));   /* 던전: 층을 넘어 체력 이어짐 */
@@ -2951,10 +2955,7 @@ function drawCompBody(c, C, x, y, alpha) {
   }
   if (!ok) {
     ctx.globalAlpha = alpha;
-    const gr = ctx.createRadialGradient(x - 6, y - 40, 2, x, y - 32, 26); gr.addColorStop(0, '#fff'); gr.addColorStop(0.4, 'rgb(' + C.col + ')'); gr.addColorStop(1, '#2a1a2a');
-    rrPath(x - 18, y - 30, 36, 30, 10); ctx.fillStyle = gr; ctx.fill(); circle(x, y - 46, 20); ctx.fill(); ctx.strokeStyle = '#1a1010'; ctx.lineWidth = 3; ctx.stroke();
-    circle(x - 7, y - 48, 4); circle(x + 7, y - 48, 4); ctx.fillStyle = '#1a1010'; ctx.fill();
-    txt(C.n[0], x, y - 14, 16, '#fff', 'center', '#1a1010', 3);
+    /*SM1-sil 그림이 늦게 뜰 때 이름 첫 글자 대신 흐린 실루엣(사용자 12-01) */ ctx.globalAlpha = alpha * 0.5; rrPath(x - 17, y - 30, 34, 30, 12); ctx.fillStyle = 'rgba(' + C.col + ',.5)'; ctx.fill(); ctx.strokeStyle = 'rgba(20,14,18,.7)'; ctx.lineWidth = 2; ctx.stroke(); circle(x, y - 45, 15); ctx.fill(); ctx.stroke();
     ctx.globalAlpha = 1;
   }
 }
@@ -3479,6 +3480,7 @@ function logFinish(res) {
 
 /* ---------- 바깥과 잇는 창구 ---------- */
 const JZB = window.JZB = {
+  preComp: ids => { try { for (const id of ids || []) { const C = COMP[id]; if (!C) continue; need(C.spr); const sp = SPR[C.spr]; if (sp && sp.anims) ['idle', 'walk', 'atk'].forEach(a => needAnim(sp, a)); } } catch (e) {} return 1; },   /*SM1-pre 동료 그림 미리 불러오기 */
   buildWalls,
   testUlt: () => { if (G) { G.ult = 0; G.cutin = null; useUlt(); } return 1; },   /* 시험용 */
   testFreeze: on => { paused = !!on; return paused; }, /* 시험용: 터지는 순간 멈추고 찍기(사용자 흐름에서는 안 씀) */

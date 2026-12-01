@@ -478,7 +478,19 @@ const R3 = [
   [/^우두머리 (\d+)초 안에!$/, ['Boss in {1}s!', '{1}秒内击倒首领！', '{1}秒內擊倒首領！', 'ボスを{1}秒以内に！', 'Hạ trùm trong {1} giây!', 'Boss en {1} s !']],
   [/^우두머리 (\d+)초 안에 처치$/, ['Defeat the boss in {1}s', '{1}秒内击败首领', '{1}秒內擊敗首領', 'ボスを{1}秒以内に撃破', 'Hạ trùm trong {1} giây', 'Vaincre le boss en {1} s']],
   [/^목표 · (.+)$/, ['Goal · {t1}', '目标 · {t1}', '目標 · {t1}', '目標・{t1}', 'Mục tiêu · {t1}', 'Objectif · {t1}']],
-  [/^추천: (.+) \(피해 \+(\d+)%\)$/, ['Recommended: {t1} (+{2}% damage)', '推荐：{t1}（伤害 +{2}%）', '推薦：{t1}（傷害 +{2}%）', 'おすすめ：{t1}（ダメージ +{2}%）', 'Gợi ý: {t1} (+{2}% sát thương)', 'Conseillé : {t1} (+{2} % de dégâts)']]
+  [/^추천: (.+) \(피해 \+(\d+)%\)$/, ['Recommended: {t1} (+{2}% damage)', '推荐：{t1}（伤害 +{2}%）', '推薦：{t1}（傷害 +{2}%）', 'おすすめ：{t1}（ダメージ +{2}%）', 'Gợi ý: {t1} (+{2}% sát thương)', 'Conseillé : {t1} (+{2} % de dégâts)']],
+  /*SM1-i18n 장비 입수 문구(숫자 섞임)가 외국어에서 한국어로 남던 것 + 앱 게임 종료 문구 */
+  [/^(\d+)장 우두머리 처치$/, ['Ch.{1} boss', '第{1}章首领', '第{1}章首領', '{1}章のボス', 'Trùm Ch.{1}', 'Boss du ch. {1}']],
+  [/^악몽 (\d+)장 우두머리 처치$/, ['Nightmare Ch.{1} boss', '噩梦 第{1}章首领', '噩夢 第{1}章首領', '悪夢 {1}章のボス', 'Trùm Ác mộng Ch.{1}', 'Boss du ch. {1} (Cauchemar)']],
+  [/^· 입수: (.+)$/, ['· Source: {t1}', '· 获取：{t1}', '· 獲取：{t1}', '· 入手：{t1}', '· Nguồn: {t1}', '· Source : {t1}']],
+  [/^입수: (.+)$/, ['Source: {t1}', '获取：{t1}', '獲取：{t1}', '入手：{t1}', 'Nguồn: {t1}', 'Source : {t1}']],
+  [/^입수 · (.+)$/, ['Source · {t1}', '获取 · {t1}', '獲取 · {t1}', '入手 · {t1}', 'Nguồn · {t1}', 'Source · {t1}']],
+  [/^(.+?) · 입수: (.+)$/, ['{t1} · Source: {t2}', '{t1} · 获取：{t2}', '{t1} · 獲取：{t2}', '{t1} · 入手：{t2}', '{t1} · Nguồn: {t2}', '{t1} · Source : {t2}']],
+  [/^게임 종료$/, ['Quit game', '退出游戏', '退出遊戲', 'ゲーム終了', 'Thoát game', 'Quitter le jeu']],
+  [/^게임을 종료할까요\?$/, ['Quit the game?', '要退出游戏吗？', '要退出遊戲嗎？', 'ゲームを終了しますか？', 'Thoát game?', 'Quitter le jeu ?']],
+  [/^예$/, ['Yes', '是', '是', 'はい', 'Có', 'Oui']],
+  [/^아니오$/, ['No', '否', '否', 'いいえ', 'Không', 'Non']],
+  [/^뒤로 가기를 한 번 더 누르면 닫혀요$/, ['Press back once more to close', '再按一次返回即可关闭', '再按一次返回即可關閉', 'もう一度戻るを押すと閉じます', 'Nhấn quay lại lần nữa để đóng', 'Appuyez encore sur retour pour fermer']]
 ];
 const R3T = t => { for (const [re, a] of R3) { const m = re.exec(t); if (m) { const r = a[LI].replace(/\{(t?)(\d)\}/g, (_, x, k) => { const v = m[+k]; return x ? tr(v) : v; }); if (!HAN.test(r)) return r; } } return null; }; /* 조각 번역이 안 되면 이 틀은 건너뜀 */
 const LONG = [], HC = new Set();
