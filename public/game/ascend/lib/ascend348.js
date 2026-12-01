@@ -292,8 +292,10 @@ whenR3(function(){var r=R3.r;
  // ---- terrain maps (maps/맵_목록.md): the baked colour + relief texture becomes the ground of the matching dungeon / battlefield / chapter,
  //      and each map gets its own light and haze colour. The ground stays flat for the simulation; the relief is shading + a normal map.
  var TLIGHT={sq_ruin:[0xffe6c8,0x6e665c],sq_arena:[0xff9c6c,0x3c1612],sq_ice:[0xdcedff,0x8cb2d6],s01:[0xffe9d0,0x5c6470],s02:[0xffa474,0x42221c],s03:[0xdcedff,0x8cb2d6],
-  s04:[0xfff0c0,0x8a7c54],s05:[0xd4c4ff,0x4a4468],s06:[0xd2b4ff,0x2c1a44],s07:[0xffc48c,0x7c4232],s08:[0xc8f0ff,0x3c5c6c],s09:[0xdcffc8,0x3a5a3c],s10:[0xffd0a0,0x5c4232]};
- var FIELD={h1:'s01',h3:'s02',h4:'s03',h5:'s04',h6:'s05',h7:'s06',rift:'s06',h8:'s08',h9:'s09',h10:'s10'},EPI={e_p:'s01',e0:'s01',e2:'s11',e3:'s03',e4:'s04',e5:'s05',e6:'s06'};
+  s04:[0xfff0c0,0x8a7c54],s05:[0xd4c4ff,0x4a4468],s06:[0xd2b4ff,0x2c1a44],s07:[0xffc48c,0x7c4232],s08:[0xc8f0ff,0x3c5c6c],s09:[0xdcffc8,0x3a5a3c],s10:[0xffd0a0,0x5c4232],
+  s11:[0xffa070,0x3a1410],z_ruin:[0xffe6c8,0x8a8072],z_crys:[0xdcedff,0x9fb6d8],z_scrap:[0xffc89c,0x7a5a44],z_void:[0xc8a8ff,0x241634]};
+ /* v4.93: every hunting ground wears its own planet - Neo Seoul ruins, Ignis lava, Niv ice, crystal ice, Lumen temple sands, spore jungle, the giants' rocky front, the void, the scrap world */
+ var FIELD={h1:'z_ruin',h3:'s11',h4:'s03',h5:'s04',h6:'s05',h7:'z_void',rift:'z_void',h8:'z_crys',h9:'s09',h10:'z_scrap'},EPI={e_p:'z_ruin',e0:'z_ruin',e2:'s11',e3:'s03',e4:'s04',e5:'s05',e6:'z_void'};
  var terrKey=X.terrKey=function(){if(!G||!MAP||MAP.space)return null;var id=MAP.id;if(id==='sq_ruin'||id==='sq_arena'||id==='sq_ice')return id;var q=G.rpg;
   if(q){var o=q.obj;if(o&&(o.k==='squad'||o.k==='duel'))return null;if(o&&o.k==='field')return FIELD[o.zone]||null;return EPI[q.epi]||null;}return id==='dune'?'s07':null;};
  var TC={},MCACHE={};
@@ -350,7 +352,7 @@ whenR3(function(){var r=R3.r;
   TF.loading=G;var g0=G,dungeon=/^sq_/.test(key);
   var ld=function(src){return new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im);};im.onerror=function(){no(new Error('missing '+src));};im.src=src;});};
   Promise.all([ld('bg/terrain/'+key+'_c.png'),dungeon?null:ld('bg/terrain/'+key+'_h.png').catch(function(){return null;})]).then(function(r){try{var im=r[0],hi=r[1];if(G!==g0||G.over){TF.loading=null;return;}if(!TF.api)TF.api=window.createTerrainFX(T);var A=TF.api,S=A.SURF;
-    var sm=A.SurfaceMap.fromColorMap(im,{worldW:WW,worldH:WH,originX:0,originZ:0,res:256,deepCells:6,lavaFromOrange:key==='s02'});
+    var sm=A.SurfaceMap.fromColorMap(im,{worldW:WW,worldH:WH,originX:0,originZ:0,res:256,deepCells:6,lavaFromOrange:key==='s02'||key==='s11'});
     if(key==='sq_ruin'){for(var q=0;q<sm.data.length;q++)if(sm.data[q]===S.GRASS)sm.data[q]=S.SAND;} // the ruined city is recoloured to dust in the game: its "grass" is dusty ground
     // WATER: the generator's colour map paints lake and river beds as sand, not blue. On the big maps the low half of a
     // sand basin (by the height map) is therefore water; the higher half stays a sandy shore. Dungeons stay dry.
@@ -364,7 +366,7 @@ whenR3(function(){var r=R3.r;
       sm.computeDepth(6);}}
     var fx=new A.TerrainFX({scene:R3.scene,camera:R3.cam,map:sm,unitScale:.9,quality:window.__phone?'low':'high',printLife:1.0,maxParticles:window.__phone?450:900,maxDecals:window.__phone?120:240}); /* small fixed pools: 3 draw calls (+1 for water), nothing is created after this */
     var st=sm.stats();if(st.water_shallow||st.water_deep){fx.addWater({level:1.4,opacity:.82});var Lc=TLIGHT[key];fx.setSky({zenith:0x4f86d1,horizon:Lc?Lc[1]:0xdcebf7,sunDir:{x:.4,y:.8,z:.3}});}
-    var amb={sq_ice:['snowfall',32],s03:['snowfall',32],s06:['snowfall',14],s07:['desertWind',10],s10:['desertWind',8],sq_arena:['desertWind',9],sq_ruin:['desertWind',9]}[key]; /* ambience is a hint, not a weather show */if(amb)fx.setAmbient(amb[0],{rate:amb[1]});
+    var amb={z_crys:['snowfall',12],z_scrap:['desertWind',7],z_ruin:['desertWind',5],z_void:['desertWind',4],sq_ice:['snowfall',32],s03:['snowfall',32],s06:['snowfall',14],s07:['desertWind',10],s10:['desertWind',8],sq_arena:['desertWind',9],sq_ruin:['desertWind',9]}[key]; /* ambience is a hint, not a weather show */if(amb)fx.setAmbient(amb[0],{rate:amb[1]});
     TF.fx=fx;TF.g=g0;TF.key=key;TF.stats=st;TF.loading=null;X.tfx=(X.tfx||0)+1;}catch(e){TF.loading=null;X.err.length<8&&X.err.push('tfx:'+String(e).slice(0,160));}}).catch(function(e){TF.loading=null;X.err.length<8&&X.err.push('tfx:'+String(e).slice(0,120));});};
  var _stT=step;step=function(dt){var meU=G&&G.local&&G.local.unit,pvx=meU?meU.vx:0,pvy=meU?meU.vy:0;_stT(dt);
   try{if(!G||!G.local){if(TF.fx)tfxDispose();return;}tfxEnsure();var fx=TF.fx;if(!fx||TF.g!==G)return;var me=G.local.unit,fxp=me||{x:WW/2,y:WH/2},us=G.units;

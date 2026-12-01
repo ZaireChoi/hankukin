@@ -34,7 +34,7 @@
     var im = new Image(); im.onload = function () { try { var c2 = cv.getContext('2d'); c2.filter = 'grayscale(1) brightness(1.55) contrast(1.15)'; c2.drawImage(im, 0, 0, 512, 512); GREY.needsUpdate = true; } catch (e) { } }; im.src = 'bg/t_cliff.jpg'; return GREY; };
   var lin = function (c) { return [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)]; };
   // ground colour at the foot, then grass/soil fading into grey-green rock, light tops (snow on cold planets)
-  var ringCols = function (col, key) { var e = lin(col), snow = /^(s03|s06)$/.test(key), g = (e[0] + e[1] + e[2]) / 3; return { foot: e, rock: [e[0] * .45 + g * .25, e[1] * .45 + g * .25, e[2] * .45 + g * .25], top: snow ? [.85, .88, .95] : [e[0] * .8 + .06, e[1] * .8 + .06, e[2] * .8 + .06] }; };
+  var ringCols = function (col, key) { var e = lin(col), snow = /^(s03|s06|z_crys)$/.test(key), g = (e[0] + e[1] + e[2]) / 3; return { foot: e, rock: [e[0] * .45 + g * .25, e[1] * .45 + g * .25, e[2] * .45 + g * .25], top: snow ? [.85, .88, .95] : [e[0] * .8 + .06, e[1] * .8 + .06, e[2] * .8 + .06] }; };
   var ringPaint = function (h, d, C, out) { if (h <= 2 || d <= 380) { out[0] = C.foot[0]; out[1] = C.foot[1]; out[2] = C.foot[2]; return; } var k = Math.min(1, h / 1300), a = Math.min(1, h / 260), b = Math.max(0, (k - .45) / .55); for (var c = 0; c < 3; c++) { var v = C.foot[c] + (C.rock[c] - C.foot[c]) * a; out[c] = v + (C.top[c] - v) * b; } };
   var makeRing = function (E, col, key) {
     var N = 160, SZ = 26000, g = new T.PlaneGeometry(SZ, SZ, N, N); g.rotateX(-Math.PI / 2);
@@ -62,11 +62,40 @@
     s08: { b: 'dune', rock: 0x6e6a56, outer: 0x77795a, sky: [[.08, .2, .36], [.36, .58, .72], [.8, .9, .92]], hemi: [0xdff4ff, 0x45503a, 1.12], sun: [0xe8f6ff, 2.5] },
     s09: { b: 'dune', rock: 0x5f6a52, outer: 0x5a7244, sky: [[.08, .2, .36], [.4, .6, .66], [.84, .92, .84]], hemi: [0xe6ffe0, 0x3a4a30, 1.12], sun: [0xf0ffe0, 2.5] },
     s10: { b: 'dune', rock: 0x6e6450, outer: 0x7c7454, sky: [[.1, .14, .3], [.46, .46, .58], [.94, .8, .64]], hemi: [0xfff0dc, 0x4a4032, 1.1], sun: [0xffdcb0, 2.6] },
-    s11: { b: 'volcano' }
+    s11: { b: 'volcano', c: 'lava' },
+    // v4.93: each hunting ground follows its planet - ruined city, scrap world, crystal ice, the void
+    z_ruin: { b: 'dune', c: 'ruin', rock: 0x5a5650, outer: 0x6e6a60, sky: [[.1, .1, .12], [.34, .32, .3], [.72, .64, .54]], hemi: [0xe8e0d8, 0x3a3430, 1.05], sun: [0xffe0c0, 2.3], fog: 0x8a8072 },
+    z_scrap: { b: 'dune', c: 'scrap', rock: 0x5a4434, outer: 0x5e4636, sky: [[.08, .06, .06], [.36, .24, .18], [.8, .56, .38]], hemi: [0xffe0c8, 0x3a2a20, 1.05], sun: [0xffc89c, 2.5], fog: 0x7a5a44 },
+    z_crys: { b: 'frost', c: 'crystal', rock: 0xa8c8ff, outer: 0x9ab4dc, sky: [[.05, .08, .2], [.3, .4, .66], [.8, .88, 1]], fog: 0x9fb6d8 },
+    z_void: { b: 'volcano', c: 'void', rock: 0x241a34, outer: 0x1a1426, sky: [[.01, 0, .03], [.08, .03, .16], [.3, .14, .42]], hemi: [0xb8a0ff, 0x140c22, .95], sun: [0xc8a8ff, 2.2], fog: 0x241634 }
+  };
+  // ---- planet props: the obstacle circles of the map are dressed as the planet's own scenery ----
+  var SCR = null;
+  var scrapHeap = function (k, S) {
+    if (!SCR) SCR = { m: [0x6b4a36, 0x7a5a44, 0x4a4844, 0x8a6a3a, 0x3a3634].map(function (c, i) { return new T.MeshStandardMaterial({ color: c, roughness: i === 2 ? .55 : .85, metalness: i === 2 ? .7 : .45 }); }), box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 10) };
+    var s = 0; var Rn = function () { s = (s * 9301 + 49297 + Math.round(k.x * 13 + k.y * 7)) % 233280; return s / 233280; }; s = Math.round(k.x * 7 + k.y * 3) % 233280;
+    var r = k.r, n = 6 + Math.floor(Rn() * 4);
+    for (var i = 0; i < n; i++) {
+      var pipe = Rn() < .3, m = new T.Mesh(pipe ? SCR.cyl : SCR.box, SCR.m[Math.floor(Rn() * 5)]), a = Rn() * 6.28, d = Rn() * r * .55;
+      if (pipe) { var pr = 4 + Rn() * 8; m.scale.set(pr, r * (.6 + Rn() * .8), pr); m.rotation.set(Math.PI / 2 * (.6 + Rn() * .4), Rn() * 3, Rn() * .5); }
+      else m.scale.set(r * (.35 + Rn() * .6), 6 + Rn() * r * .5, r * (.25 + Rn() * .5)), m.rotation.set((Rn() - .5) * .9, Rn() * 3, (Rn() - .5) * .9);
+      m.position.set(k.x + Math.cos(a) * d, 6 + Rn() * r * .55 * (1 - d / r), k.y + Math.sin(a) * d); m.castShadow = m.receiveShadow = true; S.add(m);
+    }
+    var big = new T.Mesh(SCR.box, SCR.m[1]); big.scale.set(r * 1.1, 6, r * .8); big.position.set(k.x, r * .45, k.y); big.rotation.set(.5 + Rn() * .4, Rn() * 3, .2); big.castShadow = true; S.add(big);
+  };
+  var hookProps = function () {
+    if (window.__envProp491 || !window.__envProp) return; window.__envProp491 = 1; var ep = window.__envProp;
+    window.__envProp = function (k, S, th) {
+      var c = th && th.cpt491;
+      if (c === 'ruin' && window.__ruinTower) { try { window.__ruinTower.call(window.R3, k, S, Math.abs(Math.round(k.x * 7 + k.y * 3)) % 4); return true; } catch (e) { } }
+      if (c === 'scrap') { try { scrapHeap(k, S); return true; } catch (e) { } }
+      return ep.apply(this, arguments);
+    };
   };
   var natKey = function () { try { if (!G || !MAP || MAP.space || !window.__X348) return null; var k = window.__X348.terrKey(); if (!k || /^sq_/.test(k) || !NATK[k]) return null; var n = NATK[k]; if (MAP.theme === n.b && !n.sky) return null; return k; } catch (e) { return null; } };
   var flav = function () { var k = natKey(); return (typeof MAP !== 'undefined' && MAP ? MAP.id : '') + '|' + (k || ''); };
   var hookEnv = function () {
+    try { hookProps(); } catch (e) { }
     var R = window.R3; if (!R || !R.rebuildEnv || R.__nat491) return; R.__nat491 = 1;
     var rb = R.rebuildEnv, sm = R.setupMatch;
     R.rebuildEnv = function () {
@@ -78,7 +107,7 @@
         ap.apply(self, arguments); var base = self.th || {}, syn = Object.assign({}, base);
         if (n.rock != null) syn.rock = n.rock; if (n.outer != null) syn.outer = n.outer; if (n.sky) syn.sky = n.sky; if (n.hemi) syn.hemi = n.hemi; if (n.sun) syn.sun = n.sun; if (n.fog != null) syn.fog = n.fog;
         if (n.outer != null) { var oc = new THREE.Color(n.outer); syn.high = oc.clone().multiplyScalar(.78).getHex(); syn.mud = oc.clone().multiplyScalar(.62).getHex(); } /* raised ground and mud pools in the picture's colours */
-        syn.fn = Math.max(base.fn || 3000, 3600); syn.ff = Math.max(base.ff || 12000, 14000); syn.nat491 = k; self.th = syn;
+        syn.fn = Math.max(base.fn || 3000, 3600); syn.ff = Math.max(base.ff || 12000, 14000); syn.nat491 = k; syn.cpt491 = n.c || ''; self.th = syn;
         try { var u = self.skyU; if (u && syn.sky) { u.uTop.value.setRGB(syn.sky[0][0], syn.sky[0][1], syn.sky[0][2]); u.uMid.value.setRGB(syn.sky[1][0], syn.sky[1][1], syn.sky[1][2]); u.uHor.value.setRGB(syn.sky[2][0], syn.sky[2][1], syn.sky[2][2]); }
           if (self.scene.fog) { self.scene.fog.color.set(syn.fog); self.scene.fog.near = syn.fn; self.scene.fog.far = syn.ff; }
           if (self.hemi && syn.hemi) { self.hemi.color.set(syn.hemi[0]); self.hemi.groundColor.set(syn.hemi[1]); self.hemi.intensity = syn.hemi[2]; }
