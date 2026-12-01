@@ -1,0 +1,88 @@
+/* ASCEND v4.62 — pre-battle screens on ONE screen (user 12-01: "왠만한 모든 대기 화면은 한 화면에 다 보여야 한다 · 스크롤 금지 ·
+   기존 게임들을 참조해라"). Reference: Blue Archive formation screen (slots + one Sortie button; the unit picker opens only when you
+   tap "Edit squad"), NIKKE/HSR pre-battle (enemy + reward info on one side, start button bottom-right).
+   · Squad Dungeon: stage, power, 5 squad slots, map line, Sortie. Unit / support / ace pickers live behind "Edit squad" as tabs.
+   · Orbit Front 5v5: lane + role on the left, drone set on the right, Start bottom-right. The skin shop is not part of the
+     pre-battle screen any more (skins live in the hangar's Paint & marks).
+   · Duel arena: header + stats, three opponents side by side, weekly ranking as a narrow column.
+   The original screens are restyled in place (their own buttons keep working). No emoji. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var EN = function () { return typeof LANG !== 'undefined' && LANG === 'en'; };
+  var L2 = function (k, e) { return EN() ? e : k; };
+  var SA = 'max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))';
+  var GEAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  var css = function () {
+    if ($('scrCss')) return; var s = document.createElement('style'); s.id = 'scrCss';
+    var Q = '#sqOv>div>:nth-child(';
+    s.textContent =
+      /* ---------------- squad dungeon ---------------- */
+      '#sqOv{overflow:hidden!important;padding:' + SA + '!important}' +
+      '#sqOv>div{max-width:1180px!important;height:100%;display:flex;flex-direction:column;gap:clamp(4px,1.1vh,9px)}#sqOv>div>*{margin:0!important;flex:0 0 auto}' +
+      Q + '1)>div>div{display:none}' + Q + '1) b{font-size:clamp(17px,4vh,22px)!important}' +
+      Q + '1){order:1}' + Q + '2){order:2}' + Q + '3){order:3}#sqBar{order:4}' + Q + '6){order:5;flex:1 1 auto;min-height:0;align-content:center;flex-wrap:nowrap!important;overflow:hidden}' + Q + '4){order:6}' + Q + '14){order:9}' +
+      Q + '5){display:none!important}' +
+      '#sqOv:not(.sqE)>div>:nth-child(n+7):nth-child(-n+13){display:none!important}' +
+      Q + '4){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:6px!important;padding-bottom:6px!important}' +
+      Q + '6)>div:last-child{flex:1 1 auto;min-width:0;overflow:hidden}' +
+      Q + '3){padding-top:clamp(3px,1vh,8px)!important;padding-bottom:clamp(3px,1vh,8px)!important}' + Q + '2) button{width:clamp(30px,7vh,40px)!important;height:clamp(30px,7vh,40px)!important;padding:0!important}' +
+      '#sqBar{display:flex;align-items:center;gap:6px}#sqBar small{color:#9fb6cf;margin-right:auto}' +
+      '#sqBar button{all:unset;box-sizing:border-box;cursor:pointer;height:clamp(26px,6vh,32px);padding:0 14px;border-radius:8px;font-weight:800;font-size:clamp(11px,2.6vh,13px);border:1px solid rgba(255,255,255,.18);color:#dfe8f5;background:rgba(255,255,255,.04)}' +
+      '#sqBar button.on{border-color:#ffd166;color:#ffd166;background:rgba(255,209,102,.1)}#sqBar button.edit{border-color:#7dffd0;color:#7dffd0}' +
+      /* edit mode: slots stay visible, one picker tab at a time, the rest folds away */
+      '#sqOv.sqE>div>:nth-child(2),#sqOv.sqE>div>:nth-child(3),#sqOv.sqE>div>:nth-child(4),#sqOv.sqE>div>:nth-child(14){display:none!important}' +
+      '#sqOv.sqE>div>:nth-child(6){flex:0 0 auto}#sqOv.sqE>div>:nth-child(6)>div{transform:scale(.82);transform-origin:left center;margin-right:-18px!important}#sqOv.sqE>div>:nth-child(6){height:clamp(90px,25vh,124px)}' +
+      '#sqOv.sqE>div>:nth-child(n+7):nth-child(-n+13){order:7}' +
+      '#sqOv.sqE:not(.t1)>div>:nth-child(7),#sqOv.sqE:not(.t1)>div>:nth-child(8),#sqOv.sqE:not(.t2)>div>:nth-child(9),#sqOv.sqE:not(.t2)>div>:nth-child(10),#sqOv.sqE:not(.t3)>div>:nth-child(11),#sqOv.sqE:not(.t3)>div>:nth-child(12),#sqOv.sqE:not(.t3)>div>:nth-child(13){display:none!important}' +
+      '#sqOv.sqE>div>:nth-child(9),#sqOv.sqE>div>:nth-child(11){display:none!important}' +
+      '#sqOv.sqE #sqRoster,#sqOv.sqE>div>:nth-child(10){max-height:none!important;overflow:hidden!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(clamp(82px,11vw,110px),1fr));gap:6px!important;flex:1 1 auto;min-height:0;align-content:start}' +
+      '#sqOv.sqE #sqRoster>div,#sqOv.sqE>div>:nth-child(10)>div{width:auto!important;padding:4px!important}#sqOv.sqE #sqRoster img,#sqOv.sqE>div>:nth-child(10) img{width:clamp(34px,9vh,52px)!important;height:clamp(34px,9vh,52px)!important}' +
+      '#sqOv.sqE #sqRoster small,#sqOv.sqE>div>:nth-child(10) small{display:none}' +
+      '#sqOv [data-gear]{display:inline-grid!important;place-items:center;color:#cfd8e6}' +
+      /* ---------------- orbit front 5v5 ---------------- */
+      '#arLobby{overflow:hidden!important;padding:' + SA + '!important;background:linear-gradient(180deg,rgba(6,10,20,.96),rgba(4,7,14,.98))!important}' +
+      '#arLobby>div{max-width:1180px!important;height:100%;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;gap:clamp(4px,1vh,8px) clamp(12px,2vw,22px)}' +
+      '#arLobby>div>*{margin:0!important;min-width:0}' +
+      '#arLobby>div>:nth-child(1){grid-column:1/-1;grid-row:1}#arLobby>div>:nth-child(2),#arLobby>div>:nth-child(10),#arLobby>div>:nth-child(11){display:none!important}' +
+      '#arLobby>div>:nth-child(3){grid-column:1;grid-row:2}#arLobby>div>:nth-child(4){grid-column:1;grid-row:3}#arLobby>div>:nth-child(5){grid-column:1;grid-row:4}#arLobby>div>:nth-child(4){align-self:start}#arLobby>div>:nth-child(6){grid-column:1;grid-row:5 / span 3;align-self:start}' +
+      '#arLobby>div>:nth-child(7){grid-column:2;grid-row:2}#arLobby>div>:nth-child(8){grid-column:2;grid-row:3 / span 3;align-self:start}#arLobby>div>:nth-child(9){grid-column:2;grid-row:6;align-self:start;font-size:clamp(10px,2.3vh,12px)}#arLobby>div>:nth-child(12){grid-column:2;grid-row:7;align-self:end}' +
+      '#arLobby h3{font-size:clamp(12px,2.8vh,15px)!important}#arLobby>div>:nth-child(1) b,#arLobby>div>:nth-child(1) h2{font-size:clamp(18px,4.4vh,26px)!important}' +
+      '#arLobby [data-ln]{padding:clamp(5px,1.4vh,9px) clamp(8px,1.2vw,14px)!important}' +
+      '#arLobby>div>:nth-child(6){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}#arLobby [data-rl]{padding:clamp(4px,1.2vh,9px) 10px!important}#arLobby [data-rl] b{font-size:clamp(12px,2.9vh,15px)!important}' +
+      '#arLobby [data-rl]>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(10px,2.2vh,11.5px)!important;margin-top:2px!important}' +
+      '#arLobby>div>:nth-child(8){flex-direction:column;flex-wrap:nowrap!important;gap:6px!important}#arLobby [data-pr]{min-width:0!important;padding:clamp(5px,1.4vh,10px) 12px!important}#arLobby [data-pr] img{width:clamp(26px,7vh,36px)!important;height:clamp(26px,7vh,36px)!important}' +
+      '#arLobby #arGo{width:100%;padding:clamp(9px,2.6vh,14px) 20px!important}' +
+      /* ---------------- duel arena ---------------- */
+      '#duOv{overflow:hidden!important;padding:' + SA + '!important}' +
+      '#duOv>div{max-width:1180px!important;height:100%;display:grid!important;grid-template-columns:minmax(0,1fr) clamp(170px,21vw,250px);grid-template-rows:auto auto minmax(0,1fr);gap:clamp(6px,1.4vh,10px) clamp(10px,1.6vw,18px)}' +
+      '#duOv>div>*{margin:0!important;min-width:0;min-height:0}' +
+      '#duOv>div>:nth-child(1){grid-column:1/-1}#duOv>div>:nth-child(2){grid-column:1;grid-row:2}#duOv>div>:nth-child(3){grid-column:2;grid-row:2;font-size:clamp(10px,2.1vh,11.5px);line-height:1.35;align-self:center}' +
+      '#duOv>div>:nth-child(4){grid-column:1;grid-row:3;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,12px)!important}#duOv>div>:nth-child(5){grid-column:2;grid-row:3;overflow:hidden}' +
+      '#duOv>div>:nth-child(4)>*{display:flex!important;flex-direction:column;min-height:0;padding:clamp(6px,1.4vh,12px)!important;margin:0!important}#duOv>div>:nth-child(4)>*>:first-child{flex:1 1 auto;min-height:0;height:auto!important}' +
+      '#duOv>div>:nth-child(4) img,#duOv>div>:nth-child(4) canvas{width:100%!important;height:100%!important;object-fit:contain}' +
+      '#duOv>div>:nth-child(4) button{padding:clamp(6px,1.6vh,12px)!important;margin-top:6px!important}#duOv>div>:nth-child(4) b,#duOv>div>:nth-child(4) h3{font-size:clamp(12px,2.9vh,16px)!important}#duOv>div>:nth-child(4) small,#duOv>div>:nth-child(4) div{font-size:clamp(10px,2.3vh,13px)}';
+    document.head.appendChild(s);
+  };
+  // pictographs out (labels stay); arrows become plain chevrons, the gear becomes a drawn icon
+  var EMO = /[\u2600-\u2604\u2606-\u2712\u2717-\u27BF\u2B00-\u2BFF\u25B6\u25C0]\uFE0F?\s?|[\uD83C-\uDBFF][\uDC00-\uDFFF]\uFE0F?\s?/g;
+  var clean = function (root) {
+    var p = $('sqPrev'), n = $('sqNext'); if (p && p.textContent !== '‹') p.textContent = '‹'; if (n && n.textContent !== '›') n.textContent = '›';
+    [].forEach.call(root.querySelectorAll('[data-gear]'), function (g) { if (!g.__ic) { g.__ic = 1; g.innerHTML = GEAR; } });
+    var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t, L = []; while ((t = tw.nextNode())) { if (EMO.test(t.nodeValue)) L.push(t); EMO.lastIndex = 0; }
+    L.forEach(function (x) { x.nodeValue = x.nodeValue.replace(EMO, ''); });
+  };
+  var squad = function () {
+    var ov = $('sqOv'); if (!ov) return; var d = ov.firstElementChild; if (!d) return;
+    var bar = $('sqBar'); if (!bar || bar.parentNode !== d) { bar = document.createElement('div'); bar.id = 'sqBar'; d.appendChild(bar); bar.__h = ''; }
+    var lab = d.children[4] ? (d.children[4].textContent || '').trim() : '', E = ov.classList.contains('sqE'), T = ov.classList.contains('t2') ? 2 : ov.classList.contains('t3') ? 3 : 1;
+    var h = E ? '<small>' + lab + '</small><button data-t="1"' + (T === 1 ? ' class="on"' : '') + '>' + L2('기동전사', 'Frames') + '</button><button data-t="2"' + (T === 2 ? ' class="on"' : '') + '>' + L2('지원 부대', 'Support') + '</button><button data-t="3"' + (T === 3 ? ' class="on"' : '') + '>' + L2('에이스', 'Ace') + '</button><button class="edit" data-t="0">' + L2('완료', 'Done') + '</button>'
+      : '<small>' + lab + '</small><button class="edit" data-t="1">' + L2('편성 변경', 'Edit squad') + '</button>';
+    if (bar.__h !== h) { bar.__h = h; bar.innerHTML = h; [].forEach.call(bar.querySelectorAll('button'), function (b) { b.onclick = function (e) { e.stopPropagation(); var t = +b.getAttribute('data-t'); ov.classList.remove('t1', 't2', 't3'); if (!t) ov.classList.remove('sqE'); else { ov.classList.add('sqE'); ov.classList.add('t' + t); } squad(); }; }); }
+    clean(ov);
+  };
+  var run = function () { css(); try { squad(); } catch (e) { } ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
+  var pend = false; new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; if ($('sqOv') || $('arLobby') || $('duOv')) run(); }); }).observe(document.body, { childList: true, subtree: true });
+  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv')) run(); }, 700);
+  css();
+})();

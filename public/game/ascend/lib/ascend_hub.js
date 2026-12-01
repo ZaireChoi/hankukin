@@ -81,7 +81,7 @@
     if (box.parentNode !== B) B.appendChild(box);
   };
   // no emoji on mode screens: pictographs in labels are removed (the label text stays)
-  var EMO = /[\u2600-\u27BF\u2B00-\u2BFF\u25B6\u25C0\u2694\u2B50]\uFE0F?\s?|[\uD83C-\uDBFF][\uDC00-\uDFFF]\uFE0F?\s?/g;
+  var EMO = /[\u2600-\u2604\u2606-\u2712\u2717-\u27BF\u2B00-\u2BFF\u25B6\u25C0]\uFE0F?\s?|[\uD83C-\uDBFF][\uDC00-\uDFFF]\uFE0F?\s?/g;
   var stripEmoji = function (root) { var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, L = []; while ((n = tw.nextNode())) { if (EMO.test(n.nodeValue)) L.push(n); EMO.lastIndex = 0; } L.forEach(function (t) { t.nodeValue = t.nodeValue.replace(EMO, ''); }); };
   setInterval(tick, 250);
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#rpgBack'); var rp = $('rpg'); if (b && rp && rp.classList.contains('fx')) setTimeout(function () { var m = $('menu'); if (m && !m.classList.contains('hidden')) open(); }, 120); }, true);
