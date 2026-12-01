@@ -67,6 +67,12 @@ FX.debris = function (x, y, n, c, sp) {
 FX.ember = function (x, y, c, n, rise) {
   for (let i = 0; i < n; i++) add({ kind: 'glow', x: x + rnd(-10, 10), y: y + rnd(-10, 10), vx: rnd(-30, 30), vy: -rnd(30, rise || 120), t: rnd(0.4, 0.9), life: 0.9, s: rnd(4, 8), s2: 1, c: c || '255,160,60', drag: 1 });
 };
+/* VFX1-fx 계열별 입자: 얼음 결정(shard)·물방울(drop)·전기 갈래(arc)·잎(leaf)·종이 조각(paper) — 한 프레임 새 입자 상한(add)을 그대로 따름 */
+FX.shard = function (x, y, n, c) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(90, 220); add({ kind: 'shard', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, grav: 520, t: rnd(0.35, 0.6), life: 0.6, s: rnd(4, 7), rot: rnd(0, TAU), vr: rnd(-10, 10), c: c || '#e4f8ff', drag: 1.5 }); } };
+FX.drop = function (x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(70, 180); add({ kind: 'drop', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, grav: 700, t: rnd(0.3, 0.45), life: 0.45, s: rnd(2.5, 4), drag: 1 }); } };
+FX.arc = function (x, y, r, n, c) { for (let i = 0; i < n; i++) { const pts = []; let a = rnd(0, TAU), px = x + Math.cos(a) * r * 0.2, py = y + Math.sin(a) * r * 0.2; pts.push(px, py); for (let k = 0; k < 4; k++) { a += rnd(-0.9, 0.9); px += Math.cos(a) * r * 0.32; py += Math.sin(a) * r * 0.32; pts.push(px, py); } add({ kind: 'arc', x: 0, y: 0, pts, t: 0.15, life: 0.15, s: 2.2, c: c || '215,238,255' }); } };
+FX.leafs = function (x, y, n, c) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(60, 170); add({ kind: 'leaf', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, grav: 140, t: rnd(0.5, 0.8), life: 0.8, s: rnd(4, 6.5), rot: rnd(0, TAU), vr: rnd(-8, 8), c: c || '#6cc84a', drag: 2.2 }); } };
+FX.paper = function (x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(80, 200); add({ kind: 'paper', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, grav: 160, t: rnd(0.5, 0.8), life: 0.8, s: rnd(4, 6), rot: rnd(0, TAU), vr: rnd(-9, 9), drag: 2.5 }); } };
 FX.trail = function (x, y, c, s, life) { add({ kind: 'glow', x, y, t: life || 0.22, life: life || 0.22, s: s || 10, s2: 1, c }); };
 FX.decal = function (o) { o.t = o.life = o.life || 6; decals.push(o); if (decals.length > 120) decals.shift(); };
 FX.scorch = function (x, y, r) { FX.decal({ kind: 'scorch', x, y, r, life: 7, rot: rnd(0, TAU) }); };
@@ -182,6 +188,12 @@ FX.draw = function (ctx) {
       ctx.fillStyle = 'rgba(' + p.c + ',0.92)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.stroke(); ctx.restore();
     } else if (p.kind === 'leaf') {
       ctx.globalAlpha = Math.min(1, p.t * 2, 1); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.45, 0, 0, TAU); ctx.fill(); ctx.restore();
+    } else if (p.kind === 'shard') { /* VFX1-fxd 얼음 결정 */
+      ctx.globalAlpha = Math.min(1, p.t * 3); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(0, -p.s * 1.4); ctx.lineTo(p.s * 0.55, 0); ctx.lineTo(0, p.s * 1.4); ctx.lineTo(-p.s * 0.55, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(80,165,230,.9)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+    } else if (p.kind === 'drop') {
+      ctx.globalAlpha = Math.min(1, p.t * 3); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.fillStyle = 'rgba(130,205,255,.95)'; ctx.beginPath(); ctx.ellipse(0, 0, p.s * 1.7, p.s, 0, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(p.s * 0.5, -p.s * 0.3, p.s * 0.35, 0, TAU); ctx.fill(); ctx.restore();
+    } else if (p.kind === 'paper') {
+      ctx.globalAlpha = Math.min(1, p.t * 2); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(p.rot * 2.3)), 1); ctx.fillStyle = '#fbe6a8'; ctx.fillRect(-p.s * 0.6, -p.s, p.s * 1.2, p.s * 2); ctx.fillStyle = '#c8281e'; ctx.fillRect(-p.s * 0.15, -p.s * 0.7, p.s * 0.3, p.s * 1.3); ctx.restore();
     }
   }
   ctx.globalAlpha = 1;
@@ -201,6 +213,8 @@ FX.draw = function (ctx) {
     } else if (p.kind === 'vimg') {
       const k = p.t / p.life, age = 1 - k, sc = p.s * (0.5 + 0.55 * Math.min(1, age * 5) + 0.2 * age), gc = ctx.globalCompositeOperation;
       ctx.globalAlpha = Math.min(1, k * 2.6); ctx.globalCompositeOperation = 'lighter'; ctx.save(); ctx.translate(p.x, p.y); if (p.rot) ctx.rotate(p.rot); ctx.drawImage(VIMG[p.n], -sc, -sc, sc * 2, sc * 2); ctx.restore(); ctx.globalCompositeOperation = gc;
+    } else if (p.kind === 'arc') { /* VFX1-fxa 전기 갈래 */
+      ctx.globalAlpha = Math.min(1, p.t / p.life * 1.6); ctx.strokeStyle = 'rgb(' + p.c + ')'; ctx.lineWidth = p.s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.pts[0], p.pts[1]); for (let i = 2; i < p.pts.length; i += 2) ctx.lineTo(p.pts[i], p.pts[i + 1]); ctx.stroke();
     } else if (p.kind === 'spark') {
       const k = p.t / p.life;
       ctx.globalAlpha = Math.min(1, k * 2); ctx.strokeStyle = 'rgb(' + p.c + ')'; ctx.lineWidth = p.s; ctx.lineCap = 'round';
