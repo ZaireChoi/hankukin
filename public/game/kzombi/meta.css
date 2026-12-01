@@ -606,3 +606,18 @@ html[lang=en] .m-scr p,html[lang=en] .modal p{word-break:normal;overflow-wrap:an
 .tab img.lobic{width:62px;height:62px;object-fit:contain;margin-bottom:4px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45));transition:transform .15s;pointer-events:none}
 .tab.on img.lobic{transform:translateY(-8px) scale(1.15)}
 .tab.big img.lobic{width:96px;height:96px;margin-top:-50px}
+/*SM1-r3css 결과 화면: 별 3줄이 맨 위에 붙어 잘리던 것 → 제목 아래 칸으로, 보상 칸은 한 줄에(12-01) */
+#s-result.has3 .rtitle{top:56px;font-size:96px}
+#s-result.has3 .rsub{top:190px}
+#s-result.has3 .rst3{position:absolute;left:34px;right:34px;top:234px;max-width:none!important;margin:0!important;padding:7px 16px;border-radius:16px;background:rgba(0,0,0,.42);border:2px solid rgba(255,211,107,.35);font-size:18px!important;line-height:1.3!important;z-index:2}
+#s-result.has3 .rst3>div>b{font-size:21px!important}#s-result.has3 .rst3>div>span:last-child{white-space:nowrap}
+#s-result.has3 .rst3>div:nth-child(4){font-size:15px!important;margin-top:2px}
+#s-result.has3 .rst3 .robj{font-size:18px;margin:6px auto 0;padding:4px 14px}
+#s-result.has3 .rinfo{top:378px}
+#s-result.has3 .dmg{top:430px;padding-top:12px;padding-bottom:12px}
+#s-result.has3o .rtitle{top:36px;font-size:84px}
+#s-result.has3o .rsub{top:150px}
+#s-result.has3o .rst3{top:194px}
+#s-result .rewl{gap:10px}#s-result .rew .rw{width:104px;height:104px}
+/* 설정 창이 길어 아래가 상자 밖으로 넘치던 것: 줄 간격·단추 높이만 조금 줄임 */
+#mdl .mbox:has([data-act="toggleVib"]) .row{margin-top:10px}#mdl .mbox:has([data-act="toggleVib"]) .row .btn{height:66px}#mdl .mbox:has([data-act="toggleVib"]) p{margin:6px 0}

@@ -476,7 +476,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false };
     return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + icL(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot"></i>' : '') + '</div>').join('') + '</div>';
   }
-  function renderLobby() {
+  function renderLobby() { try { clearTimeout(window.__kzPreT); window.__kzPreT = setTimeout(() => { try { if (window.JZB && JZB.preComp) JZB.preComp((S.team || []).slice(0, 2)); } catch (e) {} }, 1200); } catch (e) {} /*SM1-pre3 로비에서 동료 그림 미리*/
     const el = $('#s-lobby');
     el.innerHTML = topbar() + '<div class="panel">' +
       '<div class="pg ' + (tab === 'home' ? 'on' : '') + '">' + pgHome() + '</div>' +
@@ -944,6 +944,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       '<div style="text-align:center;font-size:18px;color:#cdd6ff;margin-top:6px">전체 피해 ' + fmt(tot) + '</div></div>' +
       '<div class="rew box"><h4 class="stroke-s">보상' + (lvUp ? ' · <span style="color:#7df06a">레벨 올라감! ' + S.lv + '</span>' : '') + '</h4><div class="rewl" id="rewl">' + rewHtml(rw) + '</div>' + (!win ? loseHintHtml(r.hint) : '') + (() => { if (win || (r.mode && r.mode !== 'adventure') || !S.loseSt) return ''; const L = S.loseSt.n, gt = A3r && RAN >= 4 && window.JZD && JZD.isGate && JZD.isGate(RAN, n); let h = ''; if (gt ? L >= 5 : L >= 3) h += '<div class="stroke-s" style="text-align:center;font-size:17px;color:#ffe27a;margin-top:6px">' + (!gt && L >= 7 ? TT("수호신의 가호 · 다음 도전 적 -35%", "Guardian's Blessing · next try enemies -35%") : !gt && L >= 5 ? TT("수호신의 가호 · 다음 도전 적 -20%", "Guardian's Blessing · next try enemies -20%") : TT("수호신의 가호 · 다음 도전 적 -10%", "Guardian's Blessing · next try enemies -10%")) + '</div>'; return h; })() + '</div>' +
       '<div class="rbtns"><div class="btn p" data-act="adx2" id="adx2"><span>광고 보고 2배</span><small>시제품: 광고 없이 바로</small></div>' + (!win && (!r.mode || r.mode === 'adventure') ? '<div class="btn r" data-act="retryGo" data-v="' + n + '"><span>' + TT('다시 도전', 'Retry') + '</span></div>' : '') + '<div class="btn y" data-act="rok"><span>확인</span></div></div>';   /* RT3 다시 도전 */
+    try { const r3 = el.querySelector('.rst3'); if (r3) { el.classList.add('has3'); const o3 = el.querySelector('.robj'); if (o3) { r3.appendChild(o3); el.classList.add('has3o'); } } } catch (e) {} /*SM1-r3 별 3줄은 제목 아래 칸으로(CSS)*/
     show('s-result'); music('bgm_lobby');
     if (act2) setTimeout(() => modal('<div class="act2"><div class="a2t stroke">2막 열림</div><h3 class="stroke" style="color:#ff6a5a">악몽의 조선</h3><p>역신을 물리쳤지만 조선의 밤은 끝나지 않았다. 더 강한 좀비와 역병이 몰려온다.</p><p>지도에서 <b>악몽</b>을 눌러 2막에 도전하세요. 신화 장비와 칭호가 기다려요.</p><div class="row"><div class="btn r" data-act="map">악몽 지도로</div></div></div>'), 900);
     if (nmTitle) setTimeout(() => modal('<h3 class="stroke" style="color:#ffd36b">칭호 획득!</h3><p style="text-align:center;font-size:30px;color:#ff7a6a">악몽을 넘은 자</p><p style="text-align:center">프로필에 칭호가 새겨졌어요.</p>'), 900);
@@ -1055,6 +1056,36 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
   const PAY_PLAY = { jade300: 'kz_jade_s', jade1k: 'kz_jade_m', starter: 'kz_starter', pass: 'kz_pass', mbow: 'kz_mythic_bow', mbowL: 'kz_mythic_bow_launch' };
   const MBOW_END = new Date('2026-12-04T00:00:00+09:00').getTime(), mbowItem = () => Date.now() < MBOW_END ? 'mbowL' : 'mbow', mbowDays = () => Math.max(1, Math.ceil((MBOW_END - Date.now()) / 864e5));   /* 출시 기념 7일(11-26~12-03) 990원, 이후 1,900원 */
   const isApp = () => { try { return /(^|[?&])src=app/.test(location.search) || sessionStorage.getItem('hk_src') === 'app' || document.referrer.indexOf('android-app://') === 0; } catch (e) { return false; } };
+  /*SM1-back 앱(Play TWA·설치 앱)에서만 휴대폰 뒤로 가기 처리(사용자 12-01). 웹 브라우저는 아무것도 안 바꿈(뒤로 가기 그대로).
+     - 전투 중: 일시정지 메뉴 / 창(모달)이 열려 있으면: 그 창 닫기 / 지도·결과: 로비로 / 로비 다른 탭: 홈으로
+     - 로비(홈)·첫 화면: "게임을 종료할까요?" 예 → window.close 시도 + 쌓인 기록을 처음까지 되돌림(그다음 뒤로 가기는 Android 가 앱을 닫음)
+     - 첫 터치(사용자 활성화) 뒤에만 기록 한 칸(pushState)을 쌓아 뒤로 가기를 받음 */
+  const kzAppMode = () => { try { if (sessionStorage.getItem('kz_app') === '1') return true; const on = isApp() || /(^|[?&])src=(app|twa)\b/.test(location.search) || matchMedia('(display-mode: standalone)').matches || (matchMedia('(display-mode: fullscreen)').matches && /(^|[?&])src=pwa\b/.test(location.search)); if (on) sessionStorage.setItem('kz_app', '1'); return on; } catch (e) { return false; } };
+  let kzArmed = false, kzExiting = false;
+  const kzArm = () => { if (kzExiting || kzArmed) return; try { history.pushState({ kzTrap: 1 }, ''); kzArmed = true; } catch (e) {} };
+  function kzExitAsk() { modal('<h3 class="stroke">게임을 종료할까요?</h3><div class="row" style="gap:16px"><div class="btn r" data-act="exitYes" style="min-width:150px">예</div><div class="btn g" data-act="close" style="min-width:150px">아니오</div></div>'); }
+  function kzExitApp() {
+    kzExiting = true; try { if (window.KZMUS) KZMUS.hide('exit'); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(() => { if (document.hidden) return; try { const n = history.length - 1; if (n > 0) history.go(-n); } catch (e) {} setTimeout(() => { if (!document.hidden) toast('뒤로 가기를 한 번 더 누르면 닫혀요'); }, 400); }, 250);
+  }
+  function kzBack() {
+    const st = document.getElementById('stage'), B = window.JZB, ovOn = id => { const e = document.getElementById(id); return !!(e && e.classList.contains('on')); };
+    if (B && B.G && st && st.style.display !== 'none') { if (!B.paused && !ovOn('ovLevel') && !ovOn('ovEnd')) B.pause(true); return 'pause'; }
+    const md = root && root.querySelector('#mdl'); if (md) { const x = md.querySelector('.btn.x[data-act="close"]') || md.querySelector('[data-act="close"]'); if (x) x.click(); else closeModal(); return 'close'; }
+    if (root && root.querySelector('.gacha,.fakebattle')) return 'busy';
+    const on = id => { const e = $('#' + id); return !!(e && e.classList.contains('on')); };
+    if (on('s-map')) { const b = root.querySelector('#s-map [data-act="lobby"]'); if (b) b.click(); else renderLobby(); return 'map'; }
+    if (on('s-result')) { const b = root.querySelector('#s-result [data-act="rok"]'); if (b) b.click(); else { tab = 'home'; renderLobby(); } return 'result'; }
+    if (on('s-lobby') && tab !== 'home') { tab = 'home'; renderLobby(); return 'home'; }
+    kzExitAsk(); return 'ask';
+  }
+  if (kzAppMode()) {
+    const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); kzArm(); };
+    addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
+    addEventListener('popstate', () => { if (kzExiting) return; if (!kzArmed) return; kzArmed = false; let r = ''; try { r = kzBack(); } catch (e) { console.warn(e); } window.__kzBackLast = r; kzArm(); });
+  }
+  window.KZBACK = { app: kzAppMode, back: () => kzBack(), armed: () => kzArmed };   /* 시험용 */
   const payNote = () => isApp() ? '구글 플레이' : (!PAY_WEB_ON ? '결제 준비 중' : (PAY_TEST ? '시험 결제' : ''));
   const payPriceTxt = item => (isApp() && PLAY_PRICE[item]) || (PAY_ITEMS[item] ? PAY_ITEMS[item][0] + '원' : '');
   /* 앱이면 시작할 때 구글 플레이 가격을 미리 읽어 둔다 */
@@ -1303,7 +1334,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       (function () { const gv = k => { const v = parseFloat(localStorage.getItem(k)); return isNaN(v) ? 1 : v; }; const row = (lb, k, fn) => '<div class="row" style="align-items:center;gap:10px;padding:0 6px"><span style="min-width:96px;font-size:15px">' + (window.IS_EN ? (k === 'kz_bgmv' ? 'Music volume' : 'Sound volume') : lb) + '</span><input type="range" min="0" max="1" step="0.05" value="' + gv(k) + '" style="flex:1;accent-color:#ffd36b" oninput="' + fn + '(this.value)"></div>'; return row('음악 음량', 'kz_bgmv', 'KZVOLM') + row('효과음 음량', 'kz_sfxv', 'KZVOLS'); })() +   /* 음악·효과음 음량 따로(11-27) */
       '<div class="row"><div class="btn ' + (localStorage.getItem('kz_vib') === '0' ? 'b' : 'g') + '" data-act="toggleVib">' + (localStorage.getItem('kz_vib') === '0' ? '진동 끔' : '진동 켬') + '</div></div>' +
       '<div class="row"><div class="btn p" data-act="coupon">쿠폰 입력</div><div class="btn b" data-act="runlog">판 기록</div></div>' + '<div class="row"><div class="btn g" data-act="opening">' + (window.IS_EN ? 'Replay opening' : '오프닝 다시 보기') + '</div></div>' +
-      '<p style="text-align:center;margin-top:20px">저장은 이 기기에 자동으로 돼요.</p><div class="row"><div class="btn r" data-act="reset">처음부터 다시</div></div>');
+      '<p style="text-align:center;margin-top:20px">저장은 이 기기에 자동으로 돼요.</p><div class="row"><div class="btn r" data-act="reset">처음부터 다시</div>' + (kzAppMode() ? '<div class="btn g" data-act="exitApp">게임 종료</div>' : '') /*SM1-exitbtn 앱에서만*/ + '</div>');
   }
 
 
@@ -2039,6 +2070,7 @@ foeElTxt(1, n) + skSetBtn() + (window.JZD && JZD.traitOf && JZD.traitOf(1, n) ? 
       case 'mailbox': mailModal(); break;
       case 'mailGet': S.mail = true; S.jade += 500; S.gold += 5000; S.stone += 30; closeModal(); toast('첫 선물을 받았어요'); refresh(); break;
       case 'settings': settingsModal(); break;
+      case 'exitApp': kzExitAsk(); break; case 'exitYes': closeModal(); kzExitApp(); break; /*SM1-acts 게임 종료 확인*/
       case 'coupon': couponModal(); break;
       case 'runlog': runLogModal('me'); break;
       case 'runlogAll': runLogModal('all'); break;
