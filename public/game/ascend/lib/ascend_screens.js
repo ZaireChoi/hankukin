@@ -14,7 +14,7 @@
   var SA = 'max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))';
   var GEAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var css = function () {
-    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '463') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '463');
+    var o = $('scrCss'); if (o && o.getAttribute('data-v') === '464') return; if (o) o.remove(); var s = document.createElement('style'); s.id = 'scrCss'; s.setAttribute('data-v', '464');
     var Q = '#sqOv>div>:nth-child(';
     s.textContent =
       /* ---------------- squad dungeon ---------------- */
@@ -60,6 +60,26 @@
       'body #garage .sheet .act .go{padding:clamp(8px,2.2vh,14px) 10px!important;font-size:clamp(13px,3.2vh,17px)!important}body #garage .sheet .act .row button{padding:clamp(6px,1.8vh,12px) 6px!important;font-size:clamp(12px,2.8vh,15px)!important}' +
       'body #garage .sheet .bar{margin:clamp(2px,.8vh,6px) 0!important}body #garage .tabp[data-t="spec"]{display:flex!important;flex-direction:column;justify-content:space-evenly}body #garage .tabp[data-t="spec"] .bar span{font-size:clamp(12px,2.6vh,17px)!important}body #garage .tabp[data-t="spec"] .bar i{height:clamp(6px,1.2vh,10px)!important}' +
       'body #garage .tabp .sk{padding:clamp(1px,.6vh,5px) 0!important;margin:0!important;min-height:0!important}body #garage .tabp .sk kbd{min-width:clamp(22px,5.6vh,30px)!important;height:clamp(20px,5.2vh,28px)!important;line-height:clamp(20px,5.2vh,28px)!important;padding:0 4px!important;font-size:clamp(10px,2.4vh,12px)!important}body #garage .tabp details.more{margin:clamp(1px,.6vh,4px) 0 0!important}body #garage .tabp details.more summary{padding:clamp(2px,.8vh,6px) 0!important;font-size:clamp(11px,2.5vh,13px)!important}' +
+      /* ---------------- wingmates: NIKKE squad-select style, all pilots as portrait cards on one screen ---------------- */
+      '#wingOv{padding:0!important}' +
+      '#wingOv>div{width:100vw!important;height:100vh!important;max-height:none!important;border-radius:0!important;border:0!important;overflow:hidden!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1.2vh,10px) clamp(6px,1vw,10px);padding:' + SA + '!important}' +
+      '#wingOv>div>:nth-child(1){grid-column:1/-1}#wingOv>div>:nth-child(1) b{font-size:clamp(16px,3.8vh,22px)!important}#wingOv>div>:nth-child(2){grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,2.3vh,12px)}' +
+      '#wingOv [data-wk]{flex-direction:column!important;align-items:stretch!important;margin:0!important;padding:clamp(4px,1vh,8px)!important;gap:2px!important;min-height:0;overflow:hidden;position:relative;border-radius:12px!important}' +
+      '#wingOv [data-wk] img{width:100%!important;height:auto!important;flex:1 1 auto;min-height:0;object-fit:contain!important;object-position:50% 100%!important;background:radial-gradient(circle at 50% 70%,#1c2c48,#0a1020)!important}' +
+      '#wingOv [data-wk]>div{flex:0 0 auto;line-height:1.25}#wingOv [data-wk]>div>br,#wingOv [data-wk]>div>small:nth-of-type(1),#wingOv [data-wk]>div>small:nth-of-type(3){display:none!important}' +
+      '#wingOv [data-wk]>div>b{display:block;font-size:clamp(12px,2.8vh,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wingOv [data-wk]>div>small{display:block;font-size:clamp(10px,2.2vh,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#wingOv [data-wk]>b{position:absolute;top:6px;right:6px;font-size:clamp(10px,2.2vh,12px)!important;padding:1px 8px;border-radius:99px;background:rgba(4,8,18,.8);border:1px solid currentColor}' +
+      /* ---------------- growth: base growth (left) and this frame's skills (right) side by side, save bar at the bottom ---------------- */
+      '#gw348{overflow:hidden!important;padding:' + SA + '!important}' +
+      '#gw348>div{max-width:1180px!important;height:100%;margin:0 auto!important;padding:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:clamp(5px,1.2vh,10px) clamp(10px,1.6vw,18px)}' +
+      '#gw348>div>*{margin:0!important;min-width:0;min-height:0}' +
+      '#gw348>div>:nth-child(1),#gw348>div>:nth-child(2){grid-column:1/-1}#gw348>div>:nth-child(4),#gw348>div>:nth-child(7){display:none!important}' +
+      '#gw348>div>:nth-child(3){grid-column:1;grid-row:3}#gw348>div>:nth-child(6){grid-column:2;grid-row:3;font-size:clamp(12px,2.8vh,15px)!important}' +
+      '#gw348>div>:nth-child(5){grid-column:1;grid-row:4;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start;overflow:hidden}' +
+      '#gw348>div>:nth-child(8){grid-column:2;grid-row:4;display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-content:start;gap:6px!important;overflow:hidden}' +
+      '#gw348 #gwBar{grid-column:1/-1;grid-row:5;position:static!important;width:auto!important;padding:clamp(4px,1vh,8px) 0 0!important;background:none!important;border:0!important;box-shadow:none!important}' +
+      '#gw348 .gg>*,#gw348>div>:nth-child(8)>*{padding:clamp(5px,1.4vh,10px) 12px!important;min-height:0!important}' +
+      '#gw348>div>:nth-child(1) b{font-size:clamp(17px,4vh,24px)!important}#gw348>div>:nth-child(1)>div>div:first-child{display:none}' +
       /* ---------------- orbit front 5v5 ---------------- */
       '#arLobby{overflow:hidden!important;padding:' + SA + '!important;background:linear-gradient(180deg,rgba(6,10,20,.96),rgba(4,7,14,.98))!important}' +
       '#arLobby>div{max-width:1180px!important;height:100%;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;gap:clamp(4px,1vh,8px) clamp(12px,2vw,22px)}' +
@@ -102,8 +122,11 @@
     clean(ov);
   };
   var bolt = function (root) { var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t, L = []; while ((t = tw.nextNode())) if (t.nodeValue.indexOf('\u26A1') >= 0) L.push(t); L.forEach(function (x) { x.nodeValue = x.nodeValue.replace(/\u26A1\uFE0F?\s?/g, L2('전투력 ', 'Power ')); }); };
-  var run = function () { css(); try { squad(); } catch (e) { } var g = $('garage'); if (g) try { bolt(g); clean(g); } catch (e) { } ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
-  var pend = false; new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; if ($('sqOv') || $('arLobby') || $('duOv') || $('garage')) run(); }); }).observe(document.body, { childList: true, subtree: true });
-  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv') || $('garage')) run(); }, 700);
+  // two different point pools were both called "skill points": name them apart (growth points vs evolution points)
+  var names = function (root) { var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t, L = []; while ((t = tw.nextNode())) if (/남은 기술 포인트|SP \d|기술 강화 · 진화/.test(t.nodeValue)) L.push(t);
+    L.forEach(function (x) { x.nodeValue = x.nodeValue.replace('남은 기술 포인트', '성장 포인트').replace(/SP (\d+)/, '진화 포인트 $1').replace('전투 기술 강화 · 진화', '전투 기술 진화'); }); };
+  var run = function () { css(); try { squad(); } catch (e) { } var g = $('garage'); if (g) try { bolt(g); clean(g); } catch (e) { } var gw = $('gw348'); if (gw) try { names(gw); clean(gw); } catch (e) { } var wo = $('wingOv'); if (wo) try { clean(wo); } catch (e) { } ['arLobby', 'duOv'].forEach(function (id) { var o = $(id); if (o) try { clean(o); } catch (e) { } }); };
+  var pend = false; new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; if ($('sqOv') || $('arLobby') || $('duOv') || $('garage') || $('gw348') || $('wingOv')) run(); }); }).observe(document.body, { childList: true, subtree: true });
+  window.__scrRun = run; setInterval(function () { if ($('sqOv') || $('arLobby') || $('duOv') || $('garage') || $('gw348') || $('wingOv')) run(); }, 700);
   css();
 })();

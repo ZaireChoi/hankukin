@@ -54,6 +54,8 @@
       if (FX.k === 'hunt') { if (rift) rift.style.display = 'none'; huntGrid(B); }
       else [].forEach.call(B.children, function (c) { var keep = rift && (c === rift || c.contains(rift)); c.style.display = keep ? '' : 'none'; });
     }
+    if (FX.k === 'shop') shopCats(B);
+    if (FX.k === 'summon') sumCats(B);
   };
   // hunting grounds as one screen of picture tiles (Blue Archive stage select): name, level band, field boss, one tag; tap = the zone's own Hunt button
   var huntGrid = function (B) {
@@ -83,6 +85,30 @@
   // no emoji on mode screens: pictographs in labels are removed (the label text stays)
   var EMO = /[\u2600-\u2604\u2606-\u2712\u2717-\u27BF\u2B00-\u2BFF\u25B6\u25C0]\uFE0F?\s?|[\uD83C-\uDBFF][\uDC00-\uDFFF]\uFE0F?\s?/g;
   var stripEmoji = function (root) { var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, L = []; while ((n = tw.nextNode())) { if (EMO.test(n.nodeValue)) L.push(n); EMO.lastIndex = 0; } L.forEach(function (t) { t.nodeValue = t.nodeValue.replace(EMO, ''); }); };
+  // shop: category rail on the left (packages / crystals / exchange / supply boxes), one category on screen at a time
+  // summon: banner rail on the left, ONE big banner (art, rates, 1x / 10x) on the right - like the gacha screens of HSR / NIKKE
+  var SUMC = 0, SUMART = { prem: 'sanctum', mech: 'hangar', link: 'temple', gear: 'fire', skill: 'gate' };
+  var sumCats = function (B) {
+    var ban = B.querySelector('.ban'); if (!ban) return; var bs = [].slice.call(ban.children); if (!bs.length) return; if (SUMC >= bs.length) SUMC = 0;
+    var rail = $('fxSum'); if (!rail || rail.parentNode !== B) { rail = document.createElement('div'); rail.id = 'fxSum'; B.appendChild(rail); rail.__h = ''; }
+    var hh = bs.map(function (b, i) { var t = (b.querySelector('h3') || b).textContent.trim(); return '<button data-i="' + i + '"' + (i === SUMC ? ' class="on"' : '') + '>' + t + '</button>'; }).join('');
+    if (rail.__h !== hh) { rail.__h = hh; rail.innerHTML = hh; [].forEach.call(rail.querySelectorAll('button'), function (b) { b.onclick = function () { SUMC = +b.getAttribute('data-i'); sumCats(B); }; }); }
+    bs.forEach(function (b, i) { b.classList.toggle('fxOn', i === SUMC); var p = b.querySelector('[data-p]'), k = p ? p.getAttribute('data-p') : ''; var art = SUMART[k] || 'space'; if (b.__art !== art) { b.__art = art; b.style.setProperty('--art', 'url(bg/' + art + '.jpg)'); } });
+  };
+  var SHOPC = 'pkg';
+  var shopCats = function (B) {
+    var hg = B.querySelector('.hg'); if (!hg) return;
+    var secs = [].slice.call(hg.querySelectorAll('.epi, h3'));
+    secs.forEach(function (e) { if (e.__cat) return; var t = e.textContent || '';
+      e.__cat = /초심자|초보자|패키지|세트/.test(t) ? 'pkg' : /교환소|Exchange/.test(t) ? 'ex' : /크리스탈 \d+개|Crystals? x?\d+/.test(t) ? 'gem' : /보급 상자|supply/i.test(t) ? 'box' : 'note'; e.setAttribute('data-cat', e.__cat); });
+    var cats = [['pkg', L2('추천 패키지', 'Packages')], ['res', L2('재화 · 보급', 'Currency · supply')]].filter(function (c) { return secs.some(function (e) { return c[0] === 'pkg' ? e.__cat === 'pkg' : /gem|ex|box/.test(e.__cat); }); });
+    if (!cats.some(function (c) { return c[0] === SHOPC; }) && cats.length) SHOPC = cats[0][0];
+    var rail = $('fxShop'); if (!rail || rail.parentNode !== B) { rail = document.createElement('div'); rail.id = 'fxShop'; B.appendChild(rail); rail.__h = ''; }
+    var hh = cats.map(function (c) { return '<button data-c="' + c[0] + '"' + (c[0] === SHOPC ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('');
+    if (rail.__h !== hh) { rail.__h = hh; rail.innerHTML = hh; [].forEach.call(rail.querySelectorAll('button'), function (b) { b.onclick = function () { SHOPC = b.getAttribute('data-c'); shopCats(B); }; }); }
+    secs.forEach(function (e) { var on = SHOPC === 'pkg' ? e.__cat === 'pkg' : e.__cat !== 'pkg'; e.classList.toggle('fxOn', on); });
+    hg.setAttribute('data-c', SHOPC);
+  };
   setInterval(tick, 250);
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#rpgBack'); var rp = $('rpg'); if (b && rp && rp.classList.contains('fx')) setTimeout(function () { var m = $('menu'); if (m && !m.classList.contains('hidden')) open(); }, 120); }, true);
   var GO = {
@@ -91,6 +117,8 @@
     chal: function () { var s = status(); focus('chal', L2('도전 던전 · 최고 ', 'Challenge · best ') + s.chal + L2('층', 'F')); },
     hunt: function () { focus('hunt', L2('사냥터', 'Hunting grounds')); },
     rift: function () { focus('rift', L2('균열 던전', 'Rift Dungeon')); },
+    shop: function () { focus('shop', L2('상점', 'Shop')); },
+    summon: function () { focus('summon', L2('소환', 'Summon')); },
     squad: function () { var b = $('mSq'); if (b) b.click(); },
     arena: function () { var b = $('mArena'); if (b) b.click(); },
     online: function () { var b = $('mOnline'); if (b) b.click(); },
@@ -129,6 +157,29 @@
       '#hub .hb-pv .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0}' +
       '#rpg.fx #rpgTabs,#rpg.fx #rpgDaily,#rpg.fx #rpgM,#rpg.fx #rpgLang{display:none!important}body #rpg.fx #rpgBody{left:0!important}' +
       'body #rpg.fx-hunt #rpgBody{overflow:hidden!important}' +
+      'body #rpg.fx-summon #rpgBody{overflow:hidden!important;display:grid!important;grid-template-columns:clamp(110px,14vw,180px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.4vh,12px) clamp(10px,1.4vw,16px);padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(14px,4vh,24px),env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important}' +
+      '#rpg.fx-summon #rpgBody>div:first-child{grid-column:2;grid-row:1;margin:0!important}#rpg.fx-summon #fxSum{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;gap:6px;order:-1}' +
+      '#fxSum button{all:unset;box-sizing:border-box;cursor:pointer;padding:clamp(7px,2vh,13px) 12px;border-radius:10px;font-weight:800;font-size:clamp(11px,2.6vh,14px);color:#9fb0cc;border:1px solid transparent;position:relative}#fxSum button.on{color:#fff;background:linear-gradient(90deg,rgba(255,209,102,.16),rgba(255,209,102,.03));border-color:rgba(255,209,102,.35)}#fxSum button.on:before{content:"";position:absolute;left:-1px;top:22%;bottom:22%;width:3px;border-radius:3px;background:#ffd166}' +
+      '#rpg.fx-summon .ban{grid-column:2;grid-row:2;display:block!important;min-height:0;margin:0!important}#rpg.fx-summon .ban>.bn:not(.fxOn){display:none!important}' +
+      '#rpg.fx-summon .ban>.bn.fxOn{height:100%;margin:0!important;box-sizing:border-box;border-radius:16px;display:flex!important;flex-direction:column;justify-content:flex-end;gap:clamp(4px,1.2vh,10px);padding:clamp(12px,3vh,26px) clamp(14px,2vw,28px)!important;background:linear-gradient(90deg,rgba(5,8,15,.92) 0%,rgba(5,8,15,.55) 55%,rgba(5,8,15,.2) 100%),var(--art) center/cover!important;border:1px solid rgba(255,209,102,.35)!important}' +
+      '#rpg.fx-summon .ban>.bn.fxOn h3{font-size:clamp(20px,5.4vh,34px)!important;letter-spacing:.04em!important;margin:0!important}#rpg.fx-summon .ban>.bn.fxOn h3:after{display:none!important}#rpg.fx-summon .ban>.bn.fxOn .small{font-size:clamp(11px,2.6vh,14px)!important;max-width:60%;line-height:1.5}' +
+      '#rpg.fx-summon .ban>.bn.fxOn>div:last-child{display:flex;gap:10px;justify-content:flex-end;flex-wrap:nowrap}#rpg.fx-summon .ban>.bn.fxOn button{flex:0 0 auto!important;width:auto!important;padding:clamp(8px,2.4vh,14px) clamp(16px,2.4vw,30px)!important;font-size:clamp(13px,3.2vh,18px)!important;min-width:clamp(110px,14vw,170px)}' +
+      'body #rpg.fx-shop #rpgBody{overflow:hidden!important;padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(14px,4vh,24px),env(safe-area-inset-bottom)) calc(clamp(96px,11vw,150px) + 26px)!important}' +
+      '#fxShop{position:absolute;left:max(12px,env(safe-area-inset-left));top:clamp(6px,1.6vh,12px);bottom:max(clamp(14px,4vh,24px),env(safe-area-inset-bottom));width:clamp(96px,11vw,150px);display:flex;flex-direction:column;gap:6px}' +
+      '#fxShop button{all:unset;box-sizing:border-box;cursor:pointer;padding:clamp(8px,2.2vh,14px) 12px;border-radius:10px;font-weight:800;font-size:clamp(12px,2.8vh,15px);color:#9fb0cc;border:1px solid transparent;position:relative}#fxShop button.on{color:#fff;background:linear-gradient(90deg,rgba(255,209,102,.16),rgba(255,209,102,.03));border-color:rgba(255,209,102,.35)}#fxShop button.on:before{content:"";position:absolute;left:-1px;top:22%;bottom:22%;width:3px;border-radius:3px;background:#ffd166}' +
+      '#rpg.fx-shop .hg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,auto);align-content:start;gap:clamp(6px,1.4vh,12px);height:100%;margin:0!important;max-width:none!important}#rpg.fx-shop .hg>div{display:contents!important}' +
+      '#rpg.fx-shop .hg [data-cat]:not(.fxOn){display:none!important}#rpg.fx-shop .hg [data-cat]{margin:0!important}#rpg.fx-shop .hg h3[data-cat]{display:none!important}' +
+      '#rpg.fx-shop .hg[data-c="pkg"]{grid-template-rows:minmax(0,1fr)}#rpg.fx-shop .hg [data-cat="pkg"]{height:100%;min-height:0;overflow:hidden;display:grid!important;grid-template-columns:38% minmax(0,1fr);gap:10px;padding:clamp(8px,2vh,14px)!important;font-size:clamp(10px,2.3vh,13px)}' +
+      '#rpg.fx-shop [data-cat="pkg"] *{line-height:1.35}#rpg.fx-shop [data-cat="pkg"] img{width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:50% 100%!important;position:static!important}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:only-child{grid-column:1/-1;display:grid!important;grid-template-columns:38% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 10px;min-height:0;height:100%}#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:first-child{grid-row:1/-1;min-height:0;height:100%!important;width:auto!important;margin:0!important}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:nth-child(2){min-height:0;overflow:hidden}#rpg.fx-shop [data-cat="pkg"]>div:only-child>div:nth-child(3){display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child){position:relative;min-height:0;height:100%!important;overflow:hidden;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-end;padding:8px!important}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child)>img{position:absolute!important;inset:0;z-index:0}#rpg.fx-shop [data-cat="pkg"]>div:first-child:not(:only-child)>*:not(img){position:relative;z-index:1}' +
+      '#rpg.fx-shop [data-cat="pkg"]>div:nth-child(2){min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:0!important}#rpg.fx-shop [data-cat="pkg"] ul{margin:0!important;padding-left:16px!important}#rpg.fx-shop [data-cat="pkg"] li{margin:0!important}#rpg.fx-shop [data-cat="pkg"] small{font-size:.85em;opacity:.7}' +
+      '#rpg.fx-shop [data-cat="pkg"] div[style*="font-size:2"],#rpg.fx-shop [data-cat="pkg"] div[style*="font-size:3"]{font-size:clamp(15px,3.6vh,22px)!important}' +
+      '#rpg.fx-shop .hg[data-c="res"]{grid-template-rows:auto auto auto;align-content:start}#rpg.fx-shop .hg [data-cat="ex"]{grid-column:1/-1}#rpg.fx-shop .hg [data-cat="ex"]>div:last-child{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}#rpg.fx-shop .hg [data-cat="note"]{grid-column:1/-1;padding:4px 10px!important;background:none!important;border:0!important;opacity:.7}' +
+      '#rpg.fx-shop .hg [data-cat="gem"],#rpg.fx-shop .hg [data-cat="box"]{padding:clamp(8px,2vh,14px)!important}' +
+      '#rpg.fx-shop .hg [data-cat="gem"]{grid-column:1;grid-row:1}#rpg.fx-shop .hg [data-cat="box"]{grid-column:2;grid-row:1}#rpg.fx-shop .hg [data-cat="ex"]{grid-row:2}#rpg.fx-shop .hg [data-cat="note"]{grid-row:3}' +
+      '#rpg.fx-shop .hg [data-cat="note"]{font-size:clamp(11px,2.4vh,13px)}' +
       'body #rpg.fx-front #rpgBody,body #rpg.fx-chal #rpgBody{overflow:hidden!important;padding:clamp(6px,1.6vh,12px) max(12px,env(safe-area-inset-right)) max(clamp(16px,4.5vh,28px),env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important}' +
       '#rpg.fx-front #frWrap,#rpg.fx-chal #frWrap{height:100%;display:flex;flex-direction:column;gap:8px}#rpg.fx-front #frWrap .frHd,#rpg.fx-chal #frWrap .frHd{display:none!important}' +
       '#rpg.fx-front .frGrid{flex:1;min-height:0;display:grid!important;grid-template-columns:repeat(4,1fr)!important;grid-auto-rows:1fr!important;gap:clamp(6px,1vw,10px)!important;margin:0!important}' +
