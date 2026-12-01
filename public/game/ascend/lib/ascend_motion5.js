@@ -68,6 +68,11 @@
       var hx = u.x + Math.cos(yaw) * 30 - Math.sin(yaw) * 14, hy = u.y + Math.sin(yaw) * 30 + Math.cos(yaw) * 14;
       for (var j = 0; j < (P.big ? 16 : 10); j++) { var b = yaw + (Math.random() - .5) * 1.1, s2 = 260 + Math.random() * 260; part(hx, hy, Math.cos(b) * s2, Math.sin(b) * s2, .22 + Math.random() * .16, j % 3 ? P.col : '#ffffff', 2.6, 52 + Math.random() * 14); }
       if (P.big) { for (var k = 0; k < 30; k++) { var c = k / 30 * 6.283; part(u.x, u.y, Math.cos(c) * 520, Math.sin(c) * 520, .3, P.col, 4, 10); } }
+      // light: the release lights the frame and the ground around it for a moment in the skill's colour; ultimates also kick up
+      // rock chips from under the feet (the explosion engine's pooled debris)
+      var X = window.__xfx && window.__xfx.fx;
+      try { if (window.R3 && R3.flash) R3.flash(hx, 62, hy, P.col, P.big ? 60 : 26, P.big ? .34 : .2); } catch (e) { } /* the renderer's pooled flash lights (high graphics only) */
+      if (X && X.debris && P.big && T) { for (var q = 0; q < 7; q++) { var ra = Math.random() * 6.283, rs = 120 + Math.random() * 160, sz = 5 + Math.random() * 6; X.debris.spawn({ pos: new T.Vector3(u.x + Math.cos(ra) * 30, 4, u.y + Math.sin(ra) * 30), life: .9 + Math.random() * .4, ground: 0, g: 520, vel: new T.Vector3(Math.cos(ra) * rs, 230 + Math.random() * 200, Math.sin(ra) * rs), spin: new T.Vector3(Math.random() * 10, Math.random() * 10, Math.random() * 10), scl: new T.Vector3(sz, sz * .6, sz * .8), color: q % 2 ? 0x7a6e60 : 0x5a524a }, q); } }
     } catch (e) { }
   };
   var ACT = []; var act = function (u) { if (ACT.indexOf(u) < 0) ACT.push(u); };
