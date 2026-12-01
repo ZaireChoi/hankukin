@@ -194,8 +194,8 @@
         var S = new T.Scene(); S.add(new T.HemisphereLight(0xcfe0ff, 0x202030, 1.1)); try { var X = window.__TX; if (X && X.RoomEnvironment) { S.environment = new T.PMREMGenerator(R).fromScene(new X.RoomEnvironment(), .04).texture; S.environmentIntensity = .45; } } catch (e) {} var d = new T.DirectionalLight(0xffffff, 1.9); d.position.set(4, 7, 6); S.add(d); var d2 = new T.DirectionalLight(0x7fd8ff, 1.4); d2.position.set(-6, 4, -5); S.add(d2); var d3 = new T.DirectionalLight(0xffd9a0, .8); d3.position.set(-3, 2, 6); S.add(d3);
         var C = new T.PerspectiveCamera(28, 640 / 860, .1, 100);
         frameModel(i); i.wrap.rotation.y = -(V.face || 0) + .42; S.add(i.wrap); paintAs(k, i);
-        var bb = new T.Box3().setFromObject(i.wrap), h = Math.max(1, bb.max.y - bb.min.y), cy = (bb.max.y + bb.min.y) / 2, dist = (h * .56) / Math.tan(14 * Math.PI / 180);
-        C.position.set(0, cy + h * .04, dist); C.lookAt(0, cy, 0); R.render(S, C);
+        var bb = new T.Box3().setFromObject(i.wrap), h = Math.max(1, bb.max.y - bb.min.y), cy = (bb.max.y + bb.min.y) / 2, dist = (h * .64) / Math.tan(14 * Math.PI / 180);
+        C.position.set(0, cy + h * .02, dist); C.lookAt(0, cy + h * .02, 0); R.render(S, C);
         HERO[k] = R.domElement.toDataURL('image/webp', .9); S.remove(i.wrap);
       } catch (e) {}
       try { if (R) { R.dispose(); R.forceContextLoss(); } } catch (e) {}
