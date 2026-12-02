@@ -82,7 +82,7 @@
     if (epi === 'e_p') { chal.threat = .9; chal.time = 180; }
     try { chal.boss = window.__lsBossPick(epi, idx, last || !!n.boss); } catch (e) { }
     var nm = ''; try { nm = X0.tx(M.n); } catch (e) { }
-    return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05), android: andOf() };
+    return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05), android: andOf(), sk: (window.__skTree && window.__skTree.ls) ? window.__skTree.ls() : null };   /* v5.12: 진화표 효과도 원정 전투로 */
   };
   function LLm(ko, en) { return LL(ko, en); }
 
@@ -100,6 +100,9 @@
   var loadScr = function (c) {
     var OV = S.ov || null; var E = S.E || {}, n = S.n || {}, ch = OV ? OV.ch : E.id === 'e_p' ? 'PROLOGUE' : /^e(\d)$/.test(E.id || '') ? 'CHAPTER 0' + (+E.id.slice(1) + 1) : 'SORTIE';
     var obj = n.x ? txo(n.x) : n.boss ? LL('보스를 쓰러뜨려라', 'Defeat the boss') : LL('전장을 지켜 내라', 'Hold the battlefield');
+    /* v5.12 (테스터 의견): 로딩 화면에 기기에 맞는 조작 안내 한 줄. 폰은 터치 이동·변신 단추부터, PC는 키보드 */
+    var touchDev = (function () { try { return matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window); } catch (e) { return false; } })();
+    var ctl = touchDev ? LL('조작 · 화면 왼쪽을 끌어 이동 · 공격은 자동 · 오른쪽 아래 단추: 변신(F) · 대시 · 기술(E·R) · 필살기(Q)', 'Controls · drag the left side to move · attacks are automatic · bottom-right buttons: transform (F) · dash · skills (E·R) · ultimate (Q)') : LL('조작 · WASD 이동 · 공격은 자동 · Space 대시 · F 변신 · E·R 기술 · Q 필살기', 'Controls · WASD move · attacks are automatic · Space dash · F transform · E·R skills · Q ultimate');
     c.style.cssText += ';align-items:stretch;justify-content:flex-end;gap:0;padding:0;overflow:hidden';
     c.innerHTML = '<style>@keyframes lsbZoom{from{transform:scale(1.04)}to{transform:scale(1.14)}}@keyframes lsbIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes lsbScan{from{background-position:0 0}to{background-position:0 6px}}' +
       '#lsBridge .lb-bg{position:absolute;inset:-4%;background:#05070d center/cover no-repeat;animation:lsbZoom 14s ease-out forwards;filter:saturate(1.1)}#lsBridge .lb-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,5,11,.55) 0%,rgba(3,5,11,.1) 35%,rgba(3,5,11,.7) 70%,rgba(3,5,11,.96) 100%),repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);animation:lsbScan .6s linear infinite}' +
@@ -108,9 +111,10 @@
       '#lsBridge .lb-bt{position:relative;padding:0 max(4vw,22px) max(4.5vh,18px);animation:lsbIn .6s .15s ease both}#lsBridge .lb-tip{font-size:clamp(12px,1.2vw,14.5px);opacity:.88;min-height:2.6em;max-width:780px;line-height:1.45}#lsBridge .lb-tip b{color:#9ff6ff;margin-right:6px;font-weight:800}' +
       '#lsBridge .lb-row{display:flex;align-items:center;gap:12px;margin-top:8px}#lsBridge .lb-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}#lsBridge .lb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7df9ff,#ffd166);box-shadow:0 0 12px rgba(125,249,255,.6);transition:width .35s ease}#lsBridge .lb-st{font:700 12px Rajdhani,"Noto Sans KR",sans-serif;letter-spacing:.12em;min-width:150px;text-align:right;opacity:.8}' +
       '#lsBridge .lb-se{position:absolute;right:max(4vw,22px);bottom:calc(max(4.5vh,18px) + 54px);display:flex;align-items:flex-end;gap:10px;animation:lsbIn .6s .35s ease both;max-width:46vw}#lsBridge .lb-se .pf{width:clamp(54px,7vw,84px);height:clamp(54px,7vw,84px);border-radius:10px;border:1px solid rgba(125,249,255,.5);background:radial-gradient(circle at 50% 30%,#1d3a5c,#0b1426);overflow:hidden;flex:0 0 auto}#lsBridge .lb-se .pf img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(2.6);transform-origin:50% 6%}#lsBridge .lb-se div{padding:8px 12px;border-radius:10px 10px 10px 2px;background:rgba(8,16,30,.82);border:1px solid rgba(125,249,255,.3);font-size:clamp(12px,1.15vw,14px);line-height:1.45}#lsBridge .lb-se small{display:block;color:#7df9ff;font-weight:800;font-size:11px;letter-spacing:.08em;margin-bottom:2px}' +
-      '@media(max-height:480px){#lsBridge .lb-se{display:none}#lsBridge .lb-ob{margin-top:8px}}</style>' +
+      '#lsBridge .lb-mk{width:9px;height:9px;flex:0 0 auto;transform:rotate(45deg);border:2px solid #ff6a5a;box-sizing:border-box}#lsBridge .lb-ct{margin-top:6px;max-width:min(92vw,760px);padding:6px 12px;border-left:3px solid #7df9ff;background:rgba(10,12,20,.6);font:700 clamp(11.5px,1.15vw,14px)/1.45 "Noto Sans KR",sans-serif;color:#dff6ff}' +
+      '@media(max-height:480px){#lsBridge .lb-se{display:none}#lsBridge .lb-ob{margin-top:8px}#lsBridge .lb-ct{margin-top:4px}}</style>' +
       '<div class="lb-bg" style="background-image:url(bg/' + ((OV && OV.bg) || LBG[E.id] || 'space') + '.jpg)"></div><div class="lb-sh"></div>' +
-      '<div class="lb-tp"><div class="lb-ch">' + ch + '</div><div class="lb-ti">' + (OV ? OV.ti : E.t ? txo(E.t).replace(/^[^·]*·\s*/, '') : 'SORTIE') + '</div><div class="lb-pl">' + (E.planet ? txo(E.planet) : '') + '</div><div class="lb-ob">🎯 ' + obj + '</div></div>' +
+      '<div class="lb-tp"><div class="lb-ch">' + ch + '</div><div class="lb-ti">' + (OV ? OV.ti : E.t ? txo(E.t).replace(/^[^·]*·\s*/, '') : 'SORTIE') + '</div><div class="lb-pl">' + (E.planet ? txo(E.planet) : '') + '</div><div class="lb-ob"><i class="lb-mk"></i>' + obj + '</div><div class="lb-ct">' + ctl + '</div></div>' +
       '<div class="lb-se"><span class="pf"><img src="models/portraits/link2.png" alt="" onerror="this.style.display=\'none\'"></span><div><small>SERA · LINK</small>' + LL('링크 연결 중… 조종사, 강하 준비하세요.', 'Linking… Pilot, prepare to drop.') + '</div></div>' +
       '<div class="lb-bt"><div class="lb-tip"></div><div class="lb-row"><div class="lb-bar"><i></i></div><div class="lb-st"></div></div></div>';
     var ti = 0, tip = c.querySelector('.lb-tip'), bar = c.querySelector('.lb-bar i'), stx = c.querySelector('.lb-st');

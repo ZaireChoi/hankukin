@@ -38,6 +38,16 @@
   var cdm = function (k) { var b = 0; try { b = bonus(k, 'cd'); } catch (e) { } return Math.max(.45, (1 - lvOf(k) * .03) * (1 - b)); };
   window.__skA = function () { var lv = lvOf('A'), ev = ST().ev.A, sg = false, sp = 0; try { sg = ksHas('A', 'sig'); sp = bonus('A', 'sp'); } catch (e) { } return { dmg: mult('A') * (sg && ev === 'b' ? 1.2 : 1), cd: cdm('A') * (lv >= 10 ? .8 : 1), r: (1 + lv * .02) * (ev === 'a' ? 1.35 : 1) * (1 + sp), twice: ev === 'b' || sg }; };
   window.__skTree = { total: total, free: free, lvOf: lvOf, mult: mult };
+  /* v5.12 (사용자: 진화표 능력이 원정 전투에도 적용돼야 한다): 라스트 스탠드 엔진으로 넘길 값. 칸 이름표: LS E 스킬 ← Q 갈래, LS R 계열 기술 ← E 갈래, LS Q 필살기 ← R 갈래(+T의 게이지 반환·정지), LS 대시 ← T의 방어·회피·수리 */
+  window.__skTree.ls = function () { try {
+    var S = ST(), base = function (k) { return { dmg: mult(k), cd: cdm(k), crit: bonus(k, 'crit'), boss: bonus(k, 'boss'), exec: ksHas(k, 'exec'), def: bonus(k, 'def'), heal: bonus(k, 'heal'), kheal: bonus(k, 'kheal'), eva: bonus(k, 'eva'), ghost: ksHas(k, 'ghost'), wall: ksHas(k, 'wall'), chg: bonus(k, 'chg') }; };
+    var E = base('Q'); E.stun = Math.min(1, bonus('Q', 'sp') + (S.ev.Q === 'b' ? 1 : 0)); E.chain = ksHas('Q', 'sig');
+    var R = base('E'); R.drain = bonus('E', 'sp') + (S.ev.E === 'b' ? .05 : 0); R.gale = ksHas('E', 'sig') || S.ev.E === 'a';
+    var Q = base('R'); Q.shells = Math.floor(bonus('R', 'sp') + 1e-6) + (ksHas('R', 'sig') ? 4 : 0) + (S.ev.R === 'a' ? 6 : 0); Q.shellMul = ksHas('R', 'sig') ? 1.5 : 1;
+    Q.chg = bonus('R', 'chg') + bonus('T', 'chg') + .016 * lvOf('R'); Q.refund = Math.min(.6, bonus('T', 'sp') + (S.ev.T === 'a' ? .35 : 0)); Q.freeze = ksHas('T', 'sig') ? 1.5 : S.ev.T === 'b' ? 1 : 0;
+    var T = base('T'), D = { def: T.def, heal: T.heal, eva: T.eva, ghost: T.ghost, wall: T.wall };
+    return { E: E, R: R, Q: Q, D: D };
+  } catch (e) { return null; } };
 
   // ---------------------------------------------------------------- battle hooks (my frame only)
   var LAST = { k: null, t: 0 };
