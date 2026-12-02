@@ -27,17 +27,29 @@
   var WMOV = []; var HB = { R: null, L: null };
   var handSet = function (e, side) { var g = e.grip || {}, fx = e.mfx || {}, o = (e.eq && e.eq.o) || {}; return side === 'R' ? [g.wrapR, g.hilt, g.sgun, fx.saber, o.gun] : [g.wrapL, g.blade2, g.palm, e._palmG, o.gun2]; };
   var handMat = function (b) { b.updateMatrixWorld(true); return b.matrixWorld.clone(); };
+  // every weapon model sits loose in the scene and different files place different weapons (sword, mace, gun, palm glow),
+  // so the hand's weapons are found by distance: free objects within half a body height of the hand, not another unit's body
+  var stamp = 0;
+  var nearHands = function (e, B) {
+    var sc = e.root.parent; if (!sc) return null; var H = (e.wg && e.wg.H) || 90, lim = H * .5, R = window.R3, roots = new Set();
+    if (R && R.units) R.units.forEach(function (x) { if (x && x.root) roots.add(x.root); });
+    var hr = new T.Vector3(), hl = new T.Vector3(), p = new T.Vector3(); if (B.RightHand) B.RightHand.getWorldPosition(hr); if (B.LeftHand) B.LeftHand.getWorldPosition(hl);
+    var out = { R: handSet(e, 'R').slice(), L: handSet(e, 'L').slice() };
+    for (var i = 0; i < sc.children.length; i++) { var c = sc.children[i]; if (!c.visible || roots.has(c) || c.isLight || c.isPoints || c.isInstancedMesh) continue; c.getWorldPosition(p); var dr = B.RightHand ? p.distanceTo(hr) : 1e9, dl = B.LeftHand ? p.distanceTo(hl) : 1e9; if (Math.min(dr, dl) > lim) continue; if (c === (R && R.envG) || c === (R && R.mg)) continue; if (!c.__sz5) { try { var bx = new T.Box3().setFromObject(c), sz = new T.Vector3(); bx.getSize(sz); c.__sz5 = Math.max(sz.x, sz.y, sz.z) || 1; } catch (er) { c.__sz5 = 1e9; } } if (c.__sz5 > H * 1.5) continue; (dr <= dl ? out.R : out.L).push(c); }
+    return out;
+  };
   var followHands = function (e, B, before) {
     var M = new T.Matrix4(), P = new T.Vector3(), Qx = new T.Quaternion(), S = new T.Vector3(), Qd = new T.Quaternion();
     ['R', 'L'].forEach(function (s) { var hb = B[s === 'R' ? 'RightHand' : 'LeftHand'], b0 = before[s]; if (!hb || !b0) return; hb.updateMatrixWorld(true);
       M.copy(hb.matrixWorld).multiply(new T.Matrix4().copy(b0).invert()); M.decompose(P, Qd, S); if (P.lengthSq() < 1e-4 && Math.abs(Qd.w) > .99999) return;
-      handSet(e, s).forEach(function (w) { if (!w || !w.isObject3D || !w.visible || !w.parent || w.parent !== e.root.parent) return; WMOV.push([w, w.position.clone(), w.quaternion.clone()]); w.position.applyMatrix4(M); w.quaternion.premultiply(Qd); w.updateMatrixWorld(true); }); });
+      (before.near && before.near[s] || handSet(e, s)).forEach(function (w) { if (!w || !w.isObject3D || !w.visible || !w.parent || w.parent !== e.root.parent || w.__wm5 === stamp) return; w.__wm5 = stamp; WMOV.push([w, w.position.clone(), w.quaternion.clone()]); w.position.applyMatrix4(M); w.quaternion.premultiply(Qd); w.updateMatrixWorld(true); }); });
   };
   var post = function (e, m, u, dt) {
     if (!u || u.dead || !m || !m.obj || !init()) return;
     var hr = u._hr5, cs = u._cs5; if (!hr && !cs) return;
     var B = bonesOf(m); if (!B) return;
     try { e.root.updateMatrixWorld(true); } catch (er) { } var before = { R: B.RightHand ? handMat(B.RightHand) : null, L: B.LeftHand ? handMat(B.LeftHand) : null };
+    stamp++; try { before.near = nearHands(e, B); } catch (er) { }
     var yaw = (e && e.byaw != null) ? e.byaw : (u.a || 0), fwd = V1.set(Math.cos(yaw), 0, Math.sin(yaw)), right = new T.Vector3(-fwd.z, 0, fwd.x);
     var sp = B.Spine || B.Spine01, sp2 = B.Spine01 || B.Spine02, hd = B.Head;
     // ---- (1) hit reaction ----
