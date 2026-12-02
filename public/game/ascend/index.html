@@ -13,7 +13,30 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="HANKUKIN PLAY"><meta property="og:title" content="ASCEND · Sci-fi battlefield with AI soldiers">
 <meta property="og:description" content="From a lone soldier to a battlefield hero. AI soldiers fill the field, invite friends with a 6-digit room code. Free, no install."><meta property="og:image" content="https://www.hankuk-in.com/game/ascend/og.jpg"><meta property="og:url" content="https://www.hankuk-in.com/game/ascend/">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#04070e">
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script>/* v4.98: matchMedia() was asked again for every particle and every input read (the same question, thousands of times a second in a big fight). The answer object updates itself, so one object per question is enough. */(function(){try{var mm=window.matchMedia;if(!mm||mm.__memo)return;var C={};var f=function(q){return C[q]||(C[q]=mm.call(window,q));};f.__memo=1;window.matchMedia=f;}catch(e){}})();</script>
+<script>/* v4.98b: one schedule for all repeating timers.
+ About 190 setInterval timers were running, each waking the browser on its own. They now sit in one table driven by a single
+ timer (every 25 ms). Each job still runs at its own period. During a battle the table spends at most 4 ms per turn and carries
+ the rest over to the next turn, so timer work can no longer pile up inside one frame. Time spent per job is recorded
+ (window.__sched.top()) and shown in the diagnostics screen. Off switch: add ?notimers=1 to the address. */
+(function(){try{if(window.__sched||/[?&]notimers=1/.test(location.search))return;
+var si=window.setInterval,ci=window.clearInterval,ct=window.clearTimeout,J={},order=[],dirty=false,seq=1e9,cur=0,started=false,ticks=0,carried=0;
+var now=function(){return performance.now();};
+var busy=function(){try{return typeof G!=='undefined'&&!!G&&!G.over&&!G.paused&&!document.hidden;}catch(e){return false;}};
+var tick=function(){ticks++;if(dirty){order=Object.keys(J);dirty=false;}var n=order.length;if(!n)return;var t0=now(),lim=busy()?4:12,i=0;
+ for(;i<n;i++){var k=order[(cur+i)%n],j=J[k];if(!j)continue;var t=now();if(t<j.next)continue;if(t-t0>lim){carried++;break;}
+  j.next=t+j.ms;try{j.f.apply(window,j.a);}catch(e){j.err=(j.err||0)+1;if(j.err<3)try{console.error(e);}catch(x){}}
+  var d=now()-t;j.n++;j.cost+=d;if(d>j.max)j.max=d;}
+ cur=(cur+i)%n;};
+window.setInterval=function(f,ms){if(typeof f!=='function')return si.apply(window,arguments);ms=Math.max(16,+ms||0);var id=++seq;
+ J[id]={f:f,ms:ms,next:now()+ms,n:0,cost:0,max:0,a:arguments.length>2?Array.prototype.slice.call(arguments,2):[],src:''};dirty=true;
+ if(!started){started=true;si.call(window,tick,25);}return id;};
+var clr=function(nat){return function(id){if(id!=null&&J[id]){delete J[id];dirty=true;return;}return nat.call(window,id);};};
+window.clearInterval=clr(ci);window.clearTimeout=clr(ct);
+window.__sched={jobs:J,count:function(){return Object.keys(J).length;},stat:function(){return {jobs:Object.keys(J).length,ticks:ticks,carried:carried};},
+ top:function(n){return Object.keys(J).map(function(k){var j=J[k];return {ms:j.ms,runs:j.n,total:+j.cost.toFixed(1),max:+j.max.toFixed(1),fn:String(j.f).replace(/\s+/g,' ').slice(0,90)};}).sort(function(a,b){return b.total-a.total;}).slice(0,n||8);}};
+}catch(e){}})();</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -219,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v4.97</div>
+   <div class="ver"><i></i>ASCEND · v4.98</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -354,7 +377,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
 <div id="rotateHint"><div class="ph"></div><div id="rhTxt"></div><button id="rhSkip"></button></div>
 <div id="toast" style="opacity:0"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
 <script>
 'use strict';
 // ================= UTIL =================
@@ -681,7 +704,7 @@ function defProfile(){return{ver:2,name:'',rank:0,merit:0,skills:{},ch:{col:'#4d
 function loadP(){try{const p=JSON.parse(localStorage.getItem(PKEY));if(p&&p.ver===2)return Object.assign(defProfile(),p);}catch(e){}
  const d=defProfile();try{const o=JSON.parse(localStorage.getItem('ascend_profile_v1'));if(o&&o.name){d.name=o.name;d.st=Object.assign(d.st,o.st||{});d.rank=clamp(Math.floor((o.lvl||1)/2),0,6);d.migr=1;}}catch(e){}return d;}
 let P=loadP();
-function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P));}catch(e){}}
+function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P));}catch(e){/* v4.98: a failed save is counted and handled in lib/ascend_ship.js (it used to vanish silently) */window.__saveFail=(window.__saveFail||0)+1;window.__saveErr=String(e).slice(0,160);}}
 LANG=P.lang||((navigator.language||'ko').toLowerCase().startsWith('ko')?'ko':'en');
 const spentPts=sk=>Object.values(sk||{}).reduce((a,b)=>a+b,0);
 const freePts=()=>P.rank-spentPts(P.skills);
@@ -781,7 +804,8 @@ function spawnUnit(s,cls,sp,opt){const c=CL[cls],sq=s.leader?((s.leader.skills||
  for(const k of TIMERS)if(k!=='spawnProt')u[k]=0;
  G.units.push(u);s.unit=u;s.cls=cls;if(s===G.local){P.lastCls=cls;hide('#deploy');}
  return u;}
-function spawnMinion(owner,cls,x,y,ttl,z){const os=owner.slot;const ms={sid:os.sid,kind:'drone',name:os.name,team:owner.team,skills:os.skills,ownerSlot:os.ownerSlot||os,ch:os.ch,rank:0,wsel:{}};
+/* v4.98b: the 'enemy strike team' and 'enemy reinforcements' events (lib/ascend_tension*.js) hand over a team slot, not a unit; that threw here every time, so those events never happened. A slot is accepted now. __huntRoom keeps the hunters that are alive at once to 6 (3 on phones). */window.__huntRoom=function(){try{let n=0;for(const e of G.units)if(e._hunt&&e.drone&&!e.dead)n++;return n<(window.__phone?3:6);}catch(e){return true;}};
+function spawnMinion(owner,cls,x,y,ttl,z){const os=owner.slot||owner;if(owner.a==null)owner={slot:os,team:owner.team,a:0,aa:0,z:0};const ms={sid:os.sid,kind:'drone',name:os.name,team:owner.team,skills:os.skills,ownerSlot:os.ownerSlot||os,ch:os.ch,rank:0,wsel:{}};
  const u=spawnUnit(ms,cls,null,{x:clamp(x,20,WW-20),y:clamp(y,20,WH-20),z:z!=null?z:owner.z});u.drone=true;u.ttl=ttl;u.spawnProt=.3;u.a=owner.a;u.aa=owner.aa;return u;}
 const isLocal=s=>s&&G&&(s===G.local||s.ownerSlot===G.local);
 const coreVuln=team=>(G&&G.inv&&team===1)?G.inv.act>=3:G.pts.filter(p=>p.owner===1-team).length>=(MAP.coreNeed||2);
@@ -1679,7 +1703,7 @@ let last=performance.now(),rafAt=performance.now();
 function loop(now){rafAt=performance.now();const rdt=Math.min(.2,(now-last)/1000);const dt=Math.min(.05,rdt);last=now;const ts=now/1000;
  if(window.THREE&&!R3.ready&&!R3.failed&&R3.init)R3.init();
  const want3=use3D();if(want3!==loop.s3){loop.s3=want3;$('#gl').style.display=want3?'block':'none';}
- try{if(!G&&want3){if(typeof lobbyCovered==='function'&&lobbyCovered()){if(R3.g)R3.clearMatch();}else R3.menu(dt,ts);ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}else if(G){if(G.client)clientStep(dt);else if(!G.paused){const ns=Math.max(1,Math.ceil(rdt/.05-1e-6));for(let i=0;i<ns;i++)step(rdt/ns);updDeployTimer();}render(dt,ts);if(G.client){const z=cam.z*DPR;ctx.setTransform(z,0,0,z,DPR*VW/2-cam.x*z,DPR*VH/2-cam.y*z);renderClientExtras();}}else renderMenuBg(dt,ts);}catch(e){console.error(e);window.__lastErr=String(e&&e.stack||e);}
+ try{if(!G&&want3){if(typeof lobbyCovered==='function'&&lobbyCovered()){if(R3.g)R3.clearMatch();}else R3.menu(dt,ts);ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}else if(G){if(G.client)clientStep(dt);else if(!G.paused){/* v4.98: at most 2 sim steps a frame (was up to 4): below 20 fps the game now runs a little slower instead of spiralling into even slower frames */const sdt=Math.min(rdt,.1),ns=Math.max(1,Math.ceil(sdt/.05-1e-6));for(let i=0;i<ns;i++)step(sdt/ns);updDeployTimer();}render(dt,ts);if(G.client){const z=cam.z*DPR;ctx.setTransform(z,0,0,z,DPR*VW/2-cam.x*z,DPR*VH/2-cam.y*z);renderClientExtras();}}else renderMenuBg(dt,ts);}catch(e){console.error(e);window.__lastErr=String(e&&e.stack||e);}
  requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 let bgLast=performance.now();
@@ -1693,6 +1717,7 @@ window.__ascend={get G(){return G;},P:()=>P,NET,startMatch,step:dt=>step(dt),lea
 (function(){
 const R=R3;let T=null;
 const ORB={1:['#ffb060',4.5],4:['#ffb060',6.5],5:['#ff8a3d',3.2],6:['#fff1c8',4],7:['#7df9ff',5],8:['#ffcf70',3.6],9:['#ffe066',5],10:['#f0b3ff',11],13:['#fff1c8',3],15:['#d9a6ff',6.5]};
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'TRC',{configurable:true,get(){try{return TRC;}catch(e){}}});}catch(e){}
 const TRC={0:['#ffe3a0',16,1.1],2:['#ffffff',48,1],3:[null,54,4.6],11:['#7df9ff',18,1.5],12:['#ffd27a',10,.9],14:['#bff6ff',64,1.6],16:['#ffb36b',7,1.3]};
 const _cc={};function colRGB(s){let c=_cc[s];if(c)return c;let r=1,g=1,b=1,a=1;if(s[0]==='#'){const n=parseInt(s.slice(1,7),16);r=(n>>16)/255;g=(n>>8&255)/255;b=(n&255)/255;}else{const m=s.match(/[\d.]+/g);if(m){r=m[0]/255;g=m[1]/255;b=m[2]/255;a=m[3]!=null?+m[3]:1;}}c=[r,g,b,a];_cc[s]=c;return c;}
 const SPECIAL={ring:1,nuke:1,emp:1,heal:1,tele:1,shield:1};
@@ -1770,7 +1795,7 @@ R.buildWorld=function(){const S=this.scene;
  {const n=1800,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*6.283,y=Math.random()*.93+.07,rr=Math.sqrt(1-y*y);pos[i*3]=Math.cos(a)*rr*14000;pos[i*3+1]=y*14000;pos[i*3+2]=Math.sin(a)*rr*14000;}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));skyG.add(new T.Points(g,new T.PointsMaterial({color:0xdde6ff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:.9})));}
  {const n=1600,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*6.283,y=-Math.random()*.98,rr=Math.sqrt(1-y*y);pos[i*3]=Math.cos(a)*rr*14000;pos[i*3+1]=y*14000;pos[i*3+2]=Math.sin(a)*rr*14000;}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));this.starsLow=new T.Points(g,new T.PointsMaterial({color:0xdde6ff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));skyG.add(this.starsLow);}
  {const pg=new T.Group();const pt=this.tex(512,256,(g,w,h)=>{for(let y=0;y<h;y++){const v=Math.sin(y*.07)*.5+.5,v2=Math.sin(y*.023+1)*.5+.5;g.fillStyle=`rgb(${Math.round(110+v*70)},${Math.round(70+v2*50)},${Math.round(130+v*60)})`;g.fillRect(0,y,w,1);}});
-  const pl=new T.Mesh(new T.SphereGeometry(1800,48,32),new T.MeshStandardMaterial({map:pt,roughness:1,fog:false}));pg.add(pl);const rg=new T.Mesh(new T.RingGeometry(2300,3700,96),new T.MeshBasicMaterial({color:0xffd8b0,transparent:true,opacity:.3,side:T.DoubleSide,fog:false}));rg.rotation.x=-1.2;pg.add(rg);
+  const pl=new T.Mesh(new T.SphereGeometry(1800,48,32),new T.MeshStandardMaterial({map:pt,roughness:1,fog:false,emissive:0xffffff,emissiveMap:pt,emissiveIntensity:.34}));/* v4.98: the unlit half of the ringed planet was pure black (the 'black ball in the sky' seen over the hills); its night side now keeps a dim picture of itself */pg.add(pl);const rg=new T.Mesh(new T.RingGeometry(2300,3700,96),new T.MeshBasicMaterial({color:0xffd8b0,transparent:true,opacity:.3,side:T.DoubleSide,fog:false}));rg.rotation.x=-1.2;pg.add(rg);
   pg.position.set(6000,4600,-9500);skyG.add(pg);this.planet=pg;
   const neb=new T.Sprite(new T.SpriteMaterial({map:this.radTex([[0,'rgba(190,110,255,.55)'],[.5,'rgba(90,60,200,.2)'],[1,'rgba(0,0,0,0)']]),fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));neb.scale.set(9000,6000,1);neb.position.set(-7000,5200,-8000);skyG.add(neb);
   const neb2=new T.Sprite(new T.SpriteMaterial({map:this.radTex([[0,'rgba(80,200,255,.4)'],[.5,'rgba(40,90,200,.15)'],[1,'rgba(0,0,0,0)']]),fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));neb2.scale.set(11000,7000,1);neb2.position.set(5000,-5200,7000);skyG.add(neb2);this.neb2=neb2;}
@@ -3677,6 +3702,7 @@ const rn=r=>tx(RAR[r]);
 const TH='models/thumbs/';
 // ---------- catalogs ----------
 window.__NEWMECH={fed_leg_astra:'m_guardian',fed_hero_longshot:'m_ranger',fed_hero_bastion:'m_guardian',fed_hero_atlas:'m_wizard',fed_hero_mortar:'m_artillery',fed_leg_orion:'m_striker',fed_leg_tempest:'m_wizard',fed_myth_libertas:'mech_leg',emp_leg_aurelian:'mech_leg',emp_myth_sol:'mech_leg',emp_hero_lancer:'m_sky',emp_mp_assault:'mech4',emp_mp_heavy:'m_titan',emp_mp_artillery:'m_artillery',emp_hero_archer:'m_ranger',emp_hero_inquisitor:'m_samurai',emp_hero_herald:'m_wizard',emp_leg_valerian:'mech4',emp_leg_gravis:'m_titan',alp_leg_aeon:'m_origin',alp_hero_prism:'m_guardian',alp_hero_seeker:'m_sky',alp_hero_oracle:'m_wizard',alp_hero_glyph:'m_guardian',alp_leg_solaris:'m_origin',alp_myth_genesis:'mech_leg',omg_leg_nocturne:'m_phantom',omg_hero_venom:'m_phantom',omg_hero_wraith:'m_phantom',omg_hero_crusher:'m_titan',omg_hero_hive:'m_wizard',omg_leg_warlord:'m_samurai',omg_myth_eclipse:'mech_leg'};
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'MECHS',{configurable:true,get(){try{return MECHS;}catch(e){}}});}catch(e){}
 const MECHS={
  saber0:{n:{ko:'AX-00 세이버',en:'AX-00 Saber'},r:0,ty:{ko:'기본형 · 시작 기체',en:'Basic · starter'},hp:1,dmg:1.15,spd:1,cd:1,mdl:'mech3',tint:.3},
  mech3:{n:{ko:'AX-01 세이버 「불사조」',en:'AX-01 Saber “Phoenix”'},r:2,ty:{ko:'균형형',en:'Balanced'},hp:1,dmg:1,spd:1,cd:1},
@@ -3772,6 +3798,7 @@ function mkItem(r,slot,sub){slot=LEGACY[slot]||slot;if(!slot||!SLOTS[slot]){slot
 function itemMigrate(r){if(r.itv2)return;r.itv2=1;for(const it of r.inv||[]){const ns=LEGACY[it.slot];if(!ns)continue;it.slot=ns;const sb=pick(SUBS[ns]);it.sub=sb[0];it.st=sb[2];const nm=sb[1].split('|');it.n={ko:PRE[it.r][0]+' '+nm[0],en:PRE[it.r][1]+' '+nm[1]};if(sb[2]==='none')it.v=0;}const e2={};for(const[k,v]of Object.entries(r.eq||{}))e2[LEGACY[k]||k]=v;r.eq=e2;}
 function applySt(s,st,v){if(st==='cd')s.cd*=1-v;else if(st==='taken')s.taken*=1-v;else if(st==='crit')s.crit+=v;else if(st==='regen')s.regen+=v;else if(st!=='none'&&s[st]!=null)s[st]*=1+v;}
 const eqIt=(r,sl)=>r.inv.find(i=>i.id===r.eq[sl]);
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'arkLook',{configurable:true,get(){try{return arkLook;}catch(e){}}});}catch(e){}
 function arkLook(){const r=R();const g=sl=>{const it=eqIt(r,sl);return it?it:null;};const mel=g('mel'),rng=g('rng'),p=g('paint'),t=g('trail'),a=g('aura');return{melSub:mel?mel.sub:'sword',rngSub:rng?rng.sub:null,paintCol:p&&p.col,trailCol:t&&t.col,auraCol:a&&a.col,shldSub:(g('shld')||{}).sub,lskSub:(g('lsk')||{}).sub,mindSub:(g('mind')||{}).sub};}
 // starter pack (fixed contents, once per account)
 const STARTER={price:3900,items:[['mel',3,'glaive'],['rng',3,'power'],['shld',2,'m'],['paint',2,'p5'],['trail',2,'t1']],shards:3000,cred:3000,link:'a_fire',xpDays:3};
@@ -4098,6 +4125,12 @@ function hangarPreview(){let cv=$('#hgPrev');if(cv&&HP.r&&HP.cv&&HP.cv!==cv){try
  if(!ok)setTimeout(()=>{if(!isHidden('#rpg')&&tab==='hangar')hangarPreview();},700);}
 // summon
 let lastPull=null;
+/* v4.98 fix: summon tickets (weekly boss S reward) could never be spent. The ticket row lived in lib/ascend_boss.js, which cannot see
+   renderSummon from outside this block ("renderSummon is not defined", swallowed), so the row was never drawn. It is drawn here now. */
+{const _rsT=renderSummon;renderSummon=function(B){_rsT(B);try{const r=R();if(!r||!(r.sumTicket>0))return;const d=document.createElement('div');d.className='epi';d.style.cssText='margin:0 0 12px;border:1px solid rgba(185,214,230,.4);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+ d.innerHTML='<b style="flex:1;min-width:160px">'+L('소환권 ','Summon tickets ')+r.sumTicket+L('장','')+'</b>'+[['mech',L('기동전사','Mech')],['link',L('안드로이드','Android')]].filter(x=>BANNERS[x[0]]).map(x=>'<button class="pri" data-tk="'+x[0]+'" data-n="1">'+x[1]+' 1'+L('회','x')+'</button>'+(r.sumTicket>=10&&!BANNERS[x[0]].no10?'<button class="pri" data-tk="'+x[0]+'" data-n="10">'+x[1]+' 10'+L('회','x')+'</button>':'')).join('');
+ B.insertBefore(d,B.firstChild);
+ d.querySelectorAll('[data-tk]').forEach(el=>{el.onclick=()=>{const rr=R();const b=el.dataset.tk,n=+el.dataset.n;if(!rr||(rr.sumTicket||0)<n)return;const cur=BANNERS[b].cur||'shards';const cost=BANNERS[b].cost*(n===10?9:1);rr[cur]=(rr[cur]||0)+cost;let out=null;try{out=pull(b,n);}catch(e){}if(out){rr.sumTicket-=n;lastPull=out;}else{rr[cur]-=cost;}try{saveP();}catch(e){}render();};});}catch(e){window.__tkErr=String(e);}};}
 // v3.48: one Summon page (frames · androids · weapons & drones · skills). The odds live behind one "odds" button that lists every banner.
 function oddsHtml(){const grade=(B2)=>'<table class="rt" style="margin-top:8px"><tr>'+RAR.slice(0,B2.myth?6:5).map(x=>'<th style="color:'+x.c+'">'+tx(x)+'</th>').join('')+'</tr><tr>'+(B2.myth?B2.rates.slice(0,4).concat([+(B2.rates[4]-B2.myth).toFixed(2),B2.myth]):B2.rates).map(v=>'<td>'+v+'%</td>').join('')+'</tr></table>';
  const per=(cat,B2)=>{let o='';for(let g=0;g<(B2.myth?6:5);g++){const pool=Object.keys(cat).filter(k=>cat[k].r===g&&!cat[k].god);if(!pool.length)continue;const gr=g===5?B2.myth:g===4?(B2.rates[4]-(B2.myth||0)):B2.rates[g];for(const k of pool)o+='<span style="color:'+RAR[g].c+'">'+tx(cat[k].n)+'</span> '+(gr/pool.length).toFixed(4)+'%<br>';}return o;};
@@ -4131,6 +4164,7 @@ const CAST=[
  {k:'arkos',img:'omega',n:K('오메가 군주 아르코스','Omega Lord Arkos'),role:K('오메가 지배권의 군주','Sovereign of the Omega Dominion'),d:K('알파의 두 번째 피조물. 정화 계획을 알아내고 살아남기 위해 먼저 칼을 들었다.','Alpha\'s second creation. He discovered the Purification Protocol and drew the blade first to survive.')},
  {k:'igni',img:'a_fire',n:K('이그니','Igni'),role:K('불꽃형 링크','Fire LINK'),d:K('이그니스 용암 지대에서 깨어난 열혈 안드로이드. 바이커 재킷과 붉은 부츠가 트레이드마크.','A hot-blooded android awakened in the lava fields of Ignis. Biker jacket and red boots are her trademark.')},
  {k:'frost',img:'a_ice',n:K('프로스트','Frost'),role:K('얼음형 링크','Ice LINK'),d:K('니브의 얼음 연구소에 봉인되어 있던 안드로이드. 하얀 군용 외투를 단정하게 여민다.','An android sealed in Niv\'s ice lab. She keeps her white military greatcoat neatly fastened.')}];
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'MONS',{configurable:true,get(){try{return MONS;}catch(e){}}});}catch(e){}
 const MONS={
  zling:{b:'zling',th:'zling',f:'zeta',n:K('제타 워리어','Zeta Warrior'),hab:K('전 지역','Everywhere'),w:K('범위 공격','Splash damage'),hp:1,d:K('칼날 다리로 돌진하는 제타의 기본 보병. 떼로 몰려온다.','Basic Zeta infantry that charges on scythe legs, always in swarms.')},
  zspit:{b:'zspit',th:'zspit',f:'zeta',n:K('산성 스피터','Acid Spitter'),hab:K('전 지역','Everywhere'),w:K('근접 돌격','Close assault'),hp:1,d:K('멀리서 산성 덩어리를 뱉는 사격형 제타.','A ranged Zeta that spits globs of acid.')},
@@ -4378,7 +4412,7 @@ const VNSPR=new Set(['sera','luna','astra','hayun','minjae','seraphine','reinhar
 @media(max-width:700px){.vnA{height:96vh;bottom:-14vh}}`;document.head.appendChild(css);
  const D=$('#rpgDlg');const cast=document.createElement('div');cast.id='vnCast';D.insertBefore(cast,$('#vnTitle'));}
 VN.actors=[];
-function vnActorEl(who){const d=document.createElement('div');d.className='vnA';const src=k=>'models/vn/'+who+'_'+k+'.webp';d.innerHTML=`<div class="bd"><img class="b" src="${src('base')}"><img class="t" src="${src('talk')}"><img class="k" src="${src('blink')}"><img class="m" src="${src('serious')}" onerror="this.remove()"></div>`;$('#vnCast').appendChild(d);return d;}
+/* v4.98b: no character has a 'serious' face file yet, so every character on screen cost one failed download. List a name in window.__VN_SERIOUS={hq:1} once models/vn/<name>_serious.webp exists. */function vnActorEl(who){const d=document.createElement('div');d.className='vnA';const src=k=>'models/vn/'+who+'_'+k+'.webp';d.innerHTML=`<div class="bd"><img class="b" src="${src('base')}"><img class="t" src="${src('talk')}"><img class="k" src="${src('blink')}">${(window.__VN_SERIOUS&&window.__VN_SERIOUS[who])?`<img class="m" src="${src('serious')}" onerror="this.remove()">`:''}</div>`;$('#vnCast').appendChild(d);return d;}
 function vnLayout(){const live=VN.actors.filter(a=>!a.out);const narrow=innerWidth<700;if(live.length===1){live[0].x=narrow?50:50;}else if(live.length>=2){live[0].x=narrow?30:27;live[1].x=narrow?70:73;}for(const a of live){a.el.style.left=a.x+'%';}}
 function vnCast(who){for(const a of VN.actors)a.talk=false;if(!VNSPR.has(who))return null;let a=VN.actors.find(x=>x.who===who&&!x.out);
  if(!a){const live=VN.actors.filter(x=>!x.out);if(live.length>=2){const old=live.find(x=>x.who!==VN.lastWho)||live[0];vnOut(old);}a={who,el:vnActorEl(who)};const side=VN.actors.filter(x=>!x.out);VN.actors.push(a);
@@ -5697,6 +5731,7 @@ const AR_LANES={top:[[600,1450],[720,420],[4480,420],[4600,1450]],mid:[[620,1600
 const AR_FORT={top:[[700,1050],[1700,420]],mid:[[1250,1600],[1950,1600]],bot:[[700,2150],[1700,2780]]};
 /* v3.54: neutral camps are the rigged humanoid bosses (natural motion): our side and the enemy side each have their own, the river has raiders and the epic is the knight commander */
 const AR_CAMPS=[{x:1350,y:950,m:['H:halpha']},{x:1350,y:2250,m:['H:hpriest']},{x:3850,y:950,m:['H:hpriest2']},{x:3850,y:2250,m:['H:oknight']},{x:2600,y:1000,m:['H:pboss','H:pgunner']},{x:2600,y:2200,m:['H:arkc'],epic:1}];
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'arOn',{configurable:true,get(){try{return arOn;}catch(e){}}});}catch(e){}
 const arOn=()=>!!(G&&G.arena);
 const mirX=(p,t)=>t===0?p:[WW-p[0],p[1]];window.__AR={LANES:AR_LANES,FORT:AR_FORT,CAMPS:AR_CAMPS,mirX:mirX,hero:(u)=>heroInput(u)};
 // ---------- roles ----------
@@ -6191,6 +6226,7 @@ function rotW(b,q){b.parent.getWorldQuaternion(MOTV.q2);b.getWorldQuaternion(MOT
 function boneDir(b,ch,out){b.getWorldPosition(MOTV.c);ch.getWorldPosition(out);return out.sub(MOTV.c).normalize();}
 // swing a limb so it moves toward world direction `side` by angle
 function swing(b,ch,side,ang){if(!b||!ch||!ang)return;const d=boneDir(b,ch,MOTV.d);const n=MOTV.b.copy(d).cross(side);if(n.lengthSq()<1e-6)return;n.normalize();rotW(b,new window.THREE.Quaternion().setFromAxisAngle(n,ang));}
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'motBones',{configurable:true,get(){try{return motBones;}catch(e){}}});Object.defineProperty(window,'rotW',{configurable:true,get(){return function(b,q){motInit();return rotW(b,q);};}});}catch(e){}
 function motBones(m){if(m._mb!==undefined)return m._mb;const B={};m.obj.traverse(o=>{if(o.isBone)B[o.name]=o;});m._mb=B.Hips&&B.Head&&B.LeftUpLeg&&B.RightUpLeg?B:null;return m._mb;}
 function motPost(e,m,u,dt){if(!motInit())return;const B=motBones(m);m.wrap.rotation.z=0;m.wrap.rotation.x=0;if(!B)return;const M=window.__MOT;
  m.obj.updateMatrixWorld(true);
@@ -6510,7 +6546,7 @@ function scorchMark(x,y,a,len,hot){/* v3.83 (manager 22-3): glowing ground slash
 
 // ================= v3.7c : performance — simplify heavy Meshy meshes at load (meshoptimizer), fewer props on phones; no getting stuck in terrain =================
 {const Q=[];let MS=null,busy=false;const phone=()=>!!window.__phone||((window.matchMedia&&matchMedia('(pointer:coarse)').matches));
- const capOf=(f,skinned,tris)=>{const ph=phone();const mech=/^(mech|m_|a_|god|omega|link|g\d_|c_boss|h_|o_knight|fed_|emp_|alp_|omg_|saber|fb_|w_)/.test(f);/* v3.71: the newer frames (fed_/emp_/alp_/omg_...) were treated as small props and cut to 1,800 triangles on phones - invisible */if(skinned)return mech?(ph?9000:16000):(ph?3500:6000);if(tris>30000)return ph?2500:4500;return ph?700:1200;};
+ const capOf=(f,skinned,tris)=>{const ph=phone();const mech=/^(mech|m_|a_|god|omega|link|g\d_|c_boss|h_|o_knight|fed_|emp_|alp_|omg_|saber|fb_|w_)/.test(f);/* v3.71: the newer frames (fed_/emp_/alp_/omg_...) were treated as small props and cut to 1,800 triangles on phones - invisible *//* v4.98: fed_trooper / emp_officer ... are foot soldiers, not frames: 16,000 triangles each (x40 on screen) was most of the triangle load */const inf=/^(fed|emp|alp|omg)_(trooper|female|officer)/.test(f)||/^(robo|sentry|zling|zroach|zspit|zbane|zlurk)/.test(f);if(skinned&&inf)return ph?1500:2600;if(skinned)return mech?(ph?9000:16000):(ph?3500:6000);if(tris>30000)return ph?2500:4500;return ph?700:1200;};
  async function run(){if(busy)return;busy=true;try{if(!MS){const mod=await import(new URL('lib/meshopt_simplifier.module.js',document.baseURI).href);MS=mod.MeshoptSimplifier;await MS.ready;}
   while(Q.length){await new Promise(r=>setTimeout(r,24));const [f,scene]=Q.shift();let skinned=false;scene.traverse(o=>{if(o.isSkinnedMesh)skinned=true;});let total=0;const meshes=[];scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.index){meshes.push(o);total+=o.geometry.index.count/3;}});const cap=capOf(f,skinned,total);if(total<=cap*1.15)continue;const ratio=cap/total;
    for(const o of meshes){const g=o.geometry;if(g.userData.simp||!g.attributes.position||!g.index)continue;/* v3.64: compressed (quantized) models are simplified too - skipping them left every slimmed infantry/boss at full triangle count */g.userData.simp=1;const pa=g.attributes.position;const n=pa.count;const pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=pa.getX(i);pos[i*3+1]=pa.getY(i);pos[i*3+2]=pa.getZ(i);}
@@ -6614,6 +6650,7 @@ setInterval(()=>{try{const a=document.getElementById('hgAuto');if(a&&!document.g
 
 
 // ================= v3.8 : every frame plays differently — passives, Q/E/R kits, melee weapon styles with visible swings, slash waves =================
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'MSTYLE',{configurable:true,get(){try{return MSTYLE;}catch(e){}}});}catch(e){}
 const MSTYLE={
  saber:{rate:.36,mult:[2.4,2.6,4.4],range:210,arc:1.15,len:1,wid:1,col:0xff5ad8,wave:1},
  twin:{rate:.24,mult:[1.7,1.7,1.9,3.6],range:200,arc:1.2,len:.8,wid:.9,col:0x6fe0ff,twin:1},
@@ -6643,6 +6680,7 @@ try{for(const k in window.__NEWMECH)if(!KIT[k]&&KIT[window.__NEWMECH[k]])KIT[k]=
 window.__KIT=KIT;window.__myMechKey=myMechKey;/* v3.64: the frame skill engine (lib/ascend_kits.js) reads these */
 function myMechKey(){try{return R().mech||'mech3';}catch(e){return'mech3';}}
 function kitOf(u){if(!u||u.cls!=='arkframe'||!G||!G.local||u!==G.local.unit||G.arena)return null;const k=myMechKey();if(/^god/.test(k))return null;return KIT[k]||KIT.mech3;}
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'styleOf',{configurable:true,get(){try{return styleOf;}catch(e){}}});}catch(e){}
 function styleOf(u){const k=kitOf(u);const iffk=iffOf(u);if(k)return MSTYLE[k.style]||MSTYLE.saber;if(u&&u.eMech==='knight')return MSTYLE.great;if(u&&u.eMech==='striker')return MSTYLE.twin;return MSTYLE.saber;}
 window.__kitE=u=>{const k=kitOf(u);return!!(k&&k.e);};window.__kitQ=u=>{const k=kitOf(u);return!!(k&&k.q);};
 const kbase=u=>60*dmgMul(u)*(1+plv()*.03);
@@ -7087,6 +7125,7 @@ function fxFlash(p,col,size,life){try{const T3=window.THREE;const s=new T3.Sprit
 
 // ================= v3.13 : real gripping hands — Meshy armored fist replaces the open hand and holds the weapon; arm raises to aim =================
 window.__GRIP=window.__GRIP||{rx:0,ry:0,rz:0,fs:.15,off:.02,flip:1};
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'gripTick',{configurable:true,get(){try{return gripTick;}catch(e){}},set(v){try{gripTick=v;}catch(e){}}});}catch(e){}
 function gripTick(e,m,u,dt){const T3=window.THREE;const B=motBones(m);const scene=e.root.parent;if(!B||!B.RightHand||!B.RightForeArm||!scene||!e.eq)return;const H=(e.wg&&e.wg.H)||90;const O=e.eq.o;const GP=window.__GRIP;const fx=e.mfx;
  // build the fists once (right always; left when twin pistols or two-handed)
  if(!e.grip){const fr=eqModel('wm_fist',H*GP.fs,'x');if(!fr)return;const wrapR=new T3.Group();const innerR=new T3.Group();innerR.add(fr);wrapR.add(innerR);scene.add(wrapR);let wrapL=null,innerL=null;if(e.eq.pl.gun2){const fl=eqModel('wm_fist',H*GP.fs,'x');if(fl){wrapL=new T3.Group();innerL=new T3.Group();fl.scale.x*=-1;innerL.add(fl);wrapL.add(innerL);scene.add(wrapL);}}
@@ -7139,6 +7178,7 @@ const SWING_KIND=S=>S.thrust?'thrust':S.heavy?'slam':S===MSTYLE.staff?'twirl':S.
  }catch(er){}};}
 // short crossing slash flash at the target
 function slashMark(x,y,h,ang,col){try{const T3=window.THREE;const g=new T3.PlaneGeometry(150,10);const m=new T3.Mesh(g,new T3.MeshBasicMaterial({color:col||0xffffff,transparent:true,opacity:.95,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide}));m.position.set(x,h,y);m.rotation.set(-Math.PI/2+.4,0,-ang);R3.scene.add(m);const core=new T3.Mesh(new T3.PlaneGeometry(150,3),new T3.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide}));core.position.copy(m.position);core.rotation.copy(m.rotation);R3.scene.add(core);let t=0;const f=()=>{t+=(window.__fdt?window.__fdt():1/60);const k=t/.16;m.scale.set(1+k*.6,1-k*.7,1);core.scale.set(1+k*.6,1,1);m.material.opacity=.95*(1-k);core.material.opacity=1-k;if(k<1)requestAnimationFrame(f);else{for(const o of[m,core]){R3.scene.remove(o);o.geometry.dispose();o.material.dispose();}}};f();}catch(e){}}
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'shockRing',{configurable:true,get(){try{return shockRing;}catch(e){}},set(v){try{shockRing=v;}catch(e){}}});}catch(e){}
 function shockRing(x,y,col){try{const T3=window.THREE;const m=new T3.Mesh(new T3.RingGeometry(20,34,48),new T3.MeshBasicMaterial({color:col||0xffc070,transparent:true,opacity:.85,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,3,y);R3.scene.add(m);let t=0;const f=()=>{t+=(window.__fdt?window.__fdt():1/60);const k=t/.45;m.scale.setScalar(1+k*11);m.material.opacity=.85*(1-k);if(k<1)requestAnimationFrame(f);else{R3.scene.remove(m);m.geometry.dispose();m.material.dispose();}};f();}catch(e){}}
 // ---- the pose: wind-up → strike → follow-through, per weapon kind ----
 {const ease=x=>1-Math.pow(1-x,3);const _maM=mdlAnimate;mdlAnimate=function(e,m,u,dt,now){_maM(e,m,u,dt,now);try{if(!u||u.cls!=='arkframe'||!u.melSw2)return;const sw=u.melSw2;sw.t+=dt;if(sw.t>sw.T+.1){u.melSw2=null;return;}const B=motBones(m);if(!B||!B.RightArm)return;const T3=window.THREE;
@@ -8268,6 +8308,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  window.__eqSync=sync;setInterval(()=>{try{sync();}catch(e){window.__eq40=String(e);}},400);
  const _as40=arkStats;arkStats=function(){try{sync();}catch(e){}return _as40.apply(this,arguments);};
  // squad dungeon: frames in the squad fight with that frame's own gear
+/* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'gearOf',{configurable:true,get(){try{return gearOf;}catch(e){}}});}catch(e){}
  const gearOf=(r,m)=>{const eq=m===r.mech?r.eq:(r.eqBy||{})[m];const s={hp:1,dmg:1,spd:1,cd:1,taken:1,crit:0,regen:0,msl:1,fly:1,drone:1};if(!eq)return null;let n=0;for(const id of Object.values(eq)){const it=r.inv.find(i=>i.id===id);if(!it)continue;n++;try{applySt(s,it.st,itemVal(it)*(SLOT_F[it.slot]!=null?SLOT_F[it.slot]:1));}catch(e){}}return n?s:null;};
  window.__sqGear=(u,D)=>{const r=R();if(!D||!D.m)return;const s=gearOf(r,D.m);if(!s)return;u.mhp=Math.round(u.mhp*Math.min(2.5,s.hp));u.hp=u.mhp;u._gDmg=Math.min(2.5,s.dmg);u._gTaken=Math.max(.5,s.taken);};
  const _hu340=hurt;hurt=function(e,dmg,src,a,dt){try{const su=src&&src.unit;if(su&&su._gDmg)dmg*=su._gDmg;if(e&&e._gTaken)dmg*=e._gTaken;}catch(er){}return _hu340(e,dmg,src,a,dt);};
@@ -8292,7 +8333,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v497';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v498';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8727,7 +8768,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/transform.js?v=433"></script>
 <script src="lib/ascend_tf3.js?v=10"></script>
 <script src="lib/terrainfx.js?v=349"></script>
-<script src="lib/ascend348.js?v=494"></script>
+<script src="lib/ascend348.js?v=498"></script>
 <script src="lib/ascend_outer.js?v=495"></script>
 <script src="lib/ascend_motion5.js?v=497"></script>
 <script src="lib/ascend_rank.js?v=473"></script>
@@ -8735,7 +8776,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_grow.js?v=350"></script>
 <script src="lib/ascend_mail.js?v=348"></script>
 <script src="lib/ascend_loop.js?v=361"></script>
-<script src="lib/ascend_boss.js?v=403"></script>
+<script src="lib/ascend_boss.js?v=498"></script>
 <script src="lib/ascend_field.js?v=348"></script>
 <script src="lib/ascend_squad.js?v=348"></script>
 <script src="lib/bossrig.js?v=348"></script>
@@ -8752,10 +8793,10 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_bgm.js?v=358"></script>
 <script src="lib/ascend_wr.js?v=361"></script>
 <script src="lib/ascend_mem.js?v=370"></script>
-<script src="lib/ascend_tension.js?v=360"></script>
-<script src="lib/ascend_palm.js?v=391"></script>
+<script src="lib/ascend_tension.js?v=498"></script>
+<script src="lib/ascend_palm.js?v=498"></script>
 <script src="lib/ascend_missile.js?v=395"></script>
-<script src="lib/ascend_floor.js?v=486"></script>
+<script src="lib/ascend_floor.js?v=498"></script>
 <script src="lib/ascend_planet.js?v=364"></script>
 <script src="lib/ascend_planetwar.js?v=364"></script>
 <script src="lib/ascend_perf.js?v=364"></script>
@@ -8763,14 +8804,14 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_melee.js?v=365"></script>
 <script src="lib/ascend_ready.js?v=368"></script>
 <script src="lib/ascend_auto.js?v=364"></script>
-<script src="lib/ascend_combat2.js?v=393"></script>
-<script src="lib/ascend_tension2.js?v=406"></script>
+<script src="lib/ascend_combat2.js?v=498"></script>
+<script src="lib/ascend_tension2.js?v=498"></script>
 <script src="lib/ascend_arts.js?v=388"></script>
 <script src="lib/ascend_lean.js?v=370"></script>
 <script src="lib/ascend_moves.js?v=373"></script>
 <script src="lib/ascend_hitfx.js?v=375"></script>
 <script src="lib/ascend_bladeghost.js?v=381"></script>
-<script src="lib/ascend_dimobile.js?v=480"></script>
+<script src="lib/ascend_dimobile.js?v=498"></script>
 <script src="lib/ascend_noground.js?v=405"></script>
 <script src="lib/ascend_genfree.js?v=395"></script>
 <script src="lib/ascend_mtree.js?v=394"></script>
@@ -8784,7 +8825,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_floor2.js?v=370"></script>
 <script src="lib/ascend_lsbridge.js?v=450"></script>
 <script src="lib/ascend_front.js?v=449"></script>
-<script src="lib/ascend_glguard.js?v=439"></script>
+<script src="lib/ascend_glguard.js?v=498"></script>
 <script src="lib/ascend_mocap.js?v=440"></script>
 <script src="lib/ascend_android.js?v=447"></script>
 <script src="lib/ascend_skilltree.js?v=474"></script>
@@ -8795,5 +8836,6 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_perf2.js?v=485"></script>
 <script src="lib/ascend_nearmiss.js?v=488"></script>
 <script src="lib/ascend_mechmotion.js?v=425"></script>
+<script src="lib/ascend_ship.js?v=498"></script>
 </body>
 </html>
