@@ -39,6 +39,9 @@
   var hookPose = function () {
     if (typeof gripTick !== 'function' || gripTick.__palm || window.__hkPalmG) return; window.__hkPalmG = 1; var gt = gripTick;
     var w = function (e, m, u, dt) {
+      /* v4.99 (user: 손으로 레이저를 쏘는 모션이 어색하다): the body used to stay put while only the left arm swung out to the side.
+         The frame now turns to face the target as the charge starts (about 0.15 s), before gripTick places the weapons. */
+      try { if (palmOn(u) && e.byaw != null && typeof ANGD === 'function') { var ta = u._lzAim != null ? u._lzAim : (u.aa != null ? u.aa : u.a); var st = (dt || 1 / 60) * 9; var dd = ANGD(e.byaw, ta); e.byaw += Math.max(-st, Math.min(st, dd)); if (e.root) e.root.rotation.y = -e.byaw; } } catch (er0) { window.__palmErr = 'turn: ' + String(er0).slice(0, 120); }
       gt(e, m, u, dt);
       try {
         var on = palmOn(u); var B = motBones(m); if (!B) return; var hand = B.LeftHand, fore = B.LeftForeArm, arm = B.LeftArm;
@@ -48,8 +51,11 @@
         if (!hand || !fore || !arm || (!on && W < .03)) { if (e.grip && e.grip.wrapL && e._palmHid) { e.grip.wrapL.visible = true; e._palmHid = 0; } g.visible = false; return; }
         if (!on) { var dirO = aimDir(u); pointBone(arm, fore, dirO, .95 * W); pointBone(fore, hand, dirO, .95 * W); g.visible = false; return; }
         var H = (e.wg && e.wg.H) || 90, dir = aimDir(u);
-        // the arm reaches straight at the target (upper arm, then forearm in line)
-        pointBone(arm, fore, dir, .95 * W); pointBone(fore, hand, dir, .95 * W);
+        // the arm reaches at the target: upper arm fully, forearm a little less (a soft elbow, not a locked rod);
+        // on the shot the arm kicks up and back for 0.14 s (recoil), then settles
+        var tS = now() - (u._lzShot || -9), rk = (u._lzCh > 0 || tS > .14) ? 0 : 1 - tS / .14;
+        var dirA = dir.clone(); if (rk > 0) dirA.add(new (T3().Vector3)(0, .55 * rk, 0)).normalize();
+        pointBone(arm, fore, dirA, .9 * W); pointBone(fore, hand, dirA, .78 * W);
         // the open left hand (no fist over it); a carried gun steps aside
         hand.scale.setScalar(1); hand.updateMatrixWorld(true);
         if (e.grip && e.grip.wrapL) { e.grip.wrapL.visible = false; e._palmHid = 1; }
@@ -58,7 +64,7 @@
         if (sc && g.parent !== sc) sc.add(g);
         var p = new (T3().Vector3)(); hand.getWorldPosition(p); p.addScaledVector(dir, H * .05);
         var t = now(); var k = u._lzCh > 0 ? Math.max(0, Math.min(1, 1 - (u._lzFire - t) / CH)) : Math.max(0, 1 - (t - u._lzShot) / HOLD);
-        g.position.copy(p); var fl = .85 + Math.random() * .3; g.scale.setScalar(H * (.12 + .5 * k) * fl); g.material.opacity = .35 + .65 * k; g.visible = true;
+        g.position.copy(p); var fl = .9 + Math.random() * .2; var flash = (u._lzCh > 0 || tS > .07) ? 0 : 1 - tS / .07; g.scale.setScalar(H * (.05 + .14 * k + .22 * flash) * fl); g.material.opacity = .4 + .55 * k; g.visible = true; /* v4.99: was up to 0.62 of the body height and hid the frame */
         e.palmPos = p.clone(); e.muzzle = p.clone();
         if (u._lzCh > 0 && Math.random() < .7 && typeof part === 'function') { var b = Math.random() * 6.28, r = H * (.12 + Math.random() * .3); part(p.x + Math.cos(b) * r, p.z + Math.sin(b) * r, -Math.cos(b) * r * 4, -Math.sin(b) * r * 4, .22, '#bff8ff', 2.2, p.y + (Math.random() - .5) * r); }
       } catch (er) { window.__palmErr = String(er && er.stack || er).slice(0, 200); }

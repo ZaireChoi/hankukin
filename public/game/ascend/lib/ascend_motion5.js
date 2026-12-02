@@ -21,10 +21,23 @@
   var TOUCH = [], TQ = []; var rot = function (b, axis, ang) { if (!b || !b.parent || !ang) return; if (TOUCH.indexOf(b) < 0) { TOUCH.push(b); TQ.push(b.quaternion.clone()); } b.parent.getWorldQuaternion(Q1); var inv = Q1.clone().invert(); var qa = new T.Quaternion().setFromAxisAngle(axis, ang); b.getWorldQuaternion(Q1); var nw = qa.multiply(Q1); b.quaternion.copy(inv.multiply(nw)); b.updateMatrixWorld(true); };
   var arm = function (B, side, dirV, ang) { var a = B[side + 'Arm'], f = B[side + 'ForeArm']; if (!a || !f || !ang) return; a.getWorldPosition(V2); f.getWorldPosition(V3); V3.sub(V2).normalize(); var n = V3.clone().cross(dirV); if (n.lengthSq() < 1e-6) return; n.normalize(); rot(a, n, ang); };
   var bonesOf = function (m) { if (m._mb5 !== undefined) return m._mb5; var B = {}; try { m.obj.traverse(function (o) { if (o.isBone && !B[o.name]) B[o.name] = o; }); } catch (e) { } m._mb5 = (B.Hips && B.Head && (B.Spine || B.Spine01)) ? B : null; return m._mb5; };
+  // v4.99: the weapons are not children of the hands: gripTick puts them at the hand's world position every frame, before this
+  // layer bends the arms at draw time. Without this the sword stayed where the hand had been (user: 칼과 손이 떨어져 있다).
+  // The change of each hand (after * before^-1) is applied to that hand's weapons, and undone after the draw like the bones.
+  var WMOV = []; var HB = { R: null, L: null };
+  var handSet = function (e, side) { var g = e.grip || {}, fx = e.mfx || {}, o = (e.eq && e.eq.o) || {}; return side === 'R' ? [g.wrapR, g.hilt, g.sgun, fx.saber, o.gun] : [g.wrapL, g.blade2, g.palm, e._palmG, o.gun2]; };
+  var handMat = function (b) { b.updateMatrixWorld(true); return b.matrixWorld.clone(); };
+  var followHands = function (e, B, before) {
+    var M = new T.Matrix4(), P = new T.Vector3(), Qx = new T.Quaternion(), S = new T.Vector3(), Qd = new T.Quaternion();
+    ['R', 'L'].forEach(function (s) { var hb = B[s === 'R' ? 'RightHand' : 'LeftHand'], b0 = before[s]; if (!hb || !b0) return; hb.updateMatrixWorld(true);
+      M.copy(hb.matrixWorld).multiply(new T.Matrix4().copy(b0).invert()); M.decompose(P, Qd, S); if (P.lengthSq() < 1e-4 && Math.abs(Qd.w) > .99999) return;
+      handSet(e, s).forEach(function (w) { if (!w || !w.isObject3D || !w.visible || !w.parent || w.parent !== e.root.parent) return; WMOV.push([w, w.position.clone(), w.quaternion.clone()]); w.position.applyMatrix4(M); w.quaternion.premultiply(Qd); w.updateMatrixWorld(true); }); });
+  };
   var post = function (e, m, u, dt) {
     if (!u || u.dead || !m || !m.obj || !init()) return;
     var hr = u._hr5, cs = u._cs5; if (!hr && !cs) return;
     var B = bonesOf(m); if (!B) return;
+    try { e.root.updateMatrixWorld(true); } catch (er) { } var before = { R: B.RightHand ? handMat(B.RightHand) : null, L: B.LeftHand ? handMat(B.LeftHand) : null };
     var yaw = (e && e.byaw != null) ? e.byaw : (u.a || 0), fwd = V1.set(Math.cos(yaw), 0, Math.sin(yaw)), right = new T.Vector3(-fwd.z, 0, fwd.x);
     var sp = B.Spine || B.Spine01, sp2 = B.Spine01 || B.Spine02, hd = B.Head;
     // ---- (1) hit reaction ----
@@ -59,6 +72,7 @@
         if (e && e.root && cr) dropY(e, 10 * cr);
       }
     }
+    try { e.root.updateMatrixWorld(true); followHands(e, B, before); } catch (er) { (window.__mot5Err = window.__mot5Err || []).length < 5 && window.__mot5Err.push('follow: ' + String(er).slice(0, 120)); }
   };
   var ROOTS = []; var dropY = function (e, y) { ROOTS.push([e.root, e.root.position.y]); e.root.position.y -= y; };
   var release = function (u, P, yaw) {
@@ -84,9 +98,9 @@
     // applied right before the frame is drawn and undone right after: it always lands on top of every other motion layer
     // (some of them write the bones after the clips) and never accumulates
     var last = 0; var hookDraw = function () { var R = window.R3; if (!R || !R.draw || R.__mot5d) return; R.__mot5d = 1; var od = R.draw;
-      R.draw = function () { var now = performance.now(), dt = last ? Math.min(.1, (now - last) / 1000) : .016; last = now; TOUCH.length = 0; TQ.length = 0; ROOTS.length = 0;
+      R.draw = function () { var now = performance.now(), dt = last ? Math.min(.1, (now - last) / 1000) : .016; last = now; TOUCH.length = 0; TQ.length = 0; ROOTS.length = 0; WMOV.length = 0;
         try { for (var i = ACT.length - 1; i >= 0; i--) { var u = ACT[i]; if (!u || u.dead || (!u._hr5 && !u._cs5)) { ACT.splice(i, 1); continue; } var e = R.units && R.units.get(u.id), m = e && e.mdl; if (e && m && m.obj && e.root && e.root.visible !== false) post(e, m, u, dt); else { if (u._hr5) u._hr5.t += dt; if (u._cs5) u._cs5.t += dt; } } } catch (er) { (window.__mot5Err = window.__mot5Err || []).length < 5 && window.__mot5Err.push(String(er).slice(0, 140)); }
-        try { return od.apply(this, arguments); } finally { for (var j = 0; j < TOUCH.length; j++) TOUCH[j].quaternion.copy(TQ[j]); for (var k = 0; k < ROOTS.length; k++) ROOTS[k][0].position.y = ROOTS[k][1]; } };
+        try { return od.apply(this, arguments); } finally { for (var j = 0; j < TOUCH.length; j++) TOUCH[j].quaternion.copy(TQ[j]); for (var k = 0; k < ROOTS.length; k++) ROOTS[k][0].position.y = ROOTS[k][1]; for (var w = 0; w < WMOV.length; w++) { WMOV[w][0].position.copy(WMOV[w][1]); WMOV[w][0].quaternion.copy(WMOV[w][2]); } } };
     }; hookDraw(); setInterval(hookDraw, 2000);
     var _h = hurt; hurt = function (u, amt, src, ang, dt) {
       var hp0 = u ? u.hp : 0; var r = _h.apply(this, arguments);
