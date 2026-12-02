@@ -5520,6 +5520,8 @@ window.LS = {
     /* v84 (ASCEND v5.14, 사용자: 쌍검이면 쌍검만 들게 해라): ASCEND가 '자기 무기를 가진 모델'이라고 알려 주면 이번 출격에서만 손 무기·보조 장비를 빼고 기본 공격을 근접 베기로 쓴다. 다음 출격 전에 원래대로 되돌린다 */
     kit.__orig = kit.__orig || { arm: kit.arm, off: kit.off, prim: kit.prim }; kit.arm = kit.__orig.arm; kit.off = kit.__orig.off; kit.prim = kit.__orig.prim;
     if (cfg.arm !== undefined) { kit.arm = cfg.arm || null; kit.off = cfg.off || null; } if (cfg.prim) kit.prim = cfg.prim;
+    /* v85: 고유 기술 카드도 같은 방식 — ASCEND가 sig를 보내면 이번 출격에서만 바꾸고, 다음 출격 전에 원래대로 (나이트: 방패 강타 대신 5연격) */
+    EMB.sigOrig = EMB.sigOrig || {}; if (!(kit.id in EMB.sigOrig)) EMB.sigOrig[kit.id] = SIG[kit.id]; SIG[kit.id] = EMB.sigOrig[kit.id]; if (cfg.sig) SIG[kit.id] = cfg.sig;
     if (cfg.name) kit.nm = cfg.name;
     if (cfg.model && cfg.model !== (MODEL_FILE[kit.id] || kit.id)) { MODEL_FILE[kit.id] = '../../ascend/models/' + cfg.model; if (kit.rar === 'UR') kit.rar = 'SSR'; delete mechCache[kit.id]; }
     save.own[kit.id] = save.own[kit.id] || 1; save.mech = kit.id; viewMech = kit.id;
