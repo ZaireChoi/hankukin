@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.09</div>
+   <div class="ver"><i></i>ASCEND · v5.10</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -4618,7 +4618,7 @@ function renderHangar2(B){const r=R();droneInit(r);const a=arkStats(),m=MECHS[r.
  const lc=$('#hgLinks');r.links3=(r.links3||[]).filter(k=>r.links.includes(k));for(const k of r.links){const C=LINKS[k];if(!C)continue;const on=r.links3.slice(0,seats).includes(k);const d=document.createElement('div');d.className='cd'+(on?' sel':'');d.innerHTML=`<img src="${TH+k}.jpg"><b style="color:${RAR[C.r].c}">${tx(C.n)}</b><small>${tx(C.el)}</small>`;d.onclick=()=>{let L3=r.links3.filter(x=>x!==k);if(!on)L3=[k].concat(L3);r.links3=L3.slice(0,seats);if(!r.links3.length)r.links3=[k];P.linkM=r.links3[0];saveP();render();};lc.appendChild(d);}
  try{hangarPreview();}catch(e){}}
 // drone supply crate (shop) — under 1,000 won, fixed price, random drones disclosed
-const DRONE_PACK={price:990,count:3};
+const DRONE_PACK={price:1000,count:3};/* v5.10: Google Play rounds KRW to ₩1,000 */
 {const _rs=renderShop;renderShop=function(B){_rs(B);const col=B.querySelector('.hg>div:last-child');if(!col)return;const d=document.createElement('div');d.className='epi';d.style.cssText='margin-top:12px;border:1px solid #7df9ff';d.innerHTML=`<b style="color:#7df9ff">${L('드론 보급 상자','Drone supply crate')}</b> · ₩${DRONE_PACK.price}<br><small>${L('무작위 드론 3기 (Lv.1~2). 종류별 확률 동일(각 16.7%), Lv.2 확률 25%.','3 random drones (Lv.1–2). Each type 16.7%, Lv.2 chance 25%.')}</small><div style="margin-top:8px"><button class="pri" id="buyDrone">${L('구매하기','Buy')}</button></div>`;col.appendChild(d);
   $('#buyDrone').onclick=()=>{const A=window.HKAccount;const admin=A&&A.user&&window.__adm(A.user);const grant=()=>{const r=R();const got=[];for(let i=0;i<DRONE_PACK.count;i++){const x=mkDrone(null,Math.random()<.25?2:1);r.inv.push(x);got.push(tx(x.n));}saveP();render();showDlg('sera',L('드론 3기가 도착했습니다: ','Three drones arrived: ')+got.join(', '),[{l:'OK',pri:1,f:()=>{}}]);};
    if(window.ASCEND_PAY&&typeof window.ASCEND_PAY.buy==='function'){window.ASCEND_PAY.buy('drone',DRONE_PACK.price).then(ok=>{if(ok)grant();});return;}if(admin){grant();return;}showDlg('sera',L('결제 시스템을 연결하는 중입니다. 곧 구매할 수 있어요.','Payments are being connected. You can buy this soon.'),[{l:'OK',pri:1,f:()=>{}}]);};};}
@@ -5753,7 +5753,7 @@ const PRESET={fighter:[{n:K('돌격 칼날','Blade Rush'),d:['blade','blade','mi
 const LINK_ROLE={a_fire:'fighter',a_dark:'assassin',a_wind2:'assassin',a_earth:'tank',a_unit02:'tank',a_ice:'tank',link2:'support',a_unit01:'support',a_thunder:'marksman',link3:'marksman',a_time:'mage',a_void:'mage',link_leg:'mage'};
 // ---------- skins ----------
 const SKIN_QUEST={mech4:['e0',K('1장 클리어','Clear Ch.1')],m_ranger:['e1',K('2장 클리어','Clear Ch.2')],m_guardian:['e2',K('3장 클리어','Clear Ch.3')],m_wizard:['e3',K('4장 클리어','Clear Ch.4')],m_phantom:['e4',K('5장 클리어','Clear Ch.5')],m_titan:['e5',K('6장 클리어','Clear Ch.6')]};
-const SKIN_PAID={m_striker:990,m_samurai:990,m_artillery:990,m_sky:990,m_origin:990};
+const SKIN_PAID={m_striker:1000,m_samurai:1000,m_artillery:1000,m_sky:1000,m_origin:1000};
 function skinOwned(k){if(k==='mech3')return true;const r=R();if((r.mechs||[]).includes(k))return true;if((P.skins||[]).includes(k))return true;const q=SKIN_QUEST[k];if(q&&epS(q[0]).done)return true;return false;}
 function skinList(){return Object.keys(MECHS).filter(k=>!MECHS[k].god);}
 window.skinOwned=skinOwned;
@@ -8334,7 +8334,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v509';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v510';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8830,7 +8830,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_mocap.js?v=440"></script>
 <script src="lib/ascend_android.js?v=447"></script>
 <script src="lib/ascend_skilltree.js?v=507"></script>
-<script src="lib/ascend_pay.js?v=509"></script>
+<script src="lib/ascend_pay.js?v=510"></script>
 <script src="lib/ascend_ui2.js?v=452"></script>
 <script src="lib/ascend_hub.js?v=475"></script><script src="lib/ascend_screens.js?v=489"></script><script src="lib/ascend_lobby2.js?v=489"></script>
 <script src="lib/ascend_i18n.js?v=507"></script>
