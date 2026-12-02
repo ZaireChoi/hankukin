@@ -216,6 +216,9 @@
   }, true);
   try { if (/[?&]paid=/.test(location.search)) step('pay_ok', 0, 'web'); if (/pay\/fail\.html/.test(document.referrer)) step('pay_fail', 0, 'web'); } catch (e) {}
   try { var LS2 = W.localStorage, prev2 = LS2.setItem.bind(LS2); LS2.setItem = function (k, v) { var r = prev2(k, v); if (k === 'kz_pay_rcpt') { try { step('pay_ok', 1, 'rcpt'); } catch (e) {} } return r; }; } catch (e) {}
+  /* LIVE1-fbfn 문의 유형 글자(12개 언어)와 주문번호 모으기(이 기기 결제 영수증·대기 목록에서 주문/상품·시각만, 결제 토큰은 안 보냄) */
+  function fbTyL(k) { var L = W.JZL || (W.IS_EN ? 'en' : 'ko'), I = { ko: 0, en: 1, zh: 2, 'zh-TW': 3, ja: 4, vi: 5, fr: 6, es: 7, pt: 8, id: 9, th: 10, ar: 11 }[L]; if (I == null) I = 1; return ({ bug: ['버그', 'Bug', '错误', '錯誤', 'バグ', 'Lỗi', 'Bug', 'Error', 'Erro', 'Bug', 'บั๊ก', 'خلل'], pay: ['결제', 'Payment', '支付', '付款', '決済', 'Thanh toán', 'Paiement', 'Pago', 'Pagamento', 'Pembayaran', 'ชำระเงิน', 'الدفع'], etc: ['기타', 'Other', '其他', '其他', 'その他', 'Khác', 'Autre', 'Otro', 'Outro', 'Lainnya', 'อื่นๆ', 'أخرى'] })[k][I]; }
+  function fbOrd() { var o = []; try { JSON.parse(localStorage.getItem('kz_pay_rcpt') || '[]').slice(-5).forEach(function (r) { var s = typeof r === 'string' ? r : JSON.stringify(r || {}); var m = /(GPA\.[0-9-]{10,})/.exec(s) || /"(?:orderId|oid|order)"\s*:\s*"([^"]{4,60})"/.exec(s) || /\|(kz[A-Za-z0-9_-]{6,40})\|/.exec(s); o.push(m ? m[1] : s.replace(/"sig"\s*:\s*"[^"]*"/, '').slice(0, 60)); }); } catch (e) {} try { JSON.parse(localStorage.getItem('kz_play_pend') || '[]').slice(-3).forEach(function (p) { o.push('pend:' + (p.sku || '') + '@' + new Date(p.t || 0).toISOString().slice(0, 16)); }); } catch (e) {} return o.join(' ; ').slice(0, 240) || 'none'; }
   /* 의견 보내기 창 */
   W.KZFB = function () {
     var E = W.IS_EN, old = document.getElementById('kzFb'); if (old) old.remove();
@@ -224,15 +227,17 @@
     d.innerHTML = '<div style="width:86%;max-width:420px;background:#1d2236;border:3px solid #9ef0c0;border-radius:18px;padding:16px;color:#fff;font-family:sans-serif">' +
       '<div style="font:900 20px sans-serif;margin-bottom:6px">' + (E ? 'Send feedback' : '의견 보내기') + '</div>' +
       '<div style="font-size:13px;opacity:.8;margin-bottom:8px">' + (E ? 'What was fun, hard or broken? (stage, version and device are attached; no personal info)' : '재미있던 점, 어려운 점, 이상한 점을 적어 주세요. (장·버전·기기 종류만 함께 보내요. 개인정보는 보내지 않아요)') + '</div>' +
+      /* LIVE1-fbty 문의 유형(버그/결제/기타), 결제면 주문번호 자동 첨부 */ '<div id="kzFbTy" style="display:flex;gap:6px;margin-bottom:8px">' + ['bug', 'pay', 'etc'].map(function (k, i) { return '<button data-ty="' + k + '" style="flex:1;height:38px;border-radius:10px;border:2px solid #9ef0c0;background:' + (i === 2 ? '#9ef0c0;color:#123' : 'transparent;color:#fff') + ';font:800 15px sans-serif">' + fbTyL(k) + '</button>'; }).join('') + '</div>' +
       '<textarea id="kzFbT" maxlength="400" style="width:100%;height:110px;box-sizing:border-box;border-radius:10px;padding:8px;font-size:16px"></textarea>' +
       '<div style="display:flex;gap:10px;margin-top:10px"><button id="kzFbX" style="flex:1;height:46px;border-radius:12px;border:0;font:700 17px sans-serif">' + (E ? 'Cancel' : '닫기') + '</button>' +
       '<button id="kzFbS" style="flex:1;height:46px;border-radius:12px;border:0;background:#5fd39a;font:900 17px sans-serif">' + (E ? 'Send' : '보내기') + '</button></div></div>';
     document.body.appendChild(d);
+    var fbTy = 'etc'; d.querySelectorAll('#kzFbTy button').forEach(function (b) { b.onclick = function () { fbTy = b.getAttribute('data-ty'); d.querySelectorAll('#kzFbTy button').forEach(function (x) { var on = x === b; x.style.background = on ? '#9ef0c0' : 'transparent'; x.style.color = on ? '#123' : '#fff'; }); }; }); /* LIVE1-fbsel */
     d.querySelector('#kzFbX').onclick = function () { d.remove(); };
     d.querySelector('#kzFbS').onclick = function () {
       var m = (d.querySelector('#kzFbT').value || '').trim(); if (!m) return;
       var G = W.JZB && W.JZB.G, ss = null; try { ss = JSON.parse(localStorage.getItem('jz_save') || '{}'); } catch (e) {}
-      post({ k: 'fb', m: m, ch: G && G.cfg ? String((G.cfg.act || '') + ':' + (G.cfg.chapter || '')) : 'lobby:' + ((ss && ss.chap) || ''), ph: G ? String(G.phase || '') : 'meta' });
+      post({ k: 'fb', ty: fbTy, ord: fbTy === 'pay' ? fbOrd() : '', /* LIVE1-fbpost */ m: m, ch: G && G.cfg ? String((G.cfg.act || '') + ':' + (G.cfg.chapter || '')) : 'lobby:' + ((ss && ss.chap) || ''), ph: G ? String(G.phase || '') : 'meta' });
       d.innerHTML = '<div style="background:#1d2236;border:3px solid #9ef0c0;border-radius:18px;padding:22px;color:#fff;font:700 18px sans-serif">' + (E ? 'Thank you!' : '고마워요! 잘 받았어요') + '</div>';
       setTimeout(function () { d.remove(); }, 1300);
     };
