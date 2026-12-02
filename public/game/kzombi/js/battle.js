@@ -353,9 +353,19 @@ let G = null, WORLD = null;
 const keys = {}, joy = { on: false, id: -1, ox: 0, oy: 0, dx: 0, dy: 0 };
 const UI = {};   /* 캔버스 버튼 영역 */
 
+/* MD1-fn 새 모드: 오늘의 도전(daily)은 규칙만 날짜로 바꾼 장, 무한의 밤(endless+cfg.en)은 끝없이 세지는 밤 */
+function mdC(cfg, C) { return cfg && cfg.dcRule && C ? Object.assign({}, C, { rule: cfg.dcRule }) : C; }
+function mdEnNight(i, B0, C) { const n = i + 1, boss = n % 5 === 0 && n % 10 !== 0, nem = n % 10 === 0, el = !boss && (n % 3 === 0 || nem), pool = [C && C.boss, 'mujang', 'zbear', 'ztiger', 'zox'].filter(k => k && EN[k]), g = Math.min(2, 1 + 0.035 * i);
+  return Object.assign({}, B0, { name: n + '번째 밤', hp: B0.hp * Math.pow(1.14, i), rate: [B0.rate[0] * g, B0.rate[1] * g], dur: 45, kind: boss && pool.length ? 'boss' : el ? 'elite' : 'normal', boss: boss && pool.length ? pool[(Math.floor(n / 5) - 1) % pool.length] : null, elites: boss ? [0.35] : el ? [0.5] : [] }); }   /* 밤마다 체력 x1.14, 몰려오는 속도는 2배까지만(렉 예산), 5밤 우두머리·10밤 숙적·3밤 정예 */
+function mdNemC() { return G && G.mode === 'endless' && G.cfg && G.cfg.en && (G.night + 1) % 10 === 0 ? { k: 1.3, at: 0 } : null; }
+function mdTx(k, d) { try { return window.KZMDT ? window.KZMDT(k) : d; } catch (e) { return d; } }
+function mdScore(res) { const c = G.cfg || {};
+  if (G.mode === 'daily') { const sv = res.win ? res.waves : Math.max(0, res.wave - 1), par = ((res.st3 && res.st3.durT) || 0) + 60 * res.waves, tb = res.win && par > 0 ? 1 + 0.5 * Math.max(0, Math.min(1, 1 - res.time / par)) : 1; res.mdSv = sv; res.mdTb = Math.round(tb * 100) / 100; return Math.min(300000, Math.round(Math.max(1, sv) * (res.kills | 0) * tb)); }
+  if (G.mode === 'endless' && c.en) { const sv = Math.max(0, res.wave - 1); res.mdSv = sv; return Math.min(2009999, sv * 1e4 + Math.min(9999, res.kills | 0)); }
+  return 0; }
 function newGame(cfg) {
   cfg = Object.assign({ chapter: 1, heroLv: 1, atk: 1, hp: 1, companions: ['dokkaebi'], skillStars: {}, weapon: 'bow', items: [], mode: 'adventure', hqLv: 1 }, cfg || {});
-  const ch = clamp(cfg.chapter | 0, 1, D.CHAPTERS.length), C = cfg.act >= 3 && D.actC && D.actC(cfg.act) ? D.actC(cfg.act)[ch - 1] : cfg.act === 3 && D.ACT3C ? D.ACT3C[ch - 1] : (cfg.nightmare && D.nmC ? D.nmC(ch) : D.CHAPTERS[ch - 1]);   /* 2막 악몽 새 얼굴 NMC1 */   /* 3~10막: 막 안 번호 1~30 */   /* 3막(61~90장): 막 안 번호 1~30 */
+  const ch = clamp(cfg.chapter | 0, 1, D.CHAPTERS.length), C0 = cfg.act >= 3 && D.actC && D.actC(cfg.act) ? D.actC(cfg.act)[ch - 1] : cfg.act === 3 && D.ACT3C ? D.ACT3C[ch - 1] : (cfg.nightmare && D.nmC ? D.nmC(ch) : D.CHAPTERS[ch - 1]); /*MD1-c*/ const C = mdC(cfg, C0);   /* 2막 악몽 새 얼굴 NMC1 */   /* 3~10막: 막 안 번호 1~30 */   /* 3막(61~90장): 막 안 번호 1~30 */
   /* 장비 합계 */
   const IS = window.JZI && cfg.items && cfg.items.length ? window.JZI.sum(cfg.items) : { atk: 0, hp: 0, speed: 0, fx: {}, weapon: null };
   if (IS.weapon) cfg.weapon = IS.weapon;
@@ -385,6 +395,7 @@ function newGame(cfg) {
   if (mode === 'gold' || mode === 'xp') nights = nights.slice(0, 3).map((n, i) => Object.assign({}, n, { name: (i + 1) + '번째 밤', kind: i === 2 ? 'elite' : 'normal', boss: null, elites: i === 2 ? [0.5] : [], dur: 45 }));
   /* 역병 굴 탐험(던전, 11-30): 짧은 2밤 — 전투/정예/보스 방, 층이 깊을수록 단단 */
   if (mode === 'dungeon') { const K = cfg.dgHpK || 1, bossR = cfg.dgKind === 'boss', last = nights[nights.length - 1], st0 = cfg.dgKind === 'elite' ? Math.min(2, nights.length - 2) : 0; const src = bossR ? [nights[Math.max(0, nights.length - 3)], last] : nights.slice(st0, st0 + 2); nights = src.map((n, i, a) => Object.assign({}, n, { name: (i + 1) + '번째 밤', hp: n.hp * K, dur: bossR && i === a.length - 1 ? Math.max(60, n.dur || 60) : 40, boss: bossR && i === a.length - 1 ? n.boss : null, kind: bossR && i === a.length - 1 ? 'boss' : cfg.dgKind === 'elite' && i === 1 ? 'elite' : 'normal', elites: cfg.dgKind === 'elite' ? [0.4, 0.75] : bossR && i === a.length - 1 ? (n.elites || []) : [] })); }
+  if (mode === 'endless' && cfg.en) { cfg.__enB = nights[0]; nights = [mdEnNight(0, nights[0], C)]; }   /* MD1-n 무한의 밤: 그 장 첫 밤에서 시작해 새벽마다 한 밤씩 늘림 */
   if (mode === 'boss') nights = [Object.assign({}, nights[nights.length - 1], { name: '우두머리 토벌', dur: 90, elites: [0.01], rate: [0.8, 1.6] })];
   /* 월드 보스·문파 보스: 정해진 거대 보스 하나와 90초 동안 피해량 겨루기 (보스는 쓰러지지 않을 만큼 단단하다) */
   if (mode === 'boss' && cfg.wbBoss && EN[cfg.wbBoss]) nights = [Object.assign({}, nights[0], { name: cfg.wbName || '월드 보스', boss: cfg.wbBoss, kind: 'boss', dur: 90, elites: [0.01], rate: [0.6, 1.2] })];
@@ -418,6 +429,7 @@ function newGame(cfg) {
   FX.low = false;
   if ((SB.cheoyong || 0) >= 6) { G.sk.dance = 1; G.skT.dance = 0.5; }
   if ((SB.seonbi || 0) >= 6) { const at = SKILLS.filter(s => s.kind === 'atk' && !G.sk[s.id] && (!D.skUnlocked || D.skUnlocked(s.id, ch, NMK))); const s0 = at[(Math.random() * at.length) | 0]; if (s0) { G.sk[s0.id] = 1; G.skT[s0.id] = 0.5; } }
+  if (cfg.dcSk) for (const id of cfg.dcSk) if (SKILLS.some(s => s.id === id)) { G.sk[id] = 1; G.skT[id] = 0.5; }   /* MD1-sk 오늘의 도전 정해진 시작 기술 3개 */
   try { if (mode !== 'arena') { const keep = new Set(['player', PKEY]); for (const n of G.nights) [n.base, n.eliteType, n.boss, ...(n.allow || []), ...Object.keys(n.mix || {})].forEach(t => { if (t && EN[t]) keep.add(EK(t)); }); for (const id of cfg.companions || []) if (COMP[id] && COMP[id].spr) keep.add(COMP[id].spr); let fr = 0; for (const k in SPR) { const sp = SPR[k]; if (keep.has(k) || !sp.__S || /^(s_|sp_|guard_|tur_)/.test(k)) continue; delete SPR[k]; SLOAD[k] = 0; fr++; } if (fr) CELLC.clear(); } } catch (e) {}   /* LAG9-gc 던전은 층마다 다른 장 적 → 안 쓰는 적 그림을 놓아줌(다시 나오면 받아 둔 줄인 그림으로 금방) */
   camX = CX - W / 1.0; camY = H - VH; zoom = 0.5;
   stage.style.display = 'block';
@@ -1033,7 +1045,7 @@ function build(pad, k) {
 $('btnBattle').addEventListener('click', () => startNight());
 /* 밤이 끝나거나 새 밤이 시작될 때 남은 공격·효과를 모두 지운다(사용자 11-27: 이전 밤 발사체가 멈춰 남았다가 다음 밤에 이어서 날아감) */
 function clearCombat() { if (!G) return; G.eshots = []; G.shots = []; G.zones = []; G.queue = []; G.tele = []; G.beams = []; G.marks = []; G.vortexes = []; G.waves = []; G.bigs = []; if (G.pzs) G.pzs = []; G.spirits = []; if (G.gadgets) G.gadgets = []; for (const c of (G.comps || [])) { c.fire = 0; c.atkK = null; } if (G.player) { G.player.fire = 0; } hgdClear(); /* HGD8a */ }
-function startNight() { clearCombat();
+function startNight() { clearCombat(); try { if (G && G.cfg && G.cfg.en && G.phase === 'day') G.nemDone = 0; } catch (e) {} /*MD1-nem0*/
   if (!G || G.phase !== 'day') return;
   $('btnBattle').classList.remove('on'); bPanel.classList.remove('on'); rpAllHide(); /* RPR1-hide */
   if (G.log) G.log.nights.push(logSnap('dusk'));
@@ -1465,6 +1477,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
       G.gold += Math.round((95 + G.night * 28 + inc) * (G.trT && G.trT.gold || 1)); /* RPR1-dawn 새벽 수리는 enterDay 에서 절반만 */
       G.night++;
       if (G.obj && G.obj.beacon && G.obj.beacon.hp > 0) { G.obj.beacon.hp = Math.min(G.obj.beacon.max, G.obj.beacon.hp + G.obj.beacon.max * 0.5); G.obj.bwarn = 0; }
+      if (G.mode === 'endless' && G.cfg && G.cfg.en && G.night >= G.nights.length) { G.nights.push(mdEnNight(G.night, G.cfg.__enB || G.nights[0], G.C)); if (G.night % 3 === 0) G.pendingLv++; }   /* MD1-dawn 다음 밤 만들기 + 3밤마다 기술 고르기 */
       if (G.mode === 'endless' && G.night >= G.nights.length) { const L = G.nights[G.nights.length - 1]; G.nights.push(Object.assign({}, L, { name: (G.night + 1) + '번째 밤', hp: L.hp * 1.22, rate: [L.rate[0] * 1.08, L.rate[1] * 1.08], kind: G.night % 3 === 2 ? 'boss' : 'elite', boss: G.night % 3 === 2 ? pick(['mujang', 'zbear', 'ztiger', 'zox']) : null, elites: [0.45] })); }
       if (G.night >= G.nights.length) return endGame(true);
       startDay();
@@ -1510,7 +1523,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   if (p.max && !G.ended) { const pr = Math.max(0, p.hp) / p.max, sr = sh.max ? Math.max(0, sh.hp) / sh.max : 1; G.pMin = Math.min(G.pMin == null ? 1 : G.pMin, pr); G.sMin = Math.min(G.sMin == null ? 1 : G.sMin, sr); } if (G.bossRef) { if (G.bossRef !== G.__bR) { G.__bR = G.bossRef; G.__bA = G.gtT || 0; } if (G.bossRef.dead && G.__bR.__kt == null) { G.__bR.__kt = (G.gtT || 0) - G.__bA; G.bossKT = Math.max(G.bossKT || 0, G.__bR.__kt); } }   /* AD4 별 기록: 처용·사당 가장 낮은 체력, 우두머리 나온 뒤 쓰러뜨리기까지 걸린 시간(별 3개 도전) */
   if (sh.hp <= 0 || p.hp <= 0) { if (!G.loseWhy) G.loseWhy = sh.hp <= 0 ? (window.IS_EN ? 'The shrine fell' : '사당이 무너졌다') : (window.IS_EN ? 'Cheoyong fell' : '처용이 쓰러졌다') + (G.nem ? '·숙적' : G.bossRef && !G.bossRef.dead ? '·우두머리' : ''); return endGame(false); }
   if (G.mode === 'arena') { arenaTick(); if (G.arFoe && G.arFoe.dead) { G.title = null; G.banner = { s: '결투 승리!', t: 2, kind: 'win' }; return endGame(true); } if (G.time >= N.dur) { G.loseWhy = '시간 안에 이기지 못했다'; return endGame(false); } }
-  const NEMC = (G.mode || 'adventure') === 'adventure' && (!G.nm || nemA()) && !(G.cfg && G.cfg.wbBoss) && G.night === G.nights.length - 1 ? NEM_CH[G.ch] : null;
+  const NEMC = (G.mode || 'adventure') === 'adventure' && (!G.nm || nemA()) && !(G.cfg && G.cfg.wbBoss) && G.night === G.nights.length - 1 ? NEM_CH[G.ch] : mdNemC(); /*MD1-nem 무한의 밤 10밤마다 숙적*/
   if (NEMC && !G.nemDone && !G.nem && G.time >= N.dur && !bossAlive && (!N.boss || G.bossOut)) spawnNem(NEMC);
   nemTick(dt); finalTick(dt); if (G.ft1) ft1Tick(); /* FT1-tick */ surTick(dt); /* SUR1-tick */
   if (G.time >= N.dur && !(N.boss && (!G.bossOut || bossAlive)) && !(NEMC && !G.nemDone)) {
@@ -2760,6 +2773,7 @@ function finish() {
     dmg: { skill: Math.round(G.dmg.skill), hero: Math.round(G.dmg.hero), building: Math.round(G.dmg.building), player: Math.round(G.dmg.player) },
     hint: G.phase === 'lose' ? loseHint() : null, mode: G.mode, php: G.player ? Math.max(0, G.player.hp) / (G.player.max || 1) : 0, stars: G.missions ? G.missions.filter(m => m.ok()).length : null, bossDmg: Math.round(G.bossDmg), kills: G.kills, gold: G.gold, time: Math.round((performance.now() - G.startT) / 1000),
     objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0, sur: surRes() /* SUR1-res */, st3: { pMin: +(G.pMin == null ? 1 : G.pMin).toFixed(3), sMin: +(G.sMin == null ? 1 : G.sMin).toFixed(3), shr: G.shrine ? +(Math.max(0, G.shrine.hp) / (G.shrine.max || 1)).toFixed(3) : 0, rez: G.daeRez ? 1 : 0, gt: Math.round(G.gtT || 0), bk: G.bossKT == null ? null : Math.round(G.bossKT), bl: G.bossLim || null, br: G.bossR ? Math.round(G.bossR * 10) / 10 : null /* AD5 별3 시간 */, durT: Math.round((G.nights || []).reduce((s, x) => s + (x.dur || 0), 0)) } };   /* AD4 별 3개 도전 */
+  try { res.mdk = (G.cfg && G.cfg.mdk) || ''; res.mdScore = G.mdScore = mdScore(res); } catch (e) { console.warn(e); }   /* MD1-fin 새 모드 점수(판 기록에도 같이) */
   try { res.log = logFinish(res); } catch (e) { console.warn(e); }
   if (typeof JZB.onEnd === 'function' && JZB.onEnd !== defaultEnd) JZB.onEnd(res); else defaultEnd(res);
 }
@@ -3403,7 +3417,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
     mobs.forEach((t, j) => { const px = px0 + j * 38; circle(px, 128, 17); ctx.fillStyle = 'rgba(40,46,56,.95)'; ctx.fill(); ctx.save(); circle(px, 128, 16); ctx.clip(); drawSprite((D.EN[t] && D.EN[t].spr) || t, px, 178, { h: 62, dir: dir8(Math.PI / 2), t: 0 }); ctx.restore(); circle(px, 128, 17); ctx.strokeStyle = j ? 'rgba(255,255,255,.45)' : '#ffd46a'; ctx.lineWidth = 2; ctx.stroke(); }); }
   /* 챕터 이름 */
   /* 정보칩: 1줄 장 이름, 2줄 약점 원소 + 목표 진행 (예전 배지 4~5개를 합침) */
-  { const nm = (G.C.gn || G.ch) + '. ' + G.C.name + (G.mode !== 'adventure' ? ' · ' + ({ challenge: '극한 도전', endless: '무한 방어선', gold: '엽전 던전', xp: '경험치 던전', boss: '우두머리 토벌', dungeon: (window.IS_EN ? 'Plague Cavern' : '역병 굴 탐험') }[G.mode] || '') : ''); ctx.font = '800 15px ' + FONT; const w1 = Math.min(300, ctx.measureText(nm).width + 22); panel(20, 160, w1, 28, 14, 'rgba(10,14,18,.5)', null); txt(nm, 31, 174, 15, '#ffe3a0', 'left', false);
+  { const nm = (G.C.gn || G.ch) + '. ' + G.C.name + (G.mode !== 'adventure' ? ' · ' + ({ challenge: '극한 도전', endless: G.cfg && G.cfg.en ? mdTx('en', '무한의 밤') : '무한 방어선', daily: mdTx('dc', '오늘의 도전') /*MD1-hud*/, gold: '엽전 던전', xp: '경험치 던전', boss: '우두머리 토벌', dungeon: (window.IS_EN ? 'Plague Cavern' : '역병 굴 탐험') }[G.mode] || '') : ''); ctx.font = '800 15px ' + FONT; const w1 = Math.min(300, ctx.measureText(nm).width + 22); panel(20, 160, w1, 28, 14, 'rgba(10,14,18,.5)', null); txt(nm, 31, 174, 15, '#ffe3a0', 'left', false);
     const E = G.chEl && G.chEl.k > 0 && D.EL[G.chEl.el] ? D.EL[G.chEl.el] : null, os = G.obj && !day ? String(objText()).replace(/^목표\s*·\s*/, '') : ''; if (E || os) { const es = E ? E.n + ' +' + Math.round(G.chEl.k * 100) + '%' : ''; ctx.font = '800 14px ' + FONT; const we = E ? ctx.measureText(es).width + 30 : 0, wo = os ? Math.min(300, ctx.measureText(os).width + 16) : 0; const warn = G.obj && (G.obj.enr || (G.obj.beacon && G.obj.beacon.hp < G.obj.beacon.max * 0.3)); panel(20, 194, we + wo + (E && os ? 6 : 0) + 4, 26, 13, 'rgba(10,14,18,.5)', warn ? '#ff5a3a' : null); let xx = 24; if (E) { circle(xx + 11, 207, 7); ctx.fillStyle = E.c; ctx.fill(); txt(es, xx + 22, 207, 14, '#fff', 'left', false); xx += we + 6; } if (os) { let s3 = os; while (s3.length > 4 && ctx.measureText(s3).width > 290) s3 = s3.slice(0, -2); if (s3 !== os) s3 += '…'; txt(s3, xx + 4, 207, 14, warn ? '#ff9a7a' : '#ffe3a0', 'left', false); } } }
   if (G.missions) G.missions.forEach((m, i) => { const ok = m.ok(); panel(20, 264 + i * 34, 300, 30, 8, 'rgba(10,14,18,.6)', null); txt((ok ? '★ ' : '☆ ') + m.n, 30, 279 + i * 34, 16, ok ? '#ffd84a' : '#ddd', 'left', false); });
   /* 오른쪽: 동료 얼굴, 가진 기술 */
