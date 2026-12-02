@@ -1,0 +1,237 @@
+/* ascend_hold.js - v5.16
+   사용자 지적(12-03): "무기들이 전부 손과 떨어져 있다, 쌍칼 로봇은 오른손 칼이 거꾸로 들려 있다, 하반신이 땅에 묻혀 보인다,
+   먼 거리는 떠서 가고 가까운 전투에서는 두 발로 땅을 밟아 무게를 지탱해야 한다. 무기 쥐는 디테일은 예전에 엔진으로 만든 게 있다."
+   1) 무기 쥐기: 라스트 스탠드에서 쓰는 방식(손가락 뼈로 손바닥 방향을 재고, 무기마다 쥐는 점과 축을 표로 정해, 무기를 손 뼈의 자식으로 단다)을
+      본편에 그대로 옮긴다. 뼈에 붙어 있으므로 동작·자세가 어떻게 바뀌어도 손에서 떨어지지 않는다. 예전의 떠 있는 무기는 숨긴다.
+   2) 발과 땅: 발바닥이 바닥보다 아래로 내려가지 않게 몸 전체를 올리고, 가까운 전투·정지 중에는 발바닥을 바닥에 붙이며,
+      먼 거리를 빠르게 이동할 때만 바닥에서 조금 떠서 간다.
+   오류는 window.__holdErr 에 남긴다. 한 번만 감싼다(window.__holdHk). */
+(function () {
+  var ERR = function (m) { (window.__holdErr = window.__holdErr || []).length < 8 && window.__holdErr.push(String(m).slice(0, 200)); };
+  // 라스트 스탠드 game.js ARMS 표(검증된 값) - 무기 모델 축: basis = 모델 X·Y·Z 축이 손 기준틀(X=손등, Y=손가락, Z=검지 쪽)에서 향하는 방향,
+  // grip = 손에 쥐는 점(모델 길이 1 기준), tip = 칼끝·총구 쪽 축(모델 좌표), muzzle = 총구 점
+  var ARMS = {
+    pistol:  { file: 'wm_pistol', grip: [.24, -.16, 0], basis: [[0, -1, 0], [0, 0, 1], [-1, 0, 0]], muzzle: [-.5, .1, 0], tip: [-1, 0, 0] },
+    rifle:   { file: 'w_laserrifle', grip: [.1, -.15, 0], basis: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], muzzle: [.5, .05, 0], tip: [1, 0, 0] },
+    katana:  { file: 'wm_katana', grip: [0, -.3, 0], basis: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], tip: [0, 1, 0] },
+    saber:   { file: 'w_saber', grip: [0, .36, 0], basis: [[0, 1, 0], [0, 0, -1], [-1, 0, 0]], tip: [0, -1, 0] },
+    rail:    { file: 'w_railsniper', grip: [.14, -.12, 0], basis: [[0, -1, 0], [0, 0, 1], [-1, 0, 0]], muzzle: [-.5, .03, 0], tip: [-1, 0, 0] },
+    cannon:  { file: 'w_plasmacannon', grip: [.27, -.15, 0], basis: [[0, -1, 0], [0, 0, 1], [-1, 0, 0]], muzzle: [-.5, 0, 0], tip: [-1, 0, 0] },
+    gatling: { file: 'wm_gatling', grip: [.07, -.2, 0], basis: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], muzzle: [.5, 0, 0], tip: [1, 0, 0] },
+    hammer:  { file: 'wm_hammer', pre: [0, 0, -.61], grip: [-.32, 0, 0], basis: [[0, 0, 1], [1, 0, 0], [0, 1, 0]], tip: [1, 0, 0] },
+    staff:   { file: 'wm_mace', grip: [0, 0, -.12], basis: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], tip: [0, 0, 1] },
+    great:   { file: 'wm_great', grip: [.38, 0, 0], basis: [[0, 0, -1], [-1, 0, 0], [0, 1, 0]], tip: [-1, 0, 0] }
+  };
+  var BY_FILE = {}; for (var k in ARMS) BY_FILE[ARMS[k].file] = k;
+  var GUNS = { pistol: 1, rifle: 1, rail: 1, cannon: 1, gatling: 1 };
+  var NORM = {};   // 무기 원본(가운데 정렬, 가장 긴 변 = 1)
+  function norm(key) {
+    if (NORM[key]) return NORM[key];
+    var T = window.THREE, A = ARMS[key], c = (typeof MC !== 'undefined') && MC[A.file];
+    if (!c || c.st !== 'ok') { try { mdlGet(A.file); } catch (e) { } return null; }
+    var s = c.g.scene.clone(true);
+    if (A.pre) { var w0 = new T.Group(); s.rotation.set(A.pre[0], A.pre[1], A.pre[2]); w0.add(s); s = w0; }
+    s.updateMatrixWorld(true);
+    var bb = new T.Box3().setFromObject(s), sz = bb.getSize(new T.Vector3()), ct = bb.getCenter(new T.Vector3()), L = Math.max(sz.x, sz.y, sz.z) || 1;
+    var inner = new T.Group(); s.position.sub(ct); inner.add(s); inner.scale.setScalar(1 / L);
+    s.traverse(function (o) { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.userData.keep = 1; } });
+    var box = new T.Group(); box.add(inner); return (NORM[key] = box);
+  }
+  var V = function (a) { return new window.THREE.Vector3(a[0], a[1], a[2]); };
+  // 손 기준틀(라스트 스탠드 handFrame 그대로): 중지 방향 F, 새끼→검지 방향 A, B = F×A (오른손은 손등, 왼손은 손바닥 쪽)
+  function handFrame(hand, B0) {
+    var T = window.THREE; if (hand.userData.__hf) return hand.userData.__hf;
+    var side = /Left/.test(hand.name) ? 'Left' : 'Right', nm = function (o) { return o.name.replace(/^mixamorig:?/, ''); };
+    var ch = function (n) { for (var i = 0; i < hand.children.length; i++) if (nm(hand.children[i]) === side + 'Hand' + n) return hand.children[i]; return null; };
+    var mid = ch('Middle1'), idx = ch('Index1'), pin = ch('Pinky1') || ch('Ring1'), F, A, len;
+    if (mid && idx && pin) { F = mid.position.clone(); len = F.length(); F.normalize(); A = idx.position.clone().sub(pin.position); }
+    else {
+      var fa = hand.parent; if (!fa || !B0 || !B0.LeftUpLeg || !B0.RightUpLeg) return null;
+      var hs = new T.Vector3(); hand.getWorldScale(hs);
+      var hw = hand.getWorldPosition(new T.Vector3()), fw = fa.getWorldPosition(new T.Vector3()), Fw = hw.clone().sub(fw); len = Fw.length() * .62 / (hs.x || 1); Fw.normalize();
+      var left = B0.LeftUpLeg.getWorldPosition(new T.Vector3()).sub(B0.RightUpLeg.getWorldPosition(new T.Vector3())); left.y = 0; left.normalize();
+      var fwd = new T.Vector3().crossVectors(left, new T.Vector3(0, 1, 0)).normalize();
+      var qi = hand.getWorldQuaternion(new T.Quaternion()).invert(); F = Fw.applyQuaternion(qi); A = fwd.applyQuaternion(qi);
+    }
+    if (!len || len < 1e-6) return null; F.normalize();
+    A.addScaledVector(F, -A.dot(F)); if (A.lengthSq() < 1e-10) return null; A.normalize();
+    var Bv = new T.Vector3().crossVectors(F, A).normalize();
+    return (hand.userData.__hf = { q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(Bv, F, A)), len: len, F: F, A: A, B: Bv });
+  }
+  // 손에 쥔 무기 하나: wrap(손 뼈 자식, 뼈 배율 상쇄) > rot(손바닥 점, 무기 축) > body(쥐는 점이 원점)
+  function makeHeld(key, len, hand, B0) {
+    var T = window.THREE, A = ARMS[key], src = norm(key); if (!src) return null;
+    var fr = handFrame(hand, B0); if (!fr) return null;
+    var wrap = new T.Group(), rot = new T.Group(), body = src.clone(true);
+    body.scale.setScalar(len); body.position.set(-A.grip[0] * len, -A.grip[1] * len, -A.grip[2] * len);
+    rot.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(A.basis[0]), V(A.basis[1]), V(A.basis[2])));
+    rot.add(body); wrap.add(rot); wrap.quaternion.copy(fr.q);
+    wrap.userData = { key: key, rot: rot, body: body, fr: fr, left: /Left/.test(hand.name), len: len };
+    hand.add(wrap); return wrap;
+  }
+  // 손 뼈의 세계 배율을 상쇄하고(무기 안쪽은 세계 단위) 손바닥 점을 맞춘다. 왼손은 손등 축으로 거울 대칭.
+  function fit(w, hand) {
+    var T = window.THREE, hs = new T.Vector3(); hand.getWorldScale(hs); var s = 1 / (Math.abs(hs.x) || 1);
+    w.scale.set(w.userData.left ? -s : s, s, s);
+    var L = w.userData.fr.len * Math.abs(hs.x || 1);   // 중지 길이(세계 단위)
+    w.userData.rot.position.set(-.22 * L, .6 * L, 0);
+  }
+  function wposOf(o, v3, out) { return o.localToWorld(out.copy(v3)); }
+  function pointArm(arm, hand, dirW, k) {
+    var T = window.THREE; if (!arm || !hand || k < .02 || typeof rotW !== 'function') return;
+    var a = arm.getWorldPosition(new T.Vector3()), h = hand.getWorldPosition(new T.Vector3()), cur = h.sub(a).normalize();
+    rotW(arm, new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(cur, dirW.clone().normalize()), k));
+  }
+  // 표에 없는 근접 무기(글레이브·도끼·랜스·지팡이 등): 모양을 재서 긴 축과 가는 쪽(손잡이) 끝을 찾아 쥐는 점·축을 정한다
+  var AUTO_GRIP = { wm_glaive: .3, w_axe: .22, wm_lance: .3, wm_staff: .35, wm_hilt: .5 };
+  var NO_AUTO = /^(w_rocket|w_acid|w_emp|w_micromissile|w_shield|wm_tshield|wm_mpod|wm_howitzer|wm_wing|wm_fist|wm_sgun)$/;
+  function autoSpec(file) {
+    var T = window.THREE, c = (typeof MC !== 'undefined') && MC[file];
+    if (!c || c.st !== 'ok') { try { mdlGet(file); } catch (e) { } return null; }
+    var s = c.g.scene.clone(true); s.updateMatrixWorld(true);
+    var bb = new T.Box3().setFromObject(s), sz = bb.getSize(new T.Vector3()), ct = bb.getCenter(new T.Vector3()), L = Math.max(sz.x, sz.y, sz.z) || 1;
+    var ex = [sz.x, sz.y, sz.z], li = ex.indexOf(Math.max.apply(null, ex)), ti = ex.indexOf(Math.min.apply(null, ex)); if (ti === li) ti = (li + 1) % 3; var mi = 3 - li - ti;
+    // 긴 축을 10칸으로 나눠 칸마다 폭(가운데 축 방향 크기)을 잔다
+    var lo = new Array(10).fill(1e9), hi = new Array(10).fill(-1e9), v = new T.Vector3();
+    s.traverse(function (o) { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; var P = o.geometry.attributes.position, st = Math.max(1, (P.count / 3000) | 0); for (var i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).sub(ct).divideScalar(L); var a = v.getComponent(li), k = Math.max(0, Math.min(9, Math.floor((a + .5) * 10))), w = v.getComponent(mi); if (w < lo[k]) lo[k] = w; if (w > hi[k]) hi[k] = w; } });
+    var wd = function (k) { return hi[k] > lo[k] ? hi[k] - lo[k] : 0; };
+    var endA = Math.max(wd(0), wd(1)), endB = Math.max(wd(8), wd(9));
+    var sgn = endA <= endB ? 1 : -1;            // 손잡이(좁은 끝)에서 날 쪽으로
+    var gf = AUTO_GRIP[file] != null ? AUTO_GRIP[file] : .12, ga = sgn * (-.5 + gf);
+    var d = new T.Vector3(), t = new T.Vector3(); d.setComponent(li, sgn); t.setComponent(ti, 1);
+    var m = new T.Vector3().crossVectors(d, t);
+    var grip = [0, 0, 0]; grip[li] = ga;
+    // basis: 모델 X·Y·Z 축이 손 기준틀(X=손등 B, Y=손가락 F, Z=검지 쪽 A)에서 향하는 방향 = (t·e, m·e, d·e)
+    var basis = [0, 1, 2].map(function (i) { var e = new T.Vector3(); e.setComponent(i, 1); return [t.dot(e), m.dot(e), d.dot(e)]; });
+    var tip = [0, 0, 0]; tip[li] = sgn;
+    return { file: file, grip: grip, basis: basis, tip: tip, auto: 1 };
+  }
+  var keyOfFile = function (f) {
+    if (!f) return null; if (BY_FILE[f]) return BY_FILE[f];
+    if (NO_AUTO.test(f)) return null;
+    var k = 'auto_' + f; if (!ARMS[k]) { var sp = autoSpec(f); if (!sp) return null; ARMS[k] = sp; BY_FILE[f] = k; }
+    return k;
+  };
+
+  // ── 내 기체(gripTick 무기들을 손 뼈 무기로 바꾼다) ──
+  function holdLocal(e, m, u, B) {
+    var T = window.THREE, O = e.eq && e.eq.o, gp = e.grip; if (!O || !gp) return;
+    var L0 = e.eq.pl.L0 || (typeof loadoutOf2 === 'function' ? loadoutOf2(u) : {}) || {};
+    var H = (e.wg && e.wg.H) || 90;
+    var hd = e.__hold || (e.__hold = { ref: null });
+    if (hd.ref !== e.eq) { // 장비가 바뀌면 다시 만든다
+      ['gun', 'mel', 'sw', 'off'].forEach(function (n) { var o = hd[n]; if (o && o.parent) o.parent.remove(o); hd[n] = null; });
+      hd.ref = e.eq; hd.try = 0;
+    }
+    var want = [
+      ['gun', O.gun, e.eq.pl.gun, B.RightHand],
+      ['mel', O.melH, e.eq.pl.mel, B.RightHand],
+      ['sw', gp.swBl, gp.swBl && (gp.swBl.userData.__file || null), B.RightHand],
+      ['off', gp.blade2, L0.off === 'blade' ? (L0.main === 'beamsaber' ? 'w_saber' : L0.main) : null, B.LeftHand]
+    ];
+    if (gp.swBl && !gp.swBl.userData.__file) { var hv = (gp.swBl.userData.len || 0) > H * .72; gp.swBl.userData.__file = hv ? 'wm_mace' : 'w_saber'; want[2][2] = gp.swBl.userData.__file; }
+    var shown = null;
+    for (var i = 0; i < want.length; i++) {
+      var n = want[i][0], old = want[i][1], file = want[i][2], hand = want[i][3], key = keyOfFile(file);
+      if (!old || !key || !hand) continue;
+      var vis = !!old.visible;
+      if (!hd[n] && (hd.try = (hd.try || 0) + 1) < 4000) hd[n] = makeHeld(key, old.userData.len || H * .6, hand, B);
+      var w = hd[n]; if (!w) continue;          // 아직 모델을 못 받았으면 예전 무기를 그대로 둔다
+      if (w.parent !== hand) hand.add(w);
+      fit(w, hand); w.visible = vis; old.visible = false;
+      if (vis && !shown && n !== 'off') shown = w;
+    }
+    // 두 손 무기: 왼손이 자루·총몸을 잡는다
+    var twoHand = L0.off === 'grip' || L0.kind === 'gun2';
+    if (shown && twoHand && B.LeftArm && B.LeftHand) {
+      e.root.updateMatrixWorld(true);
+      var A = ARMS[shown.userData.key], body = shown.userData.body, g0 = new T.Vector3(), tp = new T.Vector3();
+      var gripW = body.localToWorld(V(A.grip)), tipW = body.localToWorld(V([A.grip[0] + A.tip[0] * .1, A.grip[1] + A.tip[1] * .1, A.grip[2] + A.tip[2] * .1]));
+      var ax = tipW.sub(gripW).normalize(), len = shown.userData.len;
+      var tgt = gripW.clone().addScaledVector(ax, GUNS[shown.userData.key] ? len * .25 : -len * .16);
+      pointArm(B.LeftArm, B.LeftHand, tgt.sub(B.LeftArm.getWorldPosition(g0)), .85);
+    }
+    // 총구 위치(탄이 나가는 점)
+    if (hd.gun && hd.gun.visible && ARMS[hd.gun.userData.key].muzzle) { e.root.updateMatrixWorld(true); e.muzzle = hd.gun.userData.body.localToWorld(V(ARMS[hd.gun.userData.key].muzzle)); }
+    // 빔 세이버 손잡이: 손바닥 점에서 검지 쪽(A)으로 손잡이와 빔이 나간다
+    if (L0.main === 'beamsaber' && B.RightHand) {
+      var fr = handFrame(B.RightHand, B); if (fr) {
+        e.root.updateMatrixWorld(true);
+        var hq = B.RightHand.getWorldQuaternion(new T.Quaternion()), hs = new T.Vector3(); B.RightHand.getWorldScale(hs);
+        var Lm = fr.len * Math.abs(hs.x || 1), Aw = fr.A.clone().applyQuaternion(hq).normalize(), Fw = fr.F.clone().applyQuaternion(hq).normalize(), Bw = fr.B.clone().applyQuaternion(hq).normalize();
+        var P = B.RightHand.getWorldPosition(new T.Vector3()).addScaledVector(Bw, -.22 * Lm).addScaledVector(Fw, .6 * Lm);
+        var setAlong = function (obj, p, dir, upv, shift) { var X = dir.clone().normalize(), Y = upv.clone().sub(X.clone().multiplyScalar(upv.dot(X))); if (Y.lengthSq() < 1e-6) Y.set(0, 1, 0); Y.normalize(); var Z = new T.Vector3().crossVectors(X, Y); obj.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z)); obj.position.copy(p).addScaledVector(X, shift || 0); };
+        var h = gp.hilt; if (h && h.visible) { var hl = h.userData.len || H * .2; setAlong(h, P, Aw, Fw, 0); h.scale.setScalar(h.userData.s0 * Math.max(.05, h.scale.x / (h.userData.s0 || 1))); }
+        var fx = e.mfx; if (fx && fx.saber && fx.saber.visible) { var hl2 = h ? (h.userData.len || H * .2) * .5 : H * .05; fx.saber.quaternion.copy(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), Aw)); fx.saber.position.copy(P).addScaledVector(Aw, hl2); }
+        var sg = gp.sgun; if (sg && sg.visible) { var gl = sg.userData.len || H * .26; setAlong(sg, P, Fw, Bw.clone().negate(), gl * .2); if (e._gunK > .7) e.muzzle = P.clone().addScaledVector(Fw, gl * .7); }
+      }
+    }
+  }
+  // ── 다른 기체: 손목에서 손가락 쪽으로 꽂혀 있던 빔 칼을 손바닥에 쥐고 검지 쪽으로 뻗게 한다 ──
+  function holdOther(e, m, u, B) {
+    var T = window.THREE, fx = e.mfx; if (!fx) return;
+    [['blade', B.RightHand], ['blade2', B.LeftHand]].forEach(function (p) {
+      var bl = fx[p[0]], hand = p[1]; if (!bl || !hand || bl.parent !== hand) return;
+      var fr = handFrame(hand, B); if (!fr) return;
+      if (!bl.userData.__h0) { bl.geometry.computeBoundingBox(); var bb = bl.geometry.boundingBox; bl.userData.__h0 = (bb.max.y - bb.min.y) || 1; }
+      var Lb = bl.userData.__h0 * bl.scale.y;
+      // 손 좌표(배율 상쇄 없음): 손바닥 점 + 검지 쪽으로 칼 길이의 절반
+      bl.quaternion.copy(fr.q).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2));
+      bl.position.copy(fr.B).multiplyScalar(-.22 * fr.len).addScaledVector(fr.F, .6 * fr.len).addScaledVector(fr.A, Lb * .5);
+    });
+  }
+  // ── 발과 땅 ──
+  var tv = null;
+  function feet(e, m, u, B, dt) {
+    var T = window.THREE; if (!tv) tv = new T.Vector3();
+    if (!m.wrap || !m.wrap.parent || !e.root || e.root.parent !== (R3 && R3.scene)) return;
+    var y0 = m.wrap.position.y; if (e.__fAp && Math.abs(y0 - (e.__fY || 0)) < 1e-6) { y0 -= e.__fAp; }   // 다른 코드가 이번 프레임 높이를 새로 정했으면 내 보정은 이미 사라진 것
+    m.wrap.position.y = y0; e.__fAp = 0;
+    if (u.fly || u.dead || u.layer !== 0 || (u.kJump > 0) || u.boardT > 0 || u.exitT > 0 || u.kupD || u.lift > 0) return;
+    var fb = [B.LeftFoot, B.RightFoot, B.LeftToeBase, B.RightToeBase].filter(Boolean); if (!fb.length) return;
+    e.root.updateMatrixWorld(true);
+    var fy = 1e9; for (var i = 0; i < fb.length; i++) { fb[i].getWorldPosition(tv); if (tv.y < fy) fy = tv.y; }
+    // 발 뼈와 발바닥 사이 거리: 기체마다 한 번 실제 정점으로 잰다
+    if (e.__sole == null) {
+      var sk = null; m.obj.traverse(function (o) { if (!sk && o.isSkinnedMesh) sk = o; });
+      if (!sk) return; var pos = sk.geometry.attributes.position, v = new T.Vector3(), mn = 1e9, st = Math.max(1, (pos.count / 600) | 0);
+      for (var j = 0; j < pos.count; j += st) { v.fromBufferAttribute(pos, j); (sk.applyBoneTransform || sk.boneTransform).call(sk, j, v); v.applyMatrix4(sk.matrixWorld); if (v.y < mn) mn = v.y; }
+      e.__sole = Math.min(0, mn - fy); if (!(e.__sole > -40)) e.__sole = 0;
+    }
+    // 바닥 = 게임이 아는 실제 바닥 높이(발판·지형 포함). 기체 기준점은 ±4만큼 출렁이고 비행·도약 때는 높이 뜨므로 쓰지 않는다
+    var ground = (typeof unitH === 'function') ? unitH(u) : e.root.position.y;
+    if (!(ground > -1e4) || e.root.position.y > ground + 12) { e.__fS = 0; return; }   // 공중(비행 전환·도약·잠깐 뜨기): 고치지 않는다
+    var sole = fy + e.__sole, H = (e.wg && e.wg.H) || 90;
+    // 무릎: 휘두르기·돌진 중 무릎이 발보다 낮아지면 무릎 보호대가 바닥을 뚫지 않게 무릎 아래쪽(키의 6%)도 바닥 위에 둔다
+    [B.LeftLeg, B.RightLeg].forEach(function (kb) { if (!kb) return; kb.getWorldPosition(tv); var kn = tv.y - H * .06; if (kn < sole) sole = kn; });
+    // 상태: 빠르게 오래 움직이면 '순항'(조금 떠서 간다), 근접 전투·기술·정지면 '디딤'(두 발로 바닥을 밟는다)
+    var sp = Math.hypot(u.vx || 0, u.vy || 0), melee = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2 || u.castT > 0;
+    e.__cruT = (sp > 90 && !melee) ? Math.min(2, (e.__cruT || 0) + dt) : Math.max(0, (e.__cruT || 0) - dt * 3);
+    var cruise = e.__cruT > .6;
+    var tgt = cruise ? ground + H * .05 : ground + .3;
+    var d = tgt - sole;
+    if (cruise && d < 0) d = 0;                 // 순항 중에는 위로만 고친다(원래 떠 있는 높이는 둔다)
+    e.__fS = (e.__fS == null ? d : e.__fS + (d - e.__fS) * Math.min(1, dt * 12));
+    var dd = e.__fS; if (sole + dd < ground) dd = ground - sole;   // 어떤 경우에도 바닥 아래로는 안 간다
+    var ps = new T.Vector3(); m.wrap.parent.getWorldScale(ps); var add = dd / (Math.abs(ps.y) || 1);
+    if (Math.abs(add) > 1e-4) { m.wrap.position.y += add; e.__fAp = add; } e.__fY = m.wrap.position.y;
+    window.__holdFeet = window.__holdFeet || {}; window.__holdFeet[u.id] = { g: Math.round(ground), sole: Math.round(sole), dd: +dd.toFixed(1), cruise: cruise };
+  }
+  function install() {
+    if (window.__holdHk) return true;
+    if (typeof mdlAnimate !== 'function' || typeof motBones !== 'function' || !window.THREE) return false;
+    window.__holdHk = 1;
+    var ma = mdlAnimate;
+    mdlAnimate = function (e, m, u, dt, now) {
+      ma(e, m, u, dt, now);
+      if (!u || !m || !m.obj || u.cls !== 'arkframe') return;
+      var B; try { B = motBones(m); } catch (er) { return; } if (!B) return;
+      try { if (G && G.local && u === G.local.unit) holdLocal(e, m, u, B); else holdOther(e, m, u, B); } catch (er) { ERR('hold ' + (er && er.stack || er)); }
+      try { if (!window.__holdFeetOff) feet(e, m, u, B, dt || 1 / 60); } catch (er) { ERR('feet ' + (er && er.stack || er)); }
+    };
+    window.mdlAnimate = mdlAnimate;
+    window.__hold = { ARMS: ARMS, handFrame: handFrame, norm: norm };
+    return true;
+  }
+  if (!install()) { var n = 0, iv = setInterval(function () { if (install() || ++n > 120) clearInterval(iv); }, 250); }
+})();

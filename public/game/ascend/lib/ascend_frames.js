@@ -79,6 +79,9 @@
   // ------------------------------------------------------------------ emblem plate at my frame's shoulder
   var plate = null, plateFor = null;
   var plateTick = function () {
+    /* v5.16 (사용자: 로봇에 이상한 그림이 붙어 있다): 어깨의 문양·기체 번호 표시판이 항상 맨 앞에 그려져 가슴·등에 스티커처럼 떠 보였다.
+       전투 화면에서는 더 이상 붙이지 않는다(이름·번호·문양은 격납고 판에만 보인다). */
+    if (!window.__frPlateOn) { if (plate && plate.parent) plate.parent.remove(plate); plate = null; return; }
     var G0 = typeof G !== 'undefined' ? G : null; if (!G0 || !G0.local || !G0.local.unit || !window.R3 || !R3.units) { if (plate && plate.parent) plate.parent.remove(plate); plate = null; return; }
     var u = G0.local.unit, e = R3.units.get(u.id), T = window.THREE; if (!e || !e.mdl || !e.mdl.obj || !T || u.cls !== 'arkframe') return;
     var r = R(); if (!r) return; var k = r.mech || 'saber0', id = fid(r, k), key = k + id.em + id.no + id.nm;

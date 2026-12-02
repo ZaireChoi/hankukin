@@ -65,12 +65,37 @@
     var out = []; ic.tracks.forEach(function (t) { var p = t.name.split('.'), b = p[0]; if (p[1] !== 'quaternion' || !bones[b]) return; var v = t.createInterpolant().evaluate(0); out.push([bones[b], new (T().Quaternion)(v[0], v[1], v[2], v[3]).normalize()]); });
     m.__stance = out.length ? out : null; return m.__stance;
   };
-  var plant = function (m) {
-    var mx = m.mx, w = 0; if (!mx || !mx.acts) return;
-    for (var k in mx.acts) { var a = mx.acts[k]; if (!a || !a.getClip || !a.isRunning || !a.isRunning()) continue; if (/^mv_/.test(a.getClip().name)) w = Math.max(w, a.getEffectiveWeight()); }
-    if (w <= .01) return; var st = stanceOf(m); if (!st) return; var k2 = Math.min(1, w);
-    for (var i = 0; i < st.length; i++) st[i][0].quaternion.slerp(st[i][1], k2);
+  /* v5.16 (사용자: "다리가 사람처럼 보이려 하는데 사람도 저렇게 안 움직인다, 다리 움직임은 최소로 절제하자. 다른 게임·애니 모션 참고"):
+     아머드 코어 6·건담 게임처럼 기체는 다리로 뛰지 않고 추진기로 미끄러진다. 그래서 모든 동작(서기·이동·베기)에서 골반과 두 다리를
+     그 기체의 서 있는 자세에 거의 붙여 두고(92%), 움직일 때는 속도만큼 두 다리를 살짝 뒤로 기울이고 무릎을 조금 굽힌 활공 자세만 준다. */
+  var THI = /^(LeftUpLeg|RightUpLeg)$/, KNE = /^(LeftLeg|RightLeg)$/;
+  var plant = function (e, m, dt) {
+    if (window.__plantOff) return;
+    var st = stanceOf(m); if (!st) return; var T3 = T(); dt = dt || .016;
+    for (var i = 0; i < st.length; i++) st[i][0].quaternion.slerp(st[i][1], .92);
+    /* 서 있는 자세가 A자로 넓으면 허벅지·정강이의 옆 벌어짐을 60% 줄여 발이 어깨너비쯤에 오게 한다 */
+    if (typeof rotW === 'function' && e.root) { var qn = new T3.Quaternion(); e.root.getWorldQuaternion(qn); var rt = new T3.Vector3(1, 0, 0).applyQuaternion(qn).normalize(), fw = new T3.Vector3(0, 0, 1).applyQuaternion(qn).normalize(), A = new T3.Vector3(), B = new T3.Vector3();
+      e.root.updateMatrixWorld(true);
+      for (var n = 0; n < st.length; n++) { var bn = st[n][0]; if (!THI.test(bn.name) && !KNE.test(bn.name)) continue; var ch = null; for (var c = 0; c < bn.children.length; c++) if (bn.children[c].isBone) { ch = bn.children[c]; break; } if (!ch) continue;
+        bn.getWorldPosition(A); ch.getWorldPosition(B); var d = B.sub(A); if (d.lengthSq() < 1e-8) continue; d.normalize(); var lat = Math.atan2(d.dot(rt), -d.y); if (Math.abs(lat) > .02) rotW(bn, new T3.Quaternion().setFromAxisAngle(fw, -lat * NARROW)); } }
+    var p = e.root && e.root.position, sp = 0;
+    if (p) { if (e.__lgp) sp = Math.hypot(p.x - e.__lgp.x, p.z - e.__lgp.z) / Math.max(1e-3, dt); e.__lgp = { x: p.x, z: p.z }; }
+    /* v5.16 (사용자: 먼 거리는 떠서 가고, 가까운 전투에서는 휘두르는 무게 때문에 두 발이 땅을 밟고 지탱해야 한다)
+       - 순항: 빠르게 0.6초 넘게 이동할 때만 다리가 뒤로 흘러 추진기로 미끄러진다(짧게 움직이면 그대로 선다)
+       - 디디기: 근접 공격·기술 중에는 무릎을 조금 굽혀 무게를 받친다(발바닥은 ascend_hold.js가 바닥에 붙인다) */
+    var u0 = e.__u0 || null, melee = !!(u0 && (u0.melT > 0 || u0.slashT > 0 || u0.lunge || u0.melSw || u0.melSw2 || u0.castT > 0));
+    e.__lgC = (sp > 90 && !melee) ? Math.min(1.5, (e.__lgC || 0) + dt) : Math.max(0, (e.__lgC || 0) - dt * 4);
+    var tgt = e.__lgC > .6 ? Math.min(1, sp / 140) : 0; e.__lgs = (e.__lgs || 0) + (tgt - (e.__lgs || 0)) * Math.min(1, dt * 5); var g = e.__lgs;
+    e.__brc = (e.__brc || 0) + ((melee ? 1 : 0) - (e.__brc || 0)) * Math.min(1, dt * (melee ? 14 : 5)); var bk = e.__brc;
+    if ((g > .03 || bk > .03) && typeof rotW === 'function' && e.root) {
+      var qr = new T3.Quaternion(); e.root.getWorldQuaternion(qr); var right = new T3.Vector3(1, 0, 0).applyQuaternion(qr).normalize();
+      e.root.updateMatrixWorld(true);
+      for (var j = 0; j < st.length; j++) { var b = st[j][0]; if (THI.test(b.name)) rotW(b, new T3.Quaternion().setFromAxisAngle(right, LEG_TILT * g - BRACE_T * bk)); }
+      for (var k = 0; k < st.length; k++) { var b2 = st[k][0]; if (KNE.test(b2.name)) rotW(b2, new T3.Quaternion().setFromAxisAngle(right, KNEE_BEND * g + BRACE_K * bk)); }
+    }
   };
+  var LEG_TILT = .25, KNEE_BEND = .35, NARROW = .6, BRACE_T = .22, BRACE_K = .38;
+  window.__legTune = function (t, kb, nr) { LEG_TILT = t; KNEE_BEND = kb; if (nr != null) NARROW = nr; };
   var SEQ = { light: ['cut1', 'cut2', 'cut3', 'cut4', 'fin'], heavy: ['cut3', 'reap', 'slam', 'cut4', 'spin'] };
   var heavyOf = function (u) { try { var S = window.__KX && window.__KX.styleOf ? window.__KX.styleOf(u) : null; return !!(S && (S.slow || S.len > 1.05 || S.wid > 1.1)) || u.eMech === 'knight'; } catch (e) { return false; } };
   var hook = function () {
@@ -88,7 +113,7 @@
         }
       } catch (er) { window.__mocapErr = 'anim ' + String(er).slice(0, 160); }
       var ret = ma.apply(this, arguments);
-      try { if (u && m && m.mx && (u.cls === 'arkframe' || u.cls === 'mech')) plant(m); } catch (er) { window.__mocapErr = 'plant ' + String(er).slice(0, 160); }
+      try { if (u && m && m.mx && (u.cls === 'arkframe' || u.cls === 'mech')) { e.__u0 = u; plant(e, m, dt); } } catch (er) { window.__mocapErr = 'plant ' + String(er).slice(0, 160); }
       return ret;
     }; mdlAnimate.__mc = 1; window.mdlAnimate = mdlAnimate;
   };
