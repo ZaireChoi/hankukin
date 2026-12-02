@@ -3829,14 +3829,24 @@ function surGobIn(S) {
   S.gob = { x, y, vx: 0, vy: 0, t: 0, life: +S.cfg.gob.sec || 10, jt: 0, flip: false, hop: 0 }; S.n.gob++; surIm('gob');
   FX.smoke(x, y, 6, '200,180,255', 18, 40); FX.ring(x, y, 80, '255,220,120', 0.5, 6); sfx('gem', 0.8);
 }
-function surGobTick(S, dt) {
-  const g = S.gob, p = G.player; g.t += dt; g.hop += dt * 11;
-  const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy) || 1, sp = (p.sp || 215);
-  g.jt -= dt; if (g.jt <= 0) { g.jt = rnd(0.8, 1.6); g.ja = rnd(-1.1, 1.1); }
-  let ax, ay; if (d < 300) { const a = Math.atan2(dy, dx) + g.ja; ax = Math.cos(a); ay = Math.sin(a); } else { ax = Math.cos(g.ja * 3); ay = Math.sin(g.ja * 3) * 0.6; }
-  const v = d < 300 ? sp * 1.0 : sp * 0.35; g.vx += (ax * v - g.vx) * Math.min(1, dt * 5); g.vy += (ay * v - g.vy) * Math.min(1, dt * 5);
-  g.x += g.vx * dt; g.y += g.vy * dt; if (g.x < 50 || g.x > WW - 50) { g.vx *= -1; g.ja = -g.ja; } if (g.y < camTop() + 120 || g.y > H - 60) { g.vy *= -1; }
-  g.x = clamp(g.x, 50, WW - 50); g.y = clamp(g.y, camTop() + 120, H - 60); if (Math.abs(g.vx) > 20) g.flip = g.vx < 0;
+function surGobTick(S, dt) {   /* SUR2-gob 더 빠른 도깨비(사용자 12-03): 가까우면 처용의 1.35배로 달아남, 붙으면 옆으로 튀기(쿨 0.35초), 7초 뒤 지쳐서 느려지고 가끔 멈칫했다 반대로. 사람이 곧장 쫓으면 약 70% · 평균 7.2초(chase2.js). 처용이 닿아야 잡힘(기술·화살은 안 맞음) */
+  const g = S.gob, p = G.player, t = g.t; g.t += dt; g.hop += dt * 13;
+  const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy) || 1, sp = (p.sp || 215), top = camTop() + 120, tired = t > 7;
+  g.dc = (g.dc || 0) - dt;
+  if (g.dc <= 0 && d < 120 && !(g.st > 0) && !(g.dsh > 0)) { const s2 = Math.random() < 0.5 ? 1 : -1, a2 = Math.atan2(dy, dx) + s2 * 1.25; g.vx = Math.cos(a2) * sp * 2.2; g.vy = Math.sin(a2) * sp * 2.2; g.dc = tired ? 4 : 0.35; g.dsh = 0.3; FX.smoke(g.x, g.y, 3, '230,220,200', 12, 30); }
+  if (g.dsh > 0) g.dsh -= dt;
+  else {
+    g.jt -= dt; if (g.jt <= 0) { g.jt = rnd(0.6, 1.2); if (tired && d < 650 && Math.random() < 0.5) { g.st = rnd(0.25, 0.45); g.ja = (g.ja > 0 ? -1 : 1) * rnd(1.0, 1.5); } else g.ja = rnd(-0.8, 0.8) * (0.2 + 0.8 * Math.min(1, t / 10)); }
+    let ax = 0, ay = 0, v = 0;
+    if (g.st > 0) g.st -= dt;
+    else if (d < 650) { const a = Math.atan2(dy, dx) + g.ja, m = 170; let fx = Math.cos(a), fy = Math.sin(a);
+      if (g.x < 50 + m) fx += 1.2 * (1 - (g.x - 50) / m); if (g.x > WW - 50 - m) fx -= 1.2 * (1 - (WW - 50 - g.x) / m); if (g.y < top + m) fy += 1.2 * (1 - (g.y - top) / m); if (g.y > H - 60 - m) fy -= 1.2 * (1 - (H - 60 - g.y) / m);
+      const fl = Math.hypot(fx, fy) || 1; ax = fx / fl; ay = fy / fl; v = sp * (d < 240 ? 1.35 - 0.55 * Math.max(0, t - 7) / 3 : 0.95); }
+    else { ax = Math.cos(g.ja * 3); ay = Math.sin(g.ja * 3) * 0.6; v = sp * 0.35; }
+    const acc = g.st > 0 ? 9 : 5; g.vx += (ax * v - g.vx) * Math.min(1, dt * acc); g.vy += (ay * v - g.vy) * Math.min(1, dt * acc);
+  }
+  g.x += g.vx * dt; g.y += g.vy * dt; if (g.x < 50 || g.x > WW - 50) { g.vx *= -1; g.ja = -g.ja; } if (g.y < top || g.y > H - 60) { g.vy *= -1; }
+  g.x = clamp(g.x, 50, WW - 50); g.y = clamp(g.y, top, H - 60); if (Math.abs(g.vx) > 20) g.flip = g.vx < 0;
   if (!G.low && Math.random() < dt * 5) FX.p({ kind: 'glow', x: g.x + rnd(-14, 14), y: g.y - 20, vy: -rnd(20, 60), life: 0.5, s: 6, s2: 2, c: '255,215,90' });
   if (G.auto && !joy.on && p.hp > 0 && !(p.bpDash > 0) && !(p.bpEvade > 0) && d > 40) { const k = Math.min(d, sp * 0.95 * dt) / d; p.x -= dx * k; p.y -= dy * k; }   /* 자동: 사람처럼 도깨비 쪽으로 (BP1 대시·회피 중엔 멈춤) */
   if (d < 58 + (p.r || 16)) return surGobEnd(S, true);
