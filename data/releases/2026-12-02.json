@@ -1,0 +1,526 @@
+{
+  "collectedAt": "2026-12-02T15:52:48.067Z",
+  "charts": {
+    "korea": [
+      {
+        "week": "2026-11-29",
+        "rank": 1,
+        "title": "The Blue Road",
+        "season": "The Blue Road: Limited Series",
+        "weeksInTop10": 2
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 2,
+        "title": "Good Partner",
+        "season": "Good Partner: Season 2",
+        "weeksInTop10": 2
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 3,
+        "title": "The Devil's Plan",
+        "season": "The Devil's Plan: Season 3",
+        "weeksInTop10": 3
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 4,
+        "title": "100 Days of Deception",
+        "season": "100 Days of Deception: Limited Series",
+        "weeksInTop10": 8
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 5,
+        "title": "Nine to Six",
+        "season": "Nine to Six: Season1",
+        "weeksInTop10": 1
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 6,
+        "title": "Sword & Silence",
+        "season": "Sword & Silence: Season 1",
+        "weeksInTop10": 3
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 7,
+        "title": "The Devil's Plan B",
+        "season": "The Devil's Plan B: Season 1",
+        "weeksInTop10": 2
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 8,
+        "title": "I am Solo",
+        "season": "I am Solo: Part 34",
+        "weeksInTop10": 8
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 9,
+        "title": "Doctor X: Mafia in White",
+        "season": "Doctor X: Mafia in White: Limited Series",
+        "weeksInTop10": 8
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 10,
+        "title": "Romance School : First & Again",
+        "season": "Romance School : First & Again: Season 2",
+        "weeksInTop10": 4
+      }
+    ],
+    "global": [
+      {
+        "week": "2026-11-29",
+        "rank": 1,
+        "title": "The Trials of Karen Read",
+        "season": "The Trials of Karen Read: Season 1",
+        "weeksInTop10": 1,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 1,
+        "title": "The Blue Road",
+        "season": "The Blue Road: Limited Series",
+        "weeksInTop10": 2,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 2,
+        "title": "The Body",
+        "season": "The Body: Season 1",
+        "weeksInTop10": 3,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 2,
+        "title": "The Law of Beasts",
+        "season": "The Law of Beasts: Season 1",
+        "weeksInTop10": 2,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 3,
+        "title": "From",
+        "season": "From: Season 1",
+        "weeksInTop10": 3,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 3,
+        "title": "The Empress",
+        "season": "The Empress: Season 3",
+        "weeksInTop10": 3,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 4,
+        "title": "The Hunting Wives",
+        "season": "The Hunting Wives: Season 2",
+        "weeksInTop10": 1,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 4,
+        "title": "Always on Call",
+        "season": "Always on Call: Season 1",
+        "weeksInTop10": 1,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 5,
+        "title": "Nate Bargatze: Good For Nathan",
+        "season": "N/A",
+        "weeksInTop10": 1,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-11-29",
+        "rank": 5,
+        "title": "Toos: The Van der Valk Kidnapping",
+        "season": "Toos: The Van der Valk Kidnapping: Limited Series",
+        "weeksInTop10": 1,
+        "category": "TV (Non-English)"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "title": "Nine to Six",
+      "season": "Nine to Six: Season1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 5,
+      "weeksInTop10": 1,
+      "novelty": "new_entry",
+      "noveltyScore": 0.84,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.667,
+      "youtube": {
+        "matched": true,
+        "reason": "search_buzz",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Nine to Six",
+        "videos": 10,
+        "relevant": 3,
+        "rejected": 7,
+        "topViews": 696450,
+        "samples": [
+          {
+            "title": "He Earned His Job With Intelligence 🔥 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-11-25T18:12:10Z",
+            "views": 696450
+          },
+          {
+            "title": "The Way He Protected Her From Them 🔥 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-11-26T07:07:15Z",
+            "views": 671253
+          },
+          {
+            "title": "Not Like Lovin’ Me (Nine to Six : Original Television Soundtrack)",
+            "channel": "SAN - Topic",
+            "publishedAt": "2026-11-18T09:02:22Z",
+            "views": 299716
+          }
+        ],
+        "strength": 0.183
+      },
+      "independentSources": 2
+    },
+    {
+      "title": "Good Partner",
+      "season": "Good Partner: Season 2",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 2,
+      "weeksInTop10": 2,
+      "novelty": "climbing",
+      "noveltyScore": 0.73,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.659,
+      "youtube": {
+        "matched": true,
+        "reason": "search_buzz",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Good Partner",
+        "videos": 10,
+        "relevant": 5,
+        "rejected": 5,
+        "topViews": 2087538,
+        "samples": [
+          {
+            "title": "Lost The Battle But Won The War 🔥 Good Partners S2 ⚖️ #Kdrama #JangNaRa #KimHyeYoon #GoodPartnersS2",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-11-29T13:10:08Z",
+            "views": 2087538
+          },
+          {
+            "title": "She Surprised Him With GTA 6 For Being A Good Partner… 😳",
+            "channel": "Oddimals",
+            "publishedAt": "2026-11-25T19:45:35Z",
+            "views": 1652455
+          },
+          {
+            "title": "The Best Deal For Their Client 🔥 Good Partners S2 ⚖️ #Kdrama #JangNaRa #KimHyeYoon #GoodPartnersS2",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-11-27T17:44:26Z",
+            "views": 1369659
+          }
+        ],
+        "strength": 0.421
+      },
+      "independentSources": 2
+    },
+    {
+      "title": "100 Days of Deception",
+      "season": "100 Days of Deception: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 4,
+      "weeksInTop10": 8,
+      "novelty": "climbing",
+      "noveltyScore": 0.67,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.632,
+      "youtube": {
+        "matched": true,
+        "reason": "search_buzz",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "100 Days of Deception",
+        "videos": 10,
+        "relevant": 2,
+        "rejected": 8,
+        "topViews": 2207431,
+        "samples": [
+          {
+            "title": "He Knows Her Name 💗 100 Days of Deception ✨ #Kdrama #KimYooJung #ParkJinYoung #100DaysOfDeception",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-11-14T17:32:10Z",
+            "views": 2207431
+          },
+          {
+            "title": "The way she ran to her |  100 days of deception #kdrama #kdramaedit #arianagrande #shorts",
+            "channel": "Dramaditzz",
+            "publishedAt": "2026-11-17T09:41:33Z",
+            "views": 1566170
+          }
+        ],
+        "strength": 0.433
+      },
+      "independentSources": 2
+    },
+    {
+      "title": "The Blue Road",
+      "season": "The Blue Road: Limited Series",
+      "charts": [
+        "korea",
+        "global"
+      ],
+      "alsoGlobal": true,
+      "rank": 1,
+      "weeksInTop10": 2,
+      "novelty": "holding",
+      "noveltyScore": 0.4,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.587,
+      "youtube": {
+        "matched": true,
+        "reason": "search_buzz",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "The Blue Road",
+        "videos": 10,
+        "relevant": 2,
+        "rejected": 8,
+        "topViews": 559490,
+        "samples": [
+          {
+            "title": "The Blue Road 2026 Kdrama#kdrama #theblueroad #netflix#sonsukku #nagayamaeita#choisungeun",
+            "channel": "…KLIRAEL…",
+            "publishedAt": "2026-11-20T17:45:02Z",
+            "views": 559490
+          },
+          {
+            "title": "The Blue Road 2026 Kdrama #kdrama #theblueroad #netflix #sonsukku #nagayamaeita #choisungeun",
+            "channel": "…KLIRAEL…",
+            "publishedAt": "2026-11-20T15:45:01Z",
+            "views": 320169
+          }
+        ],
+        "strength": 0.135
+      },
+      "independentSources": 2
+    },
+    {
+      "title": "Sword & Silence",
+      "season": "Sword & Silence: Season 1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 6,
+      "weeksInTop10": 3,
+      "novelty": "holding",
+      "noveltyScore": 0.2,
+      "locationPotential": 1,
+      "locationNote": "사극·궁궐 — 고궁/한옥 촬영지, 문화·역사 축과 중첩",
+      "score": 0.45,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Sword & Silence",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "The Devil's Plan",
+      "season": "The Devil's Plan: Season 3",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 3,
+      "weeksInTop10": 3,
+      "novelty": "holding",
+      "noveltyScore": 0.32,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.37,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "The Devil's Plan",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "I am Solo",
+      "season": "I am Solo: Part 34",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 8,
+      "weeksInTop10": 8,
+      "novelty": "climbing",
+      "noveltyScore": 0.55,
+      "locationPotential": 0.2,
+      "locationNote": "스튜디오 중심 — 방문 가능한 촬영지가 적을 가능성",
+      "score": 0.345,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "I am Solo",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "The Devil's Plan B",
+      "season": "The Devil's Plan B: Season 1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 7,
+      "weeksInTop10": 2,
+      "novelty": "holding",
+      "noveltyScore": 0.16,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.29,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "The Devil's Plan B",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Doctor X: Mafia in White",
+      "season": "Doctor X: Mafia in White: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 9,
+      "weeksInTop10": 8,
+      "novelty": "saturated",
+      "noveltyScore": 0.05,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.235,
+      "youtube": {
+        "matched": false,
+        "reason": "no_match",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Romance School : First & Again",
+      "season": "Romance School : First & Again: Season 2",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 10,
+      "weeksInTop10": 4,
+      "novelty": "holding",
+      "noveltyScore": 0.04,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.23,
+      "youtube": {
+        "matched": false,
+        "reason": "no_match",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0
+      },
+      "independentSources": 1
+    }
+  ],
+  "errors": [],
+  "sourceMode": "tsv",
+  "youtubeVideosScanned": 130,
+  "aliasesUsed": 1,
+  "aliasesUnverified": 3,
+  "youtubeQuotaUnits": 811
+}
