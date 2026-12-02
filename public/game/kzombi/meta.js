@@ -713,7 +713,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const free = S.freeGold !== today();
     const goods = [
       ['freeGold', '무료 엽전', 'coin', '엽전 500', free ? '무료' : '내일 다시', free ? 'g' : 'b dis', free ? '매일' : ''],
-      ['starterPk', '신규 스타트팩', 'gift', '홍길동 + 영웅 장비 4점', S.starter ? '받음' : '990원', S.starter ? 'b dis' : 'p', S.starter ? '' : '1회'],
+      ['starterPk', '신규 스타트팩', 'gift', hgLbl(1) + ' + ' + TT('영웅 장비 4점', '4 Hero-grade gear') /* PROB1-hg2 */, S.starter ? '받음' : '990원', S.starter ? 'b dis' : 'p', S.starter ? '' : '1회'],
       ['gold3k', '엽전 꾸러미', 'coin', '엽전 5,000', '옥 50', 'b', ''],
       ['stone20', '신력석 상자', 'stone', '신력석 20', '옥 80', 'p', '인기'],
       ['torch30', '횃불 묶음', 'torch', '횃불 30', '옥 40', 'r', ''],
@@ -723,7 +723,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       (S.mbow ? '' : '<div class="banner gold-frame mbowbn" data-act="mbow"><div class="art" style="background-image:url(img/items/weapon_g5.webp);background-size:contain;background-repeat:no-repeat;background-position:right 10px center"></div><h3 class="stroke" style="color:#ff7a5a">신화 활 · 천궁</h3><div class="d stroke-s">계정당 한 번 · 착용하면 막힌 판을 바로 넘어요. 진행할수록 함께 강해지는 성장형 신화.</div><div class="bb">' + (mbowItem() === 'mbowL' ? '<div class="mbowtag">출시 기념 · ' + mbowDays() + '일 남음 <s>1,900원</s></div>' : '') + '<div class="btn y" data-act="mbow"><span>' + payPriceTxt(mbowItem()) + '</span></div></div></div>') +
       '<div class="banner gold-frame"><div class="art" style="background-image:url(img/ui/bn_gear.webp?v=1);background-position:right center"></div><h3 class="stroke">장비 뽑기</h3><div class="d stroke-s">10번 뽑으면 희귀 이상 1개 보장. 전설, 신화 장비가 나올 수 있어요.</div>' +
       '<div class="prob" data-act="prob" data-v="eq">확률 안내</div><div class="bb"><div class="btn b" data-act="gacha" data-v="eq1"><span>1번</span><small>' + ic('jade') + '60</small></div><div class="btn y" data-act="gacha" data-v="eq10"><span>10번</span><small>' + ic('jade') + '540</small></div></div></div>' +
-      '<div class="banner gold-frame"><div class="art" style="background-image:url(img/ui/hero_yisunsin.webp?v=4);background-position:center 30%"></div><h3 class="stroke">영웅 뽑기</h3><div class="d stroke-s">이순신, 강감찬, 삼족오 같은 전설 영웅 조각이 나와요. 조각으로 영웅을 맞이하고 별을 올려요.</div>' +
+      '<div class="banner gold-frame"><div class="art" style="background-image:url(img/ui/hero_yisunsin.webp?v=4);background-position:center 30%"></div><h3 class="stroke">영웅 뽑기</h3><div class="d stroke-s">' + cpBanner() + '</div>' + /* PROB1-bn */
       '<div class="prob" data-act="prob" data-v="cp">확률 안내</div><div class="bb"><div class="btn p" data-act="gacha" data-v="cp1"><span>1번</span><small>' + ic('jade') + '100</small></div><div class="btn y" data-act="gacha" data-v="cp10"><span>10번</span><small>' + ic('jade') + '900</small></div></div></div>' +
       lshHtml() + legShopHtml() + '<div class="sect stroke">의상 <small>모습만 바뀌어요</small></div>' + skinRow() + '<div class="sect stroke">물건</div><div class="goods">' + goods.map(([id, n, i, what, price, c, tag]) =>
         '<div class="good box">' + (tag ? '<div class="tag stroke-s">' + tag + '</div>' : '') + '<div class="gi">' + ic(i) + '</div><div class="gn stroke-s">' + n + '</div><div style="font-size:18px;color:#ffe9a8">' + what + '</div><div class="btn ' + c + '" data-act="buy" data-v="' + id + '">' + price + '</div></div>').join('') + '</div></div>';
@@ -732,6 +732,45 @@ if (window.IS_EN) document.title = 'K Zombi';
   /* ---------------- 뽑기 ---------------- */
   const EQP = [45, 30, 17, 6.5, 1.3, 0.15, 0.05];
   const CPP = [['g4', 3], ['g3', 12], ['g2', 20], ['g0', 15], ['stone', 25], ['gold', 25]];
+  /* PROB1-tab 확률 공개(게임산업법 2024-03): 확률표는 손으로 쓰지 않고 위·아래 값(CPP·COMPS·EQP·RARE·EQPITY·SLOTS·SG)에서 만든다. 뽑기도 같은 값·함수를 쓴다(자동 시험 run_all 'p') */
+  const CP_ETC = { stone: 5, gold: 800 }, EQPITY = { n: 50, legCh: 30, legFrom: 10, legP: 0.1, sgP: 0.12, ten: 2 };
+  const cpQty = gg => gg >= 4 ? 2 : gg === 3 ? 3 : 5, cpPool = gg => COMPS.filter(c => c.g === gg), cpIsG = k => /^g\d$/.test(k);
+  function cpRoll() { let r = Math.random() * 100, pick = 'gold'; for (const [k, p] of CPP) { if (r < p) { pick = k; break; } r -= p; } return pick; }
+  const eqTop = c => c >= EQPITY.legCh ? 4 : Math.min(4, maxG(c));
+  function gDist(min, cap) { cap = Math.min(6, cap); min = Math.min(min || 0, cap); let t = 0; for (let g = 0; g <= cap; g++) t += EQP[g]; const d = [0, 0, 0, 0, 0, 0, 0]; for (let g = 0; g <= cap; g++) d[Math.max(min, g)] += EQP[g] / t; return d; }
+  function rareDist(d, c, kind) { d = d.slice(); for (const [rg, a, b, p] of RARE) { const q = p[kind] || 0; if (!(c >= a && c < b) || !q) continue; for (let g = 0; g < rg; g++) { const m = d[g] * q; d[g] -= m; d[rg] += m; } } return d; }
+  const eqDist = c => rareDist(gDist(0, maxG(c)), c, 'gacha');
+  const pct = x => (Math.round(x * 10000) / 100).toFixed(2) + '%', psp = s => '<span>' + s + '</span>';
+  const hgLbl = sh => { const h = COMP.honggildong, c = GR[h.g].c; return '<span style="color:' + c + '">' + GR[h.g].n + '</span> ' + (sh ? '' : TT('등급 영웅', 'grade hero') + ' ') + '<b style="color:' + c + '">' + h.n + '</b>'; };   /* PROB1-hg 홍길동 등급 = 실제 등급 */
+  function cpBanner() { const tg = Math.max(...CPP.filter(([k]) => cpIsG(k)).map(([k]) => +k.slice(1))), L = cpPool(tg); return psp(GR[tg].n) + ' ' + TT('등급 영웅', 'grade heroes') + ' <b>' + L.length + '</b>' + TT('명', '') + ' (' + L.slice(-2).map(c => psp(c.n)).join(', ') + ' …) ' + TT('조각이 나와요. 조각으로 영웅을 맞이하고 별을 올려요.', ': shards can drop. Recruit heroes with shards and raise their stars.'); }
+  const PTB = '<table style="width:100%">', PBD = '<div style="max-height:58vh;overflow:auto;margin:6px 0;padding-right:4px">', PTH = (a, b, c) => '<tr style="color:#ffe9a8"><th>' + a + '</th><th>' + b + '</th><th>' + c + '</th></tr>';
+  function cpProbHtml() {
+    let tot = 0, rows = ''; const inG = new Set(), KH = window.KZ_HG || {}, HP = +KH.pity || 0, HQ = +KH.pityQty || 10, tg = Math.max(...CPP.filter(([k]) => cpIsG(k)).map(([k]) => +k.slice(1)));   /* PROB1-pity 영웅 천장은 ECO1 의 window.KZ_HG.pity 를 읽음(없으면 '천장 없음') */
+    for (const [k, p] of CPP) { tot += p;
+      if (cpIsG(k)) { const gg = +k.slice(1), L = cpPool(gg), q = cpQty(gg), c = GR[gg].c; inG.add(gg);
+        rows += '<tr><td style="color:' + c + '">' + psp(GR[gg].n) + '</td><td>' + TT('영웅 조각', 'Hero shards') + ' ×' + q + '</td><td><b>' + pct(p / 100) + '</b></td></tr>' +
+          L.map(h => '<tr style="font-size:15px" data-ph="' + h.id + '"><td></td><td style="color:' + c + '">· ' + psp(h.n) + ' ×' + q + '</td><td>' + pct(p / 100 / L.length) + '</td></tr>').join(''); }
+      else rows += '<tr><td></td><td>' + psp(k === 'stone' ? '신력석' : '엽전') + ' ' + CP_ETC[k] + '</td><td><b>' + pct(p / 100) + '</b></td></tr>'; }
+    const out = COMPS.filter(c => !inG.has(c.g));
+    return '<h3 class="stroke">' + TT('영웅 뽑기 확률', 'Hero Summon Odds') + '</h3>' + PBD + PTB + PTH(TT('등급', 'Grade'), TT('항목', 'Item'), TT('확률', 'Chance')) + rows + '<tr><td></td><td>' + TT('합계', 'Total') + '</td><td><b>' + pct(tot / 100) + '</b></td></tr></table>' +
+      '<p style="font-size:16px">' + (HP > 0 ? '<b style="color:#ffd36b">' + TT('천장', 'Pity') + '</b>: <b>' + HP + '</b>' + TT('번 뽑을 때마다', 'summons each give') + ' ' + psp(GR[tg].n) + ' ' + TT('등급 영웅 선택 조각', 'grade hero selector shards') + ' ×' + HQ + ' (' + TT('지금 쌓인 횟수', 'Current count') + ' ' + ((S.hgp | 0) % HP) + ' / ' + HP + ')' : '<b style="color:#ffd36b">' + TT('천장 없음', 'No pity') + '</b>') + ' · ' + TT('10번 뽑기는 1번 뽑기를 10번 한 것과 같아요(보장 없음).', 'A 10x summon equals 10 single summons (no guarantee).') + ' ' + TT('같은 등급 안의 영웅은 똑같은 확률이에요.', 'Heroes in the same grade share the same chance.') + '</p>' +
+      (out.length ? '<p style="font-size:15px">' + TT('이 뽑기에 나오지 않는 영웅', 'Heroes not in this summon') + ': ' + out.map(c => psp(c.n)).join(', ') + '</p>' : '') +
+      '<p style="font-size:14px;opacity:.8">' + TT('확률은 소수점 셋째 자리에서 반올림했어요(합이 100.00%와 조금 다를 수 있어요).', 'Chances are rounded to 2 decimals (the sum may differ slightly from 100.00%).') + '</p></div>'; }
+  function eqProbHtml() {
+    const c = progCh(), cap = maxG(c), d = eqDist(c), ns = SLOTS.length, sgK = Object.keys(SG), P = EQPITY;
+    const rows = GR.map((g, i) => '<tr data-pg="' + i + '"><td style="color:' + g.c + '">' + psp(g.n) + '</td><td><b>' + pct(d[i]) + '</b>' + (i > cap && !(d[i] > 0) ? ' <small>(' + TT('열리는 장', 'Unlocks at Ch.') + ' ' + GATE[i] + ')</small>' : '') + '</td><td>' + pct(i >= 4 ? d[i] * (1 - P.sgP) / ns : d[i] / ns) + '</td></tr>' +
+      (i >= 4 && d[i] > 0 ? '<tr style="font-size:15px"><td></td><td colspan="2">' + TT('특수 장비', 'Special gear') + ' (' + sgK.map(k => psp(SG[k].n)).join(', ') + ') ' + TT('하나당', 'each one') + ' ' + pct(d[i] * P.sgP / sgK.length) + '</td></tr>' : '')).join('');
+    const rr = kind => RARE.filter(r => r[3][kind]).map(([rg, a, b, p]) => '<tr><td>' + (kind === 'gacha' ? TT('장비 뽑기', 'Gear summon') : kind === 'box' ? TT('우두머리 상자', 'Boss chest') : TT('숙적 상자', 'Nemesis chest')) + '</td><td style="color:' + GR[rg].c + '">' + psp(GR[rg].n) + ' · ' + a + '~' + (b - 1) + '</td><td>' + pct(p[kind]) + '</td></tr>').join('');
+    return '<h3 class="stroke">' + TT('장비 뽑기 확률', 'Gear Summon Odds') + '</h3><p style="text-align:center">' + TT('지금 진행 장', 'Current chapter') + ': ' + c + ' · ' + TT('장비 단계', 'Gear tier') + ' T' + curTier() + '</p>' + PBD +
+      PTB + PTH(TT('등급', 'Grade'), TT('확률', 'Chance'), TT('부위 하나당', 'Per slot')) + rows + '<tr><td>' + TT('합계', 'Total') + '</td><td><b>' + pct(d.reduce((a, b) => a + b, 0)) + '</b></td><td></td></tr></table>' +
+      '<p style="font-size:16px"><b style="color:#ffd36b">' + TT('천장', 'Pity') + '</b>: ' + TT('장비 뽑기', 'Gear summon') + ' <b>' + P.n + '</b>' + TT('번 동안 지금 열린 가장 높은 등급(최대 전설)이 안 나오면 마지막 번에 그 등급을 줘요.', 'times without the highest open grade (max Legendary): the last one becomes that grade.') + ' <b>' + P.legCh + '</b>' + TT('장부터는 천장 등급이 전설이에요.', 'chapters on: the pity grade is Legendary.') + ' <b>' + P.legFrom + '~' + (P.legCh - 1) + '</b>' + TT('장에는 천장 때', 'chapters: at pity,') + ' <b>' + pct(P.legP) + '</b> ' + TT('확률로 전설이 나와요.', 'chance of Legendary.') + ' (' + TT('지금 쌓인 횟수', 'Current count') + ' ' + (S.pity | 0) + ' / ' + P.n + ')</p>' +
+      '<p style="font-size:16px">' + TT('10번 뽑기', '10x summon') + ': ' + psp(GR[P.ten].n) + ' ' + TT('이상이 하나도 없으면 마지막 1개를 그 등급으로 바꿔 줘요(그 등급이 열린 뒤).', 'or higher missing: the last one becomes that grade (once unlocked).') + ' ' +
+      TT('부위', 'Slots') + ' (' + SLOTS.map(s => psp(s.n)).join('·') + ') ' + TT('는 똑같은 확률이에요. 무기 종류', 'are equally likely. Weapon types') + ' (' + WKIND.map(w => psp(WN[w])).join('·') + ') ' + TT('도 똑같아요.', 'are equal too.') + ' ' + TT('등급마다 열리는 장이 있어요(악몽 2막은 31장부터 이어서 셉니다).', 'Each grade unlocks at a set chapter (Nightmare Act 2 continues from Ch. 31).') + '</p>' +
+      '<p style="font-size:16px;margin-bottom:2px">' + TT('가끔 나오는 높은 등급(진행 장에 따라 다름 · 위 표에는 지금 진행 장 값이 이미 들어 있어요)', 'Occasional higher grades by chapter (the table above already includes your current chapter)') + '</p>' +
+      '<table style="width:100%;font-size:15px">' + PTH(TT('어디서', 'Where'), TT('등급 · 진행 장', 'Grade · Chapter'), TT('확률', 'Chance')) + rr('gacha') + '</table>' +
+      '<p style="font-size:15px;margin-bottom:2px">' + TT('보상 상자(판매하지 않음)의 가끔 나오는 등급', 'Occasional grades in reward chests (not sold)') + '</p><table style="width:100%;font-size:15px">' + rr('box') + rr('nem') + '</table>' + lshNote() + '</div>'; }
+  /* PROB1-api 자동 시험용(읽기만): 표를 만든 값과 실제 뽑기 함수 */
+  window.JZPROB = { cpp: () => CPP.map(x => x.slice()), pool: gg => cpPool(gg).map(c => c.id), qty: cpQty, cpRoll, eqDist, ch: () => progCh(), pity: () => Object.assign({}, EQPITY), hg: () => ({ g: COMP.honggildong.g, n: GR[COMP.honggildong.g].n }), eqRoll: c => { const k = RARE_HIT, g = rareUp(rollGrade(0, maxG(c)), c, 'gacha'); RARE_HIT = k; return g; }, html: k => k === 'eq' ? eqProbHtml() : cpProbHtml() };
   function rollGrade(min, cap) { cap = Math.min(6, cap == null ? maxG(progCh()) : cap); min = Math.min(min || 0, cap); let tot = 0; for (let g = 0; g <= cap; g++) tot += EQP[g]; let r = Math.random() * tot, g = 0; for (; g < cap; g++) { if (r < EQP[g]) break; r -= EQP[g]; } return Math.max(min, Math.min(cap, g)); }
   let ITEM_CH = 0;
   function doGacha(kind) {
@@ -740,14 +779,14 @@ if (window.IS_EN) document.title = 'K Zombi';
     S.jade -= cost; S.quests.gacha = (S.quests.gacha || 0) + 1; xinit(); S.st.gacha += 1;
     const res = [];
     if (kind.startsWith('eq')) {
-      ITEM_SRC = '장비 뽑기'; for (let i = 0; i < n; i++) { const topG = progCh() >= 30 ? 4 : Math.min(4, maxG(progCh())); let g0 = rareUp(rollGrade(0), progCh(), 'gacha'); S.pity = (S.pity || 0) + 1; if (S.pity >= 50 && g0 < topG) { g0 = topG; if (progCh() >= 10 && Math.random() < 0.1) { g0 = Math.max(g0, 4); RARE_HIT = 4; } } if (g0 >= topG) S.pity = 0; const sg = g0 >= 4 && Math.random() < 0.12 ? rnd(Object.keys(SG)) : null; const it = mkItem(rnd(SLOTS).id, g0, null, sg); rareShow(it); res.push({ g: it.g, img2: itemSrc(it), t: itemName(it) }); S.inv.push(it); }
-      if (n === 10 && maxG(progCh()) >= 2 && !res.some(r => r.g >= 2)) { const it = S.inv[S.inv.length - 1]; it.g = 2; res[9].g = 2; res[9].t = itemName(it); }
+      ITEM_SRC = '장비 뽑기'; for (let i = 0; i < n; i++) { const topG = eqTop(progCh()); /* PROB1-eq */ let g0 = rareUp(rollGrade(0), progCh(), 'gacha'); S.pity = (S.pity || 0) + 1; if (S.pity >= EQPITY.n && g0 < topG) { g0 = topG; if (progCh() >= EQPITY.legFrom && Math.random() < EQPITY.legP) { g0 = Math.max(g0, 4); RARE_HIT = 4; } } if (g0 >= topG) S.pity = 0; const sg = g0 >= 4 && Math.random() < EQPITY.sgP ? rnd(Object.keys(SG)) : null; const it = mkItem(rnd(SLOTS).id, g0, null, sg); rareShow(it); res.push({ g: it.g, img2: itemSrc(it), t: itemName(it) }); S.inv.push(it); }
+      if (n === 10 && maxG(progCh()) >= EQPITY.ten && !res.some(r => r.g >= EQPITY.ten)) { const it = S.inv[S.inv.length - 1]; it.g = EQPITY.ten; res[9].g = EQPITY.ten; res[9].t = itemName(it); }
     } else {
       for (let i = 0; i < n; i++) {
-        let r = Math.random() * 100, pick = 'gold'; for (const [k, p] of CPP) { if (r < p) { pick = k; break; } r -= p; }
-        if (pick[0] === 'g' && pick !== 'gold') { const gg = +pick.slice(1), h = rnd(COMPS.filter(c => c.g === gg)), q = gg >= 4 ? 2 : gg === 3 ? 3 : 5; S.comps[h.id].sh += q; res.push({ g: h.g, img: h.img, t: h.n + ' 조각 ' + q }); }
-        else if (pick === 'stone') { S.stone += 5; res.push({ g: 2, icon: 'stone', t: '신력석 5' }); }
-        else { S.gold += 800; res.push({ g: 0, icon: 'coin', t: '엽전 800' }); }
+        const pick = cpRoll(); /* PROB1-cp 표와 같은 함수 */
+        if (cpIsG(pick)) { const gg = +pick.slice(1), h = rnd(cpPool(gg)), q = cpQty(gg); S.comps[h.id].sh += q; res.push({ g: h.g, img: h.img, t: h.n + ' 조각 ' + q }); }
+        else if (pick === 'stone') { S.stone += CP_ETC.stone; res.push({ g: 2, icon: 'stone', t: '신력석 ' + CP_ETC.stone }); }
+        else { S.gold += CP_ETC.gold; res.push({ g: 0, icon: 'coin', t: '엽전 ' + CP_ETC.gold }); }
       }
     }
     save();
@@ -759,10 +798,8 @@ if (window.IS_EN) document.title = 'K Zombi';
     root.appendChild(g);
     g.querySelectorAll('.gc').forEach((c, i) => setTimeout(() => c.classList.add('open'), 250 + i * 160));
   }
-  function probModal(k) {
-    if (k === 'eq') { const capQ = maxG(progCh()); let tq = 0; for (let i = 0; i <= capQ; i++) tq += EQP[i]; modal('<h3 class="stroke">장비 뽑기 확률</h3><p style="text-align:center">지금 진행: ' + progCh() + '장 · 장비 단계 T' + curTier() + '</p><table>' + GR.map((g, i) => '<tr><td style="color:' + g.c + '">' + g.n + '</td><td>' + (i <= capQ ? (Math.round(EQP[i] / tq * 10000) / 100) + '%' : '0% (' + GATE[i] + '장 이후)') + '</td></tr>').join('') + '</table><p style="font-size:16px">가끔 나오는 등급(뽑기 기준): 전설 10~29장 0.5%, 30~59장 1%, 60장부터 정식. 우두머리 상자: 영웅 15~29장 8%, 전설 10~29장 2%·30~59장 4%, 유니크 90~119장 1.5%. 숙적 상자: 전설 5%, 유니크 2%, 신화 160~199장 1%. 천장 50회: 30장 전엔 열린 최고 등급(10% 확률로 전설), 30장부터 전설.</p><p>등급마다 열리는 장이 있어요(악몽 2막은 31장부터 이어서 셉니다). 50번 안에 그때 뽑을 수 있는 가장 높은 등급(최대 전설)을 1개 줘요. 10번 뽑기는 희귀가 열린 뒤 희귀 이상 1개를 꼭 줘요. 칸(무기, 갓, 도포, 토시, 신, 노리개)은 똑같은 확률이에요.</p>' + lshNote()); }
-    else modal('<h3 class="stroke">영웅 뽑기 확률</h3><table><tr><td style="color:#ffd36b">전설 영웅 조각 2개 (이순신, 강감찬, 삼족오)</td><td>3%</td></tr><tr><td style="color:#e39bff">영웅 등급 조각 3개 (을지문덕, 원효대사, 구미호)</td><td>12%</td></tr><tr><td style="color:#6cc6ff">희귀 조각 5개 (홍길동, 해태)</td><td>20%</td></tr><tr><td>일반 조각 5개 (도깨비)</td><td>15%</td></tr><tr><td style="color:#6cc6ff">신력석 5개</td><td>25%</td></tr><tr><td>엽전 800</td><td>25%</td></tr></table><p>같은 등급 안의 영웅은 똑같은 확률이에요.</p>');
-  }
+  function probModal(k) { modal(k === 'eq' ? eqProbHtml() : cpProbHtml()); }   /* PROB1-modal 손으로 쓴 표 없앰 */
+
 
   /* ---------------- 지도 ---------------- */
   const NX = [360, 210, 490, 250, 480, 220, 470, 260, 470, 360];
@@ -1063,7 +1100,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const hc = S.comps.honggildong; if (hc) { if (hc.own) hc.sh += 10; else hc.own = true; }
     ITEM_SRC = '신규 스타트팩'; const got = ['weapon', 'hat', 'robe', 'arm'].map(sl => { const it = mkItem(sl, 3, 'bow'); S.inv.push(it); return it; }); ITEM_SRC = '';
     S.jade += 300; S.torch = Math.min(99, (S.torch || 0) + 20); save(); closeModal(); refresh();
-    modal('<h3 class="stroke">신규 스타트팩을 받았어요!</h3><div style="text-align:center;font-size:19px;line-height:1.6">영웅 <b style="color:#e39bff">홍길동</b>' + (hc && hc.sh >= 10 && hc.own ? ' (이미 있어 조각 10개)' : '') + '<br>영웅 등급 장비 ' + got.length + '점 (무기·갓·도포·토시)<br>옥 300 · 횃불 20</div><div class="row"><div class="btn y" data-act="tab" data-v="equip">장비 끼러 가기</div></div>');
+    modal('<h3 class="stroke">신규 스타트팩을 받았어요!</h3><div style="text-align:center;font-size:19px;line-height:1.6">' + hgLbl() + /* PROB1-hg3 */ '' + (hc && hc.sh >= 10 && hc.own ? ' (이미 있어 조각 10개)' : '') + '<br>영웅 등급 장비 ' + got.length + '점 (무기·갓·도포·토시)<br>옥 300 · 횃불 20</div><div class="row"><div class="btn y" data-act="tab" data-v="equip">장비 끼러 가기</div></div>');
   }
 
   /* ---------------- 결제 (웹: 토스페이먼츠 결제창 v2 / 앱: 구글 플레이 결제) ----------------
@@ -1207,8 +1244,8 @@ if (window.IS_EN) document.title = 'K Zombi';
       (mbowItem() === 'mbowL' && !S.mbow ? '<div class="gd-note" style="margin:6px 12px 0;font-size:14px"><b style="color:#ffd36b">출시 기념 990원</b> <s style="opacity:.6">1,900원</s> · 남은 기간 ' + mbowDays() + '일</div>' : '') +
       '<div class="gd-foot">' + (S.mbow ? '<div class="gd-btn main dis">이미 받았어요</div>' : '<div class="gd-btn sub" data-act="coupon">쿠폰</div><!--SEC2-lbl--><div class="gd-btn main" data-act="payBuy" data-v="' + mbowItem() + '" style="flex:2.4;flex-direction:column;display:flex;justify-content:center;align-items:center"><span>' + payPriceTxt(mbowItem()) + '</span><small style="font-size:11px">' + payNote() + '</small></div>') + '</div></div>'); }
   function starterModal() {
-    modal('<h3 class="stroke">신규 스타트팩</h3><div style="text-align:center"><div style="width:220px;height:220px;margin:0 auto;border-radius:20px;background:#2a1a3a url(img/ui/hero_honggildong.webp?v=4) center/cover;box-shadow:0 0 0 4px #e39bff"></div>' +
-      '<p style="font-size:19px;line-height:1.6;margin:10px 0">영웅 <b style="color:#e39bff">홍길동</b> 바로 합류<br>영웅 등급 장비 4점 (무기·갓·도포·토시)<br>옥 300 · 횃불 20<br><small style="color:#ffd36b">계정당 한 번 · ' + (S.starter ? '이미 받았어요' : '남은 기간 ' + stDays() + '일') + '</small></p></div>' +
+    modal('<h3 class="stroke">신규 스타트팩</h3><div style="text-align:center"><div style="width:220px;height:220px;margin:0 auto;border-radius:20px;background:#2a1a3a url(img/ui/hero_honggildong.webp?v=4) center/cover;box-shadow:0 0 0 4px ' + GR[COMP.honggildong.g].c + '"></div>' + /* PROB1-hg4 */
+      '<p style="font-size:19px;line-height:1.6;margin:10px 0">' + hgLbl() + ' 바로 합류<br>영웅 등급 장비 4점 (무기·갓·도포·토시)<br>옥 300 · 횃불 20<br><small style="color:#ffd36b">계정당 한 번 · ' + (S.starter ? '이미 받았어요' : '남은 기간 ' + stDays() + '일') + '</small></p></div>' +
       '<div class="row">' + (S.starter ? '<div class="btn b dis">받음</div>' : '<div class="btn p" data-act="payBuy" data-v="starter" style="flex-direction:column;gap:0;min-width:300px"><span>990원</span><small style="font-size:16px">' + payNote() + '</small></div>') + '</div>' +
       '<div class="row"><div class="btn b" data-act="coupon">쿠폰 입력</div><!--SEC2-lbl2--></div>');
   }
