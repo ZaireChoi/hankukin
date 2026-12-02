@@ -31,7 +31,7 @@
     var u = me(); if (!u) return; if (ev.g !== G) { ev.g = G; ev.e60 = ev.e90 = 0; ev.zones.length = 0; }
     var team = 1 - u.team, own = (G.slots || []).filter(function (s) { return s.team === team; })[0];
     if (!ev.e60 && G.t >= 60) { ev.e60 = 1;   // reinforcements drop between me and the front
-      if (own && typeof spawnMinion === 'function') { var A = Math.random() * 6.283; for (var k = 0; k < 6; k++) { var m = spawnMinion(own, k < 2 ? 'walker' : 'heavy', u.x + Math.cos(A) * 700 + (Math.random() - .5) * 260, u.y + Math.sin(A) * 700 + (Math.random() - .5) * 260, 600, 0); if (m) { m.elite = 1; m._hunt = 1; m.tgt = u; if (m.bot) m.bot.tgt = u; } } }
+      if (own && typeof spawnMinion === 'function' && (!window.__huntRoom || window.__huntRoom())) { var A = Math.random() * 6.283; for (var k = 0; k < 6; k++) { var m = spawnMinion(own, k < 2 ? 'walker' : 'heavy', u.x + Math.cos(A) * 700 + (Math.random() - .5) * 260, u.y + Math.sin(A) * 700 + (Math.random() - .5) * 260, 600, 0); if (m) { m.elite = 1; m._hunt = 1; m.tgt = u; if (m.bot) m.bot.tgt = u; } } }
       try { announce('', L('적 증원 강하!', 'ENEMY REINFORCEMENTS!'), L('정예 강하 부대가 전선에 내려앉는다', 'An elite drop team lands on the front'), true, '#ff9b9b'); } catch (e) {} }
     if (!ev.e90 && G.t >= 90) { ev.e90 = 1;   // orbital strike warning: 5 marked circles around me, they burst 2.5 s later
       for (var z = 0; z < 5; z++) { var a = z / 5 * 6.283 + Math.random(), d = 120 + Math.random() * 380; ev.zones.push({ x: u.x + Math.cos(a) * d, y: u.y + Math.sin(a) * d, r: 150, t: 2.5 + z * .25 }); }
@@ -55,7 +55,7 @@
           tH += dt; tS += dt; var bounty = streak() >= 5;
           if (tH >= 7) { tH = 0; hunt(u, bounty ? 4 : 2); }
           if (tS >= 20) { tS = 0; var team = 1 - u.team, own = (G.slots || []).filter(function (s) { return s.team === team; })[0], A = Math.random() * 6.283;
-            if (own && typeof spawnMinion === 'function') { for (var k = 0; k < 3; k++) { var m = spawnMinion(own, 'walker', u.x + Math.cos(A) * 560 + (Math.random() - .5) * 140, u.y + Math.sin(A) * 560 + (Math.random() - .5) * 140, 600, 0); if (m) { m.elite = 1; m._hunt = 1; m.tgt = u; if (m.bot) m.bot.tgt = u; } }
+            if (own && typeof spawnMinion === 'function' && (!window.__huntRoom || window.__huntRoom())) { for (var k = 0; k < 3; k++) { var m = spawnMinion(own, 'walker', u.x + Math.cos(A) * 560 + (Math.random() - .5) * 140, u.y + Math.sin(A) * 560 + (Math.random() - .5) * 140, 600, 0); if (m) { m.elite = 1; m._hunt = 1; m.tgt = u; if (m.bot) m.bot.tgt = u; } }
               try { pop(L('적 강습대 접근!', 'Enemy strike team!'), '#ff9b9b', false); } catch (e) {} } }
         } catch (e) { window.__t2Err = String(e).slice(0, 160); }
       }; }

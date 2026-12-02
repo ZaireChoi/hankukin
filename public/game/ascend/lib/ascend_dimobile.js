@@ -61,14 +61,19 @@
     mk('dash', '<span>⇢</span><small>' + L2('회피', 'Dodge') + '</small>');
     root.querySelectorAll('.b').forEach(function (b) {
       var k = b.dataset.k;
-      var down = function (ev) { ev.preventDefault(); ev.stopPropagation(); b.classList.add('on'); try { SFX && SFX.init && SFX.init(); } catch (e) {}
+      var lastDn = 0;
+      var down = function (ev) { ev.preventDefault(); ev.stopPropagation(); var nowD = performance.now(); if (nowD - lastDn < 120) return; lastDn = nowD; /* v4.98: one press can now arrive as pointerdown AND touchstart (see below) - count it once */ b.classList.add('on'); try { SFX && SFX.init && SFX.init(); } catch (e) {}
         if (k === 'atk') { ATK = true; return; }
         if (k === 'q') { hold('a1', 220); key('KeyQ'); } else if (k === 'e') { hold('a2', 200); key('KeyE'); } else if (k === 'r') { hold('ul', 220); key('KeyR'); } else if (k === 't') { hold('ab', 220); key('KeyT'); }
         else if (k === 'c') key('KeyC', 900); else if (k === 'dash') { hold('dash', 200); key('Space', 160); }
         if (k === 'q' || k === 'e' || k === 'r' || k === 't') { var t0 = performance.now(); setTimeout(function () { ensureFire(k, t0, b); }, 260); } };   /* v4.09: tbtn.dash is now driven from the input hook (held for 3 reads), a 180 ms timer was lost on slow phones */
       var up = function (ev) { b.classList.remove('on'); if (k === 'atk') ATK = false; };
       b.addEventListener('pointerdown', down, { passive: false }); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
-      b.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
+      /* v4.98 (phone, manual play: skill buttons sometimes did nothing): the buttons listened to pointer events only. Some Android
+         browsers / in-app web views stop sending pointer events for a second finger while the first finger (the move stick) is
+         being handled as a touch, so a skill press with the stick held never arrived. The touch event itself now fires the skill too. */
+      b.addEventListener('touchstart', function (ev) { down(ev); }, { passive: false });
+      b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
     });
   };
   /* v4.31 (user: in manual play on the phone the skill buttons did nothing): the button used to only raise an input flag that the

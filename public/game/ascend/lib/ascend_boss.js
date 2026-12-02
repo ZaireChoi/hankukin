@@ -76,14 +76,7 @@ X.huntGate=function(go){guard('huntGate',function(){var f=fld(),old=document.get
 X.wbChip=function(){var s=st();if(!s)return '';var l=TRIES-s.n;return '<button id="lpBoss" style="all:unset;cursor:pointer;padding:6px 12px;border-radius:15px;font:700 12px \'Noto Sans KR\',sans-serif;border:1px solid '+(l?'#cfe0f2':'rgba(255,255,255,.14)')+';background:rgba(8,12,22,.6);color:'+(l?'#eaf3fc':'#8c96a8')+'">'+L('주간 보스 ','Weekly boss ')+l+' / '+TRIES+(s.best?' · '+gradeOf(s.best):'')+'</button>';};
 })();
 
-/* v3.48b: general summon tickets (weekly boss S reward). Usable on Mech / Android summon instead of gold; weekly pull caps still apply. */
-(function(){try{
- var R0=function(){try{return R();}catch(e){return null;}};
- var _rsT=renderSummon;renderSummon=function(B){_rsT(B);try{var r=R0();if(!r||!(r.sumTicket>0))return;var d=document.createElement('div');d.className='epi';d.style.cssText='margin:0 0 12px;border:1px solid rgba(185,214,230,.4);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-  d.innerHTML='<b style="flex:1;min-width:160px">'+L('소환권 ','Summon tickets ')+r.sumTicket+L('장','')+'</b>'+[['mech',L('기동전사','Mech')],['link',L('안드로이드','Android')]].map(function(x){return '<button class="pri" data-tk="'+x[0]+'" data-n="1">'+x[1]+' 1'+L('회','x')+'</button>'+(r.sumTicket>=10?'<button class="pri" data-tk="'+x[0]+'" data-n="10">'+x[1]+' 10'+L('회','x')+'</button>':'');}).join('');
-  B.insertBefore(d,B.firstChild);
-  d.querySelectorAll('[data-tk]').forEach(function(el){el.onclick=function(){var rr=R0();var b=el.dataset.tk,n=+el.dataset.n;if(!rr||(rr.sumTicket||0)<n)return;var cost=BANNERS[b].cost*(n===10?9:1);rr.shards=(rr.shards||0)+cost;var out=null;try{out=pull(b,n);}catch(e){}if(out){rr.sumTicket-=n;lastPull=out;}else{rr.shards-=cost;}try{saveP();}catch(e){}render();};});}catch(e){window.__tkErr=String(e);}};
-}catch(e){window.__tk0Err=String(e);}})();
+/* v3.48b summon tickets: moved into index.html in v4.98 (this file cannot see renderSummon, so the ticket row never appeared). */
 /* v3.77 (21-8): auto battle never waits on the deploy screen - after a frame is destroyed the relaunch is pressed for you
    3 s after it becomes possible (any mode: weekly boss, field, battlefield). Manual play is unchanged. */
 (function(){var since=0;setInterval(function(){try{if(!(typeof P!=='undefined'?P:undefined)||!P.autoHunt||!(typeof G!=='undefined'?G:undefined)||G.over){since=0;return;}var d=document.getElementById('deploy'),b=document.getElementById('dpGo');if(!d||!b||d.classList.contains('hidden')||b.disabled||(G.local&&G.local.respT>0)){since=0;return;}if(!since){since=performance.now();return;}if(performance.now()-since>3000){since=0;b.click();}}catch(e){}},500);})();
