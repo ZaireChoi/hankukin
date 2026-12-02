@@ -1919,7 +1919,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   async function lvMailGet(id) {
     const s = lvSt(), m = lvMails().find(x => String(x.id) === id); if (!m || s.got['m:' + id] || lvMailGet.busy) return;
     const mine = (m.dids || []).includes(lvDid());
-    if (!mine && (m.uh || []).length || accUser()) {
+    if (!mine && ((m.uh || []).length || accUser())) {   /* FIN2-mail 이 기기(did) 우편은 로그인해도 기기에서 바로 받음(서버는 기기번호를 몰라 '없음'으로 거절 → 아무것도 못 받던 것) */
       lvMailGet.busy = 1; const r = await lvSrvClaim('mail', id); lvMailGet.busy = 0;
       if (r.ok) { s.got['m:' + id] = 1; lvGive(r.rw); save(); toast(lvT('gotIt')); }
       else if (r.code === 'USED' || r.code === 'NONE') { s.got['m:' + id] = 1; save(); toast(lvT('used')); }
@@ -2332,6 +2332,8 @@ if (window.IS_EN) document.title = 'K Zombi';
   (function kzSyncGuard() {
     if (!/hankuk-in\.com$/.test(location.hostname) && !window.__kzSyncTest) return;
     const MK = 'hk_sync_kzombi', E = () => !!window.IS_EN, DEV = kzDevId();
+    window.HKAccountCAS = { on: true, onConflict: c => { try { log('clash', { cv: c && c.ver }); onCloud({ exists: () => true, metadata: { hasPendingWrites: false }, data: () => c }, uidOn || ((accUser() || {}).uid) || ''); } catch (e) { console.warn('kzSync', e); } } };   /* FIN2-on 저장에 버전 번호+조건부 쓰기 켜기(account-core). 막히면 계정 기록을 받은 것처럼 판단 */
+    const adopt = c => { try { const m2 = getMark(); if (m2 && c && c.ver != null && !(+m2.ver >= +c.ver)) setMark(Object.assign({}, m2, { ver: +c.ver })); } catch (e) {} };   /* FIN2-adopt 이 계정 기록 버전을 봤음(다음 저장은 그 위에) */
     const kzHash = obj => { const s = JSON.stringify(Object.keys(obj).sort().map(k => [k, obj[k]])); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };
     const localData = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('jz_save')) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
     const getMark = () => { try { return JSON.parse(localStorage.getItem(MK) || 'null'); } catch (e) { return null; } };
@@ -2366,8 +2368,8 @@ if (window.IS_EN) document.title = 'K Zombi';
     function reloadNow() { window.__kzSyncHold = true; try { sessionStorage.setItem('hk_reloaded_kzombi', '1'); } catch (e) {} location.reload(); }
     function bakLocal() { try { localStorage.setItem('hkbak_kzombi_local', JSON.stringify({ at: Date.now(), from: 'local', data: Object.assign({}, pend && pend.loc || localData(), { jz_save: JSON.stringify(S) }) })); } catch (e) {} }
     function bakCloud(c) { try { localStorage.setItem('hkbak_kzombi', JSON.stringify({ at: Date.now(), from: 'cloud', updatedAtMs: c.updatedAtMs || 0, data: c.data })); } catch (e) {} }
-    function useCloud(p, msg) { bakLocal(); writeLocal(p.c.data); setMark({ uid: p.uid, at: p.c.updatedAtMs || Date.now(), hash: p.c.hash }); if (msg) toast(msg); log('cloud'); setTimeout(reloadNow, msg ? 900 : 0); }
-    function keepMine(p, msg) { bakCloud(p.c); writeLocal(Object.assign({}, p.loc, { jz_save: JSON.stringify(S) })); held = false; window.__kzSyncHold = false; pend = null; asking = false; try { save(); window.HKAccount && window.HKAccount.saveNow && window.HKAccount.saveNow(); } catch (e) {} if (msg) toast(msg); log('mine'); }
+    function useCloud(p, msg) { bakLocal(); writeLocal(p.c.data); setMark({ uid: p.uid, at: p.c.updatedAtMs || Date.now(), hash: p.c.hash, ver: p.c.ver }); if (msg) toast(msg); log('cloud');   /* FIN2-uc */ setTimeout(reloadNow, msg ? 900 : 0); }
+    function keepMine(p, msg) { bakCloud(p.c); adopt(p.c);   /* FIN2-keep 본 계정 기록 버전 위에 이 기기 것을 올림 */ writeLocal(Object.assign({}, p.loc, { jz_save: JSON.stringify(S) })); held = false; window.__kzSyncHold = false; pend = null; asking = false; try { save(); window.HKAccount && window.HKAccount.saveNow && window.HKAccount.saveNow(); } catch (e) {} if (msg) toast(msg); log('mine'); }
     function ask(p, cs, ls) {
       asking = true; hold(); log('ask', { cs, ls });
       const ov = document.createElement('div'); ov.className = 'hkacc-ov kzsync-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(5,8,18,.78);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -2384,7 +2386,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       const cs = sum(p.c.data, p.c.updatedAtMs), ls = sumP(S, Date.now());
       const changed = p.changed || (p.ls0 != null && !same(ls, p.ls0));
       if (!cs) { release(); return; }
-      if (same(cs, ls)) { log('same'); lastSync = cs; release(); setMark({ uid: p.uid, at: p.c.updatedAtMs || Date.now(), hash: kzHash(localData()) }); return; }
+      if (same(cs, ls)) { log('same'); lastSync = cs; release(); setMark({ uid: p.uid, at: p.c.updatedAtMs || Date.now(), hash: kzHash(localData()), ver: p.c.ver }); return; }   /* FIN2-same */
       if (!changed) { useCloud(p, E() ? 'Loading newer progress from your other device' : '다른 기기의 새 기록을 불러와요'); return; }
       if (small(cs, ls)) { log('small', { cs, ls }); if (cs.gold > ls.gold || (cs.gold === ls.gold && cs.t > ls.t)) useCloud(p, E() ? 'Synced with your other device' : '다른 기기 기록(엽전 조금 더 많음)으로 맞췄어요'); else keepMine(p, E() ? 'Synced: this device is ahead' : '이 기기 기록으로 맞췄어요'); return; }
       if (changed && score(ls) > score(cs)) { keepMine(p, E() ? 'This device is further ahead · saved to account' : '이 기기가 더 앞서 계정에 올렸어요'); return; }
@@ -2395,15 +2397,16 @@ if (window.IS_EN) document.title = 'K Zombi';
       const c = snap.data() || {}, m = getMark();
       if (!m || m.uid !== uid || !c.data) { log('skipM'); return; }                                   /* 첫 동기 전: account-core 가 처리 */
       const cp = pj(c.data.jz_save);
-      if (cp && cp.svDev === DEV) { lastSync = sumP(cp, c.updatedAtMs); log('own'); return; }                            /* SEC3-own 이 기기가 쓴 기록이 되돌아온 것 */
-      if (c.hash === m.hash || (c.updatedAtMs || 0) <= (m.at || 0)) { log('skipOld'); return; }        /* 내가 쓴 것·옛 기록 */
-      const loc = pend ? pend.loc : localData(); if (c.hash === kzHash(loc)) { log('skipEq'); return; }  /* 같은 내용 */
+      if (cp && cp.svDev === DEV) { lastSync = sumP(cp, c.updatedAtMs); adopt(c); log('own'); return; }   /* FIN2-own */                            /* SEC3-own 이 기기가 쓴 기록이 되돌아온 것 */
+      if (c.hash === m.hash) { adopt(c); log('skipOld'); return; }
+      if (c.ver != null && m.ver != null ? +c.ver <= +m.ver : (c.updatedAtMs || 0) <= (m.at || 0)) { log('skipOld'); return; }   /* FIN2-ver 옛 기록 판단은 버전 번호로(기기 시각이 서로 달라 1초 안 겹친 저장을 '옛것'으로 버리던 것) */        /* 내가 쓴 것·옛 기록 */
+      const loc = pend ? pend.loc : localData(); if (c.hash === kzHash(loc)) { adopt(c); log('skipEq'); return; }   /* FIN2-eq */  /* 같은 내용 */
       const cs = sumP(cp, c.updatedAtMs), ls = sumP(S, Date.now());
-      if (!pend && same(cs, ls)) { lastSync = cs; log('same0'); setMark({ uid, at: c.updatedAtMs || Date.now(), hash: kzHash(loc) }); return; }   /* 같은 기록: 창 없이 조용히 */
+      if (!pend && same(cs, ls)) { lastSync = cs; log('same0'); setMark({ uid, at: c.updatedAtMs || Date.now(), hash: kzHash(loc), ver: c.ver }); return; }   /* FIN2-s0 */   /* 같은 기록: 창 없이 조용히 */
       if (pend) { pend.c = c; log('pend+'); return; }                               /* 이미 기다리는 중: 가장 새 계정 기록만 기억 */
       pend = { c, uid, loc, changed: lastSync ? !same(ls, lastSync) : kzHash(loc) !== m.hash, ls0: null };
       if (inRun()) {   /* 판 안: 이 기기 저장만 멈추고, 이 기기 저장칸은 계정 기록으로 맞춰 두어(자동 올리기가 와도 계정 기록 그대로) 로비에서 판단 */
-        pend.ls0 = ls; hold(); bakLocal(); writeLocal(c.data); setMark({ uid, at: c.updatedAtMs || Date.now(), hash: c.hash }); log('wait', { cs, ls }); return;
+        pend.ls0 = ls; hold(); bakLocal(); writeLocal(c.data); setMark({ uid, at: c.updatedAtMs || Date.now(), hash: c.hash, ver: c.ver }); log('wait', { cs, ls }); return;   /* FIN2-w */
       }
       decide();
     }
