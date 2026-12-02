@@ -488,7 +488,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false }; dgrDots(dots); /*DGR1-dot*/
     return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + icL(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot' + (dgrHas(id) ? ' dgr-new' : '') /*DGR1-dotc*/ + '"></i>' : '') + '</div>').join('') + '</div>';
   }
-  function renderLobby() { try { clearTimeout(window.__kzPreT); window.__kzPreT = setTimeout(() => { try { if (window.JZB && JZB.preComp) JZB.preComp((S.team || []).slice(0, 2)); } catch (e) {} }, 1200); } catch (e) {} /*SM1-pre3 로비에서 동료 그림 미리*/
+  function renderLobby() { try { lvFetch(false); } catch (e) {} /* LIVE1-fetch 로비 복귀 때 30분 간격 */ try { clearTimeout(window.__kzPreT); window.__kzPreT = setTimeout(() => { try { if (window.JZB && JZB.preComp) JZB.preComp((S.team || []).slice(0, 2)); } catch (e) {} }, 1200); } catch (e) {} /*SM1-pre3 로비에서 동료 그림 미리*/
     const el = $('#s-lobby');
     el.innerHTML = topbar() + '<div class="panel">' +
       '<div class="pg ' + (tab === 'home' ? 'on' : '') + '">' + pgHome() + '</div>' +
@@ -521,13 +521,13 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="sb" data-act="att">' + icL('att') + '<div class="lb stroke-s">출석</div>' + (attDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="quest">' + icL('quest') + '<div class="lb stroke-s">임무</div>' + (qDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="pass">' + icL('pass') + '<div class="lb stroke-s">패스</div>' + (passDot() ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="event">' + icL('event') + '<div class="lb stroke-s">이벤트</div>' + (evDot() || raceDot() ? '<i class="dot"></i>' : '') + (raceLeft().on ? '<i class="rcb stroke-s">레이스 ' + raceLeft().short + '</i>' : '') + '</div>' +
+      '<div class="sb" data-act="event">' + icL('event') + '<div class="lb stroke-s">이벤트</div>' + (evDot() || raceDot() || lvDot() ? '<i class="dot"></i>' : '') + (raceLeft().on ? '<i class="rcb stroke-s">레이스 ' + raceLeft().short + '</i>' : lvBadge()) + '</div>' + /* LIVE1-icon */
       '<div class="sb" data-act="rank">' + icL('rank') + '<div class="lb stroke-s">랭킹</div></div>' +
       '<div class="sb wbsb" data-act="wb">' + icL('wb') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 && !rdSeen('wb') ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb arsb" data-act="ar">' + icL('ar') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE && !rdSeen('ar') ? '<i class="dot"></i>' : '') + '</div>' +
       '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + icL('starter') + '<div class="lb stroke-s">스타트팩</div>' + (rdSeen('st') ? '' : '<i class="dot"></i>') + '<i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
       '<div class="sb dgsb" data-act="dg">' + icL('dg') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 && !rdSeen('dg') ? '<i class="dot"></i>' : '') + '</div>' +
-      '<div class="sb" data-act="mailbox">' + icL('mailbox') + '<div class="lb stroke-s">우편</div>' + (!S.mail ? '<i class="dot"></i>' : '') + '</div>' +
+      '<div class="sb" data-act="mailbox">' + icL('mailbox') + '<div class="lb stroke-s">우편</div>' + (!S.mail || lvMailDot() ? '<i class="dot"></i>' : '') + '</div>' + /* LIVE1-mdot */
       '<div class="sb" data-act="settings">' + icL('settings') + '<div class="lb stroke-s">설정</div></div>' +
       '<div class="sb" data-act="ach">' + icL('ach') + '<div class="lb stroke-s">업적</div>' + (achDot() ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="codex">' + icL('codex') + '<div class="lb stroke-s">도감</div>' + (cdDot() ? '<i class="dot"></i>' : '') + '</div>' +
@@ -876,7 +876,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     ov.addEventListener('click', ev => { if (ev.target.closest('[data-skip]')) return end(); i++; if (i >= L.length) end(); else draw(); });
     draw(); document.body.appendChild(ov); return true; }
   window.KZ_chDlg = chDlg;
-  function startBattle(n) {
+  function startBattle(n) { if (lvBlock()) return; /* LIVE1-maint */
     if (!S.nextWB && S.nextMode !== 'arena' && S.nextMode !== 'boss' && S.nextMode !== 'dungeon' && (!S.nextMode && isA3() ? chDlg('a' + curAct() + '_' + n, () => startBattle(n)) : chDlg(n, () => startBattle(n)))) return;
     tickTorch(); const WBX = S.nextWB || null, ARX = S.nextMode === 'arena' ? S.nextAR || null : null, DGX = S.nextMode === 'dungeon' ? (S.nextDG || {}) : null;
     if (!WBX && !ARX && !DGX && S.torch < 5) { modal('<h3 class="stroke">횃불이 모자라요</h3><p>챕터에 들어가려면 횃불 5개가 필요해요. 횃불은 6분마다 1개씩 차요.</p><div class="row"><div class="btn r" data-act="buy" data-v="torch30">옥 40으로 30개 채우기</div></div>'); return; }
@@ -940,8 +940,8 @@ if (window.IS_EN) document.title = 'K Zombi';
     const act2 = !NMr && !wasOpen && nmOpen(), nmTitle = NMr && win && n === 30 && !S.title; if (nmTitle) S.title = '악몽을 넘은 자';
     const cuRec = 341 + 2.9 * (30 * (RAN - 1) + n - 91), cuK = A3r && RAN >= 4 && (!r.mode || r.mode === 'adventure') ? 1 + 2 * Math.min(1, Math.max(0, (cuRec - (S.lv | 0)) / (0.5 * cuRec))) : 1, nR = cuK > 1 ? Math.max(n, 15 + (n - 1) * 15 / 29) : n;   /* AD2 따라잡기: 4~10막에서 영웅 레벨이 그 장 권장(하루 1시간 계정 약 341+2.9x(통산장-91))보다 낮으면 경험치·엽전 최대 x3, 또 앞 장 보상을 장 번호 1 대신 15부터 셈(4막 1장 반복 보상이 3막 30장보다 훨씬 적던 것). 권장 이상 계정은 그대로 */
     const lp = win || (r.mode && r.mode !== 'adventure') ? 1 : Math.max(0, Math.min(1, (+r.time || 0) / Math.max(60, (r.st3 && r.st3.durT > 0 ? r.st3.durT : waves * 60)), wave / Math.max(1, waves)));   /* UG1-lp 포기·패배: 버틴 시간·도달 밤 비례(5초 포기 = 거의 0) */
-    const tk = Math.min(2.4, Math.max(1, +r.tierK || 1)) * (A3r ? 2.5 + 0.5 * (RAN - 3) : NMr ? 2 : 1), gold = Math.round(((r.gold || 0) * lp + (win ? 400 : 150 * lp) * nR * cuK + (r.kills || 0) * 2) * tk); /* UG1-lpg */   /* 판 등급만큼 보상도 */
-    const exp = Math.round((win ? 90 : 40 * lp) * nR * tk * cuK); /* UG1-lpe */
+    const tk = Math.min(2.4, Math.max(1, +r.tierK || 1)) * (A3r ? 2.5 + 0.5 * (RAN - 3) : NMr ? 2 : 1), gold = Math.round(((r.gold || 0) * lp + (win ? 400 : 150 * lp) * nR * cuK + (r.kills || 0) * 2) * tk * lvMul('gold')); /* UG1-lpg */ /* LIVE1-x2g */   /* 판 등급만큼 보상도 */
+    const exp = Math.round((win ? 90 : 40 * lp) * nR * tk * cuK * lvMul('exp')); /* UG1-lpe */ /* LIVE1-x2e */
     const stone = win ? 3 + Math.round(n * 1.4) : Math.floor(n * lp * 1.4); /* UG1-lps */   /* PACE12: 판 신력석 -30%(시간형으로 이동) */
     ITEM_SRC = (NMr && !A3r ? '악몽 ' : '') + (A3r ? 30 * (RAN - 1) + n : n) + '장 우두머리 처치'; ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const capD = maxG(ITEM_CH), drop = win ? mkItem(rnd(SLOTS).id, rareUp(Math.min(capD, rollGrade(Math.max(0, capD - 2), capD) + (Math.random() < 0.3 ? 1 : 0)), ITEM_CH, 'box')) : null; ITEM_CH = 0; rareShow(drop);   /* 우두머리 상자: 그 장 문(GATE)을 넘지 않음, 확률만 조금 높음 */ ITEM_SRC = '';
     const ob = r.objective || null, obJade = ob && ob.ok ? 20 + 5 * n : 0;
@@ -1046,7 +1046,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     }).join(''));
   }
   function mailModal() {
-    modal('<h3 class="stroke">우편</h3>' + (S.mail ? '<p style="text-align:center">새 우편이 없어요.</p>' :
+    modal('<h3 class="stroke">우편</h3>' + /* LIVE1-mail */ lvMailHtml() + (S.mail ? (lvMailDot() ? '' : '<p style="text-align:center">새 우편이 없어요.</p>') :
       '<div class="box" style="padding:18px"><div class="stroke-s" style="font-size:26px">처용, 조선좀비에 오신 것을 반겨요!</div><p>마을을 지켜 줄 처용님께 첫 선물을 보내요.</p><div class="rewl">' +
       [['jade', 500, 4], ['coin', 5000, 4], ['stone', 30, 3]].map(([i, v, g]) => '<div class="rw" style="border-color:' + GR[g].c + ';background:rgba(0,0,0,.4)">' + ic(i) + '<b class="stroke-s">' + fmt(v) + '</b></div>').join('') +
       '</div><div class="row"><div class="btn y" data-act="mailGet">받기</div></div></div>'));
@@ -1507,7 +1507,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="xs-b" data-act="coupon">' + t('coupon') + '</div>' +
       (window.KZFB ? '<div class="xs-b" onclick="KZFB()">' + t('fb') + '</div>' : '') +
       '<div class="xs-b" data-act="runlog">' + t('runlog') + '</div>' +
-      '<div class="xs-b" data-act="opening">' + t('opening') + '</div></div>' +
+      '<div class="xs-b" data-act="opening">' + t('opening') + '</div>' + '<div class="xs-b" data-act="lvGet" data-v="nb">' + lvT('noticeBox') + '</div><div class="xs-b" data-act="lvGet" data-v="faq">' + lvT('faq') + '</div></div>' + /* LIVE1-set 공지함·FAQ */
       '<div class="xs-lk"><a href="pay/terms.html" target="_blank" rel="noopener">' + t('terms') + '</a><a href="privacy.html" target="_blank" rel="noopener">' + t('privacy') + '</a></div>' +
       '<div class="xs-dz"><div class="xs-b dg" data-act="reset">' + t('reset') + '</div>' + (kzAppMode() ? '<div class="xs-b dg" data-act="exitApp">' + t('exit') + '</div>' : '') + '</div>';
     { let v = ''; try { const sc = document.querySelector('script[src*="meta.js"]'), m = sc && /[?&]v=([^&#]+)/.exec(sc.src); v = m ? m[1] : ''; } catch (e) {} h += '<div class="xs-ft">' + t('ver') + ' ' + xsE(v || '-') + '</div>'; }
@@ -1628,6 +1628,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const C = (window.JZD && JZD.CHAPTERS) || []; const ch = C[(r.chapter || 1) - 1];
     if (ch) { for (const z of [...ch.pool, ch.elite]) S.codex.seenZ[z] = 1; if (win) S.codex.seenZ[ch.boss] = 1; }
     S.wk.score += k + (win ? 300 : 0); S.wk.kills = (S.wk.kills || 0) + k;
+    try { lvKill(k); } catch (e) {} /* LIVE1-killh */
     try { const Rc = raceSt(); if (Rc.id && k > 0) { Rc.k += k; if (accUser()) putEntry('kzrace-' + Rc.id, accName(), Rc.k).catch(() => {}); } } catch (e) {}
     try { if (S.guild && accUser()) putEntry('kzgw-' + S.wk.key, S.guild.id, S.wk.kills).catch(() => {}); } catch (e) {}
     try { const A = window.HKAccount; if (A && A.user && A.submitScore && S.wk.score > 0) A.submitScore('kzombi-' + S.wk.key, S.wk.score, accName()).catch(() => {}); } catch (e) {}
@@ -1748,7 +1749,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     return c; }
   const raceDot = () => { try { const c = raceSt(); return !!c.id && RACE_ST.some(([need], i) => c.k >= need && !c.got[i]); } catch (e) { return false; } };
   const raceLeft = () => { const R = raceNow(), ms = Math.max(0, (R.on ? R.end : R.next) - Date.now()), h = Math.floor(ms / 36e5); return { on: R.on, s: (h >= 24 ? Math.floor(h / 24) + '일 ' : '') + (h % 24) + '시간 ' + Math.floor(ms / 6e4) % 60 + '분', short: h >= 24 ? Math.floor(h / 24) + '일' : h >= 1 ? h + '시간' : Math.floor(ms / 6e4) + '분' }; };
-  const evTabs = t => '<div class="xtabs" style="margin-bottom:6px"><div class="btn ' + (t === 'race' ? 'b' : 'y') + '" data-act="evTab" data-v="fest">출석 축제</div><div class="btn ' + (t === 'race' ? 'y' : 'b') + '" data-act="evTab" data-v="race">한정 레이스' + (raceDot() ? ' •' : '') + '</div></div>';
+  const evTabs = t => '<div class="xtabs" style="margin-bottom:6px;flex-wrap:wrap"><div class="btn ' + (!t || t === 'fest' ? 'y' : 'b') + '" data-act="evTab" data-v="fest">출석 축제</div><div class="btn ' + (t === 'race' ? 'y' : 'b') + '" data-act="evTab" data-v="race">한정 레이스' + (raceDot() ? ' •' : '') + '</div>' + lvTabs(t) + '</div>'; /* LIVE1-tabs 특별 이벤트·공지 탭 */
   async function raceModal() {
     const c = raceSt(), T = raceLeft();
     const stg = RACE_ST.map(([need, k, v], i) => { const ok = c.k >= need, got = c.got[i]; return '<div class="xev' + (got ? ' got' : ok ? ' now' : '') + '"' + (ok && !got ? ' data-act="raceGet" data-v="' + i + '"' : '') + '><div class="stroke-s" style="font-size:17px">' + fmt(need) + '마리</div>' + rwBox(k, v, i >= 4 ? 5 : 3, 1) + (got ? '<i class="xchk">✔</i>' : '') + '</div>'; }).join('');
@@ -1771,10 +1772,183 @@ if (window.IS_EN) document.title = 'K Zombi';
   const evDot = () => { xinit(); return S.ev.got < 7 && S.ev.last !== today(); };
   function evModal(tab) {
     if (tab === 'race') return raceModal();
+    if (tab === 'live') return lvModal(); if (tab === 'notice') return lvNoticeBox(); /* LIVE1-evm */
     xinit(); const d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 0), left = end.getDate() - d.getDate();
     const cells = EVR.map(([k, v], i) => { const got = i < S.ev.got, now = i === S.ev.got && S.ev.last !== today(); return '<div class="xev' + (got ? ' got' : now ? ' now' : '') + '"' + (now ? ' data-act="evGet"' : '') + '><div class="stroke-s" style="font-size:20px">' + (i + 1) + '일째</div>' + rwBox(k, v, i === 6 ? 5 : 3, 1) + (got ? '<i class="xchk">✔</i>' : '') + '</div>'; }).join('');
     modal(evTabs('fest') + '<h3 class="stroke">처용 맞이 축제</h3><p style="text-align:center">이번 달 안에 7일을 들르면 날마다 선물을 받아요. 하루에 한 칸씩!<br><b style="color:#ffe27a">남은 기간 ' + left + '일</b></p><div class="xevs">' + cells + '</div>' + (S.ev.got >= 7 ? '<p style="text-align:center;color:#7df06a">이번 축제 선물을 모두 받았어요</p>' : ''));
   }
+  /* LIVE1-core 운영(라이브옵스) 체계 (12-02): 코드 배포 없이 관리자 페이지 '운영' 탭에서 공지·이벤트·우편·점검·시즌을 켜고 끈다.
+     - 읽기: /api/kzlive/config (서버가 Firestore kz_live/config·events·notices 를 서비스 계정으로 읽고 60초 캐시). 게임 시작 1번 + 로비 30분 간격. 실패하면 마지막 값(localStorage kz_live_cache).
+     - 시각은 서버 시각(now) 기준(기기 시계를 바꿔도 이벤트가 열리지 않게).
+     - 시험: 관리자 기기만 localStorage kz_live_test=1(또는 주소 ?livetest=1) → test 표시 항목·점검 무시.
+     - 보상 중복 방지: 이 저장(S.lv1.got)에 '이벤트 id + 단계' 기록. 우편·시즌은 로그인하면 서버(kz_live_claim)가 계정당 1번 확인.
+     - 글자: 운영자는 한국어·영어만 써도 됨(그 밖 언어는 영어로). 고정 글자는 아래 12개 언어 표. */
+  var LV = null, lvAt = 0, lvBusy = 0;
+  try { LV = JSON.parse(localStorage.getItem('kz_live_cache') || 'null'); } catch (e) { LV = null; }
+  function lvTest() { try { if (/[?&]livetest=1/.test(location.search)) localStorage.setItem('kz_live_test', '1'); if (/[?&]livetest=0/.test(location.search)) localStorage.removeItem('kz_live_test'); return localStorage.getItem('kz_live_test') === '1'; } catch (e) { return false; } }
+  function lvNow() { return Date.now() + ((LV && LV.off) || 0); }
+  function lvLang() { const L = window.JZL || (window.IS_EN ? 'en' : 'ko'); return XS_LI[L] != null ? L : 'en'; }
+  var LVT = {
+    ev: ['특별 이벤트', 'Special Events', '特别活动', '特別活動', '特別イベント', 'Sự kiện đặc biệt', 'Événements', 'Eventos especiales', 'Eventos especiais', 'Event Spesial', 'กิจกรรมพิเศษ', 'فعاليات خاصة'],
+    notice: ['공지', 'Notice', '公告', '公告', 'お知らせ', 'Thông báo', 'Annonce', 'Aviso', 'Aviso', 'Pengumuman', 'ประกาศ', 'إعلان'],
+    noticeBox: ['공지함', 'Notices', '公告栏', '公告欄', 'お知らせ一覧', 'Hộp thông báo', 'Annonces', 'Avisos', 'Avisos', 'Kotak pengumuman', 'กล่องประกาศ', 'الإعلانات'],
+    noNotice: ['공지가 없어요', 'No notices yet', '暂无公告', '暫無公告', 'お知らせはありません', 'Chưa có thông báo', 'Aucune annonce', 'No hay avisos', 'Sem avisos', 'Belum ada pengumuman', 'ยังไม่มีประกาศ', 'لا توجد إعلانات'],
+    hideToday: ['오늘 안 보기', "Don't show today", '今日不再显示', '今日不再顯示', '今日は表示しない', 'Không hiện hôm nay', "Ne plus afficher aujourd'hui", 'No mostrar hoy', 'Não mostrar hoje', 'Jangan tampilkan hari ini', 'ไม่แสดงวันนี้', 'لا تظهر اليوم'],
+    close: ['닫기', 'Close', '关闭', '關閉', '閉じる', 'Đóng', 'Fermer', 'Cerrar', 'Fechar', 'Tutup', 'ปิด', 'إغلاق'],
+    get: ['받기', 'Claim', '领取', '領取', '受け取る', 'Nhận', 'Récupérer', 'Reclamar', 'Resgatar', 'Klaim', 'รับ', 'استلام'],
+    left: ['남은 시간', 'Time left', '剩余时间', '剩餘時間', '残り時間', 'Còn lại', 'Temps restant', 'Tiempo restante', 'Tempo restante', 'Sisa waktu', 'เวลาที่เหลือ', 'الوقت المتبقي'],
+    d: ['일', 'd', '天', '天', '日', 'ng', 'j', 'd', 'd', 'h', 'วัน', 'ي'],
+    h: ['시간', 'h', '小时', '小時', '時間', 'g', 'h', 'h', 'h', 'j', 'ชม.', 'س'],
+    m: ['분', 'm', '分', '分', '分', 'p', 'min', 'min', 'min', 'm', 'นาที', 'د'],
+    x2: ['보상 배율', 'Reward boost', '奖励加成', '獎勵加成', '報酬アップ', 'Tăng thưởng', 'Bonus de récompense', 'Bonificación', 'Bônus de recompensa', 'Bonus hadiah', 'โบนัสรางวัล', 'مضاعفة المكافآت'],
+    x2on: ['지금 적용 중', 'Active now', '正在生效', '正在生效', '適用中', 'Đang áp dụng', 'Actif', 'Activo ahora', 'Ativo agora', 'Aktif sekarang', 'กำลังใช้งาน', 'مفعّل الآن'],
+    x2off: ['적용 요일이 아니에요', 'Not active today', '今天未生效', '今天未生效', '本日は対象外', 'Hôm nay không áp dụng', "Inactif aujourd'hui", 'Hoy no está activo', 'Inativo hoje', 'Tidak aktif hari ini', 'วันนี้ไม่ใช้งาน', 'غير مفعّل اليوم'],
+    gold: ['엽전', 'Coins', '铜钱', '銅錢', '銭', 'Xu', 'Pièces', 'Monedas', 'Moedas', 'Koin', 'เหรียญ', 'العملات'],
+    exp: ['경험치', 'EXP', '经验', '經驗', '経験値', 'EXP', 'EXP', 'EXP', 'EXP', 'EXP', 'EXP', 'الخبرة'],
+    kills: ['처치한 좀비', 'Zombies defeated', '击败僵尸', '擊敗殭屍', '倒したゾンビ', 'Zombie đã hạ', 'Zombies vaincus', 'Zombis derrotados', 'Zumbis derrotados', 'Zombi dikalahkan', 'ซอมบี้ที่กำจัด', 'الزومبي المهزومون'],
+    day: ['일째', 'Day ', '第', '第', '日目', 'Ngày ', 'Jour ', 'Día ', 'Dia ', 'Hari ', 'วันที่ ', 'اليوم '],
+    loginEv: ['기간 중 접속할 때마다 하루 한 칸씩 받아요', 'Log in during the event to claim one reward per day', '活动期间每天登录可领取一格奖励', '活動期間每天登入可領取一格獎勵', '期間中ログインすると1日1つ受け取れます', 'Đăng nhập mỗi ngày để nhận 1 phần thưởng', 'Connectez-vous chaque jour pour une récompense', 'Conéctate cada día para reclamar una recompensa', 'Entre todo dia para resgatar uma recompensa', 'Masuk setiap hari untuk klaim satu hadiah', 'เข้าเกมทุกวันเพื่อรับรางวัลวันละ 1 ช่อง', 'سجّل الدخول يوميًا لاستلام مكافأة واحدة'],
+    none: ['지금 열린 특별 이벤트가 없어요', 'No special events right now', '目前没有特别活动', '目前沒有特別活動', '現在開催中の特別イベントはありません', 'Hiện chưa có sự kiện đặc biệt', 'Aucun événement en ce moment', 'No hay eventos ahora', 'Nenhum evento agora', 'Belum ada event', 'ยังไม่มีกิจกรรมพิเศษ', 'لا توجد فعاليات حاليًا'],
+    maint: ['점검 중', 'Maintenance', '维护中', '維護中', 'メンテナンス中', 'Đang bảo trì', 'Maintenance', 'Mantenimiento', 'Manutenção', 'Pemeliharaan', 'ปิดปรับปรุง', 'صيانة'],
+    maintMsg: ['서버 점검 중이라 지금은 게임을 시작할 수 없어요.', 'The game is under maintenance. You cannot start a battle right now.', '服务器维护中，暂时无法开始游戏。', '伺服器維護中，暫時無法開始遊戲。', 'メンテナンス中のため、今はプレイできません。', 'Đang bảo trì, hiện chưa thể bắt đầu trận.', 'Maintenance en cours, impossible de lancer une partie.', 'Mantenimiento en curso; no puedes empezar ahora.', 'Em manutenção; não é possível jogar agora.', 'Sedang pemeliharaan, belum bisa mulai bermain.', 'กำลังปิดปรับปรุง ยังเริ่มเล่นไม่ได้', 'اللعبة قيد الصيانة ولا يمكن البدء الآن.'],
+    until: ['끝나는 때', 'Ends', '结束时间', '結束時間', '終了', 'Kết thúc', 'Fin', 'Termina', 'Termina', 'Berakhir', 'สิ้นสุด', 'ينتهي'],
+    mail: ['운영 우편', 'Mail from the team', '运营邮件', '營運郵件', '運営からのメール', 'Thư từ nhà phát hành', "Courrier de l'équipe", 'Correo del equipo', 'Correio da equipe', 'Surat dari tim', 'จดหมายจากทีมงาน', 'رسالة من الفريق'],
+    loginNeed: ['로그인하면 받을 수 있어요', 'Log in to claim', '登录后可领取', '登入後可領取', 'ログインすると受け取れます', 'Đăng nhập để nhận', 'Connectez-vous pour récupérer', 'Inicia sesión para reclamar', 'Entre para resgatar', 'Masuk untuk klaim', 'เข้าสู่ระบบเพื่อรับ', 'سجّل الدخول للاستلام'],
+    used: ['이미 받았어요', 'Already claimed', '已领取', '已領取', '受け取り済み', 'Đã nhận', 'Déjà récupéré', 'Ya reclamado', 'Já resgatado', 'Sudah diklaim', 'รับแล้ว', 'تم الاستلام'],
+    fail: ['잠시 뒤 다시 해 주세요', 'Please try again later', '请稍后再试', '請稍後再試', 'しばらくしてからもう一度', 'Vui lòng thử lại sau', 'Réessayez plus tard', 'Inténtalo más tarde', 'Tente mais tarde', 'Coba lagi nanti', 'โปรดลองใหม่ภายหลัง', 'حاول لاحقًا'],
+    gotIt: ['보상을 받았어요', 'Reward claimed', '已领取奖励', '已領取獎勵', '報酬を受け取りました', 'Đã nhận thưởng', 'Récompense obtenue', 'Recompensa obtenida', 'Recompensa recebida', 'Hadiah diterima', 'รับรางวัลแล้ว', 'تم استلام المكافأة'],
+    season: ['시즌', 'Season', '赛季', '賽季', 'シーズン', 'Mùa', 'Saison', 'Temporada', 'Temporada', 'Musim', 'ซีซั่น', 'الموسم'],
+    seasonNote: ['시즌이 끝나면 주간 랭킹 점수 합계 순위로 칭호와 옥을 줘요 (로그인 필요)', 'When the season ends, top players by total weekly ranking score get a title and jade (login required)', '赛季结束后按周排行总分发放称号和玉（需登录）', '賽季結束後依週排行總分發放稱號與玉（需登入）', 'シーズン終了時、週間ランキング合計で称号と玉がもらえます（ログイン必要）', 'Hết mùa, xếp hạng theo tổng điểm tuần sẽ nhận danh hiệu và ngọc (cần đăng nhập)', 'En fin de saison, titres et jade selon le score hebdo total (connexion requise)', 'Al final, títulos y jade según la puntuación semanal total (requiere sesión)', 'No fim, títulos e jade pela pontuação semanal total (login necessário)', 'Akhir musim: gelar dan giok berdasarkan total skor mingguan (perlu masuk)', 'จบซีซั่นรับฉายาและหยกตามคะแนนรายสัปดาห์รวม (ต้องเข้าสู่ระบบ)', 'في نهاية الموسم: ألقاب ويشم حسب مجموع النقاط الأسبوعية (يتطلب الدخول)'],
+    seasonGot: ['시즌 보상', 'Season reward', '赛季奖励', '賽季獎勵', 'シーズン報酬', 'Thưởng mùa', 'Récompense de saison', 'Recompensa de temporada', 'Recompensa da temporada', 'Hadiah musim', 'รางวัลซีซั่น', 'مكافأة الموسم'],
+    rank: ['위', '#', '名', '名', '位', '#', '#', '#', '#', '#', 'อันดับ', '#'],
+    t0: ['패왕', 'Overlord', '霸王', '霸王', '覇王', 'Bá vương', 'Suzerain', 'Soberano', 'Soberano', 'Penguasa', 'จ้าวแห่งศึก', 'السيد الأعلى'],
+    t1: ['명장', 'Master General', '名将', '名將', '名将', 'Danh tướng', 'Grand général', 'Gran general', 'Grande general', 'Jenderal Agung', 'ขุนพลเลื่องชื่อ', 'القائد العظيم'],
+    t2: ['용사', 'Champion', '勇士', '勇士', '勇士', 'Dũng sĩ', 'Champion', 'Campeón', 'Campeão', 'Juara', 'ผู้กล้า', 'البطل'],
+    t3: ['수호자', 'Guardian', '守护者', '守護者', '守護者', 'Người bảo hộ', 'Gardien', 'Guardián', 'Guardião', 'Penjaga', 'ผู้พิทักษ์', 'الحارس'],
+    ask: ['문의하기', 'Contact us', '联系我们', '聯絡我們', 'お問い合わせ', 'Liên hệ', 'Nous contacter', 'Contactar', 'Fale conosco', 'Hubungi kami', 'ติดต่อเรา', 'اتصل بنا'],
+    faq: ['자주 묻는 질문', 'FAQ', '常见问题', '常見問題', 'よくある質問', 'Câu hỏi thường gặp', 'FAQ', 'Preguntas frecuentes', 'Perguntas frequentes', 'FAQ', 'คำถามที่พบบ่อย', 'الأسئلة الشائعة'],
+    fq1: ['결제했는데 보상이 안 들어왔어요', 'I paid but did not get my item', '付款后没有收到物品', '付款後沒有收到物品', '支払ったのにアイテムが届きません', 'Đã thanh toán nhưng chưa nhận vật phẩm', "J'ai payé mais rien reçu", 'Pagué y no recibí el objeto', 'Paguei e não recebi o item', 'Sudah bayar tapi item belum masuk', 'จ่ายเงินแล้วแต่ไม่ได้รับของ', 'دفعت ولم أستلم العنصر'],
+    fa1: ['게임을 껐다 다시 켜면 자동으로 다시 확인해요. 그래도 안 되면 설정 > 의견 보내기에서 [결제]를 골라 보내 주세요. 주문번호가 함께 붙어요.', 'Restart the game; it re-checks automatically. If it still fails, go to Settings > Send feedback, choose [Payment] and send. Your order number is attached.', '重新启动游戏会自动重新确认。仍不行请在 设置 > 意见反馈 选择[支付]发送，会自动附上订单号。', '重新啟動遊戲會自動重新確認。仍不行請在 設定 > 意見回饋 選擇[付款]送出，會自動附上訂單號。', 'ゲームを再起動すると自動で再確認します。それでもだめなら 設定 > ご意見 で[決済]を選んで送ってください。注文番号が付きます。', 'Mở lại game sẽ tự kiểm tra lại. Nếu vẫn lỗi, vào Cài đặt > Gửi ý kiến, chọn [Thanh toán]. Mã đơn hàng sẽ được đính kèm.', 'Relancez le jeu : la vérification est automatique. Sinon, Paramètres > Avis, choisissez [Paiement]. Le n° de commande est joint.', 'Reinicia el juego; se vuelve a comprobar solo. Si sigue, ve a Ajustes > Opinión, elige [Pago]. Se adjunta el n.º de pedido.', 'Reinicie o jogo; a verificação é automática. Se falhar, vá em Configurações > Opinião, escolha [Pagamento]. O nº do pedido vai junto.', 'Buka ulang game, akan dicek otomatis. Jika masih gagal, Pengaturan > Kirim masukan, pilih [Pembayaran]. Nomor pesanan ikut terlampir.', 'เปิดเกมใหม่ ระบบจะตรวจซ้ำอัตโนมัติ หากยังไม่ได้ ไปที่ ตั้งค่า > ส่งความคิดเห็น เลือก [ชำระเงิน] ระบบแนบเลขคำสั่งซื้อให้', 'أعد تشغيل اللعبة للتحقق تلقائيًا. إن استمرت المشكلة: الإعدادات > إرسال رأي، اختر [الدفع]، ويُرفق رقم الطلب.'],
+    fq2: ['환불하고 싶어요', 'I want a refund', '我想退款', '我想退款', '返金したい', 'Tôi muốn hoàn tiền', 'Je veux un remboursement', 'Quiero un reembolso', 'Quero reembolso', 'Saya ingin refund', 'ต้องการขอคืนเงิน', 'أريد استرداد المال'],
+    fa2: ['앱 결제는 Google Play 주문 내역에서 환불을 요청해요(48시간 안). 쓰지 않은 상품은 의견 보내기 [결제]로 알려 주시면 확인해 드려요.', 'For app purchases, request a refund from your Google Play order history (within 48 hours). For unused items, send feedback with [Payment] and we will check.', '应用内购买请在 Google Play 订单记录中申请退款（48小时内）。未使用商品请通过[支付]反馈告知。', '應用內購買請在 Google Play 訂單紀錄申請退款（48小時內）。未使用商品請透過[付款]回饋告知。', 'アプリ内購入は Google Play の注文履歴から返金を申請（48時間以内）。未使用の商品は[決済]で送ってください。', 'Mua trong app: yêu cầu hoàn tiền tại lịch sử đơn Google Play (trong 48 giờ). Vật phẩm chưa dùng: gửi ý kiến [Thanh toán].', "Achats dans l'app : demandez le remboursement dans l'historique Google Play (48 h). Article non utilisé : envoyez un avis [Paiement].", 'Compras en la app: pide el reembolso en tu historial de Google Play (48 h). Si no lo usaste, envía opinión [Pago].', 'Compras no app: peça reembolso no histórico do Google Play (48 h). Itens não usados: envie opinião [Pagamento].', 'Pembelian di aplikasi: ajukan refund di riwayat pesanan Google Play (48 jam). Item belum dipakai: kirim masukan [Pembayaran].', 'ซื้อในแอป: ขอคืนเงินในประวัติคำสั่งซื้อ Google Play (ภายใน 48 ชม.) ของที่ยังไม่ใช้: ส่งความคิดเห็น [ชำระเงิน]', 'مشتريات التطبيق: اطلب الاسترداد من سجل طلبات Google Play (خلال 48 ساعة). للعناصر غير المستخدمة: أرسل رأيًا [الدفع].'],
+    fq3: ['기록이 사라질까 걱정돼요', 'Will my progress be lost?', '担心存档丢失', '擔心存檔遺失', 'データが消えないか心配', 'Sợ mất dữ liệu', 'Ma progression peut-elle être perdue ?', '¿Se perderá mi progreso?', 'Vou perder meu progresso?', 'Takut progres hilang', 'กลัวข้อมูลหาย', 'هل سيضيع تقدمي؟'],
+    fa3: ['기록은 이 기기에 자동 저장돼요. 설정 > 계정에서 로그인하면 계정에도 저장돼서 브라우저를 지우거나 기기가 고장 나도 되살릴 수 있어요.', 'Progress is saved on this device automatically. Log in under Settings > Account to also save to your account, so you can recover it even if the browser or device is lost.', '进度会自动保存在本机。在 设置 > 账号 登录后也会存到账号，清除浏览器或换坏设备也能恢复。', '進度會自動保存在本機。在 設定 > 帳號 登入後也會存到帳號，清除瀏覽器或裝置損壞也能恢復。', '記録はこの端末に自動保存されます。設定 > アカウントでログインするとアカウントにも保存され、端末が壊れても復元できます。', 'Dữ liệu tự lưu trên máy. Đăng nhập ở Cài đặt > Tài khoản để lưu cả vào tài khoản, mất máy vẫn khôi phục được.', 'La progression est sauvegardée sur cet appareil. Connectez-vous (Paramètres > Compte) pour la sauvegarder aussi sur votre compte.', 'Se guarda en este dispositivo. Inicia sesión en Ajustes > Cuenta para guardarlo también en tu cuenta y recuperarlo.', 'Salvo neste aparelho. Entre em Configurações > Conta para salvar também na conta e recuperar depois.', 'Progres tersimpan di perangkat ini. Masuk di Pengaturan > Akun agar juga tersimpan di akun dan bisa dipulihkan.', 'ข้อมูลบันทึกในเครื่องอัตโนมัติ เข้าสู่ระบบที่ ตั้งค่า > บัญชี เพื่อบันทึกลงบัญชีด้วยและกู้คืนได้', 'يُحفظ التقدم على هذا الجهاز تلقائيًا. سجّل الدخول من الإعدادات > الحساب ليُحفظ في حسابك أيضًا ويمكن استعادته.'],
+    fq4: ['기기를 바꾸고 싶어요', 'I am changing devices', '我要换设备', '我要換裝置', '機種変更したい', 'Tôi muốn đổi máy', "Je change d'appareil", 'Voy a cambiar de dispositivo', 'Vou trocar de aparelho', 'Saya ganti perangkat', 'ต้องการเปลี่ยนเครื่อง', 'سأغيّر جهازي'],
+    fa4: ['예전 기기에서 설정 > 계정 > 로그인 후 [지금 저장]을 누르고, 새 기기에서 같은 계정으로 로그인하면 기록을 불러와요. 두 기기 기록이 다르면 고르는 창이 떠요.', 'On the old device: Settings > Account, log in and tap [Save now]. On the new device, log in with the same account to load it. If records differ, you will be asked to choose.', '在旧设备 设置 > 账号 登录后点[立即保存]，在新设备用同一账号登录即可读取。记录不同时会让你选择。', '在舊裝置 設定 > 帳號 登入後按[立即儲存]，在新裝置用同一帳號登入即可讀取。紀錄不同時會讓你選擇。', '旧端末で 設定 > アカウント にログインし[今すぐ保存]、新端末で同じアカウントにログインすると読み込みます。記録が違えば選択画面が出ます。', 'Máy cũ: Cài đặt > Tài khoản, đăng nhập rồi bấm [Lưu ngay]. Máy mới: đăng nhập cùng tài khoản để tải. Nếu khác nhau sẽ cho chọn.', 'Ancien appareil : Paramètres > Compte, connectez-vous et touchez [Sauvegarder]. Nouvel appareil : même compte. En cas de conflit, vous choisirez.', 'En el antiguo: Ajustes > Cuenta, inicia sesión y pulsa [Guardar ahora]. En el nuevo, entra con la misma cuenta. Si difieren, podrás elegir.', 'No antigo: Configurações > Conta, entre e toque [Salvar agora]. No novo, entre com a mesma conta. Se diferirem, você escolhe.', 'Di perangkat lama: Pengaturan > Akun, masuk lalu ketuk [Simpan sekarang]. Di perangkat baru masuk dengan akun yang sama. Jika beda, Anda memilih.', 'เครื่องเก่า: ตั้งค่า > บัญชี เข้าสู่ระบบแล้วกด [บันทึกตอนนี้] เครื่องใหม่: เข้าสู่ระบบบัญชีเดิม หากข้อมูลต่างกันจะให้เลือก', 'على الجهاز القديم: الإعدادات > الحساب، سجّل الدخول واضغط [حفظ الآن]. على الجديد سجّل بنفس الحساب. إن اختلف السجلان ستختار.']
+  };
+  function lvT(k) { const a = LVT[k]; return a ? (a[XS_LI[lvLang()]] || a[1]) : k; }
+  function lvTx(o) { if (!o) return ''; if (typeof o === 'string') return o; const L = lvLang(); return o[L] || (L === 'ko' ? o.ko : o.en) || o.en || o.ko || ''; }   /* 운영 글: 그 언어 → 영어 → 한국어 */
+  function lvEsc(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])).replace(/\n/g, '<br>'); }
+  function lvLeft(end) { const ms = Math.max(0, end - lvNow()), h = Math.floor(ms / 36e5); return h >= 24 ? Math.floor(h / 24) + lvT('d') + ' ' + (h % 24) + lvT('h') : h >= 1 ? h + lvT('h') + ' ' + Math.floor(ms / 6e4) % 60 + lvT('m') : Math.max(1, Math.floor(ms / 6e4)) + lvT('m'); }
+  function lvShort(end) { const ms = Math.max(0, end - lvNow()), h = Math.floor(ms / 36e5); return h >= 24 ? Math.floor(h / 24) + lvT('d') : h >= 1 ? h + lvT('h') : Math.max(1, Math.floor(ms / 6e4)) + lvT('m'); }
+  function lvOn(x, extra) { if (!x || x.on === false || (x.test && !lvTest())) return false; const n = lvNow(); if (x.start && n < Date.parse(x.start)) return false; if (x.end && n > Date.parse(x.end) + (extra || 0)) return false; if (x.until && n > Date.parse(x.until)) return false; return true; }
+  function lvSt() { S.lv1 = S.lv1 || { got: {}, k: {}, lg: {}, seen: {}, hide: '' }; const s = S.lv1; s.got = s.got || {}; s.k = s.k || {}; s.lg = s.lg || {}; s.seen = s.seen || {}; return s; }
+  function lvFetch(force) {
+    if (lvBusy || (!force && Date.now() - lvAt < 30 * 60e3)) return; lvBusy = 1; lvAt = Date.now();
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    fetch('/api/kzlive/config' + (lvTest() ? '?test=1' : ''), { cache: 'no-store', signal: ctl.signal }).then(r => r.ok ? r.json() : null).then(j => {
+      clearTimeout(tm); lvBusy = 0;
+      if (!j || !j.ok) { lvAt = Date.now() - 25 * 60e3; return; }   /* 실패: 마지막 값 그대로, 5분 뒤 다시 */
+      j.off = (+j.now || Date.now()) - Date.now(); LV = j; try { localStorage.setItem('kz_live_cache', JSON.stringify(j)); } catch (e) {}
+      try { if ($('#s-lobby').classList.contains('on') && !$('#mdl', root)) { renderLobby(); setTimeout(lvPop, 800); } } catch (e) {}
+    }).catch(() => { clearTimeout(tm); lvBusy = 0; lvAt = Date.now() - 25 * 60e3; });
+  }
+  function lvEvents() { return ((LV && LV.events && LV.events.list) || []).filter(e => e && ['x2', 'kill', 'login'].includes(e.type)); }
+  function lvKstDay(t) { return new Date(t + 9 * 36e5).getUTCDay(); }
+  function lvX2Now(e) { return lvOn(e) && (!Array.isArray(e.wd) || !e.wd.length || e.wd.includes(lvKstDay(lvNow()))); }
+  function lvMul(k) { let m = 1; try { for (const e of lvEvents()) if (e.type === 'x2' && lvX2Now(e)) m = Math.max(m, Math.min(5, +e[k] || 1)); } catch (e) {} return m; }   /* LIVE1-x2 여러 개면 큰 값 하나(곱하지 않음) */
+  function lvX2End(e) { const end = e.end ? Date.parse(e.end) : Infinity; if (!Array.isArray(e.wd) || !e.wd.length) return end; let t = Math.floor((lvNow() + 9 * 36e5) / 864e5 + 1) * 864e5 - 9 * 36e5; while (t < end && e.wd.includes(lvKstDay(t)) && t - lvNow() < 8 * 864e5) t += 864e5; return Math.min(t, end); }
+  function lvKill(k) { if (!(k > 0)) return; const s = lvSt(); for (const e of lvEvents()) if (e.type === 'kill' && lvOn(e)) s.k[e.id] = (s.k[e.id] || 0) + k; }   /* LIVE1-kill 진행 중 기간에만 쌓임 */
+  function lvKillReady(e) { const s = lvSt(), n = s.k[e.id] || 0; return (e.st || []).some(([need], i) => n >= need && !s.got[e.id + ':' + i]); }
+  function lvLoginReady(e) { const s = lvSt(), g = s.lg[e.id] || { n: 0, d: '' }; return lvOn(e) && g.d !== today() && g.n < (e.days || []).length; }
+  function lvAny() { return lvEvents().some(e => lvOn(e, e.type === 'kill' ? 3 * 864e5 : 0)) || lvSeasonOn(); }
+  function lvDot() { try { const s = lvSt(); return lvEvents().some(e => (e.type === 'kill' && lvOn(e, 3 * 864e5) && lvKillReady(e)) || (e.type === 'login' && lvLoginReady(e))) || (lvAny() && !rdSeen('lv')) || lvNotices().some(n => !s.seen[n.id]); } catch (e) { return false; } }
+  function lvBadge() { try { let best = Infinity; for (const e of lvEvents()) { if (!lvOn(e)) continue; const t = e.type === 'x2' ? (lvX2Now(e) ? lvX2End(e) : Infinity) : e.end ? Date.parse(e.end) : Infinity; best = Math.min(best, t); } return best < Infinity ? '<i class="rcb stroke-s">' + lvShort(best) + '</i>' : ''; } catch (e) { return ''; } }
+  function lvSeasonOn() { const s = LV && LV.config && LV.config.season; return !!(s && s.no && lvOn(s)); }
+  function lvRw(rw) { return Object.entries(rw || {}).filter(([k, v]) => RIC[k] && v > 0).map(([k, v]) => rwBox(k, v, 3, 1)).join(''); }
+  function lvGive(rw) { for (const [k, v] of Object.entries(rw || {})) if (RIC[k] && v > 0) give(k, Math.min(k === 'coin' ? 1e7 : 1e5, Math.floor(v))); }
+  function lvTabs(t) { return (lvAny() ? '<div class="btn ' + (t === 'live' ? 'y' : 'b') + '" data-act="evTab" data-v="live">' + lvT('ev') + (lvDot() ? ' •' : '') + '</div>' : '') + '<div class="btn ' + (t === 'notice' ? 'y' : 'b') + '" data-act="evTab" data-v="notice">' + lvT('notice') + (lvNotices().some(n => !lvSt().seen[n.id]) ? ' •' : '') + '</div>'; }
+  function lvModal() {
+    rdMark('lv'); const s = lvSt(); let h = '';
+    const ss = LV && LV.config && LV.config.season;
+    if (lvSeasonOn()) h += '<div class="box" style="padding:10px;margin:6px 0;text-align:center"><b class="stroke-s" style="font-size:20px;color:#ffe27a">' + lvT('season') + ' ' + (ss.no | 0) + '</b>' + (ss.end ? ' · ' + lvT('left') + ' ' + lvLeft(Date.parse(ss.end)) : '') + '<p style="margin:4px 0 0;font-size:15px">' + lvT('seasonNote') + '</p></div>';
+    for (const e of lvEvents()) {
+      if (!lvOn(e, e.type === 'kill' ? 3 * 864e5 : 0)) continue;
+      const end = e.end ? Date.parse(e.end) : 0, title = lvEsc(lvTx(e.title)) || lvT(e.type === 'x2' ? 'x2' : e.type === 'kill' ? 'kills' : 'ev');
+      h += '<div class="box" style="padding:10px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="stroke-s" style="font-size:20px">' + title + '</b>' + (end ? '<span class="stroke-s" style="color:#ffe27a;font-size:15px">' + lvT('left') + ' ' + lvLeft(end) + '</span>' : '') + '</div>' + (e.desc ? '<p style="margin:4px 0;font-size:15px">' + lvEsc(lvTx(e.desc)) + '</p>' : '');
+      if (e.type === 'x2') h += '<p style="margin:6px 0;text-align:center;font-size:17px">' + lvT('gold') + ' x' + (+e.gold || 1) + ' · ' + lvT('exp') + ' x' + (+e.exp || 1) + ' — <b style="color:' + (lvX2Now(e) ? '#7df06a' : '#aaa') + '">' + lvT(lvX2Now(e) ? 'x2on' : 'x2off') + '</b></p>';
+      if (e.type === 'kill') { const n = s.k[e.id] || 0, st = e.st || [], goal = st.length ? st[st.length - 1][0] : 1;
+        h += '<div class="xbar" style="margin:6px 0"><i style="width:' + Math.min(100, n / goal * 100) + '%"></i><span class="stroke-s">' + lvT('kills') + ' ' + fmt(n) + ' / ' + fmt(goal) + '</span></div><div class="xevs">' +
+          st.map(([need, rw], i) => { const ok = n >= need, got = s.got[e.id + ':' + i]; return '<div class="xev' + (got ? ' got' : ok ? ' now' : '') + '"' + (ok && !got ? ' data-act="lvGet" data-v="k:' + lvEsc(e.id) + ':' + i + '"' : '') + '><div class="stroke-s" style="font-size:16px">' + fmt(need) + '</div>' + lvRw(rw) + (got ? '<i class="xchk">✔</i>' : '') + '</div>'; }).join('') + '</div>'; }
+      if (e.type === 'login') { const g = s.lg[e.id] || { n: 0, d: '' };
+        h += '<p style="margin:4px 0;text-align:center;font-size:15px">' + lvT('loginEv') + '</p><div class="xevs">' + (e.days || []).map((rw, i) => { const got = i < g.n, now = i === g.n && g.d !== today() && lvOn(e); return '<div class="xev' + (got ? ' got' : now ? ' now' : '') + '"' + (now ? ' data-act="lvGet" data-v="l:' + lvEsc(e.id) + '"' : '') + '><div class="stroke-s" style="font-size:16px">' + (lvLang() === 'ko' || lvLang() === 'ja' ? (i + 1) + lvT('day') : lvT('day') + (i + 1)) + '</div>' + lvRw(rw) + (got ? '<i class="xchk">✔</i>' : '') + '</div>'; }).join('') + '</div>'; }
+      h += '</div>';
+    }
+    modal(evTabs('live') + '<h3 class="stroke">' + lvT('ev') + '</h3>' + '<div class="xscroll" style="max-height:min(560px,64vh)">' + (h || '<p style="text-align:center">' + lvT('none') + '</p>') + '</div>', 'xwide');
+  }
+  function lvNotices() { return ((LV && LV.notices && LV.notices.list) || []).filter(n => lvOn(n)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.start || b.id).localeCompare(String(a.start || a.id))); }
+  function lvNoticeBox(open) {
+    const L = lvNotices(), s = lvSt(); L.forEach(n => { s.seen[n.id] = 1; }); save();
+    const body = n => '<div style="font-size:15px;line-height:1.45;margin-top:6px">' + lvEsc(lvTx(n.body)) + '</div>';
+    modal(evTabs('notice') + '<h3 class="stroke">' + lvT('noticeBox') + '</h3><div class="xscroll" style="max-height:440px">' + (L.length ? L.map(n => '<details class="box" style="padding:10px;margin:6px 0"' + (n.id === open || L.length === 1 ? ' open' : '') + '><summary class="stroke-s" style="font-size:18px;cursor:pointer">' + (n.pin ? '📌 ' : '') + lvEsc(lvTx(n.title)) + '</summary>' + body(n) + '</details>').join('') : '<p style="text-align:center">' + lvT('noNotice') + '</p>') + '</div>', 'xwide');
+  }
+  function lvMaint() { const m = LV && LV.config && LV.config.maint; if (!m || !m.on || lvTest()) return null; const n = lvNow(); if (m.start && n < Date.parse(m.start)) return null; if (m.end && n > Date.parse(m.end)) return null; return m; }
+  function lvMaintHtml(m) { return '<h3 class="stroke" style="color:#ffb35a">' + lvT('maint') + '</h3><p style="text-align:center;font-size:18px">' + (lvEsc(lvTx(m.msg)) || lvT('maintMsg')) + '</p>' + (m.end ? '<p style="text-align:center;color:#ffe27a">' + lvT('until') + ': ' + new Date(Date.parse(m.end)).toLocaleString() + ' (' + lvLeft(Date.parse(m.end)) + ')</p>' : ''); }
+  function lvBlock() { try { const m = lvMaint(); if (!m) return false; modal(lvMaintHtml(m)); return true; } catch (e) { return false; } }   /* LIVE1-maint 점검이면 전투 시작 막고 안내 */
+  function lvPop() {
+    try {
+      if (!$('#s-lobby').classList.contains('on') || $('#mdl', root) || document.getElementById('kzFb') || document.getElementById('kzAsk')) return;
+      const m = lvMaint(); if (m) { modal(lvMaintHtml(m)); return; }
+      const s = lvSt(); if (s.hide === today()) return;
+      const n = lvNotices().find(x => x.pop !== false && !s.seen[x.id]); if (!n) return;
+      s.seen[n.id] = 1; save();
+      modal('<h3 class="stroke">' + lvEsc(lvTx(n.title)) + '</h3><div class="xscroll" style="max-height:360px;font-size:16px;line-height:1.5;padding:4px 6px">' + lvEsc(lvTx(n.body)) + '</div><div class="row" style="gap:8px;flex-wrap:wrap"><div class="btn b" data-act="lvGet" data-v="hide">' + lvT('hideToday') + '</div><div class="btn b" data-act="lvGet" data-v="nb">' + lvT('noticeBox') + '</div><div class="btn y" data-act="close">' + lvT('close') + '</div></div>', 'xwide');
+    } catch (e) {}
+  }
+  /* 우편: 전체 / 기기(did:) / 계정(uid: → 서버가 대상 확인) */
+  function lvDid() { try { return localStorage.getItem('kz_did') || ''; } catch (e) { return ''; } }
+  var lvUh = '', lvUhFor = '';
+  function lvUhCalc() { try { const u = accUser(), id = u && u.uid; if (!id) { lvUh = ''; lvUhFor = ''; return; } if (lvUhFor === id || !(window.crypto && crypto.subtle)) return; lvUhFor = id; crypto.subtle.digest('SHA-256', new TextEncoder().encode('kzu:' + id)).then(b => { lvUh = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12); try { if ($('#s-lobby').classList.contains('on') && !$('#mdl', root)) renderLobby(); } catch (e) {} }); } catch (e) {} }
+  function lvMails() { lvUhCalc(); const s = lvSt(), did = lvDid(); return ((LV && LV.config && LV.config.mails) || []).filter(m => m && lvOn(m) && !s.got['m:' + m.id] && (!(m.toN > 0) || (m.dids || []).includes(did) || (lvUh && (m.uh || []).includes(lvUh)))); }
+  function lvMailDot() { try { return lvMails().length > 0; } catch (e) { return false; } }
+  function lvMailHtml() { try { const L = lvMails(); return L.map(m => '<div class="box" style="padding:12px;margin:6px 0"><div class="stroke-s" style="font-size:20px">' + (lvEsc(lvTx(m.title)) || lvT('mail')) + '</div>' + (m.body ? '<p style="margin:4px 0">' + lvEsc(lvTx(m.body)) + '</p>' : '') + '<div class="rewl">' + lvRw(m.rw) + '</div><div class="row"><div class="btn y" data-act="lvGet" data-v="m:' + lvEsc(m.id) + '">' + lvT('get') + '</div></div></div>').join(''); } catch (e) { return ''; } }
+  async function lvSrvClaim(kind, id) {
+    const u = accUser(); if (!u || typeof u.getIdToken !== 'function') return { code: 'LOGIN' };
+    try { const tk = await Promise.race([u.getIdToken(), new Promise((_, no) => setTimeout(() => no(new Error('t')), 6000))]); const r = await fetch('/api/kzlive/claim', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk }, body: JSON.stringify({ kind, id }) }); return await r.json().catch(() => ({ code: 'NOFS' })); } catch (e) { return { code: 'NOFS' }; }
+  }
+  async function lvMailGet(id) {
+    const s = lvSt(), m = lvMails().find(x => String(x.id) === id); if (!m || s.got['m:' + id] || lvMailGet.busy) return;
+    const mine = (m.dids || []).includes(lvDid());
+    if (!mine && (m.uh || []).length || accUser()) {
+      lvMailGet.busy = 1; const r = await lvSrvClaim('mail', id); lvMailGet.busy = 0;
+      if (r.ok) { s.got['m:' + id] = 1; lvGive(r.rw); save(); toast(lvT('gotIt')); }
+      else if (r.code === 'USED' || r.code === 'NONE') { s.got['m:' + id] = 1; save(); toast(lvT('used')); }
+      else if (r.code === 'LOGIN') { toast(lvT('loginNeed')); return; }
+      else if (!(m.toN > 0) || mine) { s.got['m:' + id] = 1; lvGive(m.rw); save(); toast(lvT('gotIt')); }   /* 서버가 안 될 때: 전체·이 기기 우편만 기기 기록으로 1번 */
+      else { toast(lvT('fail')); return; }
+    } else { s.got['m:' + id] = 1; lvGive(m.rw); save(); toast(lvT('gotIt')); }
+    mailModal(); refresh();
+  }
+  async function lvSeason() {   /* LIVE1-season 마감된 시즌 보상: 로그인 계정만, 서버 결과(kz_live_season)에서 내 순위 → 칭호·옥, 계정당 1번 */
+    try { const ss = LV && LV.config && LV.config.season, done = (ss && ss.done) || []; if (!accUser() || lvSeason.busy) return; const s = lvSt();
+      for (const no of done.slice(-3)) { const k = 's' + no; if (s.got[k]) continue; lvSeason.busy = 1; const r = await lvSrvClaim('season', k); lvSeason.busy = 0;
+        if (r.ok) { s.got[k] = 1; lvGive(r.rw); const tl = lvT('season') + ' ' + no + ' ' + lvT('t' + (r.ti | 0)); S.title = tl; save(); refresh(); modal('<h3 class="stroke">' + lvT('seasonGot') + '</h3><p style="text-align:center;font-size:20px">' + lvT('season') + ' ' + no + ' · ' + (lvLang() === 'ko' || lvLang() === 'ja' || lvLang().startsWith('zh') ? r.rank + lvT('rank') : '#' + r.rank) + '</p><p style="text-align:center;font-size:22px;color:#ffe27a">' + lvEsc(tl) + '</p><div class="rewl">' + lvRw(r.rw) + '</div>'); return; }
+        if (r.code === 'USED' || r.code === 'NONE') { s.got[k] = 1; save(); } }
+    } catch (e) { lvSeason.busy = 0; }
+  }
+  function lvFaq() { modal('<h3 class="stroke">' + lvT('faq') + '</h3><div class="xscroll" style="max-height:460px">' + [1, 2, 3, 4].map(i => '<details class="box" style="padding:10px;margin:6px 0"><summary class="stroke-s" style="font-size:18px;cursor:pointer">' + lvT('fq' + i) + '</summary><p style="font-size:15px;line-height:1.5;margin:6px 0 0">' + lvT('fa' + i) + '</p></details>').join('') + '</div>' + (window.KZFB ? '<div class="row"><div class="btn y" onclick="KZFB()">' + lvT('ask') + '</div></div>' : ''), 'xwide hkaccXs'); }
+  function lvAct(v) {
+    const s = lvSt(), p = String(v || '').split(':');
+    if (v === 'hide') { s.hide = today(); save(); closeModal(); return; }
+    if (v === 'nb') return lvNoticeBox();
+    if (v === 'faq') return lvFaq();
+    if (p[0] === 'm') return lvMailGet(p[1]);
+    const e = lvEvents().find(x => String(x.id) === p[1]); if (!e) return;
+    if (p[0] === 'k') { const i = +p[2], st = (e.st || [])[i]; const key = e.id + ':' + i; if (!st || s.got[key] || (s.k[e.id] || 0) < st[0] || !lvOn(e, 3 * 864e5)) return; s.got[key] = 1; lvGive(st[1]); save(); toast(lvT('gotIt')); }
+    if (p[0] === 'l') { if (!lvLoginReady(e)) return; const g = s.lg[e.id] = s.lg[e.id] || { n: 0, d: '' }; const rw = (e.days || [])[g.n]; const key = e.id + ':d' + g.n; if (s.got[key]) return; s.got[key] = 1; g.n++; g.d = today(); lvGive(rw); save(); toast(lvT('gotIt')); }
+    lvModal(); refresh();
+  }
+  setTimeout(() => { try { lvFetch(true); } catch (e) {} }, 1500);   /* 게임 시작 때 1번 */
   /* 랭킹: 같은 HANKUKIN 계정·Firestore의 주간 순위표. 가짜 순위는 만들지 않는다 */
   async function rankKillModal() {
     xinit();
@@ -2293,7 +2467,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const t = e.target.closest('[data-act]'); if (!t) return;
     const a = t.dataset.act, v = t.dataset.v;
     switch (a) {
-      case 'enter': { if (window.__kzEnterT && Date.now() - window.__kzEnterT < 2500) break; window.__kzEnterT = Date.now(); /* EG1 두 번 처리 막기 */ const go = () => { music('bgm_lobby'); tab = 'home'; renderLobby(); setTimeout(() => { if ((S.plays | 0) >= 2) { refWelcome(); socialTick(true); } /* OC2-pop 환영·소셜 팝업은 2판 뒤부터 */ try { rkSettle(); rkPost(false); } catch (e) {} }, 900); }; if (!S.seenOp && !(S.plays > 0) && (S.chap || 1) <= 1) { /* OC1-enter 첫 방문: 한 번 터치로 바로 1장 */ S.ocFirst = 1; S.dlg = S.dlg || {}; S.dlg[1] = 1; save(); startBattle(1); setTimeout(ocHand, 900); } else if (!S.seenOp) { S.seenOp = 1; S.ocFirst = 0; save(); storyOpening(go); } else go(); break; }
+      case 'enter': { if (window.__kzEnterT && Date.now() - window.__kzEnterT < 2500) break; window.__kzEnterT = Date.now(); /* EG1 두 번 처리 막기 */ const go = () => { music('bgm_lobby'); tab = 'home'; renderLobby(); setTimeout(() => { if ((S.plays | 0) >= 2) { refWelcome(); socialTick(true); } /* OC2-pop 환영·소셜 팝업은 2판 뒤부터 */ try { rkSettle(); rkPost(false); } catch (e) {} try { lvFetch(false); lvSeason(); setTimeout(lvPop, 1800); } catch (e) {} /* LIVE1-enter */ }, 900); }; if (!S.seenOp && !(S.plays > 0) && (S.chap || 1) <= 1) { /* OC1-enter 첫 방문: 한 번 터치로 바로 1장 */ S.ocFirst = 1; S.dlg = S.dlg || {}; S.dlg[1] = 1; save(); startBattle(1); setTimeout(ocHand, 900); } else if (!S.seenOp) { S.seenOp = 1; S.ocFirst = 0; save(); storyOpening(go); } else go(); break; }
       case 'opening': closeModal(); storyOpening(null); break;
       case 'dlg': closeModal(); chDlg(+v, null, true); break;
       case 'ending': closeModal(); storyCuts(END_CUTS, i => 'end' + (i + 1), null); break;
@@ -2315,6 +2489,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'codex': codexModal(); break;
       case 'cdTab': cdTab = v; codexModal(); break;
       case 'cdGet': { xinit(); const x = codexItems().find(o => o.k === v); if (!x || !x.own || S.codex[cdTab][v]) break; S.codex[cdTab][v] = 1; S.jade += x.r; save(); toast('도감 보상 옥 ' + x.r); try { refresh(); } catch (e2) {} codexModal(); break; }
+      case 'lvGet': lvAct(v); break; /* LIVE1-act */
       case 'event': evModal(); break;
       case 'evGet': { xinit(); if (S.ev.got >= 7 || S.ev.last === today()) break; const [k, n] = EVR[S.ev.got]; give(k, n); S.ev.got++; S.ev.last = today(); save(); toast('축제 선물을 받았어요'); evModal(); break; }
       case 'rank': rankModal(); break;
