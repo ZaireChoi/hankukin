@@ -484,8 +484,8 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   function tabsBar() {
     const T = [['shop', '상점', 'tShop', false], ['equip', '장비', 'tEquip', false], ['home', '모험', 'tAdv', true], ['comp', '영웅', 'tComp', false], ['power', '신력', 'tPower', false]];
-    const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false };
-    return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + icL(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot"></i>' : '') + '</div>').join('') + '</div>';
+    const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false }; dgrDots(dots); /*DGR1-dot*/
+    return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + icL(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot' + (dgrHas(id) ? ' dgr-new' : '') /*DGR1-dotc*/ + '"></i>' : '') + '</div>').join('') + '</div>';
   }
   function renderLobby() { try { clearTimeout(window.__kzPreT); window.__kzPreT = setTimeout(() => { try { if (window.JZB && JZB.preComp) JZB.preComp((S.team || []).slice(0, 2)); } catch (e) {} }, 1200); } catch (e) {} /*SM1-pre3 로비에서 동료 그림 미리*/
     const el = $('#s-lobby');
@@ -1273,11 +1273,11 @@ if (window.IS_EN) document.title = 'K Zombi';
       return;
     }
     const A = dgAct(run.f), b = dgBonus(run);
-    const rel = run.rel.length ? run.rel.map(id => { const r = DG_REL_M(id); return '<span title="' + dgRelNm(r) + '" style="display:inline-block;margin:2px;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.1);font-size:13px">' + DG_ELI[r.el] + ' ' + dgRelNm(r) + '</span>'; }).join('') : '<span style="opacity:.6">' + TT('아직 유물이 없어요', 'No relics yet') + '</span>';
+    const rel = run.rel.length ? run.rel.map(id => { const r = DG_REL_M(id); return '<span' + (id === run.nrel ? ' class="dgr-flash"' : '') /*DGR1-relnew*/ + ' title="' + dgRelNm(r) + '" style="display:inline-block;margin:2px;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.1);font-size:13px">' + DG_ELI[r.el] + ' ' + dgRelNm(r) + '</span>'; }).join('') : '<span style="opacity:.6">' + TT('아직 유물이 없어요', 'No relics yet') + '</span>';
     const nodes = run.nodes.map((nd, i) => { const N = DG_NODE[nd.k]; return '<div class="btn ' + (nd.k === 'boss' ? 'r' : nd.k === 'elite' ? 'b' : 'g') + '" data-act="dgGo" data-v="' + i + '" style="flex:1;min-width:0;flex-direction:column;min-height:120px;font-size:18px;gap:2px"><img src="img/dg/dg_' + nd.k + '.webp?v=1" alt="" style="width:54px;height:auto;border-radius:8px;margin-bottom:4px;box-shadow:0 2px 6px rgba(0,0,0,.5)"><!--DG3-node-->' + TT(N[1], N[2]) + '</div>'; }).join('');
     modal(head + '<div style="text-align:center;font-size:17px">' + TT('제 ' + run.f + ' 층 · ', 'Floor ' + run.f + ' · ') + TT(DG_ACT[A - 1][0], DG_ACT[A - 1][1]) + (run.f % 3 === 0 ? ' · <b style="color:#ff8a7a">' + TT('굴 주인', 'Cave Lord') + '</b>' : '') + '</div>' +
       '<div style="margin:8px 0"><div style="height:12px;border-radius:6px;background:rgba(0,0,0,.4);overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(run.hpF * 100) + '%;background:linear-gradient(90deg,#5ee05a,#b8f27a)"></i></div><div style="font-size:13px;text-align:center;margin-top:2px">' + TT('체력 ', 'HP ') + Math.round(run.hpF * 100) + '% · ' + TT('공격 ', 'ATK ') + '+' + Math.round(b.a * 100) + '% · ' + TT('체력 ', 'HP ') + '+' + Math.round(b.h * 100) + '% · ' + TT('엽전 ', 'Coins ') + fmt(run.coin) + '</div></div>' +
-      '<div style="font-size:14px;margin:4px 0">' + TT('유물', 'Relics') + ' (' + run.rel.length + ')<br>' + rel + '</div>' +
+      '<div style="font-size:14px;margin:4px 0">' + TT('유물', 'Relics') + ' (' + run.rel.length + ')<br>' + rel + dgrRelNote(run) /*DGR1-rlist*/ + '</div>' +
       '<div style="font-size:15px;margin:8px 0 4px">' + TT('갈림길 · 방 하나를 고르세요', 'Fork · choose a room') + '</div><div class="row" style="gap:8px">' + nodes + '</div>' +
       '<div class="row"><div class="btn" data-act="dgQuit" style="background:#555">' + TT('탐험 끝내고 보상 받기', 'End run & claim') + '</div></div>');
   }
@@ -1289,13 +1289,13 @@ if (window.IS_EN) document.title = 'K Zombi';
       const b = dgBonus(run), A = dgAct(run.f), chMax = Math.max(1, Math.min(S.chap || 1, chapters().length)), ch = Math.max(1, chMax - [2, 1, 0][run.f % 3]); /*DG4-floor: 내 진행 근처 장, 굴 주인 층은 2장 아래*/
       S.nextMode = 'dungeon'; S.nextDG = { kind: nd.k, ch, hpK: nd.k === 'boss' ? (1 + 0.1 * (run.f - 1)) * 0.7 : (1 + 0.11 * (run.f - 1)) * (nd.k === 'elite' ? 1.25 : 1) /*DG5*/, hpF: run.hpF, atkK: 1 + b.a, hpMul: 1 + b.h }; save(); closeModal(); startBattle(ch); return;
     }
-    if (nd.k === 'treasure') { const c = dgRandRel(run, 3); modal('<h3 class="stroke">' + '<img src="img/dg/dg_treasure.webp?v=1" alt="" style="width:40px;vertical-align:middle;border-radius:6px;margin-right:6px">' + TT('보물 · 유물 하나', 'Treasure · pick a relic') /*DG4-t*/ + '</h3>' + c.map(r => '<div class="btn g" data-act="dgRel" data-v="' + r.id + '" style="margin:6px 0;flex-direction:column">' + DG_ELI[r.el] + ' ' + dgRelNm(r) + '<small>' + TT('공격 ', 'ATK ') + '+' + Math.round(r.a * 100) + '% · ' + TT('체력 ', 'HP ') + (r.h >= 0 ? '+' : '') + Math.round(r.h * 100) + '%</small></div>').join('') + '<p style="font-size:13px;opacity:.8;text-align:center">' + TT('출전 영웅과 같은 계열이면 효과 1.5배', '×1.5 if a deployed hero shares the element') + '</p>'); return; }
-    if (nd.k === 'shrine') { modal('<h3 class="stroke">' + '<img src="img/dg/dg_shrine.webp?v=1" alt="" style="width:40px;vertical-align:middle;border-radius:6px;margin-right:6px">' + TT('사당', 'Shrine') /*DG4-s*/ + '</h3><div class="row"><div class="btn g" data-act="dgShrine" data-v="heal">' + TT('기도 (체력 +40%)', 'Pray (HP +40%)') + '</div></div><div class="row"><div class="btn b" data-act="dgShrine" data-v="bless">' + TT('축복 (무작위 유물)', 'Blessing (random relic)') + '</div></div>'); return; }
-    if (nd.k === 'merchant') { const c = dgRandRel(run, 3); dgGo.sale = c; modal('<h3 class="stroke">' + '<img src="img/dg/dg_merchant.webp?v=1" alt="" style="width:40px;vertical-align:middle;border-radius:6px;margin-right:6px">' + TT('떠돌이 상인', 'Wandering Merchant') /*DG4-m*/ + '</h3><p style="text-align:center">' + TT('탐험 엽전 ', 'Run coins ') + fmt(run.coin) + '</p>' + c.map((r, k) => { const p = 400 + 100 * k; return '<div class="btn ' + (run.coin >= p ? 'y' : 'dis') + '" data-act="dgBuy" data-v="' + r.id + ':' + p + '" style="margin:6px 0">' + DG_ELI[r.el] + ' ' + dgRelNm(r) + ' · ' + fmt(p) + '</div>'; }).join('') + '<div class="row"><div class="btn" data-act="dgSkip" style="background:#555">' + TT('지나간다', 'Leave') + '</div></div>'); return; }
+    if (nd.k === 'treasure') { const c = dgRandRel(run, 3); modal('<h3 class="stroke">' + '<img src="img/dg/dg_treasure.webp?v=1" alt="" style="width:40px;vertical-align:middle;border-radius:6px;margin-right:6px">' + TT('보물 · 유물 하나', 'Treasure · pick a relic') /*DG4-t*/ + '</h3>' + c.map(r => '<div class="btn g" data-act="dgRel" data-v="' + r.id + '" style="margin:6px 0;flex-direction:column">' + DG_ELI[r.el] + ' ' + dgRelNm(r) + '<small>' + TT('공격 ', 'ATK ') + '+' + Math.round(r.a * 100) + '% · ' + TT('체력 ', 'HP ') + (r.h >= 0 ? '+' : '') + Math.round(r.h * 100) + '%</small></div>').join('') + '<p style="font-size:13px;opacity:.8;text-align:center">' + TT('출전 영웅과 같은 계열이면 효과 1.5배', '×1.5 if a deployed hero shares the element') + '</p>' + dgrRelNote() /*DGR1-tr*/); return; }
+    if (nd.k === 'shrine') { modal('<h3 class="stroke">' + '<img src="img/dg/dg_shrine.webp?v=1" alt="" style="width:40px;vertical-align:middle;border-radius:6px;margin-right:6px">' + TT('사당', 'Shrine') /*DG4-s*/ + '</h3><div class="row"><div class="btn g" data-act="dgShrine" data-v="heal">' + TT('기도 (체력 +40%)', 'Pray (HP +40%)') + '</div></div><div class="row"><div class="btn b" data-act="dgShrine" data-v="bless">' + TT('축복 (무작위 유물)', 'Blessing (random relic)') + '</div></div>' + dgrRelNote() /*DGR1-sh*/); return; }
+    if (nd.k === 'merchant') { const c = dgRandRel(run, 3); dgGo.sale = c; modal('<h3 class="stroke">' + '<img src="img/dg/dg_merchant.webp?v=1" alt="" style="width:40px;vertical-align:middle;border-radius:6px;margin-right:6px">' + TT('떠돌이 상인', 'Wandering Merchant') /*DG4-m*/ + '</h3><p style="text-align:center">' + TT('탐험 엽전 ', 'Run coins ') + fmt(run.coin) + '</p>' + c.map((r, k) => { const p = 400 + 100 * k; return '<div class="btn ' + (run.coin >= p ? 'y' : 'dis') + '" data-act="dgBuy" data-v="' + r.id + ':' + p + '" style="margin:6px 0">' + DG_ELI[r.el] + ' ' + dgRelNm(r) + ' · ' + fmt(p) + '</div>'; }).join('') + dgrRelNote() /*DGR1-mc*/ + '<div class="row"><div class="btn" data-act="dgSkip" style="background:#555">' + TT('지나간다', 'Leave') + '</div></div>'); return; }
     if (nd.k === 'event') { const E = DG_EV[(Math.random() * DG_EV.length) | 0]; dgGo.ev = E; modal('<h3 class="stroke">❓ ' + TT(E[0][0], E[1][0]) + '</h3><p style="text-align:center;line-height:1.5">' + TT(E[0][1], E[1][1]) + '</p>' + E[2].map((o, k) => '<div class="btn b" data-act="dgEv" data-v="' + k + '" style="margin:6px 0">' + TT(o[0], o[1]) + '</div>').join('')); return; }
   }
   function dgAfterRoom(msg) { const run = dgSt().run; if (!run) return; dgNext(run); if (msg) toast(msg); dgModal(); }
-  function dgGain(id) { const run = dgSt().run; if (run && id && !run.rel.includes(id)) run.rel.push(id); }
+  function dgGain(id) { const run = dgSt().run; if (run && id && !run.rel.includes(id)) { run.rel.push(id); run.nrel = id; /*DGR1-gain*/ } }
   function dgEnd(r) {
     meta.classList.remove('off'); try { window.JZB && window.JZB.hide && window.JZB.hide(); } catch (e) {}
     const d = dgSt(), run = d.run; if (!run) { refresh(); return; }
@@ -1306,9 +1306,45 @@ if (window.IS_EN) document.title = 'K Zombi';
   function dgFinish(dead) {
     const d = dgSt(), run = d.run; if (!run) return; const L = run.loot, f = run.f - 1;
     S.gold += L.gold; eqx(); S.ore = (S.ore || 0) + L.ore; S.stone += L.stone; S.lsh = (S.lsh || 0) + L.lsh;
-    if (L.hsh) { const own = COMPS.filter(c => S.comps[c.id] && S.comps[c.id].own); for (let i = 0; i < L.hsh * 2 && own.length; i++) S.comps[own[(Math.random() * own.length) | 0].id].sh += 1; }
+    const dgrH = {}; if (L.hsh) { const own = COMPS.filter(c => S.comps[c.id] && S.comps[c.id].own); for (let i = 0; i < L.hsh * 2 && own.length; i++) { const hid = own[(Math.random() * own.length) | 0].id; S.comps[hid].sh += 1; dgrH[hid] = (dgrH[hid] || 0) + 1; } } dgrMark(L, dgrH); /*DGR1-fin 누가 몇 개 받았나 기록, 탭 새로 받음 점*/
     d.run = null; save(); refresh(); setTimeout(() => { try { rkPost(true); } catch (e) {} }, 1500); /*DG2-fin*/
-    modal('<h3 class="stroke">' + (dead ? TT('탐험 실패', 'Run Over') : TT('탐험 종료', 'Run Ended')) + '</h3><div style="text-align:center;font-size:18px;line-height:1.7">' + TT('도달한 층 ', 'Floors cleared ') + '<b style="color:#ffe27a">' + f + '</b><br>' + TT('엽전 ', 'Coins ') + fmt(L.gold) + ' · ' + TT('정련석 ', 'Ore ') + L.ore + '<br>' + TT('신력석 ', 'God stones ') + L.stone + ' · ' + TT('영웅 조각 ', 'Hero shards ') + (L.hsh * 2) + ' · ' + TT('전설 조각 ', 'Legend shards ') + L.lsh + '</div><div class="row"><div class="btn y" data-act="dg">' + TT('확인', 'OK') + '</div></div>');
+    dgrModal(dead, f, L, dgrH, run.rel.length); /*DGR1-modal 받은 것 + 어디에 있나 + 바로가기*/
+  }
+  /* DGR1-fn 던전 보상 창 '받은 것 + 어디에 있나', 탭 '새로 받음' 점, 유물 설명 */
+  function dgrCss() { if (document.getElementById('dgrCss')) return; const st = document.createElement('style'); st.id = 'dgrCss';
+    st.textContent = '.dgr-h{font-size:16px;margin:10px 0 2px;color:#ffe27a;text-align:left}.dgr-row{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 8px;margin:5px 0;text-align:left}' +
+      '.dgr-ic{flex:0 0 38px;height:38px;display:flex;align-items:center;justify-content:center}.dgr-ic .ic,.dgr-ic svg{width:34px;height:34px}.dgr-tx{flex:1;min-width:0;line-height:1.25}.dgr-tx b.dgr-n{color:#ffe27a;font-size:18px}.dgr-tx span{font-size:16px}.dgr-tx small{display:block;font-size:12.5px;opacity:.85;margin-top:1px}' +
+      '.btn.dgr-go{flex:0 0 auto;min-height:0;height:auto;padding:7px 9px;font-size:13.5px;margin:0;white-space:nowrap;width:auto;min-width:0}.dgr-hs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.dgr-hs span{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.1);border-radius:14px;padding:2px 7px 2px 2px;font-size:12.5px}' +
+      '.dgr-hs i{display:inline-block;width:24px;height:24px;border-radius:50%;background:#333 center/cover;border:1px solid rgba(255,255,255,.5)}.dgr-hs b{color:#9fe870}.dgr-lb{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12.5px}.dgr-lb i{flex:1;height:7px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;max-width:110px}.dgr-lb i i{display:block;height:100%;background:linear-gradient(90deg,#ffb04a,#ffe27a);max-width:none}' +
+      '.dgr-rn{font-size:12.5px;opacity:.85;color:#bfe3ff;margin-top:3px}.dgr-rn.on{opacity:1;color:#ffe27a}.dgr-hint{font-size:12.5px;opacity:.75;text-align:center;margin:4px 0 0}' +
+      '@keyframes dgrDot{0%,100%{box-shadow:0 0 0 0 rgba(255,70,50,.9)}50%{box-shadow:0 0 0 5px rgba(255,70,50,.15),0 0 10px 4px rgba(255,120,60,.8)}}.dot.dgr-new{animation:dgrDot 1.1s ease-in-out infinite}' +
+      '@keyframes dgrF{0%,100%{box-shadow:0 0 0 0 rgba(255,226,122,0)}50%{box-shadow:0 0 0 4px rgba(255,226,122,.95),0 0 18px 6px rgba(255,200,80,.7)}}.dgr-flash{animation:dgrF .75s ease-in-out 4}';
+    document.head.appendChild(st); }
+  function dgrHas(k) { return !!(S.dgNew && S.dgNew[k]); }
+  function dgrDots(dots) { dgrCss(); const n = S.dgNew; if (n) for (const k in n) if (n[k]) dots[k] = true; }
+  function dgrSeen(k) { if (S.dgNew && S.dgNew[k]) { delete S.dgNew[k]; save(); } }
+  function dgrMark(L, H) { const n = S.dgNew = S.dgNew || {}; if (L.ore > 0) n.equip = 1; if (L.stone > 0) n.power = 1; if (L.lsh > 0) n.shop = 1; if (Object.keys(H).length) n.comp = 1; dgrGo.h = Object.keys(H); }
+  function dgrRelNote(run) { dgrCss(); const nw = run && run.nrel; if (run) delete run.nrel; return '<div class="dgr-rn' + (nw ? ' on' : '') + '">' + TT('이번 탐험 동안만 효과가 있어요', 'Only works during this run') + '</div>'; }
+  function dgrGo(v) { closeModal(); tab = v; dgrSeen(v); renderLobby();
+    setTimeout(() => { try { const pg = document.querySelector('#s-lobby .pg.on'); if (!pg) return; let els = []; if (v === 'shop') els = [pg.querySelector('.lsh')]; else if (v === 'comp') els = (dgrGo.h || []).map(id => pg.querySelector('.card[data-v="' + id + '"]')); els = els.filter(Boolean); if (!els.length) els = [pg.querySelector('.hdr')].filter(Boolean);
+      if (els[0]) els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); els.forEach(e => { e.classList.remove('dgr-flash'); void e.offsetWidth; e.classList.add('dgr-flash'); setTimeout(() => e.classList.remove('dgr-flash'), 3300); }); } catch (e) {} }, 150); }
+  function dgrModal(dead, f, L, H, nRel) { dgrCss();
+    const ORE = '<svg class="ic" viewBox="0 0 64 64"><path d="M12 40 L22 16 L44 10 L56 32 L42 54 L18 52 Z" fill="#8fb4d8" stroke="#22324a" stroke-width="4" stroke-linejoin="round"/><path d="M22 16 L32 33 L44 10 M32 33 L18 52 M32 33 L56 32 M32 33 L42 54" stroke="#e2f2ff" stroke-width="2.5" fill="none" opacity=".8"/></svg>';
+    const row = (icon, n, nm, where, go, extra) => '<div class="dgr-row"><div class="dgr-ic">' + icon + '</div><div class="dgr-tx"><div><b class="dgr-n">+' + fmt(n) + '</b> <span>' + nm + '</span></div><small>' + where + '</small>' + (extra || '') + '</div>' + (go ? '<div class="btn ' + go[2] + ' dgr-go" data-act="dgrGo" data-v="' + go[0] + '">' + go[1] + '</div>' : '') + '</div>';
+    const hs = Object.keys(H).sort((a, b) => H[b] - H[a]), hn = hs.reduce((a, k) => a + H[k], 0), ln = S.lsh || 0;
+    let rows = '';
+    if (L.gold > 0) rows += row(ic('coin'), L.gold, TT('엽전', 'Coins'), TT('위쪽 엽전 칸 · 어디서나 써요', 'Top bar · spend anywhere'));
+    if (L.ore > 0) rows += row(ORE, L.ore, TT('정련석', 'Ore'), TT('장비 탭 · 장비 강화에 써요', 'Equip tab · used to upgrade gear'), ['equip', TT('장비 탭 열기', 'Open Equip'), 'b']);
+    if (L.stone > 0) rows += row(ic('stone'), L.stone, TT('신력석', 'Spirit stones'), TT('신력 탭 · 기술 별 올리기에 써요', 'Spirit tab · used to star up skills'), ['power', TT('신력 탭 열기', 'Open Spirit'), 'p']);
+    if (L.lsh > 0) rows += row(ic('star'), L.lsh, TT('전설 조각', 'Legend shards'), TT('상점 탭 · 100개 = 전설 장비 선택 상자', 'Shop tab · 100 = Legendary gear chest'), ['shop', TT('상점에서 보기', 'View in Shop'), 'y'],
+      '<div class="dgr-lb"><span>' + TT('모은 조각', 'Shards held') + '</span><b>' + ln + '/' + LSH_NEED + '</b><i><i style="width:' + Math.min(100, ln / LSH_NEED * 100) + '%"></i></i></div>');
+    if (hn > 0) rows += row(ic('tComp'), hn, TT('영웅 조각', 'Hero shards'), TT('영웅 탭 · 아래 영웅들에게 들어갔어요', 'Heroes tab · went to these heroes'), ['comp', TT('영웅 탭 열기', 'Open Heroes'), 'g'],
+      '<div class="dgr-hs">' + hs.map(id => { const c = COMP[id] || {}; return '<span><i style="background-image:url(' + c.img + ')"></i><em>' + (c.n || id) + '</em><b>+' + H[id] + '</b></span>'; }).join('') + '</div>');
+    modal('<h3 class="stroke">' + (dead ? TT('탐험 실패', 'Run Over') : TT('탐험 종료', 'Run Ended')) + '</h3><div style="text-align:center;font-size:17px">' + TT('도달한 층 ', 'Floors cleared ') + '<b style="color:#ffe27a">' + f + '</b></div>' +
+      '<div class="dgr-h stroke-s">' + TT('받은 것', 'You got') + '</div>' + (rows || '<p style="text-align:center;opacity:.8">' + TT('받은 것이 없어요', 'Nothing gained') + '</p>') +
+      (rows.indexOf('dgrGo') >= 0 ? '<p class="dgr-hint">' + TT('단추를 누르면 그곳으로 가요', 'Tap a button to go there') + '</p>' : '') +
+      (nRel ? '<p class="dgr-hint" style="color:#bfe3ff;opacity:.9">' + TT('유물은 탐험이 끝나면 사라져요', 'Relics vanish when the run ends') + '</p>' : '') +
+      '<div class="row"><div class="btn y" data-act="dg">' + TT('확인', 'OK') + '</div></div>');
   }
   function couponModal() {
     modal('<h3 class="stroke">쿠폰 입력</h3><p style="text-align:center">행사 코드를 입력하세요</p>' +
@@ -2095,7 +2131,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'storyBook': storyBook(); break;
       case 'actCard': closeModal(); actTitleCard(+v); break;
       case 'actEndV': closeModal(); actEndCuts(+v); break;
-      case 'tab': tab = v; if (v === 'equip') { let ch = 0; for (const it of S.inv) if (it.nw) { it.nw = 0; ch = 1; } if (ch) save(); } /* RD-BADGE */ closeModal(); renderLobby(); break;
+      case 'tab': tab = v; dgrSeen(v); /*DGR1-seen*/ if (v === 'equip') { let ch = 0; for (const it of S.inv) if (it.nw) { it.nw = 0; ch = 1; } if (ch) save(); } /* RD-BADGE */ closeModal(); renderLobby(); break;
       case 'goShop': tab = 'shop'; renderLobby(); break;
       case 'buyTorch': torchHelp(); break;
       case 'buyTorchOld': modal('<h3 class="stroke">횃불</h3><p>챕터에 들어갈 때 5개를 써요. 6분마다 1개씩 차오르고 최대 30개예요.</p><div class="row"><div class="btn r" data-act="buy" data-v="torch30">옥 40으로 30개</div></div>'); break;
@@ -2166,7 +2202,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'mbow': mbowModal(false); break;
       case 'cpnUse': useCoupon(); break;
       case 'dg': rdMark('dg'); dgModal(); break;
-      case 'dgNew': dgNew(); break;
+      case 'dgrGo': dgrGo(v); break; /*DGR1-go*/ case 'dgNew': dgNew(); break;
       case 'dgKey': { const d = dgSt(); if (d.buyDay !== today()) { d.buyDay = today(); d.buyN = 0; } if ((d.buyN || 0) >= 2) { toast(TT('오늘은 더 살 수 없어요', 'Daily limit reached')); break; } if (v === 't') { tickTorch(); if (S.torch < 30) { toast(TT('횃불이 모자라요', 'Not enough torches')); break; } S.torch -= 30; } else { if (S.jade < 50) { toast(TT('옥이 모자라요', 'Not enough jade')); break; } S.jade -= 50; } d.keys = (d.keys || 0) + 1; d.buyN = (d.buyN || 0) + 1; save(); refresh(); toast(TT('탐험 열쇠 +1', 'Cave key +1')); dgModal(); break; } /*DG2-keyact*/
       case 'dgGo': dgGo(+v); break;
       case 'dgQuit': closeModal(); dgFinish(false); break;
