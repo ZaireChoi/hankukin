@@ -86,12 +86,12 @@ if (window.IS_EN) document.title = 'K Zombi';
     { n: '일반', c: '#a7adb8' }, { n: '고급', c: '#7df06a' }, { n: '희귀', c: '#6cc6ff' },
     { n: '영웅', c: '#e39bff' }, { n: '전설', c: '#ffd36b' }, { n: '유니크', c: '#4cff9a' }, { n: '신화', c: '#ff3a3a' }];
   /* 장비 개편(11-27): 등급은 7개로 끝. 긴 성장은 티어(T1~T10, 30장마다)·품질·강화·별로. 등급마다 나오는 장(1막 1~30, 악몽 2막 31~60 …) */
-  const GATE = [1, 5, 15, 30, 60, 120, 200];
+  const GATE = [1, 5, 15, 30, 90, 120, 200]; /*ECO1-gate 전설 정식 90장(권장안 D)*/
   const progCh = () => Math.max(1, (S.chap || 1) - 1, S.nm && S.nm.chap > 1 ? 30 + S.nm.chap - 1 : 0, S.nm && S.nm.stars && (S.nm.stars[30] || 0) >= 1 ? 60 : 0, S.a3 && S.a3.chap > 1 ? 60 + S.a3.chap - 1 : 0, S.ax ? Math.max(0, ...Object.keys(S.ax).map(k => S.ax[k] && S.ax[k].stars && (S.ax[k].stars[30] || 0) >= 1 ? 30 * k : S.ax[k] && S.ax[k].chap > 1 ? 30 * (k - 1) + S.ax[k].chap - 1 : 0)) : 0);   /* 3막 = 61~90장 */
   const maxG = c => { let g = 0; for (let i = 0; i < GATE.length; i++) if (GATE[i] <= c) g = i; return g; };
   const curTier = c => Math.min(10, 1 + Math.floor(((c || progCh()) - 1) / 30));
   /* '가끔' 단계(사용자 11-27: 전설은 가끔 나와야): [등급, 시작장, 정식장, {box:우두머리 상자, gacha:뽑기, nem:숙적}] */
-  const RARE = [[3, 15, 30, { box: 0.08 }], [4, 10, 30, { box: 0.02, nem: 0.05, gacha: 0.005 }], [4, 30, 60, { box: 0.04, nem: 0.05, gacha: 0.01 }], [5, 90, 120, { box: 0.015, nem: 0.02 }], [6, 160, 200, { nem: 0.01 }]];
+  const RARE = [[3, 15, 30, { box: 0.08 }], [4, 10, 30, { box: 0.005, nem: 0.03, gacha: 0.005 }], [4, 30, 90, { box: 0.01, nem: 0.03, gacha: 0.01 }], [5, 90, 120, { box: 0.015, nem: 0.02 }], [6, 160, 200, { nem: 0.01 }]]; /*ECO1-rare*/
   let RARE_HIT = null;
   function rareUp(g, c, kind) { for (const [rg, a, b, p] of RARE) if (c >= a && c < b && rg > g && Math.random() < (p[kind] || 0)) { g = rg; RARE_HIT = rg; } return g; }
   function rareShow(it) { if (!it || !RARE_HIT || it.g < 3) return; RARE_HIT = null; it.rare = 1; setTimeout(() => { try { if (window.KZSFX && it.g >= 4) KZSFX.play('legend'); toast('✨ ' + GR[it.g].n + ' 획득! · ' + itemName(it)); const b = document.createElement('div'); b.className = 'rarebeam g' + it.g; b.innerHTML = '<b>' + GR[it.g].n + ' 획득!</b><span>' + itemName(it) + '</span>'; document.body.appendChild(b); setTimeout(() => b.remove(), 2600); } catch (e) {} }, 300); }
@@ -103,7 +103,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   function afxSum(eqList) { const fx = {}, add = (k, v) => { fx[k] = (fx[k] || 0) + v; }; for (const it of eqList || Object.values(S.equip).map(byUid).filter(Boolean)) { for (const [k, v] of (it.af || [])) if (AFX_FX[k]) add(AFX_FX[k][0], v / AFX_FX[k][1]); for (const u of (it.uq || [])) if (UQ[u]) for (const k in UQ[u][2]) add(k, UQ[u][2][k]); } return fx; }
   const afPct = (k) => { let s = 0; for (const it of Object.values(S.equip).map(byUid).filter(Boolean)) for (const [kk, v] of (it.af || [])) if (kk === k) s += v; return s; };
   function powerWith(it) { const old = S.equip[it.slot]; S.equip[it.slot] = it.uid; const st = stats(); S.equip[it.slot] = old; return st; }
-  const afHtml = it => (it.af && it.af.length ? '<p style="font-size:18px;color:#9fe0ff">' + it.af.map(([k, v]) => AFX[k][0] + ' +' + v + AFX[k][3]).join(' · ') + '</p>' : '') + (it.uq && it.uq.length ? it.uq.map(u => '<p style="font-size:18px;color:' + (it.g >= 6 ? '#ff7a5a' : it.g === 5 ? '#4cff9a' : '#ffd36b') + '">★ ' + UQ[u][0] + ' · ' + UQ[u][1] + '</p>').join('') : '') + '<p style="font-size:16px;opacity:.75">품질 ' + (it.q || 100) + '% · T' + (it.t || 1) + '</p>';
+  const afHtml = it => (it.af && it.af.length ? '<p style="font-size:18px;color:#9fe0ff">' + it.af.map(([k, v]) => AFX[k][0] + ' +' + v + AFX[k][3]).join(' · ') + '</p>' : '') + (it.uq && it.uq.length ? it.uq.map(u => '<p style="font-size:18px;color:' + (it.g >= 6 ? '#ff7a5a' : it.g === 5 ? '#4cff9a' : '#ffd36b') + '">★ ' + UQ[u][0] + ' · ' + UQ[u][1] + '</p>').join('') : '') + '<p style="font-size:16px;opacity:.75">품질 ' + (it.q || 100) + '% · T' + (it.mg ? curTier() : it.t || 1) + '</p>';
   const GMUL = [1, 1.6, 2.6, 4.2, 7, 9.5, 12];
   const SLOTS = [
     { id: 'weapon', n: '무기', ic: 'bow', st: 'atk', base: 20, names: ['나무 활', '각궁', '흑각궁', '용각궁', '천궁', '청룡궁', '신궁'] },
@@ -205,8 +205,8 @@ if (window.IS_EN) document.title = 'K Zombi';
   const itemImg = it => '<img class="iimg" src="' + itemSrc(it) + '" style="width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))" onerror="this.style.display=\'none\'">' + ((it.s || 0) > 0 ? '<div class="st stroke-s" style="position:absolute;right:4px;top:2px;font-size:18px;color:#ffe27a">+' + it.s + '</div>' : '') + (it.sg ? '<div class="stroke-s" style="position:absolute;left:4px;top:2px;font-size:16px;color:#ff6a6a">독보</div>' : '');
   function setsOf() { const c = {}; for (const sl in S.equip) { const it = byUid(S.equip[sl]); if (it && it.set) c[it.set] = (c[it.set] || 0) + 1; } return c; }
   const itemIc = it => it.slot === 'weapon' && (it.w === 'jochong' || it.w === 'seungja') ? 'skGun' : SLOT[it.slot].ic;
-  const itemVal = it => Math.round(SLOT[it.slot].base * GMUL[it.g] * (1 + 0.15 * (it.lv - 1)) * (1 + 0.15 * (it.s || 0)) * (it.sg ? 1.6 : 1) * (1 + 0.35 * ((it.mbow ? curTier() + 1 : (it.t || 1)) - 1)) * ((it.q || 100) / 100) * (it.mbow ? 1.35 : 1));
-  const itemName = it => 'T' + (it.mbow ? curTier() + 1 : (it.t || 1)) + ' ' + (it.mbow ? '신화 활 · 천궁' : itemName0(it));
+  const itemVal = it => Math.round(SLOT[it.slot].base * GMUL[it.g] * (1 + 0.15 * (it.lv - 1)) * (1 + 0.15 * (it.s || 0)) * (it.sg ? 1.6 : 1) * (1 + 0.35 * ((it.mbow ? curTier() + 1 : it.mg ? curTier() : (it.t || 1)) - 1)) * ((it.q || 100) / 100) * (it.mbow ? 1.35 : 1));
+  const itemName = it => 'T' + (it.mbow ? curTier() + 1 : it.mg ? curTier() : (it.t || 1)) + ' ' + (it.mbow ? '신화 활 · 천궁' : itemName0(it));
   const itemName0 = it => it.sg ? SG[it.sg].n : it.slot === 'weapon' ? (it.w && it.w !== 'bow' ? GR[it.g].n + ' ' + WN[it.w] : SLOT.weapon.names[it.g]) : SLOT[it.slot].names[it.g];
   const byUid = u => S.inv.find(i => i.uid === u);
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -526,7 +526,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="sb" data-act="rank">' + icL('rank') + '<div class="lb stroke-s">랭킹</div></div>' +
       '<div class="sb wbsb" data-act="wb">' + icL('wb') + '<div class="lb stroke-s">월드보스</div>' + (wbDay().n < 3 && !rdSeen('wb') ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb arsb" data-act="ar">' + icL('ar') + '<div class="lb stroke-s">아레나</div>' + (arDay().n < AR_FREE && !rdSeen('ar') ? '<i class="dot"></i>' : '') + '</div>' +
-      '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + icL('starter') + '<div class="lb stroke-s">스타트팩</div>' + (rdSeen('st') ? '' : '<i class="dot"></i>') + '<i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
+      '</div><div class="sidebtns r' + (stShow() ? ' n8' : ' n7') + '">' + (stShow() ? '<div class="sb stsb" data-act="starter">' + icL('starter') + '<div class="lb stroke-s">초심자</div>' + (rdSeen('st') ? '' : '<i class="dot"></i>') + '<i class="rcb stroke-s">' + stDays() + '일</i></div>' : '') +
       '<div class="sb dgsb" data-act="dg">' + icL('dg') + '<div class="lb stroke-s">' + TT('탐험', 'Cavern') + '</div>' + ((dgSt().keys || 0) > 0 && !rdSeen('dg') ? '<i class="dot"></i>' : '') + '</div>' +
       '<div class="sb" data-act="mailbox">' + icL('mailbox') + '<div class="lb stroke-s">우편</div>' + (!S.mail || lvMailDot() ? '<i class="dot"></i>' : '') + '</div>' + /* LIVE1-mdot */
       '<div class="sb" data-act="settings">' + icL('settings') + '<div class="lb stroke-s">설정</div></div>' +
@@ -707,32 +707,32 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   function skinModal() { modal('<h3 class="stroke">의상</h3><p style="text-align:center">모습만 바뀌고 능력치는 같아요</p>' + skinRow(), 'wide'); }
   /* 주간 전설 무기(사용자 11-27: 유료로 전설 무기 일부 구매). 옥 확정 구매, 주 1개, 장 문 예외 */
-  const LWK = () => Math.floor((Date.now() / 864e5 + 3) / 7), LEG_PRICE = 4000;
+  const LWK = () => Math.floor((Date.now() / 864e5 + 3) / 7), LEG_PRICE = 6000; /*ECO1-leg*/
   const legWeek = () => { const w = LWK(), ks = WKIND; return [ks[w % 4], ks[(w + 1) % 4]]; };
   function legShopHtml() { const done = S.legWk === LWK(); return '<div class="sect stroke">이번 주 전설 무기 <small>확정 구매 · 주 1개</small></div><div class="goods">' + legWeek().map(w => { const it = { slot: 'weapon', w, g: 4, lv: 1, t: curTier(), q: 98 }; return '<div class="good box"><div class="tag stroke-s">전설</div><div class="gi slot g4" style="width:64px;height:64px;margin:auto">' + itemImg(it) + '</div><div class="gn stroke-s">' + itemName(it) + '</div><div style="font-size:16px;color:#ffe9a8">고유 효과 1개 확정 · 품질 90~105%</div><div class="btn ' + (done ? 'b dis' : 'y') + '" data-act="buyLeg" data-v="' + w + '">' + (done ? '이번 주 구매함' : ic('jade') + '<span>' + fmt(LEG_PRICE) + '</span>') + '</div></div>'; }).join('') + '</div>'; }
   function pgShop() {
     const free = S.freeGold !== today();
     const goods = [
       ['freeGold', '무료 엽전', 'coin', '엽전 500', free ? '무료' : '내일 다시', free ? 'g' : 'b dis', free ? '매일' : ''],
-      ['starterPk', '신규 스타트팩', 'gift', hgLbl(1) + ' + ' + TT('영웅 장비 4점', '4 Hero-grade gear') /* PROB1-hg2 */, S.starter ? '받음' : '990원', S.starter ? 'b dis' : 'p', S.starter ? '' : '1회'],
+      ['starterPk', '초심자 세트', 'gift', '전설 무기 + ' + hgLbl(1), S.starter || S.st2 ? '받음' : stShow() ? payPriceTxt('starter2') : '기간 끝남', S.starter || S.st2 || !stShow() ? 'b dis' : 'p', S.starter || S.st2 || !stShow() ? '' : '1회'],   /*ECO1-shop*/ /* PROB1-hg2 */
       ['gold3k', '엽전 꾸러미', 'coin', '엽전 5,000', '옥 50', 'b', ''],
       ['stone20', '신력석 상자', 'stone', '신력석 20', '옥 80', 'p', '인기'],
       ['torch30', '횃불 묶음', 'torch', '횃불 30', '옥 40', 'r', ''],
-      ['jade300', '옥 주머니', 'jade', '옥 300', '500원', 'y', ''],
-      ['jade1k', '옥 상자', 'jade', '옥 1,000', '990원', 'y', '']];
+      ['lsh10', '전설 조각 10', 'star', '2주에 1번', S.lshShop === LSH_WK() ? '이번에 교환함' : '옥 2,000', S.lshShop === LSH_WK() ? 'b dis' : 'p', ''],   /*ECO1-shopj 옥 묶음(옛 옥 주머니·옥 상자 판매 끝)*/
+      ...JADE_PK.map(([id, n]) => [id, '옥 묶음', 'jade', '옥 ' + n.toLocaleString('ko-KR'), payPriceTxt(id), 'y', (S.jadeFirst || {})[id] ? '' : '첫 구매 2배'])];
     return '<div class="hdr stroke">상점<span class="sub">옥으로 장비와 동료를 뽑아요</span></div><div class="shop" style="top:96px">' +
       (S.mbow ? '' : '<div class="banner gold-frame mbowbn" data-act="mbow"><div class="art" style="background-image:url(img/items/weapon_g5.webp);background-size:contain;background-repeat:no-repeat;background-position:right 10px center"></div><h3 class="stroke" style="color:#ff7a5a">신화 활 · 천궁</h3><div class="d stroke-s">계정당 한 번 · 착용하면 막힌 판을 바로 넘어요. 진행할수록 함께 강해지는 성장형 신화.</div><div class="bb">' + (mbowItem() === 'mbowL' ? '<div class="mbowtag">출시 기념 · ' + mbowDays() + '일 남음 <s>1,900원</s></div>' : '') + '<div class="btn y" data-act="mbow"><span>' + payPriceTxt(mbowItem()) + '</span></div></div></div>') +
-      '<div class="banner gold-frame"><div class="art" style="background-image:url(img/ui/bn_gear.webp?v=1);background-position:right center"></div><h3 class="stroke">장비 뽑기</h3><div class="d stroke-s">10번 뽑으면 희귀 이상 1개 보장. 전설, 신화 장비가 나올 수 있어요.</div>' +
+      ecoShopHtml() + /*ECO1-shopx*/ '<div class="banner gold-frame"><div class="art" style="background-image:url(img/ui/bn_gear.webp?v=1);background-position:right center"></div><h3 class="stroke">장비 뽑기</h3><div class="d stroke-s">10번 뽑으면 희귀 이상 1개 보장. 전설, 신화 장비가 나올 수 있어요.</div>' +
       '<div class="prob" data-act="prob" data-v="eq">확률 안내</div><div class="bb"><div class="btn b" data-act="gacha" data-v="eq1"><span>1번</span><small>' + ic('jade') + '60</small></div><div class="btn y" data-act="gacha" data-v="eq10"><span>10번</span><small>' + ic('jade') + '540</small></div></div></div>' +
       '<div class="banner gold-frame"><div class="art" style="background-image:url(img/ui/hero_yisunsin.webp?v=4);background-position:center 30%"></div><h3 class="stroke">영웅 뽑기</h3><div class="d stroke-s">' + cpBanner() + '</div>' + /* PROB1-bn */
-      '<div class="prob" data-act="prob" data-v="cp">확률 안내</div><div class="bb"><div class="btn p" data-act="gacha" data-v="cp1"><span>1번</span><small>' + ic('jade') + '100</small></div><div class="btn y" data-act="gacha" data-v="cp10"><span>10번</span><small>' + ic('jade') + '900</small></div></div></div>' +
+      '<div class="prob" data-act="prob" data-v="cp">확률 안내</div>' + hgPityHtml() /*ECO1-hgui*/ + '<div class="bb"><div class="btn p" data-act="gacha" data-v="cp1"><span>1번</span><small>' + ic('jade') + '100</small></div><div class="btn y" data-act="gacha" data-v="cp10"><span>10번</span><small>' + ic('jade') + '900</small></div></div></div>' +
       lshHtml() + legShopHtml() + '<div class="sect stroke">의상 <small>모습만 바뀌어요</small></div>' + skinRow() + '<div class="sect stroke">물건</div><div class="goods">' + goods.map(([id, n, i, what, price, c, tag]) =>
         '<div class="good box">' + (tag ? '<div class="tag stroke-s">' + tag + '</div>' : '') + '<div class="gi">' + ic(i) + '</div><div class="gn stroke-s">' + n + '</div><div style="font-size:18px;color:#ffe9a8">' + what + '</div><div class="btn ' + c + '" data-act="buy" data-v="' + id + '">' + price + '</div></div>').join('') + '</div></div>';
   }
 
   /* ---------------- 뽑기 ---------------- */
   const EQP = [45, 30, 17, 6.5, 1.3, 0.15, 0.05];
-  const CPP = [['g4', 3], ['g3', 12], ['g2', 20], ['g0', 15], ['stone', 25], ['gold', 25]];
+  const CPP = [['g4', 2], ['g3', 12], ['g2', 20], ['g0', 15], ['stone', 25], ['gold', 26]], HG_PITY = 120, HG_MYTH = [0.2, 300]; window.KZ_HG = { CPP, pity: HG_PITY, pityQty: 10, myth: HG_MYTH };   /*ECO1-hg 전설 영웅 조각 3→2%, 120회마다 전설 영웅 선택 조각 10(천장), 신화 영웅(g6)이 생기면 0.2%·300회 천장. 확률표는 이 값에서 */
   /* PROB1-tab 확률 공개(게임산업법 2024-03): 확률표는 손으로 쓰지 않고 위·아래 값(CPP·COMPS·EQP·RARE·EQPITY·SLOTS·SG)에서 만든다. 뽑기도 같은 값·함수를 쓴다(자동 시험 run_all 'p') */
   const CP_ETC = { stone: 5, gold: 800 }, EQPITY = { n: 50, legCh: 30, legFrom: 10, legP: 0.1, sgP: 0.12, ten: 2 };
   const cpQty = gg => gg >= 4 ? 2 : gg === 3 ? 3 : 5, cpPool = gg => COMPS.filter(c => c.g === gg), cpIsG = k => /^g\d$/.test(k);
@@ -784,6 +784,8 @@ if (window.IS_EN) document.title = 'K Zombi';
       if (n === 10 && maxG(progCh()) >= EQPITY.ten && !res.some(r => r.g >= EQPITY.ten)) { const it = S.inv[S.inv.length - 1]; it.g = EQPITY.ten; res[9].g = EQPITY.ten; res[9].t = itemName(it); }
     } else {
       for (let i = 0; i < n; i++) {
+        S.hgp = (S.hgp || 0) + 1; if (S.hgp >= HG_PITY) { S.hgp = 0; S.hsel = (S.hsel || 0) + 10; res.push({ g: 4, icon: 'star', t: '전설 영웅 선택 조각 10' }); continue; }   /*ECO1-hgp 천장(뽑기 확률 함수는 그대로)*/
+        const MY = COMPS.filter(c => c.g >= 6); if (MY.length) { S.hgm = (S.hgm || 0) + 1; if (S.hgm >= HG_MYTH[1]) { S.hgm = 0; S.hselM = (S.hselM || 0) + 10; res.push({ g: 6, icon: 'star', t: '신화 영웅 선택 조각 10' }); continue; } if (Math.random() * 100 < HG_MYTH[0]) { const h = rnd(MY); if (S.comps[h.id]) S.comps[h.id].sh += 1; res.push({ g: 6, img: h.img, t: h.n + ' 조각 1' }); continue; } }
         const pick = cpRoll(); /* PROB1-cp 표와 같은 함수 */
         if (cpIsG(pick)) { const gg = +pick.slice(1), h = rnd(cpPool(gg)), q = cpQty(gg); S.comps[h.id].sh += q; res.push({ g: h.g, img: h.img, t: h.n + ' 조각 ' + q }); }
         else if (pick === 'stone') { S.stone += CP_ETC.stone; res.push({ g: 2, icon: 'stone', t: '신력석 ' + CP_ETC.stone }); }
@@ -960,7 +962,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     coin: ['엽전', 'coins', '铜钱', '銅錢', '銭', 'xu', 'pièces', 'monedas', 'moedas', 'koin', 'เหรียญ', 'عملات'],
     jade: ['옥', 'jade', '玉', '玉', '玉', 'ngọc', 'jade', 'jade', 'jade', 'giok', 'หยก', 'يشم'],
     stone: ['신력석', 'power stones', '神力石', '神力石', '神力石', 'đá thần lực', 'pierres de pouvoir', 'piedras de poder', 'pedras de poder', 'batu kekuatan', 'หินพลัง', 'أحجار القوة'],
-    ch10: ['{m}장 첫 클리어: 전설 조각 +20', 'Ch {m} cleared: Legend shards +20', '第{m}章首次通关：传说碎片 +20', '第{m}章首次通關：傳說碎片 +20', '第{m}章 初クリア：伝説のかけら +20', 'Lần đầu qua chương {m}: Mảnh huyền thoại +20', 'Chapitre {m} terminé : Fragments légendaires +20', 'Capítulo {m} superado: Fragmentos legendarios +20', 'Capítulo {m} concluído: Fragmentos lendários +20', 'Bab {m} selesai: Fragmen Legendaris +20', 'ผ่านบทที่ {m} ครั้งแรก: เศษตำนาน +20', 'إنهاء الفصل {m}: شظايا أسطورية +20'],
+    ch10: ['{m}장 첫 클리어: 전설 조각 +10', 'Ch {m} cleared: Legend shards +10', '第{m}章首次通关：传说碎片 +10', '第{m}章首次通關：傳說碎片 +10', '第{m}章 初クリア：伝説のかけら +10', 'Lần đầu qua chương {m}: Mảnh huyền thoại +10', 'Chapitre {m} terminé : Fragments légendaires +10', 'Capítulo {m} superado: Fragmentos legendarios +10', 'Capítulo {m} concluído: Fragmentos lendários +10', 'Bab {m} selesai: Fragmen Legendaris +10', 'ผ่านบทที่ {m} ครั้งแรก: เศษตำนาน +10', 'إنهاء الفصل {m}: شظايا أسطورية +10'],
     nextAct: ['다음 막으로 넘어갔어요', 'Moved on to the next act', '已进入下一幕', '已進入下一幕', '次の幕へ進みました', 'Đã sang hồi tiếp theo', 'Acte suivant !', '¡Siguiente acto!', 'Próximo ato!', 'Lanjut ke babak berikutnya', 'ไปองก์ถัดไปแล้ว', 'انتقلت إلى الفصل التالي'] };
   const ftL = (k, o) => { const I = { ko: 0, en: 1, zh: 2, 'zh-CN': 2, 'zh-TW': 3, ja: 4, vi: 5, fr: 6, es: 7, pt: 8, 'pt-BR': 8, id: 9, th: 10, ar: 11 }[window.JZL || (window.IS_EN ? 'en' : 'ko')]; let s = (FTL[k] || [])[I == null ? 1 : I] || (FTL[k] || [])[1] || ''; for (const q in (o || {})) s = s.split('{' + q + '}').join(o[q]); return s; };
   function ftToast(t) { toast(t); try { const d = root.lastElementChild; if (d && d.classList.contains('toast')) { d.style.whiteSpace = 'pre-line'; d.style.width = 'max-content'; d.style.maxWidth = '86%'; d.style.textAlign = 'center'; d.style.lineHeight = '1.35'; } } catch (e) {} }   /* FT1-toast 긴 알림(10·20장 첫 클리어 둘 겹침)이 화면보다 넓어 양옆이 잘리던 것 → 줄바꿈·폭 제한 */
@@ -1017,7 +1019,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (wave > (BSb[n] || 0)) BSb[n] = wave;
     const unlocked = A3r ? (win && n === actSt(RAN).chap && actSt(RAN).chap < C.length) : NMr ? (win && n === S.nm.chap && S.nm.chap < C.length) : (win && n === S.chap && S.chap < C.length);
     if (unlocked) { if (A3r) actSt(RAN).chap++; else if (NMr) S.nm.chap++; else S.chap++; S.sel = A3r ? actSt(RAN).chap : NMr ? S.nm.chap : S.chap; S.selM = A3r ? RAN : NMr ? 2 : 1; }   /* UG1-next 3막·악몽도 다음 장으로 */
-    { const lg = unlocked ? 1 : 0; if (lg) { S.lsh = (S.lsh || 0) + lg; setTimeout(() => { try { toast(TT('새 장 첫 클리어: 전설 조각 +1', 'New chapter cleared: Legend shard +1')); } catch (e) {} }, 2200); } try { msCheck(); } catch (e) {} setTimeout(() => { try { rkPost(true); } catch (e) {} }, 2500); }
+    { const lg = unlocked && n % 2 === 0 ? 1 : 0; /*ECO1-new 새 장 2장에 1*/ if (lg) { S.lsh = (S.lsh || 0) + lg; setTimeout(() => { try { toast(TT('새 장 첫 클리어: 전설 조각 +1', 'New chapter cleared: Legend shard +1')); } catch (e) {} }, 2200); } try { msCheck(); } catch (e) {} setTimeout(() => { try { rkPost(true); } catch (e) {} }, 2500); }
     const nmFirst = NMr && win && !S.nm.first[n] ? 100 + 10 * n : 0; if (nmFirst) S.nm.first[n] = 1; const a3First = A3r && win && !actSt(RAN).first[n] ? 150 + 10 * (n + 30 * (RAN - 3)) : 0; if (a3First) actSt(RAN).first[n] = 1;
     if (A3r && win && !wasNext && actOpen(RAN + 1)) setTimeout(() => { try { modal('<h3 class="stroke" style="color:' + actCol(RAN + 1) + '">' + actTT(RAN + 1) + TT(' 열림!', ' is open!') + '</h3><div style="display:flex;gap:6px;margin:4px 0 10px">' + [1, 2, 3].map(k => '<img src="img/story/act' + RAN + '_end' + k + '.jpg" style="width:33%;border-radius:10px" onerror="this.remove()">').join('') + '</div>' + (window.JZD && window.JZD.ACT_END && window.JZD.ACT_END[RAN] ? '<p style="text-align:center;color:#ffe3a3;font-weight:700">' + TT(window.JZD.ACT_END[RAN][0], window.JZD.ACT_END[RAN][1]) + '</p>' : '') + '<p style="text-align:center">' + TT('지도 위 「' + (RAN + 1) + '막」을 눌러 떠나세요.', 'Tap "Act ' + (RAN + 1) + '" on the map to continue.') + '</p>'); } catch (e) {} }, 2600);   /* 다음 막 열림 */
     if (NMr && win && !wasA3 && a3Open()) setTimeout(() => { try { modal('<h3 class="stroke" style="color:#6ad0ff">' + TT('3막 · 바다 너머로 열림!', 'Act 3 · Beyond the Sea is open!') + '</h3><p style="text-align:center">' + TT('몽마가 남긴 검은 나침반이 바다 너머 서쪽을 가리킨다. 지도 위 「3막」을 눌러 출항하세요.', 'The black compass left by the Lord of Nightmares points west across the sea. Tap "Act 3" on the map to set sail.') + '</p>'); } catch (e) {} }, 2600);
@@ -1028,8 +1030,8 @@ if (window.IS_EN) document.title = 'K Zombi';
     const tk = Math.min(2.4, Math.max(1, +r.tierK || 1)) * (A3r ? 2.5 + 0.5 * (RAN - 3) : NMr ? 2 : 1), gold = Math.round(((r.gold || 0) * lp + (win ? 400 : 150 * lp) * nR * cuK + (r.kills || 0) * 2) * tk * lvMul('gold')); /* UG1-lpg */ /* LIVE1-x2g */   /* 판 등급만큼 보상도 */
     const exp = Math.round((win ? 90 : 40 * lp) * nR * tk * cuK * lvMul('exp')); /* UG1-lpe */ /* LIVE1-x2e */
     const stone = win ? 3 + Math.round(n * 1.4) : Math.floor(n * lp * 1.4); /* UG1-lps */   /* PACE12: 판 신력석 -30%(시간형으로 이동) */
-    ITEM_SRC = (NMr && !A3r ? '악몽 ' : '') + (A3r ? 30 * (RAN - 1) + n : n) + '장 우두머리 처치'; ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const capD = maxG(ITEM_CH), drop = win ? mkItem(rnd(SLOTS).id, rareUp(Math.min(capD, rollGrade(Math.max(0, capD - 2), capD) + (Math.random() < 0.3 ? 1 : 0)), ITEM_CH, 'box')) : null; ITEM_CH = 0; rareShow(drop);   /* 우두머리 상자: 그 장 문(GATE)을 넘지 않음, 확률만 조금 높음 */ ITEM_SRC = '';
-    const ob = r.objective || null, obJade = ob && ob.ok ? 20 + 5 * n : 0;
+    ITEM_SRC = (NMr && !A3r ? '악몽 ' : '') + (A3r ? 30 * (RAN - 1) + n : n) + '장 우두머리 처치'; ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const capD = maxG(ITEM_CH), drop = win ? mkItem(rnd(SLOTS).id, rareUp(Math.min(capD, (g9 => g9 + (Math.random() < 0.3 && g9 + 1 <= 3 ? 1 : 0))(rollGrade(Math.max(0, capD - 3), capD))), ITEM_CH, 'box')) /*ECO1-box 바닥 문-3, 한 단계 올림은 영웅까지*/ : null; ITEM_CH = 0; rareShow(drop);   /* 우두머리 상자: 그 장 문(GATE)을 넘지 않음, 확률만 조금 높음 */ ITEM_SRC = '';
+    const ob = r.objective || null, obK = (A3r ? 'a' + RAN + '-' : NMr ? 'n' : 'c') + n, obRep = !!(S.obF && S.obF[obK]), obJade = ob && ob.ok ? (obRep ? Math.round((20 + 5 * n) * 0.15) : 20 + 5 * n) : 0; if (ob && ob.ok) { S.obF = S.obF || {}; S.obF[obK] = 1; }   /*ECO1-ob 그 장 첫 성공만 전액, 다시 하면 15%*/
     const rw = { gold, exp, stone, drop, jade: (win && unlocked ? 50 : 0) + obJade + nmFirst + a3First, dbl: false };
     S.gold += gold; S.stone += stone; S.jade += rw.jade; if (drop) S.inv.push(drop);
     /* SUR1-meta 깜짝 재미 보상: 보물 도깨비 전설 조각, 운명의 부적(보물 지킴이) 승리 때 장비 상자 하나 더(50%) */ try { const SU = r.sur; if (SU && (!r.mode || r.mode === 'adventure')) { if (SU.lsh > 0) { const n5 = Math.min(3, SU.lsh | 0); S.lsh = (S.lsh || 0) + n5; setTimeout(() => { try { toast(TT('보물 도깨비 보상: 전설 조각 +', 'Treasure goblin: Legend shard +') + n5); } catch (e) {} }, 2600); } if (SU.box && win && Math.random() < (+SU.boxP || 0.5)) { ITEM_SRC = TT('운명의 부적', 'Charm of Fate'); ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const d5 = mkItem(rnd(SLOTS).id, rareUp(Math.min(capD, rollGrade(Math.max(0, capD - 2), capD) + (Math.random() < 0.3 ? 1 : 0)), ITEM_CH, 'box')); /* SUR1-box2 */ ITEM_CH = 0; ITEM_SRC = ''; if (d5) { S.inv.push(d5); setTimeout(() => { try { toast(TT('운명의 부적: 장비 상자 하나 더!', 'Charm of Fate: one more gear chest!')); } catch (e) {} }, 3200); } } } } catch (e) { console.warn(e); }
@@ -1095,7 +1097,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const mainB = eq ? '<div class="gd-btn main" data-act="swap" data-v="' + it.slot + '">교체</div>' : '<div class="gd-btn main" data-act="equip" data-v="' + uid + '">' + (cur ? '착용 (교체)' : '착용') + '</div>';
     modal('<div class="gd gq' + it.g + '" style="--gc:' + GR[it.g].c + '">' +
       '<div class="gd-hd"><span class="gd-badge">' + GR[it.g].n + '</span><span class="gd-t">' + itemName(it) + '</span><span class="gd-lk' + (it.lk ? ' on' : '') + '" data-act="lock" data-v="' + uid + '">' + (it.lk ? '🔒' : '🔓') + '</span></div>' +
-      '<div class="gd-top"><div class="gd-pic slot g' + it.g + '">' + itemImg(it) + (it.lv > 1 ? '<div class="gd-plus">+' + (it.lv - 1) + '</div>' : '') + '</div><div class="gd-main"><div class="gd-stat"><span>' + stN + '</span><b>' + fmt(v0) + '</b></div><div class="gd-q"><i style="width:' + Math.max(6, Math.min(100, (q - 85) / 30 * 100)) + '%"></i><span>품질 ' + q + '%</span></div><div class="gd-meta">' + s.n + ' · Lv ' + it.lv + '/' + cap + ' · T' + (it.mbow ? curTier() + 1 : (it.t || 1)) + (it.mbow ? ' · 성장형' : '') + (eq ? ' · <b>착용 중</b>' : '') + '</div></div></div>' +
+      '<div class="gd-top"><div class="gd-pic slot g' + it.g + '">' + itemImg(it) + (it.lv > 1 ? '<div class="gd-plus">+' + (it.lv - 1) + '</div>' : '') + '</div><div class="gd-main"><div class="gd-stat"><span>' + stN + '</span><b>' + fmt(v0) + '</b></div><div class="gd-q"><i style="width:' + Math.max(6, Math.min(100, (q - 85) / 30 * 100)) + '%"></i><span>품질 ' + q + '%</span></div><div class="gd-meta">' + s.n + ' · Lv ' + it.lv + '/' + cap + ' · T' + (it.mbow ? curTier() + 1 : it.mg ? curTier() : (it.t || 1)) + (it.mbow ? ' · 성장형' : '') + (eq ? ' · <b>착용 중</b>' : '') + '</div></div></div>' +
       cmp + (af ? '<div class="gd-sec">' + af + '</div>' : '') + (uq ? '<div class="gd-sec">' + uq + '</div>' : '') + '<div class="gd-sec">' + fx + extra + '</div>' + up +
       '<div class="gd-src">입수 · ' + (it.src || (it.nw === undefined ? '이전 기록 없음' : '보상')) + '</div>' +
       '<div class="gd-foot">' + subB + '<div class="gd-btn up' + (IUP ? ' on' : '') + '" data-act="itemUpTog" data-v="' + uid + '">강화</div>' + mainB + '</div></div>');
@@ -1113,7 +1115,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     const R = [['coin', 1000], ['jade', 50], ['stone', 10], ['coin', 3000], ['jade', 100], ['stone', 30], ['jade', 300]];
     modal('<h3 class="stroke">7일 출석</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">' + R.map(([i, v], k) => {
       const got = k < (S.att % 7) || (!can && k === (S.att - 1) % 7);
-      return '<div class="box" style="height:150px;text-align:center;padding-top:6px;' + (k === day - 1 && can ? 'border-color:#ffd36b;box-shadow:0 0 18px #ffd36b' : '') + (got ? ';opacity:.45' : '') + '"><div class="stroke-s" style="font-size:18px">' + (k + 1) + '일</div>' + ic(i).replace('class="ic ', 'style="width:60px;height:60px" class="ic ') + '<div class="stroke-s" style="font-size:20px">' + fmt(v) + '</div>' + (k === 6 ? '<div class="stroke-s" style="font-size:14px;color:#ffb04a">+' + TT('전설 조각 20', 'Shards 20') + '</div>' : '') + (got ? '<div style="color:#7df06a;font-size:18px">받음</div>' : '') + '</div>';
+      return '<div class="box" style="height:150px;text-align:center;padding-top:6px;' + (k === day - 1 && can ? 'border-color:#ffd36b;box-shadow:0 0 18px #ffd36b' : '') + (got ? ';opacity:.45' : '') + '"><div class="stroke-s" style="font-size:18px">' + (k + 1) + '일</div>' + ic(i).replace('class="ic ', 'style="width:60px;height:60px" class="ic ') + '<div class="stroke-s" style="font-size:20px">' + fmt(v) + '</div>' + (k === 6 ? '<div class="stroke-s" style="font-size:14px;color:#ffb04a">+전설 조각 10</div>' : k === 1 && !S.hook1 && S.att < 2 ? '<div class="stroke-s" style="font-size:14px;color:#ffd36b">+전설 무기</div>' : '') + (got ? '<div style="color:#7df06a;font-size:18px">받음</div>' : '') + '</div>';
     }).join('') + '</div><div class="row"><div class="btn y ' + (can ? '' : 'dis') + '" data-act="attGet">' + (can ? day + '일째 받기' : '내일 또 와요') + '</div></div>');
     attModal.R = R;
   }
@@ -1141,7 +1143,7 @@ if (window.IS_EN) document.title = 'K Zombi';
      SEC2-cpn(12-02) 쿠폰 판정은 서버(/api/kzcoupon/redeem, Firestore kz_coupon 사용 기록)만 한다. 게임 코드에는 쿠폰 표·해시가 없다. 로그인 필요. */
   /* 신규 스타트팩(990원, 계정당 1회): 홍길동 + 영웅 장비 4점 + 옥 300 + 횃불 20. 결제 전에는 시험 쿠폰으로만 받는다 */
   const stBorn = () => { if (!S.born) S.born = Date.now(); return S.born; };
-  const stShow = () => !S.starter && Date.now() - stBorn() < 7 * 864e5;
+  const stShow = () => !S.starter && !S.st2 && Date.now() - stBorn() < 7 * 864e5;   /*ECO1-st*/
   const stDays = () => Math.max(1, Math.ceil((stBorn() + 7 * 864e5 - Date.now()) / 864e5));
   function grantStarter() {
     if (S.starter) return; S.starter = Date.now();
@@ -1161,9 +1163,13 @@ if (window.IS_EN) document.title = 'K Zombi';
   /* 웹 결제 켜기: 사장님 토스 키(시험/실결제)를 받으면 true. 문서 공개 시험 키는 토스가 거부해 지금은 '결제 준비 중'으로 둔다. */
   const PAY_WEB_ON = false;
   const PLAY_PRICE = {}; /* 앱: 구글 플레이에서 읽은 실제 가격 표시 문자열 */
-  const PAY_ITEMS = { jade300: [500, '옥 주머니 (옥 300)'], jade1k: [990, '옥 상자 (옥 1,000)'], starter: [990, '신규 스타트팩'], pass: [990, '황금 패스'], mbow: [1900, '신화 활 · 천궁'], mbowL: [990, '신화 활 · 천궁 (출시 기념)'] };
-  const PAY_PLAY = { jade300: 'kz_jade_s', jade1k: 'kz_jade_m', starter: 'kz_starter', pass: 'kz_pass', mbow: 'kz_mythic_bow', mbowL: 'kz_mythic_bow_launch' };
-  const MBOW_END = new Date('2026-12-04T00:00:00+09:00').getTime(), mbowItem = () => Date.now() < MBOW_END ? 'mbowL' : 'mbow', mbowDays = () => Math.max(1, Math.ceil((MBOW_END - Date.now()) / 864e5));   /* 출시 기념 7일(11-26~12-03) 990원, 이후 1,900원 */
+  const PAY_ITEMS = { jade300: [500, '옥 주머니 (옥 300)'], jade1k: [990, '옥 상자 (옥 1,000)'], starter: [990, '신규 스타트팩'], pass: [990, '황금 패스'], mbow: [4900, '신화 활 · 천궁'], mbowL: [990, '신화 활 · 천궁 (출시 기념)'],
+    /*ECO1-pay 가격표 추천안(사용자 12-03). 옛 상품(jade300·jade1k·starter·pass·mbowL)은 판매 끝 — 이미 산 영수증 지급용으로만 남김. 신궁 1,900 → 4,900원 */
+    starter2: [1900, '초심자 세트'], month: [3300, '월정액'], pass2: [4900, '황금 패스'], mythW: [4900, '신화 무기'], mythA: [4900, '신화 방어구'], j1900: [1900, '옥 2,000'], j4900: [4900, '옥 5,500'], j9900: [9900, '옥 12,000'], j29900: [29900, '옥 40,000'] };
+  const PAY_OLD = ['jade300', 'jade1k', 'starter', 'pass', 'mbowL'], PAY_AMT_OK = { mbow: [1900, 4900] };   /* 값 올리기 전(1,900원) 신궁 영수증도 지급 */
+  const PAY_PLAY = { jade300: 'kz_jade_s', jade1k: 'kz_jade_m', starter: 'kz_starter', pass: 'kz_pass', mbow: 'kz_mythic_bow', mbowL: 'kz_mythic_bow_launch', starter2: 'kz_starter_v2', month: 'kz_month', pass2: 'kz_pass_v2', mythW: 'kz_myth_weapon', mythA: 'kz_myth_armor', j1900: 'kz_jade_1900', j4900: 'kz_jade_4900', j9900: 'kz_jade_9900', j29900: 'kz_jade_29900' };
+  const JADE_PK = [['j1900', 2000], ['j4900', 5500], ['j9900', 12000], ['j29900', 40000]], MYTH_ARM = ['hat', 'robe', 'arm', 'shoes', 'norigae'];
+  const MBOW_END = 0, mbowItem = () => 'mbow', mbowDays = () => 0;   /* 신궁 출시 기념가 판매 끝(이미 산 사람 그대로) */
   const isApp = () => { try { return /(^|[?&])src=app/.test(location.search) || sessionStorage.getItem('hk_src') === 'app' || document.referrer.indexOf('android-app://') === 0; } catch (e) { return false; } };
   /*SM1-back 앱(Play TWA·설치 앱)에서만 휴대폰 뒤로 가기 처리(사용자 12-01). 웹 브라우저는 아무것도 안 바꿈(뒤로 가기 그대로).
      - 전투 중: 일시정지 메뉴 / 창(모달)이 열려 있으면: 그 창 닫기 / 지도·결과: 로비로 / 로비 다른 탭: 홈으로
@@ -1196,7 +1202,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   window.KZBACK = { app: kzAppMode, back: () => kzBack(), armed: () => kzArmed };   /* 시험용 */
   const payNote = () => isApp() ? '구글 플레이' : (!PAY_WEB_ON ? '결제 준비 중' : (PAY_TEST ? '시험 결제' : ''));
-  const payPriceTxt = item => (isApp() && PLAY_PRICE[item]) || (PAY_ITEMS[item] ? PAY_ITEMS[item][0] + '원' : '');
+  const payPriceTxt = item => (isApp() && PLAY_PRICE[item]) || (PAY_ITEMS[item] ? PAY_ITEMS[item][0].toLocaleString('ko-KR') + '원' : '');
   /* 앱이면 시작할 때 구글 플레이 가격을 미리 읽어 둔다 */
   setTimeout(async () => { if (!isApp() || !('getDigitalGoodsService' in window)) return; try { const svc = await window.getDigitalGoodsService('https://play.google.com/billing'); const det = await svc.getDetails(Object.values(PAY_PLAY)); for (const d of det || []) { const it = Object.keys(PAY_PLAY).find(k => PAY_PLAY[k] === d.itemId); if (it && d.price) PLAY_PRICE[it] = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: d.price.currency }).format(Number(d.price.value)); } } catch (e) { console.warn('play price', e); } }, 1500);
   function payModal(item) {
@@ -1204,6 +1210,11 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (item === 'starter' && S.starter) { toast('스타트팩은 계정당 한 번이에요'); return; }
       if ((item === 'mbow' || item === 'mbowL') && S.mbow) { toast('신화 활은 계정당 한 번이에요'); return; }
     if (item === 'pass' && S.pass && S.pass.paid) { toast('이미 황금 패스를 열었어요'); return; }
+    if (PAY_OLD.includes(item)) { toast('판매가 끝난 상품이에요'); return; }   /*ECO1-paym*/
+    if (item === 'pass2') { xinit(); if (S.pass.paid) { toast('이미 황금 패스를 열었어요'); return; } }
+    if (item === 'starter2' && (S.st2 || S.starter || !stShow())) { toast('초심자 세트는 계정당 한 번, 첫 설치 후 7일만 살 수 있어요'); return; }
+    if (item === 'mythW' && mythOwn('weapon')) { toast('신화 무기는 이미 받았어요'); return; }
+    if (item === 'mythA' && !MYTH_ARM.some(s => !mythOwn(s))) { toast('신화 방어구는 모든 부위를 받았어요'); return; }
     const webOff = !isApp() && !PAY_WEB_ON;
     modal('<h3 class="stroke">' + P[1] + '</h3><p style="text-align:center;font-size:30px;margin:6px 0;color:#ffd36b"><b>' + payPriceTxt(item) + '</b></p>' +
       (webOff ? '<p style="text-align:center;color:#ffcf8a;font-size:16px">웹 결제는 준비 중이에요. 앱(구글 플레이)에서 살 수 있어요.</p>' : '') +
@@ -1268,12 +1279,13 @@ if (window.IS_EN) document.title = 'K Zombi';
     let a = []; try { a = JSON.parse(localStorage.getItem('kz_pay_rcpt') || '[]'); } catch (e) {}
     S.paidIds = S.paidIds || []; let got = '';
     for (const r of a) {
-      if (!r || !r.orderId || !r.sig || (r.test && !PAY_LOCAL) /* SEC2-claim 시험 영수증은 localhost 만 */ || S.paidIds.indexOf(r.orderId) >= 0 || !PAY_ITEMS[r.item] || r.amount !== PAY_ITEMS[r.item][0]) continue;
+      if (!r || !r.orderId || !r.sig || (r.test && !PAY_LOCAL) /* SEC2-claim 시험 영수증은 localhost 만 */ || S.paidIds.indexOf(r.orderId) >= 0 || !PAY_ITEMS[r.item] || (r.amount !== PAY_ITEMS[r.item][0] && !(PAY_AMT_OK[r.item] || []).includes(r.amount))) continue;
       S.paidIds.push(r.orderId);
       if (r.item === 'jade300') S.jade += 300; else if (r.item === 'jade1k') S.jade += 1000;
       else if (r.item === 'starter') { if (!S.starter) grantStarter(); else S.jade += 300; }
       else if (r.item === 'pass') { S.pass = S.pass || {}; S.pass.paid = 1; }
       else if (r.item === 'mbow' || r.item === 'mbowL') { if (!S.mbow) grantMbow(); else S.jade += 1000; }
+      else ecoGrant(r);   /*ECO1-claim*/
       got = PAY_ITEMS[r.item][1];
     }
     if (got) { S.paidIds = S.paidIds.slice(-200); save(); toast(got + ' 지급 완료!'); try { refresh(); } catch (e) {} }
@@ -1281,6 +1293,71 @@ if (window.IS_EN) document.title = 'K Zombi';
   setTimeout(() => { try { payClaim(); } catch (e) { console.warn(e); } }, 1200);
   window.addEventListener('storage', e => { if (e.key === 'kz_pay_rcpt') try { payClaim(); } catch (e2) {} });
   /* 신화 활 · 천궁 (유료 990원, 계정당 1회, 성장형: 장비 단계 = 진행 단계 + 1) */
+  /*ECO1-fn 가격표 추천안(사용자 12-03): 초심자 세트·월정액·신화 무기/방어구·옥 묶음·영웅 선택 조각 */
+  const kstDay = ms => new Date(ms + 9 * 36e5).toISOString().slice(0, 10);
+  async function srvNow() { try { const r = await fetch('/api/kzpay/play-verify', { cache: 'no-store' }); const d = Date.parse(r.headers.get('date') || ''); if (d > 0) return d; } catch (e) {} return 0; }   /* 서버 시각(응답 Date 머리글) — 기기 시계를 바꿔도 하루 1번 */
+  const monLeft = () => S.mon && S.mon.end ? Math.max(0, Math.ceil((S.mon.end - Date.now()) / 864e5)) : 0;
+  let monBusy = 0;
+  async function monClaim(auto) {
+    if (monBusy || !S.mon || !(S.mon.end > 0)) return; monBusy = 1;
+    try {
+      const t = await srvNow(); if (!t) { if (!auto) toast('서버 시각을 확인하지 못했어요. 잠시 뒤 다시 해 주세요'); return; }
+      if (t >= S.mon.end) { if (!auto) toast('월정액 기간이 끝났어요'); return; }
+      const d = kstDay(t); if (S.mon.last === d) { if (!auto) toast('오늘 월정액 옥은 이미 받았어요'); return; }
+      S.mon.last = d; S.jade += 100; S.mon.got = (S.mon.got || 0) + 1; save(); toast('월정액: 오늘의 옥 +100'); try { refresh(); } catch (e) {}
+    } finally { monBusy = 0; }
+  }
+  setTimeout(() => { try { monClaim(true); } catch (e) {} }, 4000);
+  const mythOwn = sl => !!(S.mythOwn && S.mythOwn[sl]);
+  function grantMyth(item) {
+    S.mythOwn = S.mythOwn || {}; const pk = S.mythPick || {};
+    const slot = item === 'mythW' ? 'weapon' : (MYTH_ARM.includes(pk.A) && !mythOwn(pk.A) ? pk.A : MYTH_ARM.find(s => !mythOwn(s)));
+    if (!slot || mythOwn(slot)) { S.jade += 5000; setTimeout(() => toast('이미 받은 부위라 옥 5,000으로 바꿔 드렸어요'), 1800); return; }
+    S.mythOwn[slot] = 1; ITEM_SRC = '신화 장비(확정 구매)'; ITEM_CH = progCh(); const it = mkItem(slot, 6, slot === 'weapon' ? (WKIND.includes(pk.W) ? pk.W : 'bow') : null); ITEM_CH = 0; ITEM_SRC = '';
+    it.mg = 1; it.q = 100; it.lk = 1; S.inv.push(it); save(); RARE_HIT = 6; rareShow(it); try { refresh(); } catch (e) {}
+  }
+  function mythModal(k) {
+    const W = k === 'W', pk = S.mythPick = S.mythPick || {};
+    const opts = W ? WKIND.map(w => [w, itemSrc({ slot: 'weapon', g: 6, w }), WN[w], false]) : MYTH_ARM.map(s => [s, itemSrc({ slot: s, g: 6 }), SLOT[s].n, mythOwn(s)]);
+    if (!pk[k] || (!W && mythOwn(pk[k]))) pk[k] = (opts.find(o => !o[3]) || opts[0])[0];
+    const own = W ? mythOwn('weapon') : !opts.some(o => !o[3]), item = W ? 'mythW' : 'mythA';
+    modal('<h3 class="stroke">' + (W ? '신화 무기' : '신화 방어구') + '</h3><p class="rk-msg">' + (W ? '무기 종류를 골라요' : '부위를 골라요') + '</p><div class="lbox-grid">' + opts.map(([v, src, n, o]) => '<div class="lbox-c" data-act="mythPick" data-v="' + k + ':' + v + '" style="' + (pk[k] === v && !own ? 'box-shadow:0 0 0 3px #ff3a3a;' : '') + (o ? 'opacity:.4' : '') + '"><img src="' + src + '" onerror="this.style.display=\'none\'"><b>' + n + '</b>' + (o ? '<small>이미 있어요</small>' : '') + '</div>').join('') + '</div>' +
+      '<p style="text-align:center;font-size:16px;color:#ffe9a8;margin:8px 0 2px">품질 100% · 지금 장비 단계로 함께 성장 · 옵션은 보통 굴림</p><p style="text-align:center;font-size:15px;color:#d8cdef;margin:2px 0 8px">부위마다 계정당 1개 · 확정 구매(확률 상품 아님)</p>' +
+      '<div class="row">' + (own ? '<div class="btn b dis">이미 받았어요</div>' : '<div class="btn y" data-act="payBuy" data-v="' + item + '" style="min-width:260px">' + payPriceTxt(item) + '</div>') + '</div>');
+  }
+  function ecoShopHtml() {
+    const mo = monLeft(), today0 = S.mon && S.mon.last === kstDay(Date.now()), wOwn = mythOwn('weapon'), aAll = !MYTH_ARM.some(s => !mythOwn(s));
+    const box = (tag, img, name, what, btns) => '<div class="good box">' + (tag ? '<div class="tag stroke-s">' + tag + '</div>' : '') + '<div class="gi slot' + (img.indexOf('<img') >= 0 ? ' g6" style="width:64px;height:64px;margin:auto;position:relative">' : '">') + img + '</div><div class="gn stroke-s">' + name + '</div><div style="font-size:15px;color:#ffe9a8">' + what + '</div>' + btns + '</div>';
+    return '<div class="sect stroke">특별 상품 <small>계정당 · 부위마다 1개</small></div><div class="goods">' +
+      box('', ic('jade'), '월정액', '즉시 옥 300 + 30일 동안 매일 옥 100', (mo > 0 ? '<div style="font-size:15px;color:#7df06a"><b>' + mo + '</b> <span>일 남음</span></div><div class="btn ' + (today0 ? 'b dis' : 'g') + '" data-act="monGet">' + (today0 ? '오늘 받음' : '오늘 받기') + '</div>' : '') + '<div class="btn y" data-act="payBuy" data-v="month">' + payPriceTxt('month') + '</div>') +
+      box('', itemImg({ slot: 'weapon', g: 6, w: 'bow' }), '신화 무기', '품질 100 · 성장형', '<div class="btn ' + (wOwn ? 'b dis' : 'y') + '" data-act="mythBuy" data-v="W">' + (wOwn ? '받음' : payPriceTxt('mythW')) + '</div>') +
+      box('', itemImg({ slot: 'robe', g: 6 }), '신화 방어구', '품질 100 · 성장형', '<div class="btn ' + (aAll ? 'b dis' : 'y') + '" data-act="mythBuy" data-v="A">' + (aAll ? '받음' : payPriceTxt('mythA')) + '</div>') + '</div>';
+  }
+  function starterModal2() {
+    const own = S.st2 || S.starter, can = !own && stShow();
+    modal('<h3 class="stroke">초심자 세트</h3><div style="text-align:center"><div style="display:flex;gap:12px;justify-content:center"><div style="width:150px;height:150px;border-radius:18px;background:#2a1a3a url(img/ui/hero_honggildong.webp?v=4) center/cover;box-shadow:0 0 0 4px #6cc6ff"></div><div class="slot g4" style="width:150px;height:150px;border-radius:18px;position:relative;display:flex;align-items:center;justify-content:center">' + itemImg({ slot: 'weapon', g: 4, w: 'bow' }) + '</div></div>' +
+      '<p style="font-size:19px;line-height:1.6;margin:10px 0"><span style="color:#ffd36b">전설 무기 1개 (지금 장비 단계 · 품질 95% · 고유 효과 1개)</span><br><span style="color:#6cc6ff">희귀 영웅 홍길동 바로 합류</span><br><small style="color:#ffd36b">계정당 한 번 · 첫 설치 후 7일</small>' + (can ? '<br><b>' + stDays() + '</b> <small>일 남음</small>' : '') + '</p></div>' +
+      '<div class="row">' + (own ? '<div class="btn b dis">받음</div>' : !can ? '<div class="btn b dis">기간 끝남</div>' : '<div class="btn p" data-act="payBuy" data-v="starter2" style="flex-direction:column;gap:0;min-width:300px"><span>' + payPriceTxt('starter2') + '</span><small style="font-size:16px">' + payNote() + '</small></div>') + '</div>' +
+      '<div class="row"><div class="btn b" data-act="coupon">쿠폰 입력</div></div>');
+  }
+  function grantStarter2() {
+    if (S.st2) return; S.st2 = Date.now();
+    const hc = S.comps.honggildong, had = !!(hc && hc.own); if (hc) { if (hc.own) hc.sh += 10; else hc.own = true; }
+    ITEM_SRC = '초심자 세트'; ITEM_CH = progCh(); const it = mkItem('weapon', 4, 'bow'); ITEM_CH = 0; ITEM_SRC = ''; it.q = 95; if (!it.uq || !it.uq.length) it.uq = [rnd(Object.keys(UQ).filter(k => k !== 'cgArrow' && k !== 'cgHunt'))];
+    S.inv.push(it); save(); closeModal(); refresh();
+    modal('<h3 class="stroke">초심자 세트를 받았어요!</h3><div style="text-align:center;font-size:19px;line-height:1.6"><span style="color:#ffd36b">' + itemName(it) + '</span><br><span style="color:#6cc6ff">희귀 영웅 홍길동</span>' + (had ? '<br><small>이미 있어 조각 10개</small>' : '') + '</div><div class="row"><div class="btn y" data-act="tab" data-v="equip">장비 끼러 가기</div></div>');
+  }
+  function ecoGrant(r) {
+    const it = r.item;
+    if (it === 'starter2') { if (!S.st2) grantStarter2(); else S.jade += 2000; }
+    else if (it === 'month') { const st = +r.at > 0 ? +r.at : Date.now(); S.mon = S.mon || { end: 0, last: '' }; S.mon.end = Math.max(S.mon.end || 0, st) + 30 * 864e5; S.mon.n = (S.mon.n || 0) + 1; S.jade += 300; setTimeout(() => { try { monClaim(true); } catch (e) {} }, 1500); }
+    else if (it === 'pass2') { xinit(); S.pass.paid = 1; }
+    else if (it === 'mythW' || it === 'mythA') grantMyth(it);
+    else { const j = JADE_PK.find(x => x[0] === it); if (j) { S.jadeFirst = S.jadeFirst || {}; const dbl = !S.jadeFirst[it]; S.jadeFirst[it] = 1; S.jade += j[1] * (dbl ? 2 : 1); } }
+  }
+  const hgPityHtml = () => '<div class="hgp stroke-s" style="position:absolute;right:18px;top:68px;font-size:17px;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:12px;color:#ffe9a8;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span>천장</span> <b>' + (S.hgp || 0) + '/' + HG_PITY + '</b>' + ((S.hsel || 0) >= 10 ? '<span class="btn y" data-act="hselPick" data-v="L" style="height:40px;font-size:16px;padding:0 10px">전설 영웅 고르기</span>' : '') + ((S.hselM || 0) >= 10 ? '<span class="btn y" data-act="hselPick" data-v="M" style="height:40px;font-size:16px;padding:0 10px">신화 영웅 고르기</span>' : '') + '</div>';
+  function hselModal(k) { const G = k === 'M' ? 6 : 4, L = COMPS.filter(c => c.g === G);
+    modal('<h3 class="stroke">' + (k === 'M' ? '신화 영웅 고르기' : '전설 영웅 고르기') + '</h3><p class="rk-msg">고른 영웅의 조각 10개를 받아요</p><div class="lbox-grid">' + L.map(c => '<div class="lbox-c" data-act="hselGo" data-v="' + k + ':' + c.id + '"><img src="' + c.img + '" style="border-radius:10px"><b>' + c.n + '</b></div>').join('') + '</div>'); }
   function grantMbow() { if (S.mbow) return; S.mbow = 1; ITEM_SRC = '신화 활 · 천궁(확정 구매)'; const it = mkItem('weapon', 6, 'bow'); ITEM_SRC = ''; it.mbow = 1; it.q = 110; it.lk = 1; it.af = [['atkP', 30], ['crit', 10], ['aspd', 15], ['eliteP', 25]]; it.uq = ['cgArrow', 'cgHunt']; S.inv.push(it); S.equip.weapon = it.uid; save(); RARE_HIT = 6; rareShow(it); try { refresh(); } catch (e) {} }
   function mbowModal(fromLose) { const it = { slot: 'weapon', w: 'bow', g: 6, lv: 1, t: curTier() + 1, q: 110, mbow: 1 };
     modal('<div class="gd gq6" style="--gc:#ff3a3a"><div class="gd-hd"><span class="gd-badge">신화</span><span class="gd-t">신화 활 · 천궁</span></div>' +
@@ -1291,7 +1368,8 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="gd-src">계정당 한 번 · 확정 구매(확률 상품 아님) · 결제 즉시 지급되는 디지털 상품이에요. 환불·청약 철회는 유료 상품 이용 안내를 따라요.</div>' +
       (mbowItem() === 'mbowL' && !S.mbow ? '<div class="gd-note" style="margin:6px 12px 0;font-size:14px"><b style="color:#ffd36b">출시 기념 990원</b> <s style="opacity:.6">1,900원</s> · 남은 기간 ' + mbowDays() + '일</div>' : '') +
       '<div class="gd-foot">' + (S.mbow ? '<div class="gd-btn main dis">이미 받았어요</div>' : '<div class="gd-btn sub" data-act="coupon">쿠폰</div><!--SEC2-lbl--><div class="gd-btn main" data-act="payBuy" data-v="' + mbowItem() + '" style="flex:2.4;flex-direction:column;display:flex;justify-content:center;align-items:center"><span>' + payPriceTxt(mbowItem()) + '</span><small style="font-size:11px">' + payNote() + '</small></div>') + '</div></div>'); }
-  function starterModal() {
+  function starterModal() { return starterModal2(); }   /*ECO1-stm 초심자 세트로 바꿈(옛 창은 아래에 남김)*/
+  function starterModalOld() {
     modal('<h3 class="stroke">신규 스타트팩</h3><div style="text-align:center"><div style="width:220px;height:220px;margin:0 auto;border-radius:20px;background:#2a1a3a url(img/ui/hero_honggildong.webp?v=4) center/cover;box-shadow:0 0 0 4px ' + GR[COMP.honggildong.g].c + '"></div>' + /* PROB1-hg4 */
       '<p style="font-size:19px;line-height:1.6;margin:10px 0">' + hgLbl() + ' 바로 합류<br>영웅 등급 장비 4점 (무기·갓·도포·토시)<br>옥 300 · 횃불 20<br><small style="color:#ffd36b">계정당 한 번 · ' + (S.starter ? '이미 받았어요' : '남은 기간 ' + stDays() + '일') + '</small></p></div>' +
       '<div class="row">' + (S.starter ? '<div class="btn b dis">받음</div>' : '<div class="btn p" data-act="payBuy" data-v="starter" style="flex-direction:column;gap:0;min-width:300px"><span>990원</span><small style="font-size:16px">' + payNote() + '</small></div>') + '</div>' +
@@ -1355,7 +1433,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (!run) {
       modal(head + '<p style="text-align:center;line-height:1.5">' + TT('갈림길에서 방을 골라 깊이 내려가요. 유물을 모으고, 3층마다 굴 주인을 쓰러뜨리세요. 체력은 층을 넘어 이어져요.', 'Pick rooms at each fork and go deeper. Collect relics; defeat a Cave Lord every 3 floors. HP carries over.') + '</p>' +
         '<div class="box" style="padding:10px;margin:8px 0;text-align:center">' + TT('최고 기록 ', 'Best ') + '<b style="color:#ffe27a">' + (d.best || 0) + TT('층', 'F') + '</b> · ' + TT('이번 주 ', 'This week ') + '<b>' + (d.wkBest || 0) + TT('층', 'F') + '</b> · ' + TT('열쇠 ', 'Keys ') + '<b>' + (d.keys || 0) + '/' + DG_KEYS + '</b></div>' +
-        '<p style="font-size:14px;opacity:.85;text-align:center">' + TT('층마다 보상: 엽전·정련석, 3층마다 신력석·영웅 조각, 6층마다 전설 조각', 'Per floor: coins & ore; every 3F god stones & hero shards; every 6F legend shards') + '</p>' +
+        '<p style="font-size:14px;opacity:.85;text-align:center">' + '층마다 보상: 엽전·정련석, 3층마다 신력석·영웅 조각, 12층마다 전설 조각' + '</p>' +
         '<div class="row"><div class="btn ' + ((d.keys || 0) > 0 ? 'y' : 'dis') + '" data-act="dgNew">' + TT('탐험 시작 (열쇠 1)', 'Enter (1 key)') + '</div></div>' + (((d.buyDay === today() ? d.buyN : 0) || 0) < 2 ? '<p style="text-align:center;font-size:14px;opacity:.85;margin-top:8px">' + TT('열쇠 더 사기 (하루 2개) · 오늘 ', 'Buy keys (2/day) · today ') + ((d.buyDay === today() ? d.buyN : 0) || 0) + '/2</p><div class="row"><div class="btn r" data-act="dgKey" data-v="t">' + ic('torch') + ' 30</div><div class="btn b" data-act="dgKey" data-v="j">' + ic('jade') + ' 50</div></div>' : '')); /*DG2-keyui*/
       return;
     }
@@ -1368,7 +1446,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div style="font-size:15px;margin:8px 0 4px">' + TT('갈림길 · 방 하나를 고르세요', 'Fork · choose a room') + '</div><div class="row" style="gap:8px">' + nodes + '</div>' +
       '<div class="row"><div class="btn" data-act="dgQuit" style="background:#555">' + TT('탐험 끝내고 보상 받기', 'End run & claim') + '</div></div>');
   }
-  function dgFloorLoot(run, f) { const L = run.loot; L.gold += 300 + 60 * f; L.ore += Math.round((2 + Math.floor(f / 2)) * 1.6); if (f % 3 === 0) { L.stone += Math.round((5 + f) * 1.6); L.hsh += 1; } if (f % 6 === 0) L.lsh += 1; }
+  function dgFloorLoot(run, f) { const L = run.loot; L.gold += 300 + 60 * f; L.ore += Math.round((2 + Math.floor(f / 2)) * 1.6); if (f % 3 === 0) { L.stone += Math.round((5 + f) * 1.6); L.hsh += 1; } if (f % 12 === 0) L.lsh += 1; /*ECO1-dg*/ }
   function dgNext(run) { dgFloorLoot(run, run.f); run.f++; run.nodes = dgNodes(run.f); const d = dgSt(); d.best = Math.max(d.best || 0, run.f - 1); d.wkBest = Math.max(d.wkBest || 0, run.f - 1); save(); }
   function dgGo(i) {
     const d = dgSt(), run = d.run; if (!run) return; const nd = run.nodes[i]; if (!nd) return;
@@ -1703,8 +1781,8 @@ if (window.IS_EN) document.title = 'K Zombi';
     for (const it of S.inv) S.codex.seenI[it.slot + it.g] = 1;
     try { msCheck(); } catch (e) {}
   }
-  const RIC = { jade: 'jade', coin: 'coin', stone: 'stone', torch: 'torch', lsh: 'star' };
-  function give(k, v) { if (k === 'jade') S.jade += v; else if (k === 'coin') S.gold += v; else if (k === 'stone') S.stone += v; else if (k === 'torch') S.torch += v; else if (k === 'lsh') S.lsh = (S.lsh || 0) + v; }
+  const RIC = { jade: 'jade', coin: 'coin', stone: 'stone', torch: 'torch', lsh: 'star', lbox: 'gift' };
+  function give(k, v) { if (k === 'jade') S.jade += v; else if (k === 'coin') S.gold += v; else if (k === 'stone') S.stone += v; else if (k === 'torch') S.torch += v; else if (k === 'lsh') S.lsh = (S.lsh || 0) + v; else if (k === 'lbox') S.lbox = (S.lbox || 0) + v; }
   const rwBox = (k, v, g, sm) => '<div class="rw" style="border-color:' + GR[g || 2].c + ';background:rgba(0,0,0,.4);' + (sm ? 'width:84px;height:84px' : '') + '">' + ic(RIC[k]) + '<b class="stroke-s">' + fmt(v) + '</b></div>';
   /* 전투가 끝날 때 */
   function xOnEnd(r) {
@@ -1720,9 +1798,9 @@ if (window.IS_EN) document.title = 'K Zombi';
     try { const A = window.HKAccount; if (A && A.user && A.submitScore && S.wk.score > 0) A.submitScore('kzombi-' + S.wk.key, S.wk.score, accName()).catch(() => {}); } catch (e) {}
   }
   /* 시즌 패스: 30단계, 단계마다 100점. 유료 줄은 990원(결제 준비 중) */
-  const PASS_N = 30, PASS_XP = 100;
+  const PASS_N = 30, PASS_XP = 700; /*ECO1-pass 하루 1시간 약 3주에 30단계*/
   const passFree = i => [['coin', 2000], ['jade', 30], ['stone', 5], ['torch', 5]][i % 4];
-  const passPaid = i => [['jade', 60], ['coin', 5000], ['stone', 12], ['jade', 80], ['torch', 10]][i % 5];
+  const passPaid = i => i === PASS_N - 1 ? ['lbox', 1] : i % 5 === 2 ? ['lsh', 5] : [['jade', 60], ['coin', 5000], ['stone', 12], ['jade', 80], ['torch', 10]][i % 5];   /*ECO1-passp 전설 조각 5×6 + 30단계 전설 선택 상자*/
   function passModal() {
     xinit(); const lv = Math.min(PASS_N, Math.floor(S.pass.xp / PASS_XP)), into = S.pass.xp % PASS_XP;
     let rows = '';
@@ -1733,9 +1811,9 @@ if (window.IS_EN) document.title = 'K Zombi';
       rows += '<div class="xprow' + (ok ? ' on' : '') + '"><div class="xpn stroke-s">' + (i + 1) + '</div><div class="xpc">' + rwBox(fk, fv, 2, 1) + fs + '</div><div class="xpc paid">' + rwBox(pk, pv, 4, 1) + ps + '</div></div>';
     }
     modal('<h3 class="stroke">시즌 패스</h3>' + allBtn('passAll', passReady().length) + '<p style="text-align:center;margin:0 0 8px">' + S.pass.season.replace('-', '년 ') + '월 시즌 · 전투를 하면 패스 점수가 쌓여요</p>' +
-      '<div class="xbar"><i style="width:' + (lv >= PASS_N ? 100 : into) + '%"></i><span class="stroke-s">' + lv + '단계 · ' + (lv >= PASS_N ? '최고' : into + '/' + PASS_XP) + '</span></div>' +
+      '<div class="xbar"><i style="width:' + (lv >= PASS_N ? 100 : Math.round(into * 100 / PASS_XP)) + '%"></i><span class="stroke-s">' + lv + '단계 · ' + (lv >= PASS_N ? '최고' : into + '/' + PASS_XP) + '</span></div>' +
       '<div class="xphd"><span>단계</span><span>무료</span><span>황금 패스</span></div><div class="xscroll">' + rows + '</div>' +
-      '<div class="row">' + (S.pass.paid ? '<div class="btn y" style="min-width:300px">황금 패스 사용 중</div>' : '<div class="btn p" data-act="passBuy" style="min-width:320px;flex-direction:column;gap:0"><span>황금 패스 열기 990원</span><small style="font-size:16px">' + payNote() + '</small></div>') + '</div>', 'xwide');
+      '<div class="row">' + (S.pass.paid ? '<div class="btn y" style="min-width:300px">황금 패스 사용 중</div>' : '<div class="btn p" data-act="passBuy" style="min-width:320px;flex-direction:column;gap:0"><span><span>황금 패스 열기</span> <span>' + payPriceTxt('pass2') + '</span></span><small style="font-size:16px">' + payNote() + '</small></div>') + '</div>', 'xwide');
   }
   /* 업적 */
   const ACH = [
@@ -2055,9 +2133,9 @@ if (window.IS_EN) document.title = 'K Zombi';
            kzpf : 공개 프로필 요약. name=부호(의상·영웅2·장비 등급6·진행 장·칭호·레벨), score=전투력. 이메일·개인정보 없음.
      읽기는 누구나(비로그인 포함), 쓰기는 로그인한 본인 문서만(기존 leaderboards 규칙 그대로). */
   const TT = (ko, en) => window.IS_EN ? en : ko;
-  const LSH_NEED = 100, LSH_SV = [0, 0, 0, 1, 3, 5, 8];
-  const RK_D = [[1, 1, 300, 10], [2, 3, 200, 6], [4, 10, 100, 3], [11, 50, 50, 0], [51, 9999, 10, 0]];
-  const RK_W = [[1, 1, 1500, 40], [2, 3, 1000, 25], [4, 10, 500, 12], [11, 50, 200, 5], [51, 100, 100, 0]];
+  const LSH_NEED = 150, LSH_WK = () => Math.floor(Date.now() / 864e5 / 14), LSH_SV = [0, 0, 0, 1, 3, 5, 8];
+  const RK_D = [[1, 1, 300, 0], [2, 3, 200, 0], [4, 10, 100, 0], [11, 50, 50, 0], [51, 9999, 10, 0]]; /*ECO1-rk 일일 조각 없음*/
+  const RK_W = [[1, 1, 1500, 5], [2, 3, 1000, 0], [4, 10, 500, 0], [11, 50, 200, 0], [51, 100, 100, 0]];
   const rkReward = (tbl, rk) => { const r = tbl.find(x => rk >= x[0] && rk <= x[1]); return r ? { jade: r[2], lsh: r[3] } : null; };
   const dKeyOf = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const wKeyOf = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return y + '-W' + Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); };
@@ -2096,7 +2174,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       try {
         const L = await listTop(bd, 100); let rk = L.findIndex(e => e.id === me) + 1;
         if (!rk) { const mine = await getEntry(bd, me); if (!mine) { S.rkGot[bd] = 1; continue; } rk = 9999; }
-        const r = rkReward(tbl, rk); S.rkGot[bd] = 1; if (!r) continue;
+        const r = rkReward(tbl, rk); S.rkGot[bd] = 1; if (!r) continue; if (tbl === RK_D || tbl === RK_W) { const np = rk >= 9999 ? 100 : L.length, pw = bd.indexOf('-pw-') > 0; r.jade = Math.max(1, Math.round(r.jade * Math.min(1, Math.max(0.2, np / 50)) * (pw ? 0.3 : 1))); if (np < 20 || pw) r.lsh = 0; }   /*ECO1-rks 참가자 비례·20명 미만 조각 없음·전투력은 칭호+적은 옥*/
         S.jade += r.jade; S.lsh = (S.lsh || 0) + r.lsh;
         if (wk && rk === 1) S.rkTitle = { s: wk === 'pw' ? TT('주간 전투력 1위', 'Weekly Power #1') : wk === 'dg' ? TT('주간 탐험 1위', 'Weekly Cave #1') /*DG2-title*/ : TT('주간 진행 1위', 'Weekly Progress #1'), k: wk, until: Date.now() + 7 * 864e5 };
         out.push([label, rk, r]);
@@ -2221,20 +2299,20 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   function rkRwModal() {
     const row = (t, r) => '<tr><td>' + (t[0] === t[1] ? t[0] + TT('위', '') : t[1] >= 9999 ? TT(t[0] + '위~ (참가)', t[0] + '+ (joined)') : t[0] + '~' + t[1] + TT('위', '')) + '</td><td>' + TT('옥 ', 'Jade ') + fmt(t[2]) + (t[3] ? ' + ' + TT('전설 조각 ', 'shards ') + t[3] : '') + (r && t[0] === 1 ? ' + ' + TT('칭호(7일)', 'title (7d)') : '') + '</td></tr>';
-    modal('<h3 class="stroke">' + TT('랭킹 보상표', 'Ranking rewards') + '</h3><p class="rk-h">' + TT('일일 (전투력·진행 각각)', 'Daily (Power and Progress each)') + '</p><table class="rk-tb">' + RK_D.map(t => row(t)).join('') + '</table><p class="rk-h">' + TT('주간 (전투력·진행 각각)', 'Weekly (Power and Progress each)') + '</p><table class="rk-tb">' + RK_W.map(t => row(t, 1)).join('') + '</table>' + mdRwTables(row) /*MD1-rwt*/ + '<p class="rk-msg">' + TT('기간이 끝난 뒤 다음 접속 때 자동으로 받아요 (로그인 필요). 주간 1위는 이름 옆에 칭호가 7일 동안 붙어요.', 'Rewards arrive automatically on your next visit after the period ends (sign-in needed). Weekly #1 gets a 7-day title.') + '</p><div class="row"><div class="btn b" data-act="rkTab" data-v="' + rkTab + '">' + TT('랭킹으로', 'Back') + '</div></div>');
+    modal('<h3 class="stroke">' + TT('랭킹 보상표', 'Ranking rewards') + '</h3><p class="rk-h">' + TT('일일 (전투력·진행 각각)', 'Daily (Power and Progress each)') + '</p><table class="rk-tb">' + RK_D.map(t => row(t)).join('') + '</table><p class="rk-h">' + TT('주간 (전투력·진행 각각)', 'Weekly (Power and Progress each)') + '</p><table class="rk-tb">' + RK_W.map(t => row(t, 1)).join('') + '</table>' + mdRwTables(row) /*MD1-rwt*/ + '<p class="rk-msg">전투력 랭킹은 칭호와 적은 옥(30%)이에요. 참가 50명 미만이면 옥이 줄고, 20명 미만이면 전설 조각이 없어요.</p><p class="rk-msg">' + TT('기간이 끝난 뒤 다음 접속 때 자동으로 받아요 (로그인 필요). 주간 1위는 이름 옆에 칭호가 7일 동안 붙어요.', 'Rewards arrive automatically on your next visit after the period ends (sign-in needed). Weekly #1 gets a 7-day title.') + '</p><div class="row"><div class="btn b" data-act="rkTab" data-v="' + rkTab + '">' + TT('랭킹으로', 'Back') + '</div></div>');
   }
   /* 전설 조각: 무과금도 꾸준히 하면 1막 안에 전설 하나 (약 15일 계산: 하루 임무 2 + 출석 7일째 20 + 새 장 첫 클리어 1 + 10·20장 이정표 20) */
   function msCheck() {
     S.msGot = S.msGot || {}; const got = [];
-    for (const m of [10, 20]) if ((S.chap || 1) > m && !S.msGot[m]) { S.msGot[m] = 1; S.lsh = (S.lsh || 0) + 20; got.push(ftL('ch10', { m }));   /* FT1-ms 10개 언어 */ }
+    for (const m of [10, 20]) if ((S.chap || 1) > m && !S.msGot[m]) { S.msGot[m] = 1; S.lsh = (S.lsh || 0) + 10; got.push(ftL('ch10', { m })); /*ECO1-ms*/   /* FT1-ms 10개 언어 */ }
     if (!S.msGot[30] && ((S.stars || {})[30] | 0) >= 2) { S.msGot[30] = 1; S.lbox = (S.lbox || 0) + 1; got.push(TT('1막 완주: 전설 장비 선택 상자 +1', 'Act 1 complete: Legendary gear chest +1')); }
     if (got.length) setTimeout(() => { try { ftToast(got.join('\n')); } catch (e) {} }, 1200); /* FT1-mst */
   }
-  function qShard() { if (QUESTS.every(q => (S.quests.got || {})[q.id]) && !S.quests.lsh) { S.quests.lsh = 1; S.lsh = (S.lsh || 0) + 2; setTimeout(() => toast(TT('오늘의 임무 모두 완료! 전설 조각 +2', 'All daily quests done! Legend shards +2')), 500); } }
-  function lshNote() { return '<p style="font-size:16px;color:#ffb04a">' + TT('확률 없이 전설을 얻는 길: 전설 조각 100개 = 전설 장비 선택 상자(부위 선택, 지금 진행 장의 장비 단계, 품질 85~100%). 조각은 오늘의 임무 모두 완료 2 · 7일 출석 7일째 20 · 새 장 첫 클리어 1 · 10장·20장 첫 클리어 20 · 영웅 이상 장비 분해(영웅 1, 전설 3, 유니크 5, 신화 8) · 랭킹 보상에서 얻어요. 1막(30장) 완주 때 전설 상자 1개 확정.', 'Guaranteed path: 100 Legend shards = Legendary gear chest (pick slot, current tier, quality 85-100%). Shards: all daily quests 2, attendance day 7: 20, new chapter first clear 1, Ch 10/20 first clear 20, salvaging Hero+ gear (1/3/5/8), ranking rewards. Clearing Act 1 (Ch 30) gives 1 chest.') + '</p>'; }
+  function qShard() { if (QUESTS.every(q => (S.quests.got || {})[q.id]) && !S.quests.lsh) { S.quests.lsh = 1; S.lsh = (S.lsh || 0) + 1; setTimeout(() => toast('오늘의 임무 모두 완료! 전설 조각 +1'), 500); /*ECO1-q*/ } }
+  function lshNote() { return '<p style="font-size:16px;color:#ffb04a">확률 없이 전설을 얻는 길: 전설 조각 150개 = 전설 장비 선택 상자(부위 선택, 지금 진행 장의 장비 단계, 품질 85~100%). 조각은 오늘의 임무 모두 완료 1 · 7일 출석 7일째 10 · 새 장 첫 클리어 2장에 1 · 10장·20장 첫 클리어 10 · 탐험 12층마다 1 · 영웅 이상 장비 분해(영웅 1, 전설 3, 유니크 5, 신화 8) · 상점 교환(옥 2,000 → 10, 2주에 1번) · 주간 랭킹 1위(참가 20명 이상) 5에서 얻어요. 1막(30장) 완주 때 전설 상자 1개 확정, 출석 2일째 전설 무기 1개 확정.</p>'; }   /*ECO1-lsh*/
   function lshHtml() {
     const n = S.lsh || 0, bx = S.lbox || 0;
-    return '<div class="sect stroke">' + TT('전설 조각', 'Legend shards') + ' <small>' + TT('100개 = 전설 장비 선택 상자', '100 = Legendary gear chest') + '</small></div><div class="lsh"><div class="lsh-ic"></div><div class="lsh-bar"><i style="width:' + Math.min(100, n) + '%"></i><b>' + n + ' / ' + LSH_NEED + '</b></div>' +
+    return '<div class="sect stroke">' + TT('전설 조각', 'Legend shards') + ' <small>' + '150개 = 전설 장비 선택 상자' + '</small></div><div class="lsh"><div class="lsh-ic"></div><div class="lsh-bar"><i style="width:' + Math.min(100, n * 100 / LSH_NEED) + '%"></i><b>' + n + ' / ' + LSH_NEED + '</b></div>' +
       (bx ? '<div class="lsh-btn open" data-act="lboxOpen">' + TT('상자 열기', 'Open') + ' ×' + bx + '</div>' : '<div class="lsh-btn' + (n >= LSH_NEED ? '' : ' dis') + '" data-act="lshEx">' + TT('교환', 'Exchange') + '</div>') + '<div class="lsh-q" data-act="lshHow">?</div></div>';
   }
   function lboxModal() {
@@ -2653,8 +2731,13 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'close': closeModal(); try { refresh(); } catch (e2) {} break;   /* 보상을 받고 닫으면 빨간 점·재화를 바로 다시 계산 */
       case 'pass': passModal(); break;
       case 'passGet': { xinit(); const row = v[0], i = +v.slice(1), lv = Math.floor(S.pass.xp / PASS_XP); if (lv <= i) break; if (row === 'f' && !S.pass.f[i]) { const [k, n] = passFree(i); give(k, n); S.pass.f[i] = 1; toast('패스 선물을 받았어요'); } else if (row === 'p' && S.pass.paid && !S.pass.p[i]) { const [k, n] = passPaid(i); give(k, n); S.pass.p[i] = 1; toast('황금 패스 선물을 받았어요'); } save(); try { refresh(); } catch (e2) {} passModal(); break; }
-      case 'passBuy': payModal('pass'); break;
+      case 'passBuy': payModal('pass2'); break; /*ECO1-passb*/
       case 'payBuy': payModal(v); break;
+      case 'mythBuy': mythModal(v); break;   /*ECO1-act*/
+      case 'mythPick': { const [k2, v2] = String(v).split(':'); S.mythPick = S.mythPick || {}; S.mythPick[k2] = v2; save(); mythModal(k2); break; }
+      case 'monGet': monClaim(false); break;
+      case 'hselPick': hselModal(v); break;
+      case 'hselGo': { const [k3, id3] = String(v).split(':'), key3 = k3 === 'M' ? 'hselM' : 'hsel', c3 = COMPS.find(c => c.id === id3); if (!c3 || (S[key3] || 0) < 10 || c3.g !== (k3 === 'M' ? 6 : 4) || !S.comps[id3]) break; S[key3] -= 10; S.comps[id3].sh += 10; save(); closeModal(); toast(c3.n + ' +10'); try { refresh(); } catch (e2) {} break; }
       case 'payGo': payGo(v); break;
       case 'ach': achModal(); break;
       case 'achGet': { xinit(); const a = ACH.find(x => x.id === v); if (!a || S.ach[a.id] || a.v() < a.need) break; S.ach[a.id] = 1; give(a.r[0], a.r[1]); save(); toast('업적 보상을 받았어요'); try { refresh(); } catch (e2) {} achModal(); break; }
@@ -2700,7 +2783,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'patrolGet': { const p = patrol(); S.gold += p.gold; S.stone += p.stone; S.jade += p.jade; const up = addExp(p.exp); S.patrolT = now(); closeModal(); toast('엽전 ' + fmt(p.gold) + ' 받았어요' + (up ? ' · 레벨 올라감!' : '')); refresh(); break; }
       case 'patrolFast': { if (S.torch < 5) { toast('횃불이 모자라요'); break; } S.torch -= 5; const c = Math.max(1, S.chap); S.gold += 480 * c; S.stone += 3; addExp(80 * c); closeModal(); toast('빠른 순찰: 엽전 ' + fmt(480 * c)); refresh(); break; }
       case 'att': attModal(); break;
-      case 'attGet': { const R = attModal.R, k = S.att % 7, [i, val] = R[k]; if (i === 'coin') S.gold += val; else if (i === 'jade') S.jade += val; else S.stone += val; S.att++; S.attDay = today(); if (k === 6) { S.lsh = (S.lsh || 0) + 20; setTimeout(() => toast(TT('전설 조각 +20', 'Legend shards +20')), 600); } closeModal(); toast(k + 1 + '일째 출석 보상을 받았어요'); refresh(); break; }
+      case 'attGet': { const R = attModal.R, k = S.att % 7, [i, val] = R[k]; if (i === 'coin') S.gold += val; else if (i === 'jade') S.jade += val; else S.stone += val; S.att++; S.attDay = today(); if (k === 6) { S.lsh = (S.lsh || 0) + 10; setTimeout(() => toast('전설 조각 +10'), 600); } if (S.att === 2 && !S.hook1) { S.hook1 = 1; ITEM_SRC = '출석 2일째 선물'; ITEM_CH = progCh(); const hw = mkItem('weapon', 4); ITEM_CH = 0; ITEM_SRC = ''; hw.q = 85; S.inv.push(hw); } save();   /*ECO1-att 7일째 조각 10, 첫 전설 출석 2일째 확정*/ closeModal(); toast(k + 1 + '일째 출석 보상을 받았어요'); refresh(); break; }
       case 'quest': questModal(); break;
       case 'achAll': { xinit(); const L = achReady(); for (const a of L) { S.ach[a.id] = 1; give(a.r[0], a.r[1]); } save(); toast('업적 보상 ' + L.length + '개를 받았어요'); try { refresh(); } catch (e2) {} achModal(); break; }
       case 'passAll': { xinit(); const L = passReady(); for (const k of L) { const i = +k.slice(1); if (k[0] === 'f') { const [a, b] = passFree(i); give(a, b); S.pass.f[i] = 1; } else { const [a, b] = passPaid(i); give(a, b); S.pass.p[i] = 1; } } save(); toast('패스 선물 ' + L.length + '개를 받았어요'); try { refresh(); } catch (e2) {} passModal(); break; }
@@ -2760,7 +2843,7 @@ if (window.IS_EN) document.title = 'K Zombi';
         for (const s of SLOTS) for (let g = 0; g < 7; g++) {
           if (g + 1 > maxG(progCh()) && g < 6) continue;   /* 승급도 그 장 문을 넘지 않음 */
           if (g < 4) { const keys = {}; for (const it of S.inv) if (it.slot === s.id && it.g === g && !it.sg && free(it)) { const k = (it.w || '') + (it.set || ''); (keys[k] = keys[k] || []).push(it); }
-            for (const k in keys) { const pool = keys[k]; while (pool.length >= 3) { const use = pool.splice(0, 3); S.inv = S.inv.filter(i => !use.includes(i)); const n = mkItem(s.id, g + 1, use[0].w); n.set = use[0].set || n.set; n.lv = Math.max(...use.map(u => u.lv)); S.inv.push(n); made++; } } }
+            for (const k in keys) { const pool = keys[k], mN = g === 3 ? 5 : 3; /*ECO1-merge 영웅→전설 5개*/ while (pool.length >= mN) { const use = pool.splice(0, mN); S.inv = S.inv.filter(i => !use.includes(i)); const n = mkItem(s.id, g + 1, use[0].w); n.set = use[0].set || n.set; n.lv = Math.max(...use.map(u => u.lv)); S.inv.push(n); made++; } } }
           else { let tgt; while ((tgt = S.inv.filter(i => i.slot === s.id && i.g === g && (g < 6 || (i.s || 0) < STAR_MAX(g))).sort((a, b) => (b.s || 0) - (a.s || 0) || b.lv - a.lv)[0])) { const fod = S.inv.filter(i => i !== tgt && i.slot === s.id && i.g === g && free(i) && !i.sg && (i.s || 0) === 0).slice(0, 2); if (fod.length < 2) break; S.inv = S.inv.filter(i => !fod.includes(i)); if ((tgt.s || 0) < STAR_MAX(g)) tgt.s = (tgt.s || 0) + 1; else { tgt.g = g + 1; tgt.s = 0; } made++; if (g === 6 && tgt.s >= STAR_MAX(6)) break; } }
         }
         ITEM_SRC = ''; refresh(); toast(made ? '승급 ' + made + '번 성공!' : '승급할 장비가 없어요'); break; }
@@ -2797,7 +2880,8 @@ if (window.IS_EN) document.title = 'K Zombi';
         else if (v === 'stone20') { if (S.jade < 80) { toast('옥이 부족해요'); break; } S.jade -= 80; S.stone += 20; toast('신력석 20'); }
         else if (v === 'torch30') { if (S.jade < 40) { toast('옥이 부족해요'); break; } S.jade -= 40; S.torch = Math.min(99, S.torch + 30); toast('횃불 30'); closeModal(); }
         else if (v === 'starterPk') { starterModal(); break; }
-        else if (v === 'jade300' || v === 'jade1k') { payModal(v); break; }   /* 유료 상품: 결제가 붙기 전에는 지급하지 않는다 */
+        else if (/^j\d+$/.test(v) || v === 'jade300' || v === 'jade1k') { payModal(v); break; }   /*ECO1-buy*/
+        else if (v === 'lsh10') { if (S.lshShop === LSH_WK()) { toast('이번 2주 교환은 이미 했어요'); break; } if (S.jade < 2000) { toast('옥이 부족해요'); break; } S.jade -= 2000; S.lshShop = LSH_WK(); S.lsh = (S.lsh || 0) + 10; save(); toast('전설 조각 +10'); }   /* 유료 상품: 결제가 붙기 전에는 지급하지 않는다 */
         refresh(); if ($('#s-map').classList.contains('on')) renderMap(); break;
       }
       case 'prob': probModal(v); break;
