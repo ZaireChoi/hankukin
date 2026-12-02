@@ -6,9 +6,9 @@
    - 같은 구매를 다시 확인하면(이미 소모됨) again:true 와 같은 주문번호를 돌려준다. */
 const PKG = 'com.hankukin.ascend';
 const PRODUCTS = {
-  asc_phoenix: ['phoenix', 1000], asc_gem100: ['gem100', 1000], asc_starter: ['starter', 3900], asc_drone: ['drone', 990],
-  asc_skin_m_striker: ['skin_m_striker', 990], asc_skin_m_samurai: ['skin_m_samurai', 990], asc_skin_m_artillery: ['skin_m_artillery', 990],
-  asc_skin_m_sky: ['skin_m_sky', 990], asc_skin_m_origin: ['skin_m_origin', 990]
+  asc_phoenix: ['phoenix', 1000], asc_gem100: ['gem100', 1000], asc_starter: ['starter', 3900], asc_drone: ['drone', 1000],
+  asc_skin_m_striker: ['skin_m_striker', 1000], asc_skin_m_samurai: ['skin_m_samurai', 1000], asc_skin_m_artillery: ['skin_m_artillery', 1000],
+  asc_skin_m_sky: ['skin_m_sky', 1000], asc_skin_m_origin: ['skin_m_origin', 1000]
 };
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const enc = s => new TextEncoder().encode(s);
