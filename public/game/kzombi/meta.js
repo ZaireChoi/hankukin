@@ -1383,14 +1383,140 @@ if (window.IS_EN) document.title = 'K Zombi';
       grant(kk, r.reward);
     })();
   }
-  function settingsModal() {
-    modal('<h3 class="stroke">설정</h3>' + accountBox() + (window.JZLANGS && window.JZsetLang ? '<div class="row" style="align-items:center;gap:10px;padding:0 6px"><span style="min-width:96px;font-size:15px">' + (window.IS_EN ? 'Language' : '언어') + '</span><select class="hkaccLang" dir="auto" onchange="if(this.value!==window.JZL)JZsetLang(this.value)" style="flex:1;font-size:16px;padding:6px;border-radius:10px">' + window.JZLANGS.map(o => '<option value="' + o[0] + '"' + (o[0] === window.JZL ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' : '') + /* UG1-lang 설정에서 언어 바꾸기(이름은 번역 안 함: hkacc) */ (window.KZFB ? '<div class="row"><div class="btn p" onclick="KZFB()">' + (window.IS_EN ? 'Send feedback' : '의견 보내기') + '</div></div>' : '') + /* KZRUN1-fb */ (window.KZQ ? '<div class="row" style="align-items:center;gap:10px;padding:0 6px"><span style="min-width:96px;font-size:15px">' + (window.IS_EN ? 'Graphics' : '화질') + '</span><select onchange="KZQ.set(this.value)" style="flex:1;font-size:16px;padding:6px;border-radius:10px">' + [['high', '높음', 'High'], ['mid', '보통', 'Medium'], ['low', '낮음(빠름)', 'Low (fast)']].map(o => '<option value="' + o[0] + '"' + (KZQ.lv === o[0] ? ' selected' : '') + '>' + (window.IS_EN ? o[2] : o[1]) + '</option>').join('') + '</select></div>' : '') +  '<div class="row"><div class="btn ' + (S.music ? 'g' : 'b') + '" data-act="toggleMusic">' + ic(S.music ? 'note' : 'noteOff').replace('class="ic ', 'style="width:40px;height:40px" class="ic ') + (S.music ? '음악 켬' : '음악 끔') + '</div></div>' + (function () { let off = false; try { off = localStorage.getItem('kz_cutin_off') === '1'; } catch (e) {} return '<div class="row"><div class="btn ' + (off ? 'b' : 'g') + '" data-act="toggleCutin">' + (window.IS_EN ? (off ? 'Hero cut-in: OFF' : 'Hero cut-in: ON') : (off ? '영웅 컷인 끔' : '영웅 컷인 켬')) + '</div></div>'; })() +
-      (function () { const gv = k => { const v = parseFloat(localStorage.getItem(k)); return isNaN(v) ? 1 : v; }; const row = (lb, k, fn) => '<div class="row" style="align-items:center;gap:10px;padding:0 6px"><span style="min-width:96px;font-size:15px">' + (window.IS_EN ? (k === 'kz_bgmv' ? 'Music volume' : 'Sound volume') : lb) + '</span><input type="range" min="0" max="1" step="0.05" value="' + gv(k) + '" style="flex:1;accent-color:#ffd36b" oninput="' + fn + '(this.value)"></div>'; return row('음악 음량', 'kz_bgmv', 'KZVOLM') + row('효과음 음량', 'kz_sfxv', 'KZVOLS'); })() +   /* 음악·효과음 음량 따로(11-27) */
-      (function () { const T = { ko: ['화면 흔들림', '보통', '약하게', '끄기'], en: ['Screen shake', 'Normal', 'Weak', 'Off'], zh: ['屏幕震动', '正常', '减弱', '关闭'], 'zh-TW': ['畫面震動', '正常', '減弱', '關閉'], ja: ['画面の揺れ', '標準', '弱め', 'オフ'], vi: ['Rung màn hình', 'Bình thường', 'Nhẹ', 'Tắt'], fr: ["Tremblement d'écran", 'Normal', 'Faible', 'Désactivé'], es: ['Temblor de pantalla', 'Normal', 'Suave', 'Desactivado'], pt: ['Tremor da tela', 'Normal', 'Fraco', 'Desligado'], id: ['Guncangan layar', 'Normal', 'Lemah', 'Mati'], th: ['หน้าจอสั่น', 'ปกติ', 'เบา', 'ปิด'], ar: ['اهتزاز الشاشة', 'عادي', 'خفيف', 'إيقاف'] }, t = T[window.JZL || 'ko'] || T.en; let cur = '1'; try { cur = localStorage.getItem('kz_shake') || '1'; } catch (e) {} return '<div class="row" style="align-items:center;gap:10px;padding:0 6px"><span style="min-width:96px;font-size:15px">' + t[0] + '</span><select onchange="try{localStorage.setItem(&quot;kz_shake&quot;,this.value)}catch(e){};window.KZSHK&amp;&amp;KZSHK(this.value)" style="flex:1;font-size:16px;padding:6px;border-radius:10px">' + [['1', t[1]], ['0.5', t[2]], ['0', t[3]]].map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>'; })() +   /* FEEL1-shake 설정: 화면 흔들림 보통/약하게/끄기(멀미 배려, 12개 언어) */
-      '<div class="row"><div class="btn ' + (localStorage.getItem('kz_vib') === '0' ? 'b' : 'g') + '" data-act="toggleVib">' + (localStorage.getItem('kz_vib') === '0' ? '진동 끔' : '진동 켬') + '</div></div>' +
-      '<div class="row"><div class="btn p" data-act="coupon">쿠폰 입력</div><div class="btn b" data-act="runlog">판 기록</div></div>' + '<div class="row"><div class="btn g" data-act="opening">' + (window.IS_EN ? 'Replay opening' : '오프닝 다시 보기') + '</div></div>' +
-      '<p style="text-align:center;margin-top:20px">저장은 이 기기에 자동으로 돼요.</p><div class="row"><div class="btn r" data-act="reset">처음부터 다시</div>' + (kzAppMode() ? '<div class="btn g" data-act="exitApp">게임 종료</div>' : '') /*SM1-exitbtn 앱에서만*/ + '</div>');
+  /* SET1-modal 설정 창: 어두운 단색 판·묶음 머리글·한 줄 '이름 ··· 값'·강조색 금색 하나·머리 고정. 글자는 12개 언어 직접(번역층은 hkacc 클래스로 건너뜀).
+     항목·동작은 예전 그대로: UG1-lang 언어, KZRUN1-fb 의견 보내기, FEEL1-shake 화면 흔들림, SM1-exitbtn 게임 종료(앱에서만), 음악·효과음 음량(11-27) */
+  const XS_LI = { ko: 0, en: 1, zh: 2, 'zh-TW': 3, ja: 4, vi: 5, fr: 6, es: 7, pt: 8, id: 9, th: 10, ar: 11 };
+  const XS_T = {
+    title: ['설정', 'Settings', '设置', '設定', '設定', 'Cài đặt', 'Paramètres', 'Ajustes', 'Configurações', 'Pengaturan', 'การตั้งค่า', 'الإعدادات'],
+    sound: ['소리', 'Sound', '声音', '聲音', 'サウンド', 'Âm thanh', 'Son', 'Sonido', 'Som', 'Suara', 'เสียง', 'الصوت'],
+    music: ['음악', 'Music', '音乐', '音樂', '音楽', 'Nhạc', 'Musique', 'Música', 'Música', 'Musik', 'เพลง', 'الموسيقى'],
+    sfx: ['효과음', 'Sound effects', '音效', '音效', '効果音', 'Hiệu ứng âm thanh', 'Effets sonores', 'Efectos de sonido', 'Efeitos sonoros', 'Efek suara', 'เอฟเฟกต์เสียง', 'المؤثرات الصوتية'],
+    vib: ['진동', 'Vibration', '振动', '震動', '振動', 'Rung', 'Vibration', 'Vibración', 'Vibração', 'Getaran', 'การสั่น', 'الاهتزاز'],
+    disp: ['화면·조작', 'Display & controls', '画面与操作', '畫面與操作', '画面・操作', 'Màn hình & điều khiển', 'Affichage et commandes', 'Pantalla y controles', 'Tela e controles', 'Layar & kontrol', 'หน้าจอและการควบคุม', 'الشاشة والتحكم'],
+    gfx: ['화질', 'Graphics', '画质', '畫質', '画質', 'Đồ họa', 'Graphismes', 'Gráficos', 'Gráficos', 'Grafis', 'กราฟิก', 'الرسومات'],
+    gH: ['높음', 'High', '高', '高', '高', 'Cao', 'Élevée', 'Alta', 'Alta', 'Tinggi', 'สูง', 'عالية'],
+    gM: ['보통', 'Medium', '中', '中', '中', 'Trung bình', 'Moyenne', 'Media', 'Média', 'Sedang', 'กลาง', 'متوسطة'],
+    gL: ['낮음(빠름)', 'Low (fast)', '低（流畅）', '低（流暢）', '低（軽い）', 'Thấp (nhanh)', 'Basse (rapide)', 'Baja (rápida)', 'Baixa (rápida)', 'Rendah (cepat)', 'ต่ำ (เร็ว)', 'منخفضة (أسرع)'],
+    shake: ['화면 흔들림', 'Screen shake', '屏幕震动', '畫面震動', '画面の揺れ', 'Rung màn hình', "Tremblement d'écran", 'Temblor de pantalla', 'Tremor da tela', 'Guncangan layar', 'หน้าจอสั่น', 'اهتزاز الشاشة'],
+    sN: ['보통', 'Normal', '正常', '正常', '標準', 'Bình thường', 'Normal', 'Normal', 'Normal', 'Normal', 'ปกติ', 'عادي'],
+    sW: ['약하게', 'Weak', '减弱', '減弱', '弱め', 'Nhẹ', 'Faible', 'Suave', 'Fraco', 'Lemah', 'เบา', 'خفيف'],
+    sO: ['끄기', 'Off', '关闭', '關閉', 'オフ', 'Tắt', 'Désactivé', 'Desactivado', 'Desligado', 'Mati', 'ปิด', 'إيقاف'],
+    cutin: ['영웅 컷인', 'Hero cut-in', '英雄特写', '英雄特寫', 'ヒーローカットイン', 'Cảnh cắt anh hùng', 'Cinématique de héros', 'Escena de héroe', 'Cena de herói', 'Cut-in pahlawan', 'คัตอินฮีโร่', 'لقطة البطل'],
+    lang: ['언어', 'Language', '语言', '語言', '言語', 'Ngôn ngữ', 'Langue', 'Idioma', 'Idioma', 'Bahasa', 'ภาษา', 'اللغة'],
+    acct: ['계정', 'Account', '账号', '帳號', 'アカウント', 'Tài khoản', 'Compte', 'Cuenta', 'Conta', 'Akun', 'บัญชี', 'الحساب'],
+    guest: ['로그인 안 함', 'Not signed in', '未登录', '未登入', '未ログイン', 'Chưa đăng nhập', 'Non connecté', 'Sin iniciar sesión', 'Não conectado', 'Belum masuk', 'ยังไม่ได้เข้าสู่ระบบ', 'لم يتم تسجيل الدخول'],
+    local: ['이 기기에 저장 중', 'Saved on this device', '保存在本设备', '儲存在本裝置', 'この端末に保存中', 'Lưu trên thiết bị này', 'Enregistré sur cet appareil', 'Guardado en este dispositivo', 'Salvo neste dispositivo', 'Tersimpan di perangkat ini', 'บันทึกในอุปกรณ์นี้', 'محفوظ على هذا الجهاز'],
+    offHint: ['hankuk-in.com 에서 로그인할 수 있어요', 'Sign in at hankuk-in.com', '可在 hankuk-in.com 登录', '可在 hankuk-in.com 登入', 'hankuk-in.com でログインできます', 'Đăng nhập tại hankuk-in.com', 'Connexion sur hankuk-in.com', 'Inicia sesión en hankuk-in.com', 'Entre em hankuk-in.com', 'Masuk di hankuk-in.com', 'เข้าสู่ระบบที่ hankuk-in.com', 'سجّل الدخول عبر hankuk-in.com'],
+    synced: ['계정에 저장 중', 'Saved to your account', '已保存到账号', '已儲存到帳號', 'アカウントに保存中', 'Đã lưu vào tài khoản', 'Enregistré sur le compte', 'Guardado en la cuenta', 'Salvo na conta', 'Tersimpan di akun', 'บันทึกในบัญชี', 'محفوظ في الحساب'],
+    google: ['구글 로그인', 'Google', 'Google 登录', 'Google 登入', 'Google', 'Google', 'Google', 'Google', 'Google', 'Google', 'Google', 'Google'],
+    email: ['이메일', 'Email', '邮箱', '電子郵件', 'メール', 'Email', 'E-mail', 'Correo', 'E-mail', 'Email', 'อีเมล', 'البريد'],
+    saveNow: ['기록 맞추기', 'Sync now', '立即同步', '立即同步', '今すぐ同期', 'Đồng bộ', 'Synchroniser', 'Sincronizar', 'Sincronizar', 'Sinkronkan', 'ซิงค์ตอนนี้', 'مزامنة الآن'],
+    logout: ['로그아웃', 'Sign out', '退出登录', '登出', 'ログアウト', 'Đăng xuất', 'Déconnexion', 'Cerrar sesión', 'Sair', 'Keluar', 'ออกจากระบบ', 'تسجيل الخروج'],
+    support: ['정보·지원', 'Info & support', '信息与支持', '資訊與支援', '情報・サポート', 'Thông tin & hỗ trợ', 'Infos et assistance', 'Información y soporte', 'Informações e suporte', 'Info & dukungan', 'ข้อมูลและการสนับสนุน', 'المعلومات والدعم'],
+    coupon: ['쿠폰 입력', 'Enter coupon', '输入兑换码', '輸入兌換碼', 'クーポン入力', 'Nhập mã quà', 'Saisir un code', 'Canjear cupón', 'Resgatar cupom', 'Masukkan kupon', 'ใส่คูปอง', 'إدخال قسيمة'],
+    fb: ['의견 보내기', 'Send feedback', '发送反馈', '傳送意見', 'ご意見を送る', 'Gửi góp ý', 'Envoyer un avis', 'Enviar comentarios', 'Enviar feedback', 'Kirim masukan', 'ส่งความคิดเห็น', 'إرسال ملاحظات'],
+    runlog: ['판 기록', 'Run log', '对局记录', '對局紀錄', 'プレイ記録', 'Nhật ký trận', 'Historique des parties', 'Registro de partidas', 'Histórico de partidas', 'Riwayat main', 'บันทึกการเล่น', 'سجل الجولات'],
+    opening: ['오프닝 다시 보기', 'Replay opening', '重看开场', '重看開場', 'オープニング再生', 'Xem lại mở đầu', "Revoir l'intro", 'Ver la introducción', 'Rever a abertura', 'Putar ulang pembuka', 'ดูฉากเปิดอีกครั้ง', 'إعادة المقدمة'],
+    terms: ['유료 상품 안내·환불', 'Purchases & refunds', '付费商品与退款', '付費商品與退款', '有料商品・返金', 'Mua hàng & hoàn tiền', 'Achats et remboursements', 'Compras y reembolsos', 'Compras e reembolsos', 'Pembelian & pengembalian dana', 'การซื้อและการคืนเงิน', 'المشتريات والاسترداد'],
+    privacy: ['개인정보 처리방침', 'Privacy policy', '隐私政策', '隱私權政策', 'プライバシーポリシー', 'Chính sách quyền riêng tư', 'Confidentialité', 'Privacidad', 'Privacidade', 'Kebijakan privasi', 'นโยบายความเป็นส่วนตัว', 'سياسة الخصوصية'],
+    ver: ['버전', 'Version', '版本', '版本', 'バージョン', 'Phiên bản', 'Version', 'Versión', 'Versão', 'Versi', 'เวอร์ชัน', 'الإصدار'],
+    reset: ['처음부터 다시', 'Start over', '从头开始', '從頭開始', '最初からやり直す', 'Chơi lại từ đầu', 'Recommencer', 'Empezar de nuevo', 'Recomeçar', 'Mulai dari awal', 'เริ่มใหม่ตั้งแต่ต้น', 'البدء من جديد'],
+    exit: ['게임 종료', 'Quit game', '退出游戏', '退出遊戲', 'ゲーム終了', 'Thoát game', 'Quitter le jeu', 'Salir del juego', 'Sair do jogo', 'Keluar game', 'ออกจากเกม', 'الخروج من اللعبة']
+  };
+  const xsT = k => { const a = XS_T[k] || [k]; const i = XS_LI[window.JZL || 'ko']; return a[i == null ? 1 : i] || a[1] || a[0]; };
+  const xsE = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+  const XS_CHK = '<svg class="xs-ch" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  function xsCss() {   /* SET1-css 설정 창 전용(.xset 안에서만) */
+    if (document.getElementById('xsetCss')) return;
+    const st = document.createElement('style'); st.id = 'xsetCss';
+    st.textContent = '.mbox.xset{width:600px;max-height:1010px;padding:0!important;display:flex;flex-direction:column;overflow:hidden;background:#161a23!important;border:2px solid #2f3544!important;border-radius:22px!important;box-shadow:0 18px 44px rgba(0,0,0,.6)!important;font-weight:600;letter-spacing:-.2px;color:#e5e8ef}' +
+      '.mbox.xset.xs-re,.modal.xs-re{animation:none!important}' +
+      '.xset .xs-hd{flex:0 0 auto;position:relative;height:80px;display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid #272d3a;padding:0 84px}' +
+      '.xset .xs-hd h3{margin:0;font-size:29px;font-weight:800;color:#f1f3f7;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.xset .xs-bk{position:absolute;left:12px;top:12px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;color:#9aa2b3;cursor:pointer;border-radius:12px;transform:scaleX(-1)}' +
+      '.mbox.xset>.x{right:12px!important;top:12px!important;left:auto!important;width:56px!important;height:56px!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:12px!important;color:#9aa2b3!important;font-size:28px!important;font-weight:400!important;text-shadow:none!important;filter:none!important}' +
+      '.mbox.xset>.x:active,.xset .xs-bk:active{background:rgba(255,255,255,.06)!important;transform:none}' +
+      '.xset .xs-bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 28px 22px;scrollbar-width:thin;scrollbar-color:#3a4150 transparent}' +
+      '.xset .xs-h{margin:16px 0 2px;font-size:16px;font-weight:700;color:#7d8699;letter-spacing:.2px}' +
+      '.xset .xs-r{display:flex;align-items:center;gap:16px;min-height:58px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.065);font-size:21px;color:#e5e8ef}' +
+      '.xset .xs-r.xs-a{cursor:pointer}.xset .xs-r.xs-a:active{background:rgba(255,255,255,.04)}' +
+      '.xset .xs-l{flex:1 1 auto;min-width:0;line-height:1.2;overflow-wrap:anywhere}' +
+      '.xset .xs-l small{display:block;margin-top:3px;font-size:15px;font-weight:500;color:#8b93a5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.xset .xs-v{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:14px;color:#9ba3b4;font-size:19px}' +
+      '.xset .xs-v>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.xset .xs-ch{flex:0 0 auto;color:#6c7486}' +
+      '.xset input[type=range]{width:190px;height:30px;margin:0;accent-color:#e2b64e;background:none}' +
+      '.xset input[type=range].dim{opacity:.35}' +
+      '.xset select{height:46px;min-width:150px;max-width:250px;padding:0 38px 0 14px;font:inherit;font-size:18px;font-weight:600;color:#e5e8ef;background:#1e2330 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238b93a5%27 stroke-width=%272.4%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 12px center/18px;border:1px solid #363d4e;border-radius:10px;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}' +
+      '.xset select option{background:#1e2330;color:#e5e8ef}' +
+      '.xset .xs-sw{position:relative;flex:0 0 auto;width:62px;height:34px;border-radius:17px;background:#353b49;cursor:pointer;transition:background .15s}' +
+      '.xset .xs-sw i{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#aeb4c2;transition:left .15s,background .15s}' +
+      '.xset .xs-sw.on{background:#e2b64e}.xset .xs-sw.on i{left:32px;background:#fff}' +
+      '.xset .xs-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border:1px solid #3a4253;border-radius:12px;background:#1e2330;color:#e5e8ef;font-size:18px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;line-height:1.1;min-width:0}' +
+      '.xset .xs-b:active{background:#262c3b}.xset .xs-b.dg{color:#ff7d73}' +
+      '.xset .xs-b .gi{display:inline-block;width:20px;height:20px;border-radius:50%;flex:0 0 auto;background:conic-gradient(from -45deg,#c9ced9 0 100%);-webkit-mask:radial-gradient(circle,transparent 38%,#000 40%);mask:radial-gradient(circle,transparent 38%,#000 40%)}' +
+      '.xset .xacc.xs-acc{padding:0;margin:0;text-align:start;background:none;border:0;box-shadow:none}.xset .xs-acc .xs-v{flex:0 0 auto;gap:8px}.xset .xs-sp{flex:0 0 62px}' +
+      '.xset .xs-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.xset .xs-g .xs-b{height:54px;white-space:normal;padding:0 10px}' +
+      '.xset .xs-lk{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:16px}.xset .xs-lk a{color:#8b93a5;text-decoration:underline;text-underline-offset:3px}' +
+      '.xset .xs-dz{display:flex;gap:10px;margin-top:18px}.xset .xs-dz .xs-b{flex:1;height:52px;white-space:normal}' +
+      '.xset .xs-ft{margin-top:12px;text-align:center;font-size:14px;color:#646c7d;direction:ltr}' +
+      '.xset .xs-lg{display:flex;align-items:center;gap:12px;min-height:58px;padding:0 6px;border-bottom:1px solid rgba(255,255,255,.065);font-size:20px;cursor:pointer;color:#e5e8ef}' +
+      '.xset .xs-lg.cur{color:#e2b64e}.xset .xs-lg span{flex:1}.xset .xs-lg b{font-weight:700;color:#e2b64e}' +
+      '.xset[dir=rtl]>.x{right:auto!important;left:12px!important}.xset[dir=rtl] .xs-bk{left:auto;right:12px;transform:none}.xset[dir=rtl] .xs-ch{transform:scaleX(-1)}' +
+      '.xset[dir=rtl] select{padding:0 14px 0 38px;background-position:left 12px center}' +
+      '.xset[dir=rtl] .xs-sw i{left:auto;right:4px;transition:right .15s,background .15s}.xset[dir=rtl] .xs-sw.on i{right:32px}' +
+      '.xset[dir=rtl] .xs-r,.xset[dir=rtl] .xs-h,.xset[dir=rtl] .xs-l{text-align:right}';
+    document.head.appendChild(st);
   }
+  function xsOpen(html) {   /* 다시 그릴 때(토글) 튀는 모양 없이·스크롤 자리 그대로 */
+    const o = $('#mdl .mbox.xset', root), bd0 = o && o.querySelector('.xs-bd'), sc = bd0 ? bd0.scrollTop : 0;
+    xsCss(); modal(html, 'xset hkaccXs');
+    const m = $('#mdl', root), bx = m && m.querySelector('.mbox'); if (!bx) return;
+    if ((window.JZL || 'ko') === 'ar') bx.setAttribute('dir', 'rtl');
+    if (o) { m.classList.add('xs-re'); bx.classList.add('xs-re'); const bd = bx.querySelector('.xs-bd'); if (bd) bd.scrollTop = sc; }
+  }
+  function settingsModal() {
+    const t = xsT, sw = (on, act) => '<div class="xs-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" data-act="' + act + '"><i></i></div>';
+    const row = (lb, v, x) => '<div class="xs-r' + (x || '') + '"><div class="xs-l">' + lb + '</div><div class="xs-v">' + v + '</div></div>';
+    const gv = k => { let v = NaN; try { v = parseFloat(localStorage.getItem(k)); } catch (e) {} return isNaN(v) ? 1 : v; };
+    const rng = (k, fn, dim) => '<input type="range" min="0" max="1" step="0.05" value="' + gv(k) + '"' + (dim ? ' class="dim"' : '') + ' oninput="' + fn + '(this.value)">';
+    let vibOff = false, cutOff = false, shk = '1'; try { vibOff = localStorage.getItem('kz_vib') === '0'; cutOff = localStorage.getItem('kz_cutin_off') === '1'; shk = localStorage.getItem('kz_shake') || '1'; } catch (e) {}
+    let h = '<div class="xs-hd"><h3>' + t('title') + '</h3></div><div class="xs-bd">';
+    /* 소리 */
+    h += '<div class="xs-h">' + t('sound') + '</div>' +
+      row(t('music'), rng('kz_bgmv', 'KZVOLM', !S.music) + sw(S.music, 'toggleMusic')) +
+      row(t('sfx'), rng('kz_sfxv', 'KZVOLS') + '<span class="xs-sp"></span>') +
+      row(t('vib'), sw(!vibOff, 'toggleVib'));
+    /* 화면·조작 */
+    h += '<div class="xs-h">' + t('disp') + '</div>';
+    if (window.KZQ) h += row(t('gfx'), '<select onchange="KZQ.set(this.value)">' + [['high', 'gH'], ['mid', 'gM'], ['low', 'gL']].map(o => '<option value="' + o[0] + '"' + (KZQ.lv === o[0] ? ' selected' : '') + '>' + t(o[1]) + '</option>').join('') + '</select>');
+    h += row(t('shake'), '<select onchange="try{localStorage.setItem(\'kz_shake\',this.value)}catch(e){};window.KZSHK&amp;&amp;KZSHK(this.value)">' + [['1', 'sN'], ['0.5', 'sW'], ['0', 'sO']].map(o => '<option value="' + o[0] + '"' + (o[0] === shk ? ' selected' : '') + '>' + t(o[1]) + '</option>').join('') + '</select>') +
+      row(t('cutin'), sw(!cutOff, 'toggleCutin'));
+    /* 언어 */
+    if (window.JZLANGS && window.JZsetLang) { const cur = (window.JZLANGS.find(o => o[0] === window.JZL) || ['', ''])[1];
+      h += '<div class="xs-h">' + t('lang') + '</div><div class="xs-r xs-a" onclick="KZSETL()"><div class="xs-l">' + t('lang') + '</div><div class="xs-v"><span dir="auto">' + xsE(cur) + '</span>' + XS_CHK + '</div></div>'; }
+    /* 계정 (watchAcc 가 .xacc 를 보고 로그인 바뀌면 다시 그림) */
+    { const u = accUser(); let a;
+      if (!accOnline()) a = row(t('local') + '<small>' + t('offHint') + '</small>', '');
+      else if (u) a = row(xsE(accName()) + '<small>' + xsE(u.email || t('synced')) + '</small>', '<div class="xs-b" data-act="accSave">' + t('saveNow') + '</div><div class="xs-b" data-act="accOut">' + t('logout') + '</div>');
+      else a = row(t('guest') + '<small>' + t('local') + '</small>', '<div class="xs-b" data-act="gLogin"><i class="gi"></i>' + t('google') + '</div><div class="xs-b" data-act="eLogin">' + t('email') + '</div>');
+      h += '<div class="xs-h">' + t('acct') + '</div><div class="xacc xs-acc">' + a + '</div>'; }
+    /* 정보·지원 */
+    h += '<div class="xs-h">' + t('support') + '</div><div class="xs-g">' +
+      '<div class="xs-b" data-act="coupon">' + t('coupon') + '</div>' +
+      (window.KZFB ? '<div class="xs-b" onclick="KZFB()">' + t('fb') + '</div>' : '') +
+      '<div class="xs-b" data-act="runlog">' + t('runlog') + '</div>' +
+      '<div class="xs-b" data-act="opening">' + t('opening') + '</div></div>' +
+      '<div class="xs-lk"><a href="pay/terms.html" target="_blank" rel="noopener">' + t('terms') + '</a><a href="privacy.html" target="_blank" rel="noopener">' + t('privacy') + '</a></div>' +
+      '<div class="xs-dz"><div class="xs-b dg" data-act="reset">' + t('reset') + '</div>' + (kzAppMode() ? '<div class="xs-b dg" data-act="exitApp">' + t('exit') + '</div>' : '') + '</div>';
+    { let v = ''; try { const sc = document.querySelector('script[src*="meta.js"]'), m = sc && /[?&]v=([^&#]+)/.exec(sc.src); v = m ? m[1] : ''; } catch (e) {} h += '<div class="xs-ft">' + t('ver') + ' ' + xsE(v || '-') + '</div>'; }
+    xsOpen(h + '</div>');
+  }
+  window.KZSETL = function () {   /* SET1-lang 언어 목록(12개). 고르면 JZsetLang(다시 불러옴) */
+    const L = window.JZLANGS || [];
+    xsOpen('<div class="xs-hd"><div class="xs-bk" data-act="settings">' + XS_CHK + '</div><h3>' + xsT('lang') + '</h3></div><div class="xs-bd">' +
+      L.map(o => '<div class="xs-lg' + (o[0] === window.JZL ? ' cur' : '') + '" lang="' + o[0] + '" onclick="' + (o[0] === window.JZL ? 'KZSETL()' : 'JZsetLang(\'' + o[0] + '\')') + '"><span dir="auto">' + xsE(o[1]) + '</span>' + (o[0] === window.JZL ? '<b>✓</b>' : '') + '</div>').join('') + '</div>');
+  };
 
 
   /* ---------------- 판 기록 (재미 점검용) ----------------
