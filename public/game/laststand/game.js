@@ -1208,7 +1208,9 @@ addEventListener('pointermove', (e) => {
 });
 const stickEnd = (e) => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; stickEl.classList.add('hide'); } };
 addEventListener('pointerup', stickEnd); addEventListener('pointercancel', stickEnd);
-const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+// v81: 손가락 두 개(이동 스틱 + 기술 버튼)일 때 일부 안드로이드 브라우저·앱 내 웹뷰가 둘째 손가락의 pointerdown을 보내지 않는다. 터치 이벤트로도 받고, 같은 누름은 한 번만 센다.
+const tap = (el, fn) => { if (!el) return; let last = 0; const go = (e) => { e.preventDefault(); e.stopPropagation(); const n = performance.now(); if (n - last < 120) return; last = n; fn(); };
+  el.addEventListener('pointerdown', go); el.addEventListener('touchstart', go, { passive: false }); };
 tap($('#bDash'), () => (inp.dash = true)); tap($('#bAuto'), () => (inp.auto = true)); tap($('#bElem'), () => (inp.elem = true)); tap($('#bFly'), () => (inp.fly = true)); tap($('#bUlt'), () => (inp.ult = true)); tap($('#bPause'), () => togglePause()); tap($('#bSkMode'), () => toggleSkMode());
 function drawSkMode() { const b = $('#bSkMode'); if (!b) return; b.innerHTML = save.skMan ? '<i>●</i>수동' : '<i>●</i>자동'; b.classList.toggle('man', !!save.skMan); $('#hud').classList.toggle('skman', !!save.skMan); b.title = save.skMan ? '수동: E·R 스킬을 버튼으로만 씁니다 (T)' : '자동: 적이 가까우면 E·R 스킬을 스스로 씁니다 (T)'; }
 function toggleSkMode() { save.skMan = !save.skMan; persist(); drawSkMode(); banner(save.skMan ? '스킬 수동 · 버튼을 눌러야 씁니다' : '스킬 자동 · 적이 가까우면 스스로 씁니다', 1500); if (gate('skm', 100)) tone(save.skMan ? 520 : 780, save.skMan ? 380 : 1040, .1, 'triangle', .05); }
