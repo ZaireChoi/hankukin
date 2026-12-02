@@ -227,13 +227,13 @@ jade=100</textarea></div>
   </div>
   <div class="card"><h3>시즌 (4주)</h3>
     <div class="row" style="flex-wrap:wrap;gap:8px"><label>시즌 번호 <input id="ssNo" type="number" min="1" style="width:70px"></label><label>시작 <input type="datetime-local" id="ssS"></label><label>끝 <input type="datetime-local" id="ssE"></label><label>보상 옥(1위/2~3위/4~10위/11~100위) <input id="ssRw" value="1000,600,300,100" style="width:150px"></label></div>
-    <div class="row" style="gap:8px;margin-top:8px"><button id="ssSave">시즌 설정 저장</button><button id="ssClose" class="danger">시즌 마감(순위 계산·보상 확정)</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button id="ssSave">시즌 설정 저장</button><button id="ssClose" class="danger">시즌 마감(순위 계산·보상 확정)</button><button id="ssDel" class="ghost">이 번호 시즌 결과 지우기(시험용)</button><!--FIN2-ssdel--></div>
     <p class="sub">시즌 마감: 시즌 기간의 주간 처치 랭킹(kzombi-주) 점수를 계정마다 더해 상위 100명에게 칭호(패왕·명장·용사·수호자)와 옥을 정해요. 이용자는 다음 로비 진입 때 로그인 상태면 자동으로 받아요(계정당 1번). 한 번 마감한 시즌은 다시 계산하지 않아요.</p>
     <div id="ssRes" class="sub"></div>
   </div>
   <div class="card"><h3>쿠폰 만들기</h3>
     <div class="row" style="flex-wrap:wrap;gap:8px"><input id="cpCode" placeholder="코드(영문·숫자 4~32자)" style="width:220px"><label>옥 <input id="cpJade" type="number" min="0" max="100000" value="300" style="width:100px"></label><label>기한 <input type="datetime-local" id="cpU"></label><label><input type="checkbox" id="cpRep"> 여러 번</label><label><input type="checkbox" id="cpAdm"> 관리자만</label></div>
-    <div class="row" style="gap:8px;margin-top:8px"><button id="cpAdd">쿠폰 만들기</button><button id="cpOff" class="ghost">이 코드 끄기</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button id="cpAdd">쿠폰 만들기</button><button id="cpOff" class="ghost">이 코드 끄기</button><button id="cpDel" class="ghost">이 코드 지우기(시험용)</button><!--FIN2-cpdel--></div>
     <p class="sub">코드 원문은 어디에도 저장되지 않아요(해시만). 만든 코드는 따로 적어 두세요. 계정당 1번(여러 번 체크 시 반복), 로그인한 이용자만 쓸 수 있어요.</p>
   </div>
 </section>
@@ -595,6 +595,8 @@ $('ssClose').onclick = async () => {
   catch (e) { lvMsg('시즌 마감 실패: ' + e.message, 1); }
 };
 $('cpAdd').onclick = async () => { const code = $('cpCode').value.trim(); try { await lvApi({ act: 'coupon', code, jade: +$('cpJade').value || 0, rep: $('cpRep').checked, admin: $('cpAdm').checked, until: lvIso($('cpU').value) }); lvMsg('쿠폰을 만들었어요. 코드를 따로 적어 두세요.'); $('cpCode').value = ''; } catch (e) { lvMsg('쿠폰 실패: ' + (e.message === 'EXISTS' ? '이미 있는 코드' : e.message === 'BAD_CODE' ? '코드 형식(영문·숫자 4~32자)' : e.message), 1); } };
+$('cpDel').onclick = async () => { const code = $('cpCode').value.trim(); if (!code || !confirm('쿠폰 ' + code + ' 을 지울까요? (시험 쿠폰 정리용. 지우면 그 코드는 아무도 못 써요)')) return; try { await lvApi({ act: 'couponDel', code }); lvMsg('그 쿠폰을 지웠어요'); $('cpCode').value = ''; } catch (e) { lvMsg('지우기 실패: ' + e.message, 1); } };   /* FIN2-delfn */
+$('ssDel').onclick = async () => { const no = +$('ssNo').value || 0; if (!no || !confirm('시즌 ' + no + ' 마감 결과를 지울까요? (시험 시즌 정리용. 아직 안 받은 사람은 못 받게 돼요)')) return; try { await lvApi({ act: 'seasonDel', no }); const s = LVS.config.season || {}; s.done = (s.done || []).filter(x => +x !== no); if (+s.no === no) { delete LVS.config.season; } await lvApi({ act: 'save', doc: 'config', data: LVS.config }); $('ssRes').textContent = '시즌 ' + no + ' 결과를 지웠어요'; lvMsg('시즌 결과를 지웠어요'); } catch (e) { lvMsg('지우기 실패: ' + e.message, 1); } };
 $('cpOff').onclick = async () => { const code = $('cpCode').value.trim(); if (!code) return; try { await lvApi({ act: 'couponOff', code }); lvMsg('그 쿠폰을 껐어요'); } catch (e) { lvMsg('끄기 실패: ' + e.message, 1); } };
 document.querySelector('section[data-pane="live"]').addEventListener('click', e => {
   const b = e.target.closest('button[data-lv]'); if (!b) return; const i = +b.dataset.i, a = b.dataset.lv;
