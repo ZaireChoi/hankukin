@@ -358,6 +358,11 @@ function mdC(cfg, C) { return cfg && cfg.dcRule && C ? Object.assign({}, C, { ru
 function mdEnNight(i, B0, C) { const n = i + 1, boss = n % 5 === 0 && n % 10 !== 0, nem = n % 10 === 0, el = !boss && (n % 3 === 0 || nem), pool = [C && C.boss, 'mujang', 'zbear', 'ztiger', 'zox'].filter(k => k && EN[k]), g = Math.min(2, 1 + 0.035 * i);
   return Object.assign({}, B0, { name: n + '번째 밤', hp: B0.hp * Math.pow(1.14, i), rate: [B0.rate[0] * g, B0.rate[1] * g], dur: 45, kind: boss && pool.length ? 'boss' : el ? 'elite' : 'normal', boss: boss && pool.length ? pool[(Math.floor(n / 5) - 1) % pool.length] : null, elites: boss ? [0.35] : el ? [0.5] : [] }); }   /* 밤마다 체력 x1.14, 몰려오는 속도는 2배까지만(렉 예산), 5밤 우두머리·10밤 숙적·3밤 정예 */
 function mdNemC() { return G && G.mode === 'endless' && G.cfg && G.cfg.en && (G.night + 1) % 10 === 0 ? { k: 1.3, at: 0 } : null; }
+function mdHud(x0) { const n = G.night + 1, nb = Math.ceil(n / 5) * 5, k = nb - n, nem = nb % 10 === 0;   /* MD2-hudfn 무한의 밤: 'N번째 밤' + 다음 우두머리(5밤)·숙적(10밤)까지 남은 밤 */
+  panel(x0 - 300, 102, 316, 52, 26, 'rgba(10,14,18,.75)', null);
+  txt(mdTx('nightN', '{n}번째 밤').replace('{n}', n), x0 - 284, 119, 22, '#ffe9a8', 'left');
+  const s = k === 0 ? mdTx(nem ? 'nemNow' : 'bossNow', nem ? '숙적의 밤!' : '우두머리의 밤!') : mdTx(nem ? 'nemIn' : 'bossIn', '{n}밤 뒤 ' + (nem ? '숙적' : '우두머리')).replace('{n}', k);
+  txt(s, x0 - 284, 142, 15, k === 0 ? '#ff8a7a' : '#cfd4df', 'left'); }
 function mdTx(k, d) { try { return window.KZMDT ? window.KZMDT(k) : d; } catch (e) { return d; } }
 function mdScore(res) { const c = G.cfg || {};
   if (G.mode === 'daily') { const sv = res.win ? res.waves : Math.max(0, res.wave - 1), par = ((res.st3 && res.st3.durT) || 0) + 60 * res.waves, tb = res.win && par > 0 ? 1 + 0.5 * Math.max(0, Math.min(1, 1 - res.time / par)) : 1; res.mdSv = sv; res.mdTb = Math.round(tb * 100) / 100; return Math.min(300000, Math.round(Math.max(1, sv) * (res.kills | 0) * tb)); }
@@ -840,7 +845,7 @@ function hordeCap() { const q = window.KZQ && window.KZQ.lv, base = q === 'low' 
   if (!window.__kzFpsOn && typeof requestAnimationFrame === 'function') { window.__kzFpsOn = 1; let l0 = performance.now(); const fr = t => { const dd = t - l0; l0 = t; if (dd > 0 && dd < 1000) window.__kzFps = window.__kzFps ? window.__kzFps * 0.9 + (1000 / dd) * 0.1 : 60; requestAnimationFrame(fr); }; requestAnimationFrame(fr); }
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); G.hzK = G.hzK || 1; if (!G.hzT) G.hzT = now;
   if (now - G.hzT > 2000) { G.hzT = now; const fps = window.__kzFps || 60; G.hzF = fps; if (fps < 40) G.hzK = Math.max(0.45, G.hzK * 0.8); else if (fps > 55) G.hzK = Math.min(1, G.hzK + 0.1); if (fps < 32) { G.hzLow = (G.hzLow | 0) + 1; if (G.hzLow >= 2 && window.KZQ && KZQ.auto && KZQ.lv !== 'low') { KZQ.down(); G.hzLow = 0; } } else G.hzLow = 0; }   /* LAG2-qdown 4초 넘게 32fps 미만이면 화질 한 단계 내림 */   /* HZ3 실제 화면 fps(rAF)로 2초마다: 40 미만이면 상한 -20%, 55 넘으면 되돌림 */
-  return Math.round(base * G.hzK); }   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
+  return Math.round(base * G.hzK * (G.cfg && G.cfg.en && G.night >= 19 ? 0.8 : 1)); }   /* MD2-cap 무한의 밤 20밤부터 적 수 상한 0.8배(숙적 밤 렉) */   /* 밤 표의 상한 48(N.cap) 대신 화질별 상한 */
 function hordeK(prog, N) { if (G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' && (G.cfg.chapter | 0) === 1 && G.player) { const p = G.player, dtt = Math.min(0.2, Math.max(0, G.t - (G.rgT || G.t))); G.rgT = G.t; if (G.t - (p.lastHitT || -9) > 2 && p.hp > 0) p.hp = Math.min(p.max, p.hp + p.max * 0.03 * dtt); }   /* T7b 1장 처용 자동 회복 */ const nb = G.cfg && !G.cfg.act && !G.nm && (G.mode || 'adventure') === 'adventure' ? (G.cfg.chapter || 99) : 99;   /* NB1 새 이용자 1~2장 보호 */
   let k = nb === 1 ? 2.2 * 0.6 * (0.5 + 0.3 * prog) : 2.2 * (0.5 + 1.1 * prog); if (nb === 2) k *= 0.6;   /* HZ2 초반 완화 */ if (G.night <= 1 && firstNightEase()) k *= G.night === 0 ? 0.65 : 0.75;   /* N1 첫 밤·둘째 밤 완화 */ const left = N.dur - G.time; if (nb !== 1 && left <= 20 && left > 0) { k *= nb === 2 ? 1.3 : 1.7; if (G.hordeN !== G.night) { G.hordeN = G.night; G.banner = { s: window.IS_EN ? 'The great horde is coming!' : '대물결이 몰려온다!', t: 2.2, kind: 'boss' }; G.flash = { c: '255,40,30', t: 0.5 }; FX.shake = Math.max(FX.shake || 0, 0.5); sfx('boss', 0.8); /* HD1 */ if (FX.vfx && !G.low) { let dn = 0; for (const e of G.enemies) { if (dn >= 8) break; if (!e.dead && onScreen(e)) { dn++; FX.vfx('vfx_dust', e.x, e.y + 6, Math.max(50, e.r * 2.6), 0.55); } } } } } return k; }
 function spawnWave() {
@@ -3403,8 +3408,8 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
   let ts = day ? '준비' : '00:00';
   if (isNight() || G.phase === 'level') { const left = Math.max(0, Math.ceil(N.dur - G.time)); ts = G.time > N.dur && G.bossRef && !G.bossRef.dead ? '격파!' : '0' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2); }
   txt(ts, 80, 128, 26, day ? '#ffe3a0' : '#fff', 'center', false);
-  const n = G.nights.length, gap = 64, x0 = 360 - (n - 1) * gap / 2 + 30;
-  panel(x0 - 44, 102, (n - 1) * gap + 88, 52, 26, 'rgba(10,14,18,.75)', null);
+  const EN1 = !!(G.cfg && G.cfg.en && G.mode === 'endless'), n = EN1 ? 1 : G.nights.length, gap = 64, x0 = EN1 ? 500 : 360 - (n - 1) * gap / 2 + 30;   /* MD2-hudbar 무한의 밤은 밤 줄 대신 한 칸 */
+  if (EN1) mdHud(x0); else { panel(x0 - 44, 102, (n - 1) * gap + 88, 52, 26, 'rgba(10,14,18,.75)', null);
   for (let i = 0; i < n; i++) {
     const x = x0 + i * gap, cur = i === G.night, done = i < G.night;
     if (i) { ctx.fillStyle = done || cur ? '#ffd46a' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.moveTo(x - gap / 2 - 5, 122); ctx.lineTo(x - gap / 2 + 5, 128); ctx.lineTo(x - gap / 2 - 5, 134); ctx.fill(); }
@@ -3412,6 +3417,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
     txt(String(i + 1), x + 12, 144, 15, '#fff', 'center');
     if (cur) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 8, 96); ctx.lineTo(x + 8, 96); ctx.lineTo(x, 106); ctx.fill(); }
   }
+  } /*MD2-hud2*/
   /* 이번 밤 일반 몹 얼굴 미리보기(사용자 11-28: 밤마다 한두 종류) */
   { const NN = G.nights[Math.min(G.night, n - 1)], mobs = NN ? [NN.base].concat(Object.entries(NN.mix || {}).filter(q => q[1] >= 0.1).map(q => q[0])).filter((t, i, s) => t && s.indexOf(t) === i && D.EN[t]).slice(0, n >= 7 ? 2 : 3) : []; const px0 = x0 + (n - 1) * gap + 62;
     mobs.forEach((t, j) => { const px = px0 + j * 38; circle(px, 128, 17); ctx.fillStyle = 'rgba(40,46,56,.95)'; ctx.fill(); ctx.save(); circle(px, 128, 16); ctx.clip(); drawSprite((D.EN[t] && D.EN[t].spr) || t, px, 178, { h: 62, dir: dir8(Math.PI / 2), t: 0 }); ctx.restore(); circle(px, 128, 17); ctx.strokeStyle = j ? 'rgba(255,255,255,.45)' : '#ffd46a'; ctx.lineWidth = 2; ctx.stroke(); }); }

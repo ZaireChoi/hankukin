@@ -253,10 +253,20 @@
   var calm = 0, open = false;
   function S() { try { return W.JZMeta && W.JZMeta.save ? W.JZMeta.save() : null; } catch (e) { return null; } }
   function keep(s) { if (W.__kzSyncHold) return; try { localStorage.setItem('jz_save', JSON.stringify(s)); } catch (e) {} }   /* FIN2-hold 두 기기 대기 중엔 쓰지 않음 */
+  /* MD2-quiet 자동으로 뜨는 창 공통 판정: 로비가 보이고, 로비 화면 다섯 곳을 찍어 맨 위가 모두 로비 자신일 때만 조용함.
+     어떤 창·오버레이(모드 창·운명의 부적·보부상·인연·확률표·공지·손가락 안내 등)든 덮고 있으면 false → 기다림. 창 목록을 적지 않음 */
+  W.kzQuiet = function () { try {
+    if (document.hidden) return false; var meta = document.getElementById('meta'), lob = document.getElementById('s-lobby');
+    if (!meta || meta.classList.contains('off') || !lob || !lob.classList.contains('on')) return false;
+    var r = lob.getBoundingClientRect(); if (r.width < 50 || r.height < 50) return false;
+    var P = [[0.5, 0.35], [0.5, 0.55], [0.22, 0.5], [0.78, 0.5], [0.5, 0.72]];
+    for (var i = 0; i < P.length; i++) { var e = document.elementFromPoint(r.left + r.width * P[i][0], r.top + r.height * P[i][1]); if (!e || !lob.contains(e)) return false; if (e.closest && e.closest('.modal,[role=dialog],[aria-modal]')) return false; }
+    return true; } catch (e) { return false; } };
   function lobbyQuiet() {
     var meta = document.getElementById('meta'), lob = document.getElementById('s-lobby'), sb = document.querySelector('#s-lobby .startbtn');
     if (!meta || meta.classList.contains('off') || !lob || !lob.classList.contains('on') || !sb || !sb.offsetParent) return false;
     if (document.getElementById('mdl') || document.getElementById('kzFb') || document.getElementById('kzAsk') || document.querySelector('.modal')) return false;
+    if (W.kzQuiet && !W.kzQuiet()) return false; /*MD2-fb 화면에 뜬 어떤 창이든*/
     var G = W.JZB && W.JZB.G; if (G && meta.classList.contains('off')) return false;
     return !document.hidden;
   }
