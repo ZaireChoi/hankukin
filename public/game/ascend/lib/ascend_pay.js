@@ -56,7 +56,7 @@
       [].forEach.call(o.querySelectorAll('button'), function (b) { b.onclick = function () { o.remove(); res(+b.getAttribute('data-i')); }; });
     });
   };
-  var refundTxt = function () { return '<p style="font-size:12.5px;line-height:1.6;color:#aebbd6;margin:10px 0 0">' + L2('결제하면 바로 지급되는 디지털 상품입니다. 결제 후 7일 안에 쓰지 않은 상품은 구글 플레이에서 환불(청약 철회)을 요청할 수 있습니다. 지급된 상품을 쓰면 환불이 제한될 수 있습니다. 미성년자는 보호자 동의 없이 결제하면 취소할 수 있습니다.', 'Digital goods delivered right after payment. Unused items can be refunded through Google Play within 7 days. Refunds may be limited once an item is used.') + '</p>'; };
+  var refundTxt = function () { return '<p style="font-size:12.5px;line-height:1.6;color:#aebbd6;margin:10px 0 0">' + L2('결제하면 바로 지급되는 디지털 상품입니다. 결제 후 7일 안에 쓰지 않은 상품은 구글 플레이에서 환불(청약 철회)을 요청할 수 있습니다. 지급된 상품을 쓰면 환불이 제한될 수 있습니다. 미성년자는 보호자 동의 없이 결제하면 취소할 수 있습니다.', 'Digital goods delivered right after payment. Unused items can be refunded through Google Play within 7 days. Refunds may be limited once an item is used.') + ' <a href="/game/ascend/terms.html" target="_blank" rel="noopener" style="color:#7df9ff">' + L2('유료 상품 이용 안내 · 환불 정책 · 판매자 정보', 'Paid items · refund policy · seller information') + '</a></p>'; };
   var busy = false;
   var buyApp = function (key, price) {
     var sku = SKU(key), res = null;
