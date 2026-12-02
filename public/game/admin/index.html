@@ -236,6 +236,16 @@ jade=100</textarea></div>
     <div class="row" style="gap:8px;margin-top:8px"><button id="cpAdd">쿠폰 만들기</button><button id="cpOff" class="ghost">이 코드 끄기</button><button id="cpDel" class="ghost">이 코드 지우기(시험용)</button><!--FIN2-cpdel--></div>
     <p class="sub">코드 원문은 어디에도 저장되지 않아요(해시만). 만든 코드는 따로 적어 두세요. 계정당 1번(여러 번 체크 시 반복), 로그인한 이용자만 쓸 수 있어요.</p>
   </div>
+  <!-- SUR1-adm 전투 중 깜짝 재미(보물 도깨비·운명의 부적·정예 특성·떠돌이 보부상) — kz_live/config 의 sur 칸 -->
+  <div class="card"><h3>깜짝 재미 (전투)</h3>
+    <div class="row" style="flex-wrap:wrap;gap:10px"><label><input type="checkbox" id="suOn"> 전부 켜기</label></div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px"><label><input type="checkbox" id="suGob"> 보물 도깨비</label><label>한 판에 평균 <input id="suGobPer" type="number" step="0.1" min="0" max="5" style="width:70px"> 번</label><label>전설 조각 확률 <input id="suGobLsh" type="number" step="0.05" min="0" max="1" style="width:70px"></label></div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px"><label><input type="checkbox" id="suCh"> 운명의 부적</label><label><input id="suChEv" type="number" min="1" max="10" style="width:60px"> 번째 밤마다</label></div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px"><label><input type="checkbox" id="suEl"> 정예 특성</label><label>정예에 붙을 확률 <input id="suElP" type="number" step="0.05" min="0" max="1" style="width:70px"></label></div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px"><label><input type="checkbox" id="suSh"> 떠돌이 보부상</label><label>낮마다 나올 확률 <input id="suShP" type="number" step="0.05" min="0" max="1" style="width:70px"></label></div>
+    <button id="suSave" style="margin-top:8px">깜짝 재미 설정 저장</button>
+    <p class="sub">기본: 모두 켬 · 도깨비 한 판 1번 · 조각 0.3 · 부적 3번째 밤마다(2장부터) · 정예 특성 1(4장부터) · 보부상 0.3(한 판 최대 2번). 저장하면 30분 안에 게임에 반영돼요. 이상하면 '전부 켜기'를 끄고 저장.</p>
+  </div>
 </section>
 
 <!-- 바로가기 -->
@@ -546,6 +556,7 @@ async function lvSave(doc, okMsg) {
   try { await lvApi({ act: 'save', doc, data: LVS[doc] }); lvMsg(okMsg || '저장했어요'); renderLive(); } catch (e) { lvMsg('저장 실패: ' + e.message, 1); }
 }
 function renderLive() {
+  try { surAdmFill(); } catch (e) {} /* SUR1-admr */
   const c = LVS.config, m = c.maint || {};
   $('mtOn').checked = !!m.on; $('mtS').value = lvLoc(m.start); $('mtE').value = lvLoc(m.end); $('mtTest').checked = !!m.test; $('mtKo').value = (m.msg || {}).ko || ''; $('mtEn').value = (m.msg || {}).en || '';
   const tag = x => (x.test ? ' <span class="sub">[시험]</span>' : '');
@@ -560,6 +571,15 @@ function renderLive() {
 }
 $('lvReload').onclick = loadLive;
 $('evTy').onchange = () => { const t = $('evTy').value; $('evX2').classList.toggle('hide', t !== 'x2'); $('evKill').classList.toggle('hide', t !== 'kill'); $('evLogin').classList.toggle('hide', t !== 'login'); };
+/* SUR1-adm 깜짝 재미 설정(config.sur): 운영 탭을 불러온 뒤에만 저장(빈 설정으로 덮어쓰지 않게) */
+let suLoaded = false;
+function surAdmFill() { const s = (LVS.config && LVS.config.sur) || {}, g = (o, k, d) => o && o[k] != null ? o[k] : d; suLoaded = true;
+  $('suOn').checked = s.on !== false; $('suGob').checked = g(s.gob, 'on', true) !== false; $('suGobPer').value = g(s.gob, 'per', 1); $('suGobLsh').value = g(s.gob, 'lsh', 0.3);
+  $('suCh').checked = g(s.charm, 'on', true) !== false; $('suChEv').value = g(s.charm, 'every', 3); $('suEl').checked = g(s.elite, 'on', true) !== false; $('suElP').value = g(s.elite, 'p', 1);
+  $('suSh').checked = g(s.shop, 'on', true) !== false; $('suShP').value = g(s.shop, 'p', 0.3); }
+$('suSave').onclick = () => { if (!suLoaded) return lvMsg('먼저 운영 탭을 불러와 주세요(새로고침)', 1); const n = (id, lo, hi, d) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  LVS.config.sur = { on: $('suOn').checked, gob: { on: $('suGob').checked, per: n('suGobPer', 0, 5, 1), sec: 10, lsh: n('suGobLsh', 0, 1, 0.3) }, charm: { on: $('suCh').checked, from: 2, every: Math.round(n('suChEv', 1, 10, 3)) }, elite: { on: $('suEl').checked, from: 4, p: n('suElP', 0, 1, 1) }, shop: { on: $('suSh').checked, p: n('suShP', 0, 1, 0.3), max: 2 } };
+  lvSave('config', '깜짝 재미 설정을 저장했어요'); };
 $('mtSave').onclick = () => { LVS.config.maint = { on: $('mtOn').checked, start: lvIso($('mtS').value), end: lvIso($('mtE').value), test: $('mtTest').checked, msg: { ko: $('mtKo').value.trim(), en: $('mtEn').value.trim() } }; lvSave('config', '점검 설정을 저장했어요'); };
 $('ntAdd').onclick = () => {
   const ko = $('ntTk').value.trim(), en = $('ntTe').value.trim(); if (!ko && !en) return lvMsg('제목을 넣어 주세요', 1);
