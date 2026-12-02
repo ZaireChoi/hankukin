@@ -573,6 +573,7 @@ function hurtEnemy(e, dmg, src, o) {
   if (e.slowT > 0 && src === 'building') dmg *= 1.1;
   if (e.elite || e.boss) dmg *= 1 + 0.25 * fxN('eliteDmg25');
   if (e.abC === 'blade' && e.ab >= 2 && src !== 'skill' && e.y < G.player.y - 20) dmg *= 0.7;   /* 방패 막기: 정면 피해 감소 */
+  dmg *= surHurtK(e, src); /* SUR1-hurt */
   if (e.ward > 0) { dmg *= 0.3; if (Math.random() < 0.3) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 2, '170,90,230', 0.2, 3); }
   if ((e.boss || e.nem) && !(G.cfg && G.cfg.wbBoss)) dmg = Math.min(dmg, e.max * (e.nem || e === G.nem ? 0.04 : 0.06));   /* 보스 한 방 상한: 궁극기 한 방에 안 죽게(11-30) */
   e.hp -= dmg; if (o.dot) { e.dotT = 0.15; e.dotC = o.dot; } else { e.hitT = 0.09; e.squash = 1; } /* VFX2-dot 지속 피해는 흰 번쩍 없이 */ hitReact(e, o.el !== undefined ? o.el : G.curEl, src, dmg); if (e.vGhost && !(e.ghCd > 0) && e.hp > 0) { e.ghostT = 0.4; e.ghCd = 3; }
@@ -667,6 +668,7 @@ function killEnemy(e) {
   const coinP = G.mode === 'gold' ? 1 : 0.38 + (pairOn('p_dok') ? 0.1 : 0) + 0.05 * skLv('h_dokkaebi');
   if (big || Math.random() < coinP) { const n = e.boss ? 18 : e.elite ? 8 : 1; for (let i = 0; i < n; i++) G.coins.push({ x: e.x, y: e.y, vx: rnd(-140, 140), vy: rnd(-90, 60), z: 0, vz: rnd(180, 320), t: 0, v: (e.boss ? 3 : 1) * (G.mode === 'gold' ? 3 : 1) * (1 + 0.3 * fxN('coin30')) }); }
   if (!big && !e.small && G.comps.some(c => c.active && c.id === 'bari' && Math.hypot(c.x - e.x, c.y - e.y) < 280) && Math.random() < 0.25) summonAlly(e.type, e.x, e.y, 'soul', 6, 14 * atkMul());
+  surKill(e); /* SUR1-kill */
   if (big) G.pickups.push({ x: e.x + rnd(-20, 20), y: e.y + rnd(-10, 10), kind: pick(['magnet', 'bomb', 'yakgwa', 'pouch']), t: 0 });
   if (d.split && !e.small) for (let i = 0; i < 3; i++) { const s = spawnEnemy('zrat', e.x + rnd(-20, 20), e.y + rnd(-14, 14), { small: true }); s.cd = 0.6; }
   if (e.byPlayer && fxN('killBlast')) { FX.explode(e.x, e.y - 20, 50); for (const o of G.enemies) if (o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 60) hurtEnemy(o, G.player.dmg * atkMul() * 0.8, 'player'); }
@@ -777,6 +779,7 @@ function spawnEnemy(type, x, y, o) {
   if (o.rise) { e.st = 'rise'; e.stT = 1.0; FX.debris(e.x, e.y, 8, '#4a3a2a', 160); FX.smoke(e.x, e.y, 4, '90,80,60', 16, 30); }
   e.el = D.enemyEl ? D.enemyEl(type, actNowSk(), !!(o.boss || e.boss || e.nem || EN[type] && EN[type].boss)) : null;
   if (G.trT && !e.boss && !e.nem) { if (G.trT.eHp) { e.hp *= G.trT.eHp; e.max = e.hp; } if (G.trT.eSp) e.sp *= G.trT.eSp; }   /* 장 특성 */
+  surSpawn(e, o); /* SUR1-spawn */
   G.enemies.push(e);
   return e;
 }
@@ -861,6 +864,7 @@ function startDay() {
   const cap = G.ch >= 10 ? 4 : G.ch >= 7 ? 3 : G.ch >= 4 ? 2 : G.ch >= 2 ? 1 : 0;
   if (G.guards.length < cap && G.night >= 2 && (G.night - 2) % 2 === 0 && guardChoices().length && G.mode !== 'boss') G.daySteps.push(openGuard);
   if (G.night > 0) G.daySteps.push(openBuildCard);
+  surDay(); /* SUR1-day */
   nextDayStep();
 }
 function nextDayStep() { const f = G.daySteps && G.daySteps.shift(); if (f) f(); else enterDay(); }
@@ -1504,7 +1508,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   if (G.mode === 'arena') { arenaTick(); if (G.arFoe && G.arFoe.dead) { G.title = null; G.banner = { s: '결투 승리!', t: 2, kind: 'win' }; return endGame(true); } if (G.time >= N.dur) { G.loseWhy = '시간 안에 이기지 못했다'; return endGame(false); } }
   const NEMC = (G.mode || 'adventure') === 'adventure' && (!G.nm || nemA()) && !(G.cfg && G.cfg.wbBoss) && G.night === G.nights.length - 1 ? NEM_CH[G.ch] : null;
   if (NEMC && !G.nemDone && !G.nem && G.time >= N.dur && !bossAlive && (!N.boss || G.bossOut)) spawnNem(NEMC);
-  nemTick(dt); finalTick(dt);
+  nemTick(dt); finalTick(dt); surTick(dt); /* SUR1-tick */
   if (G.time >= N.dur && !(N.boss && (!G.bossOut || bossAlive)) && !(NEMC && !G.nemDone)) {
     for (const e of G.enemies) { FX.p({ kind: 'glow', x: e.x, y: e.y - 20, life: 0.5, s: 40, s2: 4, c: '255,230,160' }); FX.ember(e.x, e.y - 10, '255,230,160', 4, 120); }
     G.kills += G.enemies.length; G.enemies = []; clearCombat();
@@ -2709,7 +2713,7 @@ function collectAll(dt) {
   for (const c of G.coins) {
     c.t += dt;
     if (c.z > 0 || c.vz > 0) { c.vz -= 800 * dt; c.z = Math.max(0, c.z + c.vz * dt); c.x += c.vx * dt; c.y += c.vy * dt * 0.5; if (c.z === 0 && c.vz < 0) { c.vz = -c.vz * 0.35; if (c.vz < 40) c.vz = 0; c.vx *= 0.5; c.vy *= 0.5; } }
-    if (c.t > 0.45) { const d = Math.hypot(c.x - p.x, c.y - p.y), k = Math.min(1, (800 + c.t * 900) * dt / (d || 1)); c.x += (p.x - c.x) * k; c.y += (p.y - 30 - c.y) * k; if (d < 36) { c.got = true;   /* PK1b 엽전도 같은 버그 */ G.gold += c.v; if (G.t - (G.coinSfxT || -9) > 0.05) { G.coinSfxT = G.t; sfx('coin'); } FX.p({ kind: 'glow', x: p.x + rnd(-8, 8), y: p.y - 34, vy: -60, life: 0.2, s: 18, s2: 3, c: '255,220,110' }); }   /* 엽전 흡수 반짝·소리 몰림 방지 */ }
+    if (c.t > 0.45) { const d = Math.hypot(c.x - p.x, c.y - p.y), k = Math.min(1, (800 + c.t * 900) * dt / (d || 1)); c.x += (p.x - c.x) * k; c.y += (p.y - 30 - c.y) * k; if (d < 36) { c.got = true;   /* PK1b 엽전도 같은 버그 */ G.gold += c.v * (G.sur ? G.sur.coinK * G.sur.coinB : 1); /* SUR1-coin */ if (G.t - (G.coinSfxT || -9) > 0.05) { G.coinSfxT = G.t; sfx('coin'); } FX.p({ kind: 'glow', x: p.x + rnd(-8, 8), y: p.y - 34, vy: -60, life: 0.2, s: 18, s2: 3, c: '255,220,110' }); }   /* 엽전 흡수 반짝·소리 몰림 방지 */ }
   }
   G.coins = G.coins.filter(c => !c.got);
 }
@@ -2750,7 +2754,7 @@ function finish() {
   const res = { win: G.phase === 'win', chapter: G.ch, wave: Math.min(G.night + 1, G.nights.length), waves: G.nights.length,
     dmg: { skill: Math.round(G.dmg.skill), hero: Math.round(G.dmg.hero), building: Math.round(G.dmg.building), player: Math.round(G.dmg.player) },
     hint: G.phase === 'lose' ? loseHint() : null, mode: G.mode, php: G.player ? Math.max(0, G.player.hp) / (G.player.max || 1) : 0, stars: G.missions ? G.missions.filter(m => m.ok()).length : null, bossDmg: Math.round(G.bossDmg), kills: G.kills, gold: G.gold, time: Math.round((performance.now() - G.startT) / 1000),
-    objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0, st3: { pMin: +(G.pMin == null ? 1 : G.pMin).toFixed(3), sMin: +(G.sMin == null ? 1 : G.sMin).toFixed(3), shr: G.shrine ? +(Math.max(0, G.shrine.hp) / (G.shrine.max || 1)).toFixed(3) : 0, rez: G.daeRez ? 1 : 0, gt: Math.round(G.gtT || 0), bk: G.bossKT == null ? null : Math.round(G.bossKT), bl: G.bossLim || null, br: G.bossR ? Math.round(G.bossR * 10) / 10 : null /* AD5 별3 시간 */, durT: Math.round((G.nights || []).reduce((s, x) => s + (x.dur || 0), 0)) } };   /* AD4 별 3개 도전 */
+    objective: G.obj ? { type: G.obj.type, name: G.obj.n, ok: objOk(), text: objText() } : null, tierK: Math.round((G.tierK || 1) * 100) / 100, nightmare: !!G.nm && !(G.cfg && G.cfg.act), act: (G.cfg && G.cfg.act) || 0, pairs: Object.keys(G.pairs || {}), nemBox: G.nemBox || 0, sur: surRes() /* SUR1-res */, st3: { pMin: +(G.pMin == null ? 1 : G.pMin).toFixed(3), sMin: +(G.sMin == null ? 1 : G.sMin).toFixed(3), shr: G.shrine ? +(Math.max(0, G.shrine.hp) / (G.shrine.max || 1)).toFixed(3) : 0, rez: G.daeRez ? 1 : 0, gt: Math.round(G.gtT || 0), bk: G.bossKT == null ? null : Math.round(G.bossKT), bl: G.bossLim || null, br: G.bossR ? Math.round(G.bossR * 10) / 10 : null /* AD5 별3 시간 */, durT: Math.round((G.nights || []).reduce((s, x) => s + (x.dur || 0), 0)) } };   /* AD4 별 3개 도전 */
   try { res.log = logFinish(res); } catch (e) { console.warn(e); }
   if (typeof JZB.onEnd === 'function' && JZB.onEnd !== defaultEnd) JZB.onEnd(res); else defaultEnd(res);
 }
@@ -2895,6 +2899,7 @@ function drawEnemy(...a) { return __kzT('drawEnemy', drawEnemy__k, this, a); } /
   if (d.range && !d.caster && e.cd > 0 && e.cd < aimW && G.phase === 'night' && !e.dead) { const P = G.player, dd2 = Math.hypot(P.x - e.x, P.y - e.y); if (dd2 < d.range + 40) { const k = 1 - e.cd / aimW; ctx.save(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.t * 60; ctx.strokeStyle = 'rgba(255,60,40,' + (0.35 + 0.5 * k) + ')'; ctx.lineWidth = 2 + 2 * k; ctx.beginPath(); ctx.moveTo(e.x, e.y - 40); ctx.lineTo(P.x, P.y - 40); ctx.stroke(); ctx.setLineDash([]); circle(P.x, P.y - 40, 10 + 10 * (1 - k)); ctx.strokeStyle = 'rgba(255,80,60,' + (0.4 + 0.5 * k) + ')'; ctx.stroke(); ctx.restore(); } }
   if (d.tint && !(G.low)) { glowL(x, y - e.hh * 0.45, e.hh * 0.7, d.tint, 0.38 + 0.12 * Math.sin(G.t * 4 + e.wob)); }
   if (e.mut) { const M = MUT[e.mut]; glowL(x, y - e.hh * 0.45, e.hh * (e.mut === 'giant' ? 0.75 : 0.6), M.c, 0.32 + 0.12 * Math.sin(G.t * 5 + e.wob)); if (e.mut === 'rage' && Math.random() < 0.15) FX.ember(x + rnd(-10, 10), y - e.hh * 0.8, '255,90,40', 1, 50); }
+  if (e.surT) surDrawE(e, x, y); /* SUR1-drawE */
   if (e.elite || e.boss) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, 0.4); ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = e.boss ? 'rgba(255,60,60,.7)' : 'rgba(255,215,110,.75)'; ctx.lineWidth = e.boss ? 5 : 3; circle(0, 0, e.r * 1.6 + Math.sin(G.t * 6) * 3); ctx.stroke(); ctx.restore();
@@ -3301,6 +3306,7 @@ function draw() { if (G) G.vb = {}; /* VFX1-vb 그리기마다 효과 예산 초
   for (const mk of G.marks) { const k = mk.t / mk.life; ctx.save(); ctx.translate(mk.x, mk.y); ctx.rotate(mk.a); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,255,' + k + ')'; ctx.lineCap = 'round'; for (let i = -1; i <= 1; i++) { ctx.lineWidth = 6 * k + 1; ctx.beginPath(); ctx.moveTo(-30, i * 12 - 20); ctx.quadraticCurveTo(0, i * 12, 30, i * 12 + 20); ctx.stroke(); } ctx.restore(); }
   if (G.hams && G.hams.length) { for (const h of G.hams) { h.t += 1 / 60; motHam(h.x, h.y, h.t); } G.hams = G.hams.filter(h => h.t < 0.7); } /* MOT1h2 */
   if (G.loot) drawLoot(G.loot);
+  surDrawW(); /* SUR1-drawW */
   FX.draw(ctx);
   drawEmbs();
   ctx.restore();
@@ -3518,6 +3524,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
     { let fz = 52; ctx.font = '900 ' + fz + 'px ' + FONT; while (fz > 30 && ctx.measureText(c.name + '!').width > 400) { fz -= 2; ctx.font = '900 ' + fz + 'px ' + FONT; } txt(c.name + '!', 470, 455, fz, '#fff', 'center', '#2a0a00', 9); }
     ctx.restore();
   }
+  surDrawS(); /* SUR1-drawS */
   /* 화면 밖 적 무리 예고: 테두리 쪽 붉은 해골 + 마릿수 */
   if (false && isNight()) { /* 사용자 요청(11-25): 산만해서 끔 */ const Bk = {}; for (const e of G.enemies) { if (e.hp <= 0 || onScreen(e)) continue; const sx = (e.x - camX) * zoom, sy = (e.y - camY) * zoom, k = Math.round(Math.atan2(sy - VH / 2, sx - W / 2) / (TAU / 10)); const b = Bk[k] || (Bk[k] = { n: 0, x: 0, y: 0, boss: 0 }); b.n++; b.x += sx; b.y += sy; if (e.boss) b.boss = 1; }
     for (const k in Bk) { const b = Bk[k], x = clamp(b.x / b.n, 44, W - 104), y = clamp(b.y / b.n, 250, VH - 250), r = b.boss ? 26 : 21; circle(x, y, r + 3); ctx.fillStyle = '#3a0808'; ctx.fill(); circle(x, y, r); ctx.fillStyle = b.boss ? '#e02a1a' : '#c8281e'; ctx.fill(); circle(x, y - 2, r * 0.58); ctx.fillStyle = '#fff'; ctx.fill(); ctx.fillStyle = '#3a0808'; ctx.beginPath(); ctx.ellipse(x - r * 0.22, y - 2, r * 0.13, r * 0.17, 0.4, 0, TAU); ctx.ellipse(x + r * 0.22, y - 2, r * 0.13, r * 0.17, -0.4, 0, TAU); ctx.fill(); ctx.fillRect(x - r * 0.18, y + r * 0.3, r * 0.36, r * 0.1);
@@ -3663,4 +3670,220 @@ function newBuildIntro() {
 }
 $('btnStart').addEventListener('click', () => { const ch = +($('selCh').value || 1); newGame({ chapter: ch, companions: ['dokkaebi', 'samjoko'] }); });
 setTimeout(() => { if (!window.JZMETA) $('ovTitle').classList.add('on'); }, 0);
+
+/* SUR1-core 전투 중 깜짝 재미 (12-03): 같은 장도 판마다 다른 이야기 — 보물 도깨비 · 운명의 부적 · 정예 특성 · 떠돌이 보부상.
+   - 모험(adventure)만. 1장 첫 판(G.ft1·firstPlay)·월드보스엔 안 나옴.
+   - 운영 설정: 서버 kz_live/config 의 sur 칸(로비가 받아 둔 localStorage kz_live_cache 를 판 시작 때 읽음). 예
+     { "sur": { "on": true, "gob": { "on": true, "per": 1, "sec": 10, "lsh": 0.3 }, "charm": { "on": true, "from": 2, "every": 3 },
+                "elite": { "on": true, "from": 4, "p": 1 }, "shop": { "on": true, "p": 0.3, "max": 2 } } }
+     on:false 면 전부 끔. 시험 기기는 window.KZSUR 로 덮어쓸 수 있음.
+   - 화면: 가운데 띠·머리 위 아이콘 없음. 도깨비는 화면 밖이면 가장자리 화살표, 정예 특성은 몸 둘레 색 테두리와 몸짓. */
+const SUR_DEF = { on: true, gob: { on: true, per: 1, sec: 10, lsh: 0.3 }, charm: { on: true, from: 2, every: 3 }, elite: { on: true, from: 4, p: 1 }, shop: { on: true, p: 0.3, max: 2 } };
+const SUR_LI = { ko: 0, en: 1, zh: 2, 'zh-TW': 3, ja: 4, vi: 5, fr: 6, es: 7, pt: 8, id: 9, th: 10, ar: 11 };
+const SUR_T = {
+  caught: ['잡았다!', 'Caught!', '抓到了！', '抓到了！', 'つかまえた！', 'Bắt được rồi!', 'Attrapé !', '¡Atrapado!', 'Peguei!', 'Tertangkap!', 'จับได้แล้ว!', 'أمسكتُه!'],
+  laugh: ['히히히! 놓쳤지롱~', 'Hee-hee! Too slow~', '嘻嘻！没抓到~', '嘻嘻！沒抓到~', 'ひひひ！おそいよ〜', 'Hí hí! Chậm quá~', 'Hi hi ! Trop lent~', '¡Ji, ji! Muy lento~', 'Hi-hi! Lento demais~', 'Hihihi! Kelamaan~', 'ฮิฮิ! ช้าไปนะ~', 'هيهي! بطيء جدًا~'],
+  shard: ['전설 조각 +1', 'Legend shard +1', '传说碎片 +1', '傳說碎片 +1', '伝説のかけら +1', 'Mảnh huyền thoại +1', 'Fragment légendaire +1', 'Fragmento legendario +1', 'Fragmento lendário +1', 'Pecahan legenda +1', 'เศษตำนาน +1', 'شظية أسطورية +1'],
+  coin: ['엽전', 'coins', '铜钱', '銅錢', '銭', 'xu', 'pièces', 'monedas', 'moedas', 'koin', 'เหรียญ', 'عملات'],
+  chTitle: ['운명의 부적', 'Charm of Fate', '命运符咒', '命運符咒', '運命のお札', 'Bùa định mệnh', 'Talisman du destin', 'Amuleto del destino', 'Amuleto do destino', 'Jimat takdir', 'ยันต์แห่งโชคชะตา', 'تميمة القدر'],
+  chSub: ['이번 밤에만 걸리는 부적 하나를 고르세요', 'Pick one charm for this night only', '选择一张仅本夜生效的符咒', '選擇一張僅本夜生效的符咒', '今夜だけ効くお札を1枚選ぼう', 'Chọn 1 lá bùa chỉ cho đêm nay', 'Choisissez un talisman pour cette nuit', 'Elige un amuleto solo para esta noche', 'Escolha um amuleto só para esta noite', 'Pilih satu jimat khusus malam ini', 'เลือกยันต์ 1 ใบ ใช้ได้เฉพาะคืนนี้', 'اختر تميمة لهذه الليلة فقط'],
+  shTitle: ['떠돌이 보부상', 'Wandering Peddler', '流浪货郎', '流浪貨郎', 'さすらいの行商人', 'Người bán rong', 'Colporteur errant', 'Buhonero errante', 'Mascate andarilho', 'Pedagang keliling', 'พ่อค้าเร่', 'البائع المتجول'],
+  shSub: ['엽전을 받고 이번 판에만 쓰는 물건을 팝니다', 'Sells goods for this run only, for coins', '用铜钱购买仅本局有效的道具', '用銅錢購買僅本局有效的道具', '銭で、この戦いだけの品を売るよ', 'Bán đồ chỉ dùng trong trận này, trả bằng xu', 'Des objets pour cette partie, contre des pièces', 'Vende objetos solo para esta partida', 'Vende itens só para esta partida', 'Menjual barang khusus ronde ini', 'ขายของใช้ได้เฉพาะรอบนี้ แลกด้วยเหรียญ', 'يبيع أغراضًا لهذه الجولة فقط مقابل العملات'],
+  skip: ['그냥 보낸다', 'Send him off', '让他走吧', '讓他走吧', '見送る', 'Cho đi', 'Le laisser partir', 'Despedirlo', 'Dispensar', 'Biarkan pergi', 'ปล่อยไป', 'دعه يذهب'],
+  skipD: ['아무것도 사지 않고 엽전을 아낀다', 'Buy nothing and keep your coins', '不买，省下铜钱', '不買，省下銅錢', '何も買わず銭をとっておく', 'Không mua, giữ xu', 'Ne rien acheter, garder les pièces', 'No comprar y guardar monedas', 'Não comprar e guardar moedas', 'Tidak beli, simpan koin', 'ไม่ซื้อ เก็บเหรียญไว้', 'لا تشترِ شيئًا واحتفظ بعملاتك'],
+  short: ['엽전이 모자라요', 'Not enough coins', '铜钱不足', '銅錢不足', '銭が足りない', 'Không đủ xu', 'Pas assez de pièces', 'Faltan monedas', 'Moedas insuficientes', 'Koin kurang', 'เหรียญไม่พอ', 'عملات غير كافية'],
+};
+const SUR_CH = {   /* 운명의 부적: 위험과 보상 (그 밤만) */
+  horde: { img: 'c_horde', n: ['백귀야행 부적', 'Night Parade Charm', '百鬼夜行符', '百鬼夜行符', '百鬼夜行の札', 'Bùa Bách quỷ dạ hành', 'Talisman de la horde', 'Amuleto de la horda', 'Amuleto da horda', 'Jimat pawai setan', 'ยันต์ขบวนผีร้อย', 'تميمة موكب الأشباح'],
+    d: ['좀비 +30% · 엽전 +50%', 'Zombies +30% · Coins +50%', '僵尸 +30% · 铜钱 +50%', '殭屍 +30% · 銅錢 +50%', 'ゾンビ +30% · 銭 +50%', 'Zombie +30% · Xu +50%', 'Zombies +30 % · Pièces +50 %', 'Zombis +30% · Monedas +50%', 'Zumbis +30% · Moedas +50%', 'Zombi +30% · Koin +50%', 'ซอมบี้ +30% · เหรียญ +50%', 'زومبي +30% · عملات +50%'] },
+  glass: { img: 'c_glass', n: ['깨진 옥 부적', 'Cracked Jade Charm', '裂玉符', '裂玉符', 'ひび割れ玉の札', 'Bùa ngọc vỡ', 'Talisman de jade fêlé', 'Amuleto de jade roto', 'Amuleto de jade rachado', 'Jimat giok retak', 'ยันต์หยกร้าว', 'تميمة اليشم المتشقق'],
+    d: ['처용 체력 −20% · 공격 +25%', 'Cheoyong HP −20% · Attack +25%', '处容体力 −20% · 攻击 +25%', '處容體力 −20% · 攻擊 +25%', '処容の体力 −20% · 攻撃 +25%', 'Máu Cheoyong −20% · Công +25%', 'PV de Cheoyong −20 % · Attaque +25 %', 'Vida de Cheoyong −20% · Ataque +25%', 'Vida de Cheoyong −20% · Ataque +25%', 'HP Cheoyong −20% · Serangan +25%', 'พลังชีวิตชออง −20% · โจมตี +25%', 'صحة تشويونغ −20% · الهجوم +25%'] },
+  elite: { img: 'c_elite', n: ['보물 지킴이 부적', 'Treasure Keeper Charm', '宝物守卫符', '寶物守衛符', '宝の番人の札', 'Bùa giữ báu vật', 'Talisman du gardien', 'Amuleto del guardián', 'Amuleto do guardião', 'Jimat penjaga harta', 'ยันต์ผู้เฝ้าสมบัติ', 'تميمة حارس الكنز'],
+    d: ['정예 1마리 추가 · 승리하면 장비 상자 확률↑', 'One extra elite · Better gear chest odds on victory', '额外精英 1 只 · 胜利时装备箱几率↑', '額外精英 1 隻 · 勝利時裝備箱機率↑', '精鋭が1体増える · 勝てば装備箱の確率↑', 'Thêm 1 tinh anh · Thắng thì dễ ra rương trang bị', 'Un élite en plus · Coffre d’équipement plus probable', 'Un élite extra · Más probabilidad de cofre de equipo', 'Um elite extra · Mais chance de baú de equipamento', 'Tambah 1 elite · Peluang peti perlengkapan↑', 'ศัตรูชั้นยอด +1 · ชนะแล้วโอกาสได้หีบอุปกรณ์↑', 'نخبة إضافي · فرصة أعلى لصندوق عتاد عند الفوز'] },
+  swift: { img: 'c_swift', n: ['바람 귀신 부적', 'Wind Ghost Charm', '风鬼符', '風鬼符', '風の鬼の札', 'Bùa ma gió', 'Talisman du spectre du vent', 'Amuleto del espíritu del viento', 'Amuleto do espírito do vento', 'Jimat hantu angin', 'ยันต์ผีลม', 'تميمة شبح الريح'],
+    d: ['좀비 이동 +15% · 경험치 +40%', 'Zombie speed +15% · EXP +40%', '僵尸移速 +15% · 经验 +40%', '殭屍移速 +15% · 經驗 +40%', 'ゾンビの速さ +15% · 経験値 +40%', 'Tốc độ zombie +15% · EXP +40%', 'Vitesse des zombies +15 % · EXP +40 %', 'Velocidad zombi +15% · EXP +40%', 'Velocidade zumbi +15% · EXP +40%', 'Kecepatan zombi +15% · EXP +40%', 'ซอมบี้เร็วขึ้น +15% · EXP +40%', 'سرعة الزومبي +15% · الخبرة +40%'] },
+  calm: { img: 'c_calm', n: ['평온 부적', 'Calm Charm', '平静符', '平靜符', '平穏の札', 'Bùa bình yên', 'Talisman du calme', 'Amuleto de la calma', 'Amuleto da calma', 'Jimat tenang', 'ยันต์สงบ', 'تميمة السكينة'],
+    d: ['아무 일도 일어나지 않는다', 'Nothing happens', '什么也不会发生', '什麼也不會發生', '何も起こらない', 'Không có gì xảy ra', 'Rien ne se passe', 'No pasa nada', 'Nada acontece', 'Tidak terjadi apa-apa', 'ไม่มีอะไรเกิดขึ้น', 'لا يحدث شيء'] },
+};
+const SUR_SH = {   /* 떠돌이 보부상 물건 (이번 판만) */
+  blade: { ic: 'img/skills/power.webp', k: 1.0, n: ['명검 숫돌', 'Master Whetstone', '名剑磨石', '名劍磨石', '名刀の砥石', 'Đá mài kiếm quý', 'Pierre à aiguiser', 'Piedra de afilar', 'Pedra de afiar', 'Batu asah pusaka', 'หินลับดาบวิเศษ', 'حجر شحذ السيف'],
+    d: ['처용 공격 +12%', 'Cheoyong attack +12%', '处容攻击 +12%', '處容攻擊 +12%', '処容の攻撃 +12%', 'Công Cheoyong +12%', 'Attaque de Cheoyong +12 %', 'Ataque de Cheoyong +12%', 'Ataque de Cheoyong +12%', 'Serangan Cheoyong +12%', 'โจมตีชออง +12%', 'هجوم تشويونغ +12%'] },
+  ginseng: { ic: 'sprites/base.png', k: 0.9, n: ['백년 산삼', 'Century Ginseng', '百年山参', '百年山參', '百年の山人参', 'Sâm trăm năm', 'Ginseng centenaire', 'Ginseng centenario', 'Ginseng centenário', 'Ginseng seratus tahun', 'โสมร้อยปี', 'جينسنغ المئة عام'],
+    d: ['처용 최대 체력 +18%, 그만큼 회복', 'Cheoyong max HP +18% and heal it', '处容最大体力 +18% 并回复', '處容最大體力 +18% 並回復', '処容の最大体力 +18%、その分回復', 'Máu tối đa Cheoyong +18% và hồi phục', 'PV max de Cheoyong +18 % et soin', 'Vida máx. de Cheoyong +18% y cura', 'Vida máx. de Cheoyong +18% e cura', 'HP maks Cheoyong +18% dan pulih', 'พลังชีวิตสูงสุดชออง +18% และฟื้นฟู', 'أقصى صحة لتشويونغ +18% مع شفاء'] },
+  oil: { ic: 'sprites/tower_arrow.png', k: 1.0, n: ['불화살 기름', 'Fire-Arrow Oil', '火箭油', '火箭油', '火矢の油', 'Dầu tên lửa', 'Huile à flèches', 'Aceite de flechas', 'Óleo de flechas', 'Minyak panah api', 'น้ำมันธนูไฟ', 'زيت السهام النارية'],
+    d: ['시설 피해 +12%', 'Building damage +12%', '设施伤害 +12%', '設施傷害 +12%', '施設のダメージ +12%', 'Sát thương công trình +12%', 'Dégâts des bâtiments +12 %', 'Daño de edificios +12%', 'Dano de construções +12%', 'Kerusakan bangunan +12%', 'ความเสียหายสิ่งก่อสร้าง +12%', 'ضرر المباني +12%'] },
+  pouch: { ic: 'sprites/mine.png', k: 0.8, n: ['복주머니', 'Lucky Pouch', '福袋', '福袋', '福袋', 'Túi phúc', 'Bourse porte-bonheur', 'Bolsa de la suerte', 'Bolsa da sorte', 'Kantong hoki', 'ถุงโชคลาภ', 'كيس الحظ'],
+    d: ['줍는 엽전 +20%', 'Coins picked up +20%', '拾取铜钱 +20%', '拾取銅錢 +20%', '拾う銭 +20%', 'Xu nhặt được +20%', 'Pièces ramassées +20 %', 'Monedas recogidas +20%', 'Moedas coletadas +20%', 'Koin dipungut +20%', 'เหรียญที่เก็บได้ +20%', 'العملات المجموعة +20%'] },
+  tonic: { ic: 'sprites/base.png', k: 0.8, n: ['사당 수호 향', 'Shrine Incense', '祠堂守护香', '祠堂守護香', '祠の守り香', 'Hương giữ miếu', 'Encens du sanctuaire', 'Incienso del santuario', 'Incenso do santuário', 'Dupa penjaga kuil', 'ธูปพิทักษ์ศาล', 'بخور الضريح'],
+    d: ['사당 내구도 +10%, 30% 수리', 'Shrine durability +10%, repair 30%', '祠堂耐久 +10%，修复 30%', '祠堂耐久 +10%，修復 30%', '祠の耐久 +10%、30% 修理', 'Độ bền miếu +10%, sửa 30%', 'Sanctuaire +10 %, répare 30 %', 'Santuario +10%, repara 30%', 'Santuário +10%, repara 30%', 'Kuil +10%, perbaiki 30%', 'ศาล +10% ซ่อม 30%', 'الضريح +10%، إصلاح 30%'] },
+};
+const SUR_EL = { split: '120,255,140', vamp: '255,40,70', thorn: '170,210,255', sprint: '255,170,40' };   /* 정예 특성 테두리 색 */
+const SUR_IM = {}; function surIm(k) { if (SUR_IM[k] === undefined) { SUR_IM[k] = null; try { const im = new Image(); im.onload = () => { SUR_IM[k] = im; }; im.src = 'img/sur/sur_' + k + '.webp'; } catch (e) {} } return SUR_IM[k]; }
+function surL(a) { const i = SUR_LI[window.JZL] != null ? SUR_LI[window.JZL] : (window.IS_EN ? 1 : 0); return a[i] || a[1] || a[0]; }
+function surMerge(a, b) { const o = Object.assign({}, a); for (const k in b || {}) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? Object.assign({}, a[k] || {}, b[k]) : b[k]; return o; }
+function surGch() { const c = G.cfg || {}; return c.act >= 2 ? 30 * (c.act - 1) + G.ch : G.nm ? 30 + G.ch : G.ch; }
+function surOn() {
+  if (!G) return null; if (G.sur) return G.sur.off ? null : G.sur;
+  let c = {}; try { const j = JSON.parse(localStorage.getItem('kz_live_cache') || 'null'); c = (j && j.config && j.config.sur) || {}; } catch (e) {} if (window.KZSUR) c = surMerge(c, window.KZSUR);
+  const cfg = surMerge(SUR_DEF, c), cf = G.cfg || {};
+  const off = cfg.on === false || (G.mode || 'adventure') !== 'adventure' || cf.wbBoss || G.ft1 || (cf.firstPlay && (cf.chapter | 0) === 1 && !cf.act && !cf.nightmare);
+  G.sur = { off: !!off, cfg, gch: surGch(), n: { gob: 0, gobC: 0, charm: 0, shop: 0, elite: 0 }, lsh: 0, box: 0, coinK: 1, coinB: 1, bld: 1, hordeK: 0, xpK: 1, spK: 1, cm: null, gob: null, gobAt: null, nIdx: -1 };
+  return off ? null : G.sur;
+}
+/* 낮이 오면: 지난 밤 부적 풀기 → 보부상(가끔) → 부적 고르기(3번째 밤마다) */
+function surDay() {
+  const S = surOn(); if (!S) return; surCharmOff(S); if (S.gob) surGobEnd(S, false);
+  const C = S.cfg, n = G.night;
+  if (C.shop.on !== false && n >= 1 && n < G.nights.length && S.n.shop < (C.shop.max || 2) && Math.random() < (+C.shop.p || 0)) G.daySteps.push(surShop);
+  if (C.charm.on !== false && S.gch >= (C.charm.from || 2) && n < G.nights.length && (n + 1) % Math.max(1, C.charm.every || 3) === 0) G.daySteps.push(surCharm);
+}
+function surCards(title, sub, list) {
+  G.phase = 'guard'; $('lvTitle').textContent = title; $('lvSub').textContent = sub; cards.innerHTML = '';
+  for (const o of list) { const b = document.createElement('button'); b.className = 'card buff sur' + (o.dis ? ' dis' : ''); if (o.dis) b.style.opacity = '0.5';
+    b.innerHTML = '<div class="ic" style="background:#2a1e14 url(' + o.ic + ') center/cover no-repeat;border-radius:16px"></div><div class="tx"><div class="n">' + o.n + (o.tag ? ' <em>' + o.tag + '</em>' : '') + '</div><div class="d">' + o.d + '</div></div>';
+    if (!o.dis) b.addEventListener('click', () => { ovLevel.classList.remove('on'); try { o.fn(); } catch (e) { console.warn(e); } sfx('card'); nextDayStep(); });
+    cards.appendChild(b); }
+  ovLevel.classList.add('on');
+}
+function surCharm() {
+  const S = G.sur; if (!S) return nextDayStep();
+  const ks = Object.keys(SUR_CH).filter(k => k !== 'calm').sort(() => Math.random() - 0.5).slice(0, 2).concat(['calm']).sort(() => Math.random() - 0.5);
+  surIm('c_horde');
+  surCards(surL(SUR_T.chTitle), surL(SUR_T.chSub), ks.map(k => ({ ic: 'img/sur/sur_' + SUR_CH[k].img + '.webp', n: surL(SUR_CH[k].n), d: surL(SUR_CH[k].d), fn: () => surCharmOn(S, k) })));
+}
+function surCharmOn(S, k) {
+  S.cm = k; S.n.charm++; if (G.log) G.log.cards.push(['sur_' + k, G.night + 1]);
+  const p = G.player;
+  if (k === 'horde') { S.hordeK = 0.3; S.coinK = 1.5; }
+  else if (k === 'glass') { G.atk0 *= 1.25; p.max *= 0.8; p.hp = Math.min(p.hp, p.max); S.glass = 1; }
+  else if (k === 'elite') { S.xEl = 1; S.box = 1; }
+  else if (k === 'swift') { S.spK = 1.15; S.xpK = 1.4; }
+  FX.ring(p.x, p.y - 20, 140, '255,220,120', 0.6, 8);
+}
+function surCharmOff(S) {
+  if (!S.cm) return; const p = G.player;
+  if (S.glass) { G.atk0 /= 1.25; const k = p.hp / p.max; p.max /= 0.8; p.hp = Math.min(p.max, p.max * k + p.max * 0.2 * 0); S.glass = 0; }
+  S.hordeK = 0; S.coinK = 1; S.spK = 1; S.xpK = 1; S.xEl = 0; S.cm = null;
+}
+function surShop() {
+  const S = G.sur; if (!S) return nextDayStep(); S.n.shop++;
+  const price = k => Math.round((80 + 35 * G.night + 4 * Math.min(30, G.ch)) * SUR_SH[k].k);
+  const ks = Object.keys(SUR_SH).sort(() => Math.random() - 0.5).slice(0, 3);
+  const list = ks.map(k => { const c = price(k), dis = G.gold < c; return { ic: SUR_SH[k].ic, n: surL(SUR_SH[k].n), tag: c + ' ' + surL(SUR_T.coin), d: surL(SUR_SH[k].d) + (dis ? ' · ' + surL(SUR_T.short) : ''), dis, fn: () => surBuy(S, k, c) }; });
+  list.splice((Math.random() * 4) | 0, 0, { ic: 'img/sur/sur_merchant.webp', n: surL(SUR_T.skip), d: surL(SUR_T.skipD), fn: () => {} });
+  surCards(surL(SUR_T.shTitle), surL(SUR_T.shSub), list);
+}
+function surBuy(S, k, c) {
+  if (G.gold < c) return; G.gold -= c; if (G.log) { G.log.cards.push(['shop_' + k, G.night + 1]); G.log.spent = (G.log.spent || 0) + c; }
+  const p = G.player, sh = G.shrine;
+  if (k === 'blade') G.atk0 *= 1.12;
+  else if (k === 'ginseng') { const a = p.max * 0.18; p.max += a; p.hp = Math.min(p.max, p.hp + a); }
+  else if (k === 'oil') S.bld *= 1.12;
+  else if (k === 'pouch') S.coinB *= 1.2;
+  else if (k === 'tonic') { sh.max *= 1.1; sh.hp = Math.min(sh.max, sh.hp + sh.max * 0.3); }
+  sfx('coin'); FX.ring(p.x, p.y - 20, 110, '255,210,90', 0.5, 6);
+}
+/* 적이 나올 때: 바람 귀신 부적 속도, 정예 특성 */
+function surSpawn(e, o) {
+  const S = G.sur && !G.sur.off ? G.sur : null; if (!S) return;
+  if (S.spK !== 1 && !e.boss) e.sp *= S.spK;
+  if (!o.elite || e.boss || e.nem || o.surKid) return; const C = S.cfg.elite;
+  if (C.on === false || S.gch < (C.from || 4) || Math.random() >= (C.p == null ? 1 : +C.p)) return;
+  const L = Array.isArray(C.list) && C.list.length ? C.list.filter(k => SUR_EL[k]) : Object.keys(SUR_EL); const t = L[(Math.random() * L.length) | 0]; if (!t) return;
+  e.surT = t; S.n.elite++;
+  if (t === 'sprint') { e.sp *= 1.55; e.hp *= 0.85; e.max = e.hp; }
+}
+/* 피해 받을 때: 가시 방패(정면 피해 -40%), 보부상 기름(시설 피해) */
+function surHurtK(e, src) {
+  let k = 1; const S = G.sur; if (!S || S.off) return k;
+  if (src === 'building') k *= S.bld;
+  if (e.surT === 'thorn' && src !== 'skill' && G.player && e.y < G.player.y - 20) { k *= 0.6; if (Math.random() < 0.12) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 1.7, SUR_EL.thorn, 0.15, 3); }
+  return k;
+}
+/* 죽을 때: 분열·처치 보상 조금 더·부적 경험치 */
+function surKill(e) {
+  const S = G.sur; if (!S || S.off) return;
+  if (S.xpK !== 1 && G.orbs.length) G.orbs[G.orbs.length - 1].v *= S.xpK;
+  if (!e.surT) return;
+  for (let i = 0; i < 4; i++) G.coins.push({ x: e.x, y: e.y, vx: rnd(-140, 140), vy: rnd(-90, 60), z: 0, vz: rnd(180, 320), t: 0, v: 1 });
+  if (G.orbs.length) G.orbs[G.orbs.length - 1].v *= 1.3;
+  if (e.surT === 'split') { for (const s of [-1, 1]) { const k = spawnEnemy(e.type, e.x + s * 26, e.y + rnd(-8, 8), { small: true, surKid: true }); k.hp = k.max = e.max * 0.12; k.sc = (e.sc || 1) * 0.7; k.r = e.r * 0.7; k.hh = e.hh * 0.7; k.cd = 0.5; k.squash = 1; k.surKid = 1; } FX.ring(e.x, e.y - e.hh * 0.4, e.r * 2.4, SUR_EL.split, 0.4, 6); }
+}
+/* 밤 진행: 보물 도깨비, 흡혈, 부적 정예 */
+function surTick(dt) {
+  const S = G.sur && !G.sur.off ? G.sur : surOn(); if (!S || !isNight()) return;
+  const N = curN(), p = G.player, C = S.cfg.gob;
+  if (S.nIdx !== G.night) { S.nIdx = G.night; S.gobAt = null; S.xElDone = 0;
+    if (C.on !== false && N.kind !== 'boss' && !N.boss) { const pr = Math.min(0.9, (+C.per || 0) / Math.max(1, G.nights.filter(x => x.kind !== 'boss' && !x.boss).length)); if (Math.random() < pr) S.gobAt = N.dur * rnd(0.2, 0.6); } }
+  if (S.xEl && !S.xElDone && G.time > N.dur * 0.45) { S.xElDone = 1; const ty = N.eliteType || (G.C && G.C.elite); if (ty && EN[ty]) spawnBig(ty, false); }
+  if (S.hordeK > 0 && G.time < N.dur) { S.hAcc = (S.hAcc || 0) + dt * S.hordeK * (N.rate[0] + (N.rate[1] - N.rate[0]) * Math.min(1, G.time / N.dur)) * hordeK(Math.min(1, G.time / N.dur), N); while (S.hAcc >= 1) { S.hAcc -= 1; if (G.enemies.length < hordeCap()) spawnWave(); } }
+  if (S.gobAt != null && G.time >= S.gobAt && !S.gob && G.time < N.dur - 3) { S.gobAt = null; surGobIn(S); }
+  if (S.gob) surGobTick(S, dt);
+  for (const e of G.enemies) if (e.surT === 'vamp' && !e.dead) {   /* 흡혈: 처용·시설·사당에 붙어 있으면 피를 빨아 회복 */
+    let tg = null; if (Math.hypot(p.x - e.x, p.y - e.y) < e.r + 70) tg = p; else if (Math.hypot(G.shrine.x - e.x, G.shrine.y - e.y) < e.r + G.shrine.r + 50) tg = G.shrine; else for (const t of G.turrets) if (Math.hypot(t.x - e.x, t.y - e.y) < e.r + 60) { tg = t; break; }
+    e.vampOn = !!tg; if (tg && e.hp < e.max) { e.hp = Math.min(e.max, e.hp + e.max * 0.035 * dt); if (!G.low && Math.random() < dt * 6) FX.p({ kind: 'glow', x: tg.x + rnd(-10, 10), y: tg.y - 30, vx: (e.x - tg.x) * 1.6, vy: (e.y - e.hh * 0.5 - tg.y) * 1.6, life: 0.55, s: 7, s2: 2, c: SUR_EL.vamp }); } }
+}
+function surGobIn(S) {
+  const p = G.player; let x = p.x, y = p.y;
+  for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), d = rnd(380, 520); x = clamp(p.x + Math.cos(a) * d, 60, WW - 60); y = clamp(p.y + Math.sin(a) * d * 0.7, Math.max(camTop() + 160, p.y - 520), Math.min(H - 80, p.y + 180)); if (Math.hypot(x - p.x, y - p.y) > 300) break; }
+  S.gob = { x, y, vx: 0, vy: 0, t: 0, life: +S.cfg.gob.sec || 10, jt: 0, flip: false, hop: 0 }; S.n.gob++; surIm('gob');
+  FX.smoke(x, y, 6, '200,180,255', 18, 40); FX.ring(x, y, 80, '255,220,120', 0.5, 6); sfx('gem', 0.8);
+}
+function surGobTick(S, dt) {
+  const g = S.gob, p = G.player; g.t += dt; g.hop += dt * 11;
+  const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy) || 1, sp = (p.sp || 215);
+  g.jt -= dt; if (g.jt <= 0) { g.jt = rnd(0.8, 1.6); g.ja = rnd(-1.1, 1.1); }
+  let ax, ay; if (d < 300) { const a = Math.atan2(dy, dx) + g.ja; ax = Math.cos(a); ay = Math.sin(a); } else { ax = Math.cos(g.ja * 3); ay = Math.sin(g.ja * 3) * 0.6; }
+  const v = d < 300 ? sp * 1.0 : sp * 0.35; g.vx += (ax * v - g.vx) * Math.min(1, dt * 5); g.vy += (ay * v - g.vy) * Math.min(1, dt * 5);
+  g.x += g.vx * dt; g.y += g.vy * dt; if (g.x < 50 || g.x > WW - 50) { g.vx *= -1; g.ja = -g.ja; } if (g.y < camTop() + 120 || g.y > H - 60) { g.vy *= -1; }
+  g.x = clamp(g.x, 50, WW - 50); g.y = clamp(g.y, camTop() + 120, H - 60); if (Math.abs(g.vx) > 20) g.flip = g.vx < 0;
+  if (!G.low && Math.random() < dt * 5) FX.p({ kind: 'glow', x: g.x + rnd(-14, 14), y: g.y - 20, vy: -rnd(20, 60), life: 0.5, s: 6, s2: 2, c: '255,215,90' });
+  if (G.auto && !joy.on && p.hp > 0 && !(p.bpDash > 0) && !(p.bpEvade > 0) && d > 40) { const k = Math.min(d, sp * 0.95 * dt) / d; p.x -= dx * k; p.y -= dy * k; }   /* 자동: 사람처럼 도깨비 쪽으로 (BP1 대시·회피 중엔 멈춤) */
+  if (d < 58 + (p.r || 16)) return surGobEnd(S, true);
+  if (g.t >= g.life) surGobEnd(S, false);
+}
+function surGobEnd(S, caught) {
+  const g = S.gob; if (!g) return; S.gob = null;
+  if (caught) { S.n.gobC++; const v = 2 + Math.floor(G.night / 2), n = 14;
+    for (let i = 0; i < n; i++) G.coins.push({ x: g.x, y: g.y, vx: rnd(-220, 220), vy: rnd(-160, 80), z: 0, vz: rnd(260, 420), t: 0, v });
+    for (const c of ['255,215,90', '255,120,80', '120,220,255', '200,140,255']) FX.explode(g.x + rnd(-40, 40), g.y - rnd(40, 110), 46, null);
+    for (let i = 0; i < (G.low ? 10 : 26); i++) FX.p({ kind: 'glow', x: g.x, y: g.y - 40, vx: rnd(-260, 260), vy: rnd(-380, -80), grav: 420, life: rnd(0.6, 1.1), s: rnd(5, 9), s2: 2, c: pick(['255,215,90', '255,120,80', '120,220,255', '200,140,255', '140,255,160']) });
+    FX.num(g.x, g.y - 90, surL(SUR_T.caught), false, '#ffd84a', 1); sfx('gem'); sfx('coin'); hitStop(40);
+    if (Math.random() < (+S.cfg.gob.lsh || 0)) { S.lsh++; G.queue.push({ t: 0.5, fn: () => FX.num(g.x, g.y - 130, surL(SUR_T.shard), false, '#c9a0ff', 1) }); } }
+  else { if (isNight() || G.phase === 'dawn') { FX.num(g.x, g.y - 80, surL(SUR_T.laugh), false, '#ffe9a8'); FX.smoke(g.x, g.y - 10, 8, '210,200,240', 20, 50); } }
+}
+/* 그리기: 정예 특성 테두리·몸짓 (drawEnemy 안) */
+function surDrawE(e, x, y) {
+  const c = SUR_EL[e.surT]; if (!c) return; const t = G.t + (e.wob || 0), cy = y - e.hh * 0.48, rx = e.r * 1.35 + 4, ry = e.hh * 0.6 + 4;
+  const T = ctx.getTransform(), g0 = ctx.globalCompositeOperation, a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter';
+  const pulse = e.surT === 'vamp' ? (e.vampOn ? 0.35 + 0.35 * Math.max(0, Math.sin(t * 9)) : 0.25) : 0.3 + 0.12 * Math.sin(t * 5);
+  ctx.globalAlpha = 0.3 + pulse * 0.5; ctx.strokeStyle = 'rgb(' + c + ')'; ctx.lineWidth = 12; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 0.6 + pulse; ctx.lineWidth = 5;
+  if (e.surT === 'split') { const w = Math.sin(t * 7) * 6; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + s * (4 + Math.abs(w)), cy, rx * 0.8, ry, 0, 0, TAU); ctx.stroke(); } }
+  else { ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, TAU); ctx.stroke(); }
+  if (e.surT === 'thorn') { ctx.fillStyle = 'rgb(' + c + ')'; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.08 + i * 0.14), px = x + Math.cos(a) * rx, py = cy + Math.sin(a) * ry; ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * 12, py + Math.sin(a) * 12); ctx.lineTo(px + Math.cos(a + 1.57) * 5, py + Math.sin(a + 1.57) * 5); ctx.lineTo(px - Math.cos(a + 1.57) * 5, py - Math.sin(a + 1.57) * 5); ctx.closePath(); ctx.fill(); } }
+  if (e.surT === 'sprint') { const a = Math.atan2(G.player.y - e.y, G.player.x - e.x) + Math.PI; ctx.lineWidth = 3; for (let i = -1; i <= 1; i++) { const ox = x + Math.cos(a) * (rx + 4) + Math.cos(a + 1.57) * i * 12, oy = cy + Math.sin(a) * (ry * 0.5) + Math.sin(a + 1.57) * i * 12, L = 22 + 10 * Math.sin(t * 18 + i); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * L, oy + Math.sin(a) * L); ctx.stroke(); } }
+  if (e.surT === 'vamp' && e.vampOn && !G.low && Math.random() < 0.2) FX.p({ kind: 'glow', x: x + rnd(-rx, rx) * 0.6, y: cy + ry * 0.4, vy: rnd(30, 70), life: 0.5, s: 5, s2: 1, c: c });
+  ctx.globalAlpha = a0; ctx.globalCompositeOperation = g0; ctx.setTransform(T.a, T.b, T.c, T.d, T.e, T.f);
+}
+/* 그리기: 보물 도깨비 (월드) */
+function surDrawW() {
+  const S = G.sur; if (!S || !S.gob) return; const g = S.gob, im = surIm('gob'), hop = Math.abs(Math.sin(g.hop)) * 14, h = 130, left = 1 - g.t / g.life;
+  shadowE(g.x, g.y + 2, 34, 0.35);
+  ctx.save(); ctx.translate(g.x, g.y); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,215,90,.8)'; ctx.lineWidth = 4; ctx.scale(1, 0.4); ctx.beginPath(); ctx.arc(0, 0, 46, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke(); ctx.restore();   /* 남은 시간: 발밑 금빛 고리 */
+  ctx.save(); ctx.translate(g.x, g.y - hop); if (g.flip) ctx.scale(-1, 1); ctx.rotate(Math.sin(g.hop) * 0.08);
+  if (im) { const w = h * im.width / im.height; ctx.drawImage(im, -w / 2, -h, w, h); } else { ctx.fillStyle = '#e04a3a'; ctx.beginPath(); ctx.arc(0, -36, 22, 0, TAU); ctx.fill(); ctx.fillStyle = '#c89a40'; ctx.beginPath(); ctx.arc(14, -22, 16, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+/* 그리기: 화면 밖이면 가장자리 금빛 화살표 (화면 좌표) */
+function surDrawS() {
+  const S = G.sur; if (!S || !S.gob || !isNight()) return; const g = S.gob, sx = (g.x - camX) * zoom, sy = (g.y - 40 - camY) * zoom, m = 40, top = 210, bot = VH - 230;
+  if (sx > m && sx < W - m && sy > top && sy < bot) return;
+  const cx = W / 2, cy = (top + bot) / 2, a = Math.atan2(sy - cy, sx - cx), kx = Math.abs(Math.cos(a)) > 1e-3 ? ((Math.cos(a) > 0 ? W - m : m) - cx) / Math.cos(a) : 1e9, ky = Math.abs(Math.sin(a)) > 1e-3 ? ((Math.sin(a) > 0 ? bot : top) - cy) / Math.sin(a) : 1e9, kk = Math.min(kx, ky), bob = Math.sin(G.t * 8) * 6;
+  const ax = cx + Math.cos(a) * (kk - bob), ay = cy + Math.sin(a) * (kk - bob), left = 1 - g.t / g.life;
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(-12, -22); ctx.lineTo(-4, 0); ctx.lineTo(-12, 22); ctx.closePath(); ctx.fillStyle = left < 0.3 && (G.t * 6 | 0) % 2 ? '#ff9a3a' : '#ffd84a'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#5a3a08'; ctx.stroke();
+  ctx.rotate(-a); ctx.beginPath(); ctx.arc(0, 0, 30, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.strokeStyle = 'rgba(255,230,140,.85)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+}
+function surRes() { const S = G && G.sur; if (!S || S.off) return null; return { gob: S.n.gob, gobC: S.n.gobC, charm: S.n.charm, shop: S.n.shop, elite: S.n.elite, lsh: S.lsh, box: S.box ? 1 : 0, boxP: 0.5 }; }
+try { if (/[?&]surtest=1/.test(location.search)) window.__kzSur = { shop: () => surShop(), charm: () => surCharm(), gobIn: () => surGobIn(G.sur), big: (t, b) => spawnBig(t, b) }; } catch (e) {}   /* SUR1-test 로컬 확인용(주소 ?surtest=1 일 때만) */
+
 })();
