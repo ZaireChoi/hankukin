@@ -54,7 +54,8 @@
     } catch (e) { }
   };
 
-  var RX = function () { return window.__rpgX || {}; };
+  var RX = function () { if (window.__rpgX) return window.__rpgX;   /* v5.14: 이야기 장을 아직 안 열었으면 __rpgX가 비어 도전 던전이 늘 기본 기체(세이버)·기본 능력치로 나갔다. 항상 있는 값으로 대신 읽는다 */
+    var F0 = window.__rpgF || {}, A0 = window.__A || {}; return { R: F0.R, EPIS: F0.EPIS, MECHS: A0.MECHS, arkStats: window.__arkStats, plv: function () { try { return F0.R().lv || 1; } catch (e) { return 1; } }, tx: function (o) { return o ? (typeof LANG !== 'undefined' && LANG !== 'ko' ? o.en : o.ko) : ''; } }; };
   var frameOf = function () { try { return RX().R().mech; } catch (e) { return 'mech3'; } };
   /* v4.48 (user: "은하원정에 보스는 왜 제타여왕만 있지? 골고루 나와야 하지 않나?"): Last Stand chapters 1-24 all end with the Zeta Queen.
      Each expedition chapter now has its own boss line-up (Zeta beasts, Empire guard frames, corrupted aces, Alpha guardians, Omega giants,
@@ -68,6 +69,7 @@
   var andOf = function () { try { var r = window.__rpgF && __rpgF.R(), crew = ((r && r.links3) || []).filter(function (k) { return (window.__ANDSK || {})[k]; }); var k = crew[0] || 'link2', A = (window.__ANDSK || {})[k]; if (!A) return null;
       var s = (window.__skA && window.__skA()) || {}, LK = (window.__rpgF && __rpgF.LINKS) || {}, tx = function (o) { return o ? (typeof LANG !== 'undefined' && LANG !== 'ko' ? o.en : o.ko) : ''; };
       return { k: k, kind: A.kind, col: A.col, name: tx(A.n), who: tx((LK[k] || {}).n) || k, img: '../ascend/models/portraits/' + k + '.png', cd: A.cd * (s.cd || 1), dmg: (s.dmg || 1) * (1 + .12 * Math.max(0, crew.length - 1)), r: s.r || 1, twice: !!s.twice }; } catch (e) { return null; } };
+  var ownW = function (k) { try { var L = (window.__LOADOUT || {})[k]; return !!(L && L.kind === 'own'); } catch (e) { return false; } };
   var plan = function (E, n, X) {
     var epi = E.id, act = ACT[epi] != null ? ACT[epi] : 5, bt = E.nodes.filter(function (b) { return b.t === 'battle'; });
     var idx = -1; for (var i = 0; i < bt.length; i++) if (bt[i] === n || (bt[i].x === n.x && bt[i].boss === n.boss && bt[i].waves === n.waves)) { idx = i; break; }
@@ -82,7 +84,8 @@
     if (epi === 'e_p') { chal.threat = .9; chal.time = 180; }
     try { chal.boss = window.__lsBossPick(epi, idx, last || !!n.boss); } catch (e) { }
     var nm = ''; try { nm = X0.tx(M.n); } catch (e) { }
-    return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05), android: andOf(), sk: (window.__skTree && window.__skTree.ls) ? window.__skTree.ls() : null };   /* v5.12: 진화표 효과도 원정 전투로 */
+    return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05), android: andOf(), sk: (window.__skTree && window.__skTree.ls) ? window.__skTree.ls() : null,   /* v5.12: 진화표 효과도 원정 전투로 */
+      arm: ownW(k) ? '' : undefined, off: ownW(k) ? '' : undefined, prim: ownW(k) ? 'saber' : undefined };   /* v5.14: 자기 쌍검을 가진 모델(나이트)은 원정에서도 총·방패 없이 */
   };
   function LLm(ko, en) { return LL(ko, en); }
 

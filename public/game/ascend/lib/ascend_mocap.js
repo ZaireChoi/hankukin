@@ -55,6 +55,22 @@
       m.__mv = { acts: acts, n: 0, off: off }; } catch (e) { window.__mocapErr = 'prep ' + String(e).slice(0, 160); }
     return m.__mv;
   };
+  /* v5.14 (사용자: "두 다리가 이상하게 넓게 펴지고 아크로바틱하다, 로봇 같지 않다"): 사람 무술 동작 캡처(mv_ 동작)가 재생되는 동안
+     골반과 두 다리는 그 기체의 서 있는 자세(idle 첫 장면)로 되돌린다. 칼을 휘두르는 윗몸만 캡처를 따르고, 다리는 땅에 박힌 로봇 자세를 지킨다. */
+  var LOW = /^(Hips|LeftUpLeg|LeftLeg|LeftFoot|LeftToeBase|LeftToe_End|RightUpLeg|RightLeg|RightFoot|RightToeBase|RightToe_End)$/;
+  var stanceOf = function (m) {
+    if (m.__stance !== undefined) return m.__stance; m.__stance = null;
+    var idle = m.mx.acts && m.mx.acts.idle, ic = idle && idle.getClip && idle.getClip(); if (!ic) return null;
+    var bones = {}; m.obj.traverse(function (o) { if (o.isBone && LOW.test(o.name)) bones[o.name] = o; });
+    var out = []; ic.tracks.forEach(function (t) { var p = t.name.split('.'), b = p[0]; if (p[1] !== 'quaternion' || !bones[b]) return; var v = t.createInterpolant().evaluate(0); out.push([bones[b], new (T().Quaternion)(v[0], v[1], v[2], v[3]).normalize()]); });
+    m.__stance = out.length ? out : null; return m.__stance;
+  };
+  var plant = function (m) {
+    var mx = m.mx, w = 0; if (!mx || !mx.acts) return;
+    for (var k in mx.acts) { var a = mx.acts[k]; if (!a || !a.getClip || !a.isRunning || !a.isRunning()) continue; if (/^mv_/.test(a.getClip().name)) w = Math.max(w, a.getEffectiveWeight()); }
+    if (w <= .01) return; var st = stanceOf(m); if (!st) return; var k2 = Math.min(1, w);
+    for (var i = 0; i < st.length; i++) st[i][0].quaternion.slerp(st[i][1], k2);
+  };
   var SEQ = { light: ['cut1', 'cut2', 'cut3', 'cut4', 'fin'], heavy: ['cut3', 'reap', 'slam', 'cut4', 'spin'] };
   var heavyOf = function (u) { try { var S = window.__KX && window.__KX.styleOf ? window.__KX.styleOf(u) : null; return !!(S && (S.slow || S.len > 1.05 || S.wid > 1.1)) || u.eMech === 'knight'; } catch (e) { return false; } };
   var hook = function () {
@@ -71,7 +87,9 @@
                 u.slashT = Math.max(s1, Math.min(.62, a.getClip().duration * .85)); e.__sl0 = u.slashT; } } }
         }
       } catch (er) { window.__mocapErr = 'anim ' + String(er).slice(0, 160); }
-      return ma.apply(this, arguments);
+      var ret = ma.apply(this, arguments);
+      try { if (u && m && m.mx && (u.cls === 'arkframe' || u.cls === 'mech')) plant(m); } catch (er) { window.__mocapErr = 'plant ' + String(er).slice(0, 160); }
+      return ret;
     }; mdlAnimate.__mc = 1; window.mdlAnimate = mdlAnimate;
   };
   setInterval(function () { try { hook(); } catch (e) { } }, 600);
