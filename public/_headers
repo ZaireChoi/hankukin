@@ -43,6 +43,10 @@
 /game/kzombi/js/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+# LD5 압축본(jsm/)도 원본 js/ 와 같이 ?v 로 바뀌므로 1년 캐시
+/game/kzombi/jsm/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 /game/kzombi/meta.js
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
