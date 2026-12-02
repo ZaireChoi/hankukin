@@ -229,18 +229,23 @@ function acInit() { if (AC) return AC; AC = new (window.AudioContext || window.w
 document.addEventListener('visibilitychange', () => { try { if (!AC) return; if (document.hidden) AC.suspend(); else if (sfxOn) AC.resume(); } catch (e) {} });   /*BGM1-ac 소리 끈 상태면 복귀해도 효과음 다시 켜지 않음 */
 addEventListener('kz:hide', () => { try { if (AC) AC.suspend(); } catch (e) {} });   /*BGM1-achide 화면 숨김·접힘 때 효과음도 즉시 멈춤 */
 window.KZSFX = { play: (k, v) => sfx(k, v), vol: v => { try { localStorage.setItem('kz_sfxv', v); if (SFXG) SFXG.gain.value = +v; } catch (e) {} } };
-const SFX_GAP = { die: 0.07, thud: 0.06, hit: 0.05, crit: 0.09, shoot: 0.045, gun: 0.06, boom: 0.09, zap: 0.06, coin: 0.05, elite: 0.6, boss: 1.5, nemIn: 2, nemOut: 2, legend: 1, hurt: 0.3, card: 0.2 };
+const SFX_GAP = { sk_fire: 0.09, sk_ice: 0.08, sk_blade: 0.07, sk_dark: 0.09, sk_holy: 0.09, sk_water: 0.08, /* FEEL1-gap */ die: 0.07, thud: 0.06, hit: 0.05, crit: 0.09, shoot: 0.045, gun: 0.06, boom: 0.09, zap: 0.06, coin: 0.05, elite: 0.6, boss: 1.5, nemIn: 2, nemOut: 2, legend: 1, hurt: 0.3, card: 0.2 };
 /* 실제 녹음 효과음(CC0, Kenney — 조선좀비게임\\소리_출처.md). 파일이 있으면 재생, 없으면 아래 합성 소리(사용자 11-30: 상업 수준 소리) */
 const SAMP = {}, SAMP_N = { hit: 3, thud: 2, crit: 2, die: 3, shoot: 2, boom: 3, gun: 2, zap: 2, coin: 2, gem: 1, build: 2, level: 1, card: 1, legend: 1, ult: 1, elite: 1, boss: 2, nemIn: 1, hurt: 1, warn: 1 }, SAMP_V = { hit: 1.6, thud: 1.8, crit: 1.7, die: 1.3, shoot: 1.2, boom: 1.9, gun: 1.5, zap: 1.2, coin: 1.1, gem: 1, build: 1.5, level: 1.6, card: 1.3, legend: 1.8, ult: 2, elite: 1.8, boss: 2.2, nemIn: 2.2, hurt: 1.4, warn: 1.2 }; let sampReq = 0;
 const SFX_EXT = (() => { try { const a = document.createElement('audio'); return a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.mp3'; } catch (e) { return '.mp3'; } })();   /* IOS1: 옛 아이폰은 mp3 */
-function sampLoad() { if (sampReq || !AC) return; sampReq = 1; for (const k in SAMP_N) for (let i = 0; i < SAMP_N[k]; i++) fetch('audio/sfx/' + k + '_' + i + SFX_EXT).then(r => r.ok || SFX_EXT === '.mp3' ? r : fetch('audio/sfx/' + k + '_' + i + '.mp3') /* UG1-sfx ogg 없으면 mp3 */).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && AC.decodeAudioData(b)).then(buf => { if (buf) (SAMP[k] = SAMP[k] || []).push(buf); }).catch(() => {}); }
+function sampLoad() { if (sampReq || !AC) return; sampReq = 1; ['sk_fire', 'sk_ice', 'sk_blade', 'sk_dark', 'sk_holy', 'sk_water'].forEach(k => fetch('audio/sfx/' + k + '_0.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && AC.decodeAudioData(b)).then(buf => { if (buf) SAMP[k] = [buf]; }).catch(() => {}));   /* FEEL1-skl 기술 계열 소리(CC0 Kenney, mp3 하나로 모든 기기) */ for (const k in SAMP_N) for (let i = 0; i < SAMP_N[k]; i++) fetch('audio/sfx/' + k + '_' + i + SFX_EXT).then(r => r.ok || SFX_EXT === '.mp3' ? r : fetch('audio/sfx/' + k + '_' + i + '.mp3') /* UG1-sfx ogg 없으면 mp3 */).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && AC.decodeAudioData(b)).then(buf => { if (buf) (SAMP[k] = SAMP[k] || []).push(buf); }).catch(() => {}); }
 /* KD1 킹덤 좀비 수치(물량 갈래와 공유: window.KDZ 로 덮어쓰기 가능) */
 const KDZ = Object.assign({ r: 420, sp: 2.0, lunge: 2.6, rv: 0.05, rvMax: 6 }, window.KDZ || {}); window.KDZ = KDZ;
 function kdRate() { const c = G.cfg || {}, ch = G.ch || 1; if (c.act >= 2 || G.nm) return 0.55; if (ch <= 2) return 0.10; return Math.min(0.5, 0.3 + (ch - 3) * 0.008); }
 let kdGrT = 0;
 function kdGrowl(v) { if (!sfxOn || !AC || G.t - kdGrT < 0.45) return; kdGrT = G.t; try { const t = AC.currentTime, d = 0.32, b = AC.createBuffer(1, Math.floor(AC.sampleRate * d), AC.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const src = AC.createBufferSource(); src.buffer = b; src.playbackRate.value = 0.85 + Math.random() * 0.3; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(260, t + d); const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * (v || 1), t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t); src.stop(t + d + 0.02); } catch (e) {} }
-function sfx(kind, vol, who) {
+const SFX_ALIAS = { nem_in: 'nemIn', nem_out: 'nemOut', boss_down: 'boss', boss_in: 'boss', arrow: 'shoot', streak: 'gem' };
+const EL_SFX = { fire: ['sk_fire', 1, 0.9], ice: ['sk_ice', 1, 0.8], thunder: ['zap', 1, 1], metal: ['sk_blade', 1, 0.8], wind: ['sk_blade', 1.3, 0.7], qi: ['sk_holy', 1.5, 0.6], dark: ['sk_dark', 1, 0.8], nature: ['sk_water', 1, 0.8] };
+function feelRec(k) { const R = window.__kzSfxRec; if (R) { R.push(k); if (sfxVoices > (R.max | 0)) R.max = sfxVoices; } }
+function sfx(kind, vol, who, rate) {
   if (!sfxOn) return;
+  if (kind.indexOf('ult_') === 0) return; kind = SFX_ALIAS[kind] || kind;   /* FEEL1-alias 이름만 있고 소리 없던 것(우두머리 등장·처치, 숙적) 연결 */
+  if (G && G.__skEl && (kind === 'shoot' || kind === 'zap')) { G.__skP = 1; const ek = EL_SFX[G.__skEl]; if (ek) { kind = ek[0]; rate = (rate || 1) * ek[1]; vol = (vol || 1) * ek[2]; } }   /* FEEL1-el 기술은 계열 소리(불·얼음·번개·쇠·바람·벽사·어둠·자연) */
   try {
     acInit(); sampLoad(); if (AC.state !== 'running') return;
     const now = AC.currentTime, gap = SFX_GAP[kind] || 0.045;
@@ -249,7 +254,9 @@ function sfx(kind, vol, who) {
     if (sfxVoices > 14 && !big) return;   /* 동시에 너무 많으면 작은 소리는 건너뜀 */
     const duck = big ? 1 : 1 / (1 + Math.max(0, sfxVoices - 4) * 0.12);
     const out = AC.createGain(); out.connect(SFXG); const v = Math.max(0.001, (vol || 1) * 0.24 * duck);
-    if (SAMP[kind] && SAMP[kind].length && !(kind === 'ult' && who && who !== 'player')) { const L = SAMP[kind], src = AC.createBufferSource(); src.buffer = L[(Math.random() * L.length) | 0]; src.playbackRate.value = 0.94 + Math.random() * 0.12; const g = AC.createGain(); g.gain.value = Math.min(1.2, v * (SAMP_V[kind] || 1.4)); src.connect(g); g.connect(out); sfxVoices++; src.onended = () => { sfxVoices = Math.max(0, sfxVoices - 1); try { out.disconnect(); } catch (e) {} }; src.start(now); return; }
+    let L = SAMP[kind]; if (kind === 'ult' && who && who !== 'player') { const el = (COMP[who] || {}).el || ''; if (/dark|nature|wind/.test(el)) L = SAMP.nemIn || L; rate = (rate || 1) * (/qi|ice/.test(el) ? 1.3 : /dark|nature|wind/.test(el) ? 1.1 : 0.85); }   /* FEEL1-ult 영웅 궁극기도 녹음 소리: 장수(쇠·불·번개)=낮은 징, 신수·요괴(어둠·자연·바람)=땅울림, 도사·의녀(벽사·얼음)=맑은 종 */
+    if (L && L.length) { const src = AC.createBufferSource(); src.buffer = L[(Math.random() * L.length) | 0]; src.playbackRate.value = (rate || 1) * (0.94 + Math.random() * 0.12); const g = AC.createGain(); g.gain.value = Math.min(1.2, v * (SAMP_V[kind] || 1.4)); src.connect(g); g.connect(out); sfxVoices++; src.onended = () => { sfxVoices = Math.max(0, sfxVoices - 1); try { out.disconnect(); } catch (e) {} }; src.start(now); feelRec(kind); return; }
+    if (kind.indexOf('sk_') === 0) kind = 'shoot';   /* FEEL1-fb 기술 소리 파일이 아직 없으면 예전 소리 */
     let end = 0.1;
     const env = (g, pk, t0, a, d) => { g.gain.setValueAtTime(0.0001, now + t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), now + t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + a + d); end = Math.max(end, t0 + a + d); };
     const nbuf = dur => { const k = Math.max(1, Math.ceil(dur * 10)); if (NOISEB[k]) return NOISEB[k]; const b = AC.createBuffer(1, Math.round(AC.sampleRate * k / 10), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return (NOISEB[k] = b); };
@@ -283,7 +290,7 @@ function sfx(kind, vol, who) {
       case 'legend': bell(0, 1046, 1.6, v * 0.6); bell(0.12, 1568, 1.4, v * 0.5); bell(0.24, 2093, 1.2, v * 0.4); noise(0, 1.2, 'highpass', 6000, 0.5, v * 0.18, 0.3); break;
       default: return;
     }
-    sfxVoices++; setTimeout(() => { sfxVoices = Math.max(0, sfxVoices - 1); }, (end + 0.1) * 1000);
+    sfxVoices++; setTimeout(() => { sfxVoices = Math.max(0, sfxVoices - 1); }, (end + 0.1) * 1000); feelRec(kind);   /* FEEL1-rec */
   } catch (e) {}
 }
 /* 배경음: 낮↔밤↔우두머리 서서히 바꾸기, 장 구간마다 빠르기 조금 다르게, 음량 설정 */
@@ -407,7 +414,12 @@ const isNight = () => G.phase === 'night';
 /* ===== 전투 재미 개편: 카드 위력, 진화, 시설×영웅 짝, 판 목표, 손맛 ===== */
 const CARD_K = 1.6;                                   /* 공격 기술 한 장의 기본 위력 배율 */
 const lvK = lv => CARD_K * (1 + 0.12 * (lv - 1));    /* 단계마다 눈에 띄게 세진다 */
-function vib(p) { try { if (localStorage.getItem('kz_vib') === '0') return; if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function vib(p) {}   /* FEEL1-vib 예전 진동 호출은 끔 — 진동은 vibK: 처용 큰 피격·궁극기 발동·우두머리 처치·승패만 15~40ms, iOS·PC 는 없음 */
+let vibLast = 0; const VIBMS = { hurt: 30, ult: 25, boss: 40, win: 35, lose: 40 };
+function vibK(k) { try { if (localStorage.getItem('kz_vib') === '0' || !navigator.vibrate || !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return; const n = performance.now(); if (n - vibLast < (k === 'hurt' ? 1200 : 300) && k !== 'win' && k !== 'lose') return; vibLast = n; navigator.vibrate(VIBMS[k] || 20); } catch (e) {} }
+function hitStop(ms, force) { if (!G) return; const n = performance.now(); if (n - (G.__hsR || -9e9) < (force ? 300 : 1000)) return; G.__hsR = n; G.hsN = (G.hsN || 0) + 1; G.freezeT = Math.max(G.freezeT || 0, Math.max(0.02, ms / 1000 / (G.speed2 ? 2 : 1))); }   /* 히트스톱: 큰 한 방만, 1초에 한 번(정예·우두머리 처치는 0.3초), 2배속이면 절반 */
+let SHKV = null; function feelShk() { if (SHKV == null) { try { const v = parseFloat(localStorage.getItem('kz_shake')); SHKV = isNaN(v) ? 1 : v; } catch (e) { SHKV = 1; } } return SHKV; }
+window.KZSHK = v => { try { localStorage.setItem('kz_shake', v); } catch (e) {} SHKV = +v; };   /* 설정: 화면 흔들림 보통 1 / 약하게 0.5 / 끄기 0 */
 /* 시설 × 영웅 짝 효과 */
 const PAIRS = [
   { id: 'p_yi',   hero: 'yisunsin',     tur: 'arrow',    n: '이순신 + 망루',       d: '망루 화살이 불화살이 된다 (위력 +50%, 불태움)' },
@@ -529,7 +541,7 @@ function hurtEnemy(e, dmg, src, o) {
   if (e.ward > 0) { dmg *= 0.3; if (Math.random() < 0.3) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 2, '170,90,230', 0.2, 3); }
   if ((e.boss || e.nem) && !(G.cfg && G.cfg.wbBoss)) dmg = Math.min(dmg, e.max * (e.nem || e === G.nem ? 0.04 : 0.06));   /* 보스 한 방 상한: 궁극기 한 방에 안 죽게(11-30) */
   e.hp -= dmg; if (o.dot) { e.dotT = 0.15; e.dotC = o.dot; } else { e.hitT = 0.09; e.squash = 1; } /* VFX2-dot 지속 피해는 흰 번쩍 없이 */ hitReact(e, o.el !== undefined ? o.el : G.curEl, src, dmg); if (e.vGhost && !(e.ghCd > 0) && e.hp > 0) { e.ghostT = 0.4; e.ghCd = 3; }
-  if (!src || src === 'player') { if (crit && G.t - (G.hsT || -9) > 0.25) { G.hsT = G.t; sfx('crit'); vib(12); G.freezeT = Math.max(G.freezeT || 0, 0.04); } else sfx('thud', 0.8); }   /* 처용 타격 손맛 */
+  if (!src || src === 'player') { if (crit && G.t - (G.hsT || -9) > 0.25) { G.hsT = G.t; sfx('crit'); hitStop(35); /* FEEL1-hs1 치명타 35ms */ } else sfx('thud', 0.8); }   /* 처용 타격 손맛 */
   G.dmg[src || 'player'] += dmg;
   if (src === 'player' && G.fx && G.fx.ls > 0 && G.player && G.player.hp > 0) G.player.hp = Math.min(G.player.max, G.player.hp + dmg * G.fx.ls / 100);   /* 피흡 */
   if (e.boss) G.bossDmg += dmg;
@@ -542,7 +554,7 @@ function hurtEnemy(e, dmg, src, o) {
     else FX.num(e.x, e.y - e.hh * 0.9, dmg, crit, o.col || o.ekCol);
   }
   if (!o.kb && !e.boss && e.hp > 0 && (dmg > e.max * 0.06 || crit) && (e.hitCd || 0) <= G.t && e.st !== 'rise' && e.st !== 'climb' && e.st !== 'hit') { e.hitCd = G.t + 0.55; const a = Math.atan2(e.y - G.player.y, e.x - G.player.x); if (SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.hit) { e.st = 'hit'; e.stT = 0.18; e.kbx = Math.cos(a) * 40; e.kby = Math.sin(a) * 40; } else { e.x += Math.cos(a) * 4; e.y += Math.sin(a) * 4; } }
-  if (e.boss && dmg > e.max * 0.04 && (e.hitCd || 0) <= G.t) { e.hitCd = G.t + 0.8; e.lunge = -0.1; FX.shake = Math.max(FX.shake || 0, 0.12); }
+  if (e.boss && dmg > e.max * 0.04 && (e.hitCd || 0) <= G.t) { e.hitCd = G.t + 0.8; e.lunge = -0.1; FX.shake = 0.12; hitStop(40); /* FEEL1-hs2 우두머리 큰 피해 40ms */ }
   if (o.kb && !e.boss) { const a = Math.atan2(e.y - o.ky, e.x - o.kx); e.x += Math.cos(a) * o.kb; e.y += Math.sin(a) * o.kb; if ((o.kb >= 8 || dmg > e.max * 0.12) && e.st !== 'rise' && e.st !== 'climb' && SPR[EK(e.type)] && SPR[EK(e.type)].A && SPR[EK(e.type)].A.hit) { e.st = 'hit'; e.stT = 0.28; e.kbx = Math.cos(a) * 60; e.kby = Math.sin(a) * 60; } }
   if (e.hp <= 0) killEnemy(e);
   return dmg;
@@ -573,7 +585,7 @@ function hurtT(tg, dmg) {
   if (tg.id === 'sumunjang' && tg.max) dmg *= 0.75;   /* 수문장 단단함 */
   tg.hp -= dmg; tg.hitT = 0.12;
   if (tg.style === 'soldier' && tg.hp <= 0) { FX.smoke(tg.x, tg.y, 5, '150,140,120', 14, 30); G.corpses.push({ type: tg.spr, x: tg.x, y: tg.y, t: 0, sc: 1, dir: 1, d8: dir8(tg.fdir), hasDie: !!(SPR[tg.spr] && SPR[tg.spr].A && SPR[tg.spr].A.die), life: 2 }); }
-  if (tg === G.player) { G.hurtV = Math.min(1, Math.max(G.hurtV || 0, 0.35 + dmg / tg.max * 4)); G.kickY = Math.min(6, 2 + dmg / tg.max * 40); FX.num(tg.x, tg.y - 70, dmg, false, '#ff6a5a'); if ((G.vibT || 0) <= G.t) { G.vibT = G.t + 0.25; vib(dmg > tg.max * 0.1 ? 60 : 25); } }
+  if (tg === G.player) { G.hurtV = Math.min(1, Math.max(G.hurtV || 0, 0.35 + dmg / tg.max * 4)); { const kk = Math.min(6, 2 + dmg / tg.max * 40); let ne = null, nd = 300; for (const o of G.enemies) { if (o.dead) continue; const d2 = Math.abs(o.x - tg.x) + Math.abs(o.y - tg.y); if (d2 < nd) { nd = d2; ne = o; } } const a = ne ? Math.atan2(tg.y - ne.y, tg.x - ne.x) : Math.PI / 2; G.kickX = Math.cos(a) * kk; G.kickY = Math.sin(a) * kk; } FX.num(tg.x, tg.y - 70, dmg, false, '#ff6a5a'); if (dmg > tg.max * 0.06) vibK('hurt'); }   /* FEEL1-kick 처용 피격: 때린 쪽 반대로 짧게 밀림, 큰 피격(최대 체력 6% 넘게)만 진동 30ms */
 }
 /* 우두머리 처치: 금빛 장비 상자가 튀어나와 빛기둥 (실제 지급은 결과 화면) */
 function drawLoot(L) {
@@ -612,6 +624,7 @@ function killEnemy(e) {
   e.dead = true; if (e.vBlast || (e.abC === 'crowd' && e.ab >= 2 && Math.random() < 0.5)) varBlast(e);
   if (e.mut === 'plague' && G.pzs) { G.pzs.push({ x: e.x, y: e.y, r: 62, t: 5, life: 5, tick: 0 }); FX.smoke(e.x, e.y, 5, '110,200,60', 16, 40); }
   G.kills++;
+  { const n = performance.now(); G.ksN = n - (G.ksT || 0) < 1500 ? (G.ksN || 0) + 1 : 1; G.ksT = n; if (G.ksN >= 5 && G.ksN % 5 === 0 && n - (G.ksS || 0) > 450) { G.ksS = n; const st = Math.min(11, G.ksN / 5 - 1); sfx('streak', 0.5 + 0.03 * st, null, Math.pow(2, st / 12)); if (G.ksN % 25 === 0 && G.player) FX.num(G.player.x, G.player.y - 100, '×' + G.ksN, false, '#ffd36b', 1); } }   /* FEEL1-streak 처치 연쇄: 1.5초 안 5마리마다 맑은 소리가 반음씩 올라감, 25마리마다 작은 ×수 */
   const d = EN[e.type], big = e.elite || e.boss; sfx('die', big ? 1.1 : 0.7);
   if (!G.low && (big || Math.random() < 0.35)) { const n = big ? 6 : 1; for (let i = 0; i < n; i++) FX.p({ kind: 'glow', x: e.x + rnd(-8, 8), y: e.y - e.hh * 0.6, vx: rnd(-12, 12), vy: -rnd(70, 120), life: rnd(0.7, 1.1), s: big ? 18 : 11, s2: 2, c: big ? '255,210,120' : '150,240,200' }); }
   const xpM = (1 + 0.15 * fxN('xp15')) * (G.mode === 'xp' ? 3 : 1);
@@ -628,7 +641,7 @@ function killEnemy(e) {
   FX.goo(e.x, e.y + 2, d.fly ? '60,40,70' : '110,180,60', e.r * (big ? 2 : 1.1));
   FX.p({ kind: 'glow', x: e.x, y: e.y - e.hh * 0.5, life: 0.18, s: e.r * 3, s2: e.r, c: '220,255,160' });
   for (let i = 0; i < (big ? 18 : 7); i++) FX.p({ kind: 'glow', x: e.x, y: e.y - e.hh * 0.4, vx: rnd(-170, 170), vy: rnd(-220, 40), grav: 500, life: rnd(0.3, 0.55), s: rnd(4, 8), s2: 2, c: i % 3 ? '150,230,80' : '240,255,200' });
-  if (big) { FX.explode(e.x, e.y - 20, e.boss ? 120 : 70, 'green'); sfx('boom'); vib(e.boss ? [90, 40, 160] : 30);   /* 진동: 약 12 / 중 30 / 강 패턴 */ if (e.boss) { G.slowmo = 0.6; G.freezeT = 0.18; sfx('boss_down'); FX.explode(e.x, e.y - 40, 200); for (let i = 0; i < 26; i++) FX.p({ kind: 'glow', x: e.x + rnd(-90, 90), y: e.y - rnd(20, 140), vy: -rnd(60, 200), life: rnd(0.8, 1.4), s: rnd(6, 11), s2: 2, c: '255,210,80' }); G.flash = { c: '255,240,200', t: 0.35 }; vib([80, 40, 160]); G.banner = { s: d.n + ' 격파!', t: 2.2, kind: 'win' }; if (G.mode === 'adventure' || !G.mode) { G.loot = { x: e.x, y: e.y, t: 0 }; G.queue.push({ t: 1.3, fn: () => { G.banner = { s: '장비를 얻었다!', t: 2.0, kind: 'win' }; vib(40); } }); } if (G.obj && G.obj.type === 'bossTime' && !G.obj.enr) G.bossKilledFast = true; } else vib(30); }
+  if (big) { FX.explode(e.x, e.y - 20, e.boss ? 120 : 70, 'green'); sfx('boom'); vib(e.boss ? [90, 40, 160] : 30);   /* 진동: 약 12 / 중 30 / 강 패턴 */ if (e.boss) { G.slowmo = 0.6; hitStop(70, 1); vibK('boss'); G.punch = 1; FX.shake = 0.6; /* FEEL1-boss 우두머리 처치: 멈춤 70ms·강 흔들림·카메라 펀치·진동 40ms */ sfx('boss_down'); FX.explode(e.x, e.y - 40, 200); for (let i = 0; i < 26; i++) FX.p({ kind: 'glow', x: e.x + rnd(-90, 90), y: e.y - rnd(20, 140), vy: -rnd(60, 200), life: rnd(0.8, 1.4), s: rnd(6, 11), s2: 2, c: '255,210,80' }); G.flash = { c: '255,240,200', t: 0.35 }; vib([80, 40, 160]); G.banner = { s: d.n + ' 격파!', t: 2.2, kind: 'win' }; if (G.mode === 'adventure' || !G.mode) { G.loot = { x: e.x, y: e.y, t: 0 }; G.queue.push({ t: 1.3, fn: () => { G.banner = { s: '장비를 얻었다!', t: 2.0, kind: 'win' }; vib(40); } }); } if (G.obj && G.obj.type === 'bossTime' && !G.obj.enr) G.bossKilledFast = true; } else { hitStop(50, 1); FX.shake = 0.3; /* FEEL1-elite 정예 처치: 멈춤 50ms·중 흔들림 */ } }
 }
 
 /* ---------- 적 ---------- */
@@ -1175,8 +1188,8 @@ function gainXp(v) {
 function cutinOff() { try { return localStorage.getItem('kz_cutin_off') === '1'; } catch (e) { return false; } }   /* 설정: 컷인 끄기 */
 function useUlt() {
   if (!G || !isNight() || G.ult > 0 || G.cutin) return;
-  G.ult = G.ultMax; sfx('ult', 1, 'player');
-  G.cutin = { t: 0.7, life: 0.7, who: 'player', name: (D.KIUN && D.KIUN[kiunMain()] ? (window.IS_EN ? D.KIUN[kiunMain()].ulte : D.KIUN[kiunMain()].ult) : '처용 진노'), col: '255,90,60', fn: () => { G.__ultT = G.t; G.__ultWho = 'player'; /* BN2 */ G.player.castT = 0.55; G.player.atkA = 0.32; /* MOT1j 궁극기 몸짓 */
+  G.ult = G.ultMax; sfx('ult', 1, 'player'); vibK('ult'); /* FEEL1-ult1 */
+  G.cutin = { t: 0.7, life: 0.7, who: 'player', name: (D.KIUN && D.KIUN[kiunMain()] ? (window.IS_EN ? D.KIUN[kiunMain()].ulte : D.KIUN[kiunMain()].ult) : '처용 진노'), col: '255,90,60', fn: () => { G.__ultT = G.t; G.__ultWho = 'player'; G.punch = 1; /* FEEL1-pun1 */ /* BN2 */ G.player.castT = 0.55; G.player.atkA = 0.32; /* MOT1j 궁극기 몸짓 */
     const m = atkMul() * starMul('ult'); try { const KU = kiunMain(); kiunUlt(KU, kiunLv(KU), m); } catch (er) {}
     const vis = G.enemies.filter(e => onScreen(e)).sort((a, b) => b.hp - a.hp).slice(0, 28);
     vis.forEach((e, i) => G.queue.push({ t: i * 0.035, fn: () => { if (e.dead) return; FX.skyBolt(e.x, e.y, '255,200,120', 1.4); hurtEnemy(e, 90 * m, 'player'); } }));
@@ -1190,7 +1203,7 @@ function bigFx(o) { o.t = 0; o.hit = []; o.life = o.life || o.T || 0.6; (G.bigs 
 function bigHit(b, x, y, R) { for (const e of G.enemies.slice()) { if (e.dead || b.hit.indexOf(e) >= 0) continue; if (Math.hypot(e.x - x, (e.y - y) * 1.3) < R + (e.r || 0)) { b.hit.push(e); if (b.dmg > 0) { hurtEnemy(e, b.dmg * (b.bonus ? b.bonus(e) : 1), b.src || 'hero', /* HB2 */ b.kb ? { kb: b.kb, kx: x, ky: y } : undefined); if (b.stun && !e.boss) e.stunT = Math.max(e.stunT || 0, b.stun); if (b.soul && e.dead && !e.boss) summonAlly(e.type, e.x, e.y, 'soul', 8, b.soul); } } } }
 function updBig(...a) { return __kzT('updBig', updBig__k, this, a); } /* LAG6-sec */ function updBig__k(dt) { if (!G.bigs || !G.bigs.length) return; for (const b of G.bigs) { b.t += dt;
   if (b.k === 'crescent') { b.x += Math.cos(b.dir) * b.sp * dt; b.y += Math.sin(b.dir) * b.sp * dt; bigHit(b, b.x, b.y, b.R); }
-  else if (b.k === 'proj') { if (!b.boom && b.t >= b.T) { b.boom = 1; if (G.t - (G.hsBig || -9) > 0.35) { G.hsBig = G.t; G.freezeT = Math.max(G.freezeT || 0, FX.low ? 0.04 : 0.07); } bigHit(b, b.tx, b.ty, b.R); FX.explode(b.tx, b.ty - 10, b.R * 0.55); FX.shake = Math.max(FX.shake || 0, 0.6); sfx('boom'); if (b.end) b.end(b); b.life = b.T + 0.4; } }
+  else if (b.k === 'proj') { if (!b.boom && b.t >= b.T) { b.boom = 1; hitStop(FX.low ? 40 : 60); /* FEEL1-hs4 궁극기 큰 한 방 */ bigHit(b, b.tx, b.ty, b.R); FX.explode(b.tx, b.ty - 10, b.R * 0.55); FX.shake = Math.max(FX.shake || 0, 0.6); sfx('boom'); if (b.end) b.end(b); b.life = b.T + 0.4; } }
   else if (b.k === 'field') { if (!b.boom && b.t >= 0.12) { b.boom = 1; bigHit(b, b.x, b.y, b.R); } }
   else if (b.k === 'pillar') { if (!b.boom && b.t >= 0.15) { b.boom = 1; bigHit(b, b.x, b.y, b.R); FX.explode(b.x, b.y - 10, b.R * 0.45); } } }
   G.bigs = G.bigs.filter(b => b.t < b.life); }
@@ -1216,7 +1229,7 @@ function useCult(hid) {
   if (!G || !isNight() || G.cutin) return;
   const c = hid ? G.comps.find(o => o.id === hid) : G.comps.find(o => o.active && !(o.drop > 0) && !(o.cult > 0)); if (!c || !c.active || c.drop > 0 || c.cult > 0) return;
   const C = COMP[c.id]; c.cult = G.cultMax * (HSK(c.id)[1] >= 3 ? 0.85 : 1) * (((G.cfg && G.cfg.heroG && ULT_G[G.cfg.heroG[c.id]]) || 35) / 35); /* HB1 등급별 궁극기 쿨 */ G.cult = Math.min(...G.comps.map(o => o.cult || 0)); sfx('ult', 1, c.id); if (!G.saidUlt) { G.saidUlt = 1; G.queue.push({ t: 1.0, fn: () => heroSay(3, c.id) }); }
-  sfx('ult_' + c.id); G.cutin = { t: 0.55, life: 0.55, who: c.id, name: C.ult, col: C.col, fn: () => { G.__ultT = G.t; G.__ultWho = c.id; /* BN2 */
+  sfx('ult_' + c.id); G.cutin = { t: 0.55, life: 0.55, who: c.id, name: C.ult, col: C.col, fn: () => { G.__ultT = G.t; G.__ultWho = c.id; G.punch = Math.max(G.punch || 0, 0.6); /* FEEL1-pun2 */ /* BN2 */
     const m = atkMul() * 1.2 * compMul() * elMul(C.el) * heroK(c.id) * heroSyn(c.id) * ulK(c.id) * (HERO_ULT[c.id] || 1), p = G.player;
     const vis = () => G.enemies.filter(onScreen);
     if (c.id === 'dokkaebi') {
@@ -1388,7 +1401,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   if (G.title) { G.title.t -= dtr * (G.title.big ? 1 : 1.7); if (G.title.t <= 0) G.title = null; }
   if (G.bubble) { if (G.bubble.t > 3) G.bubble.t = 3; G.bubble.t -= dtr; if (G.bubble.t <= 0) G.bubble = null; }
   if (G.flash) { G.flash.t -= dtr; if (G.flash.t <= 0) G.flash = null; }
-  if (G.hurtV > 0) G.hurtV = Math.max(0, G.hurtV - dtr * 2.2); if (G.kickY) G.kickY = Math.abs(G.kickY) < 0.3 ? 0 : -G.kickY * Math.max(0, 1 - dtr * 14);
+  if (G.hurtV > 0) G.hurtV = Math.max(0, G.hurtV - dtr * 2.2); if (G.kickY) G.kickY = Math.abs(G.kickY) < 0.3 ? 0 : -G.kickY * Math.max(0, 1 - dtr * 14); if (G.kickX) G.kickX = Math.abs(G.kickX) < 0.3 ? 0 : -G.kickX * Math.max(0, 1 - dtr * 14); if (G.punch > 0) G.punch = Math.max(0, G.punch - dtr * 5);   /* FEEL1-kick2 */
   G.bubbleCd -= dt; G.alertT -= dt;
   for (const q of G.queue) q.t -= dt;
   const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); for (const q of due) { G.curEl = q.el || null; q.fn(); } G.curEl = null;
@@ -1745,6 +1758,7 @@ function skills(dt) {
     const lv = G.sk[id], S = SKILLS.find(s => s.id === id);
     tagEl(); tagIco(); G.curEl = S && S.el || null; G.curIco = S && (S.gen || S.act || S.kiun) ? (aw(id) ? 'ev_' + id : id) : null; G.curIcoC = S ? ((S.gen && S.gen.c) || hexRgb(S.c)) : null;
     if (S.kind !== 'atk') continue;
+    feelSkEnd(); G.__skEl = S.el || 'qi'; G.__skP = 0; G.__skId = id; G.__skT0 = G.skT[id] || 0;   /* FEEL1-sk */
     const A = aw(id), sm = m * starMul(id) * elMul(S.el) * lvK(lv) * (A ? 1.5 : 1) * skKf(id, S);
     if (id === 'dance') {
       const n = 1 + lv, R = A ? 140 : lv >= 5 ? 118 : 100, sp = 3.4;
@@ -1822,7 +1836,9 @@ function skills(dt) {
       if (A) G.vortexes.push({ x: p.x, y: p.y - 10, vx: Math.cos(a + 0.9) * 110, vy: Math.sin(a + 0.9) * 110, t: 3.6, life: 3.6, r: 90, dps: (16 + 7 * lv) * sm, tick: 0 });
     }
   }
+  feelSkEnd(); G.__skEl = null;   /* FEEL1-sk2 */
 }
+function feelSkEnd() { const id = G.__skId; if (!id) return; G.__skId = null; if (!G.__skP && G.__skT0 <= 0 && (G.skT[id] || 0) > 0.5) sfx('shoot', 0.6); }   /* 소리 없던 기술(불회오리·회오리 등)도 쏘는 순간 계열 소리 */
 
 /* 막마다 새 기술(4~10막) 공통 실행 — 장판·투사체 재사용, 한 동작이 또렷하게 */
 
@@ -2422,7 +2438,7 @@ function enemies(dt) {
     if (e.boss && !e.enr && e !== G.nem && e.hp > 0 && e.hp < e.max * 0.5) { e.enr = 1; e.roarT = 0.8; /* MOT1d4 분노 포효 몸짓 */ e.sc = (e.sc || 1) * 1.12; e.sp *= 1.15; FX.ring(e.x, e.y - 30, 220, '255,60,30', 0.7, 12); FX.num(e.x, e.y - (e.hh || 120) - 40, window.IS_EN ? 'ROAR!' : '크아앙!', true, '#ff5a3a'); FX.shake = Math.max(FX.shake || 0, 0.5); sfx('warn'); }
     if (e.boss && e !== G.nem && !(G.cfg && G.cfg.wbBoss) && e.hp > 0) { const f = e.hp / e.max, nb1 = (G.nights[G.night] || {}).base; const call = n => { if (NEM_CH[G.ch] && (G.mode || 'adventure') === 'adventure') n = Math.ceil(n / 2); if (nb1 && EN[nb1]) for (let q = 0; q < n; q++) if (G.enemies.length < 60) spawnEnemy(nb1, e.x + rnd(-130, 130), e.y + rnd(-40, 60)); }; if (!e.ph70 && f < 0.7) { e.ph70 = 1; call(6); FX.ring(e.x, e.y - 30, 200, '255,160,60', 0.6, 10); G.banner = { s: window.IS_EN ? 'The boss calls its horde!' : '우두머리가 졸개를 부른다!', t: 1.6, kind: 'boss' }; } if (!e.ph35 && f < 0.35) { e.ph35 = 1; e.sp *= 1.1; e.dmgK = (e.dmgK || 1) * 1.15; call(8); FX.ring(e.x, e.y - 30, 280, '255,40,20', 0.8, 14); FX.shake = Math.max(FX.shake || 0, 0.7); G.banner = { s: window.IS_EN ? 'Last stand — the boss goes berserk!' : '우두머리 광폭화!', t: 1.8, kind: 'boss' }; } if (!e.ph15 && f < 0.15) { e.ph15 = 1; e.sp *= 1.35; e.dmgK = (e.dmgK || 1) * 1.2; call(6); FX.shake = Math.max(FX.shake || 0, 0.9); G.flash = { c: '255,30,20', t: 0.4 }; G.banner = { s: window.IS_EN ? 'Desperate charge!' : '필사의 돌진!', t: 1.6, kind: 'boss' }; } }   /* 체력 단계별 패턴(사용자 11-29) */
     e.hitT -= dt; if (e.dotT > 0) e.dotT -= dt; /* VFX2-dot5 */ e.squash = Math.max(0, e.squash - dt * 6); e.slowT -= dt; e.frzT -= dt; e.stunT -= dt; if (e.vt) varTick(e, dt);
-    if (e.accT > 0) { e.accT -= dt; if (e.accT <= 0 && e.accD > 0.5) { if (e.boss || e.nem || e.accD >= e.max * 0.05) FX.num(e.x, e.y - e.hh * 0.9, e.accD, false); e.accD = 0; } }
+    if (e.accT > 0) { e.accT -= dt; if (e.accT <= 0 && e.accD > 0.5) { if (e.boss || e.nem || e.accD >= e.max * 0.05) FX.num(e.x, e.y - e.hh * 0.9, e.accD, false, null, 1); /* FEEL1-dotn 지속 피해 숫자 작게 */ e.accD = 0; } }
     if (e.smT > 0) { e.smT -= dt; if (e.smT <= 0) { if (e.smD >= e.max * 0.05) FX.num(e.x, e.y - e.hh * 0.9, e.smD, false); e.smD = 0; } }   /* DN2 묶은 작은 피해: 합이 5% 이상일 때만 */
     if (e.burnT > 0) { e.burnT -= dt; hurtEnemy(e, e.burnD * dt, 'skill', { acc: 1, nocrit: 1, col: '#ff9a50', dot: e.burnC || '255,120,40' /* VFX2-dot2 */ }); if (Math.random() < dt * 12) FX.ember(e.x, e.y - e.hh * 0.5, '255,130,40', 1, 80); if (e.dead) continue; }
     if (e.charmT > 0) {
@@ -2689,7 +2705,7 @@ function endGame(win) {
   if (G.phase === 'win' || G.phase === 'lose') return;
   if (G.log) G.log.end = logSnap('end');
   G.phase = win ? 'win' : 'lose'; G.endT = 2.2; joy.on = false;
-  sting(win ? 'sting_victory' : 'sting_defeat'); setBgm('');
+  sting(win ? 'sting_victory' : 'sting_defeat'); setBgm(''); vibK(win ? 'win' : 'lose'); /* FEEL1-end */
   ovLevel.classList.remove('on'); bPanel.classList.remove('on'); $('btnBattle').classList.remove('on');
   G.title = { s: win ? '승리!' : (G.loseWhy || (G.shrine.hp <= 0 ? '사당이 무너졌다' : '처용이 쓰러졌다')), sub: win ? (G.obj ? G.obj.n + (objOk() ? ' 성공!' : ' 실패 · 그래도 수호 성공') : G.C.name + ' 수호 성공') : curN().name + '을 넘기지 못했다', t: 2.4, big: 1 };
   if (win) for (let i = 0; i < 6; i++) G.queue.push({ t: i * 0.2, fn: () => FX.explode(G.player.x + rnd(-200, 200), G.player.y - rnd(100, 400), 50, pick(['purple', 'blue', null, 'green'])) });
@@ -3169,10 +3185,10 @@ function draw() { if (G) G.vb = {}; /* VFX1-vb 그리기마다 효과 예산 초
   if (isNight() || G.phase === 'level' || G.phase === 'lose') dark = Math.min(0.62, 0.42 + Math.min(1, G.time / curN().dur) * 0.1 + G.night * 0.03 + (WORLD.T.snowy ? 0.06 : 0));
   else if (G.phase === 'dawn' || G.phase === 'win') dark = 0.06 + 0.4 * Math.max(0, G.dawnT / 2.2);
   G.dark += (dark - G.dark) * 0.05;
-  const sk = FX.shake > 0 ? Math.min(15, 24 * Math.pow(Math.min(1, FX.shake), 1.35)) * (FX.low ? 0.6 : 1) : 0, shx = sk * Math.sin(G.t * 63), shy = sk * Math.cos(G.t * 49) + (G.kickY || 0);   /* 손맛(11-30): 흔들림 상한 15px·부드러운 진동, 피격 반동 */
-  ctx.drawImage(WORLD.cv, (camX + (WORLD.MX || 0)) * WORLD.GS, (camY + (WORLD.MT || 0)) * WORLD.GS, vw * WORLD.GS, vh * WORLD.GS, shx, shy, W, VH);
+  const SKV = feelShk(), sk = FX.shake > 0 ? Math.min(12, 24 * Math.pow(Math.min(0.6, FX.shake), 1.35)) * (FX.low ? 0.6 : 1) * SKV : 0, shx = sk * Math.sin(G.t * 63) + (G.kickX || 0) * SKV, shy = sk * Math.cos(G.t * 49) + (G.kickY || 0) * SKV, pz = 1 + 0.03 * (G.punch || 0) * Math.min(1, SKV);   /* FEEL1-drw 흔들림 강 12px 상한·설정 배율, 피격 방향 밀림, 카메라 펀치 3% */   /* 손맛(11-30): 흔들림 상한 15px·부드러운 진동, 피격 반동 */
+  ctx.drawImage(WORLD.cv, (camX + (WORLD.MX || 0) + vw * (1 - 1 / pz) / 2) * WORLD.GS, (camY + (WORLD.MT || 0) + vh * (1 - 1 / pz) / 2) * WORLD.GS, vw * WORLD.GS / pz, vh * WORLD.GS / pz, shx, shy, W, VH);   /* FEEL1-pz */
   shade(G.dark);
-  ctx.save(); ctx.scale(zoom, zoom); ctx.translate(-camX + shx / zoom, -camY + shy / zoom);
+  ctx.save(); if (pz !== 1) { ctx.translate(W / 2, VH / 2); ctx.scale(pz, pz); ctx.translate(-W / 2, -VH / 2); } /* FEEL1-pz2 */ ctx.scale(zoom, zoom); ctx.translate(-camX + shx / zoom, -camY + shy / zoom);
 
   /* 바닥 */
   FX.drawDecals(ctx);

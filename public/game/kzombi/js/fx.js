@@ -5,7 +5,7 @@ const FX = window.JZFX = {};
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 let parts = [], decals = [], nums = [], bolts = [], rings = [];
-FX.shake = 0;
+let SHK0 = 0; Object.defineProperty(FX, 'shake', { configurable: true, get() { return SHK0; }, set(v) { v = +v || 0; if (v <= 0) SHK0 = 0; else if (v > SHK0) SHK0 = Math.min(0.6, v); } });   /* FEEL1-shk 흔들림은 더하지 않고 큰 것 하나(약 0.12·중 0.3·강 0.6 상한) */
 
 /* 빛 번짐 그림을 색마다 한 번만 만들어 둔다 */
 const glowCache = {};
@@ -94,7 +94,7 @@ FX.explode = function (x, y, r, pal) {
   FX.smoke(x, y - r * 0.2, 4 + (r / 20 | 0), pal ? '60,50,70' : '70,60,55', r * 0.35, 60);
   if (pal !== 'blue') FX.scorch(x, y, r * 0.9);
   { const nm = pal === 'blue' ? 'vfx_splash' : pal === 'green' ? 'vfx_leaf' : pal === 'purple' ? null : 'vfx_explode'; if (nm) FX.vfx(nm, x, y - r * 0.1, r * 1.3, 0.42); FX.vfx('vfx_ring', x, y + r * 0.15, r * 1.5, 0.34, 0); if (pal === 'purple') FX.vfx('vfx_soul', x, y - r * 0.3, r * 1.2, 0.55, 0); if (!pal || pal === 'fire') FX.vfx('vfx_fire', x, y - r * 0.35, r * 0.8, 0.5, 0); }
-  FX.shake = Math.max(FX.shake, Math.min(0.35, r / 300));
+  FX.shake = Math.min(0.2, r / 450);   /* FEEL1-ex 흔한 폭발은 약하게(강은 큰 순간만) */
 };
 
 /* 번개: 꺾인 선을 미리 만들어 두고 세 겹으로 그린다 */
@@ -123,12 +123,12 @@ FX.skyBolt = function (x, y, c, w) {
 /* 피해 숫자 */
 FX.fmt = v => typeof v === 'string' ? v : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v));
 const NUMC = new Map();   /* LAG2-numc */
-FX.num = function (x, y, v, crit, col) {
+FX.num = function (x, y, v, crit, col, sm) {   /* FEEL1-num sm: 지속 피해 숫자 작게 */
   /* 같은 적 근처 0.2초 안 숫자는 하나로 합친다 */
   if (typeof v === 'number') for (let i = nums.length - 1; i >= 0 && i >= nums.length - 24; i--) { const n = nums[i]; if (typeof n.v === 'number' && !!n.crit === !!crit && n.col === col && n.life - n.t < 0.35 && Math.abs(n.ox - x) < 40 && Math.abs(n.oy - y) < 56) { n.v += v; if ((n.rf = (n.rf || 0) + 1) <= 3) n.t = Math.max(n.t, n.life - 0.1); return; } }   /* DN3 같은 자리 묶기, 갱신 3번까지 */
   { const B = window.JZB && window.JZB.G, cap = B && B.low ? 8 : 14;   /* LAG3-numcap */ while (nums.length >= cap) { let k = nums.findIndex(q => typeof q.v === 'number'); if (k < 0) k = 0; nums.splice(k, 1); } }   /* DN4 화면 숫자 상한 24(원활 12), 치명 0.6초 */
   const lf = crit && typeof v === 'number' ? 0.6 : 0.8;
-  nums.push({ x: x + rnd(-8, 8), y, ox: x, oy: y, v, crit, col, t: lf, life: lf, vy: -rnd(70, 100) });
+  nums.push({ x: x + rnd(-8, 8), y, ox: x, oy: y, v, crit, col, sm, t: lf, life: lf, vy: crit && typeof v === 'number' ? -rnd(140, 170) : -rnd(70, 100) });   /* FEEL1-num2 치명타는 높이 튐 */
 };
 
 /* 크고 깔끔한 초승달 베기 한 번 (영웅·처용 근접 공통) */
@@ -152,7 +152,7 @@ FX.update = function (dt) {
   for (const n of nums) { n.t -= dt; n.y += n.vy * dt; n.vy *= Math.max(0, 1 - 3.5 * dt); } nums = nums.filter(n => n.t > 0);
   for (const b of bolts) b.t -= dt; bolts = bolts.filter(b => b.t > 0);
   for (const r of rings) r.t -= dt; rings = rings.filter(r => r.t > 0);
-  if (FX.shake > 0) FX.shake -= dt;
+  if (SHK0 > 0) SHK0 = Math.max(0, SHK0 - dt);   /* FEEL1-shk2 */
 };
 
 /* 바닥 자국: 인물보다 먼저 그린다 */
@@ -255,7 +255,7 @@ FX.draw = function (ctx) {
 const GLY = new Map();   /* LAG3-glyph 글자 조각 캐시 */
 function glyph(ch, col, crit) { const key = ch + '|' + col + '|' + crit; let g = GLY.get(key); if (g) return g; const bs = (crit ? 42 : 28) * 2, c3 = document.createElement('canvas'), x3 = c3.getContext('2d'), fnt = '900 ' + bs + 'px "Pretendard","Malgun Gothic",sans-serif'; x3.font = fnt; const w = Math.ceil(x3.measureText(ch).width); c3.width = w + 16; c3.height = Math.ceil(bs * 1.3) + 12; x3.font = fnt; x3.textAlign = 'left'; x3.textBaseline = 'middle'; x3.lineJoin = 'round'; x3.lineWidth = bs * 0.2; x3.strokeStyle = 'rgba(20,10,10,0.95)'; x3.strokeText(ch, 8, c3.height / 2); x3.fillStyle = col; x3.fillText(ch, 8, c3.height / 2); g = { im: c3, w, h: c3.height }; GLY.set(key, g); return g; }
 FX.drawNums = function (ctx, toS) {
-  if (true) { for (const n of nums) { const age = n.life - n.t, pop = age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1, s = toS(n.x, n.y), txt = FX.fmt(n.v) + (n.crit ? '!' : ''), col = n.col || (n.crit ? '#ffd84a' : '#ffffff'), cr = n.crit ? 1 : 0, sc = pop * 0.5; ctx.globalAlpha = Math.min(1, n.t / 0.25); let tw = 0; const gs = []; for (const ch of txt) { const g = glyph(ch, col, cr); gs.push(g); tw += g.w; } let x = s[0] - tw * sc / 2; for (const g of gs) { ctx.drawImage(g.im, x - 8 * sc, s[1] - g.h * sc / 2, g.im.width * sc, g.h * sc); x += g.w * sc; } } ctx.globalAlpha = 1; return; }
+  if (true) { for (const n of nums) { const age = n.life - n.t, pop = n.crit ? (age < 0.12 ? 1.6 - age / 0.12 * 0.5 : 1.1) : age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1 /* FEEL1-pop 치명타 크게 튀었다 조금 크게 남음 */, s = toS(n.x, n.y), txt = FX.fmt(n.v) + (n.crit ? '!' : ''), col = n.col || (n.crit ? '#ffd84a' : '#ffffff'), cr = n.crit ? 1 : 0, sc = pop * (n.sm ? 0.36 : 0.5);   /* FEEL1-sm */ ctx.globalAlpha = Math.min(1, n.t / 0.25); let tw = 0; const gs = []; for (const ch of txt) { const g = glyph(ch, col, cr); gs.push(g); tw += g.w; } let x = s[0] - tw * sc / 2; for (const g of gs) { ctx.drawImage(g.im, x - 8 * sc, s[1] - g.h * sc / 2, g.im.width * sc, g.h * sc); x += g.w * sc; } } ctx.globalAlpha = 1; return; }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const n of nums) {
     const age = n.life - n.t, pop = age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1, s = toS(n.x, n.y);
