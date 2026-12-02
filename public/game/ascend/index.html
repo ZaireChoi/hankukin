@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.04</div>
+   <div class="ver"><i></i>ASCEND · v5.05</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -7343,7 +7343,7 @@ gripTick=function(e,m,u,dt){const T3=window.THREE;const B=motBones(m);const scen
  // the fist is sized from the real forearm and sits ON the wrist (cuff over the wrist joint), so it never floats apart from the arm
  const foreLen=Math.max(H*.08,wpos(B.RightHand).distanceTo(wpos(B.RightForeArm)));const FL=foreLen*.62;
  const twoHand=L0.off==='grip'||L0.kind==='gun2';
- if(!e.grip||e.grip.ref!==e.eq){if(e.grip){for(const o of[e.grip.wrapR,e.grip.wrapL,e.grip.blade2,e.grip.palm,e.grip.hilt,e.grip.sgun])if(o&&o.parent)o.parent.remove(o);}
+ if(!e.grip||e.grip.ref!==e.eq){if(e.grip){for(const o of[e.grip.wrapR,e.grip.wrapL,e.grip.blade2,e.grip.palm,e.grip.hilt,e.grip.sgun,e.grip.swBl])if(o&&o.parent)o.parent.remove(o);}
   const mk=(mir)=>{const f=eqModel('wm_fist',FL,'x');if(!f)return null;try{f.userData.rot.rotation.set(0,0,0);}catch(er){}if(mir)f.scale.x*=-1;const w=new T3.Group();w.add(f);scene.add(w);f.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color&&o.material.color.multiplyScalar(.75);}});return{w};};
   const useFist=!!window.__USE_FIST;const R1=useFist?mk(false):{w:new T3.Group()};if(!R1)return;const L1=(twoHand||L0.off==='blade')?(useFist?mk(true):{w:new T3.Group()}):null;
   let blade2=null;if(L0.off==='blade'){blade2=eqModel(L0.main==='beamsaber'?'w_saber':L0.main,H*.6,'x');if(blade2)scene.add(blade2);}
@@ -7351,7 +7351,7 @@ gripTick=function(e,m,u,dt){const T3=window.THREE;const B=motBones(m);const scen
   e.grip={ref:e.eq,wrapR:R1.w,wrapL:L1&&L1.w,blade2,palm,hilt:null,sgun:null};}
  if(L0.main==='beamsaber'){if(!e.grip.hilt){e.grip.hilt=eqModel('wm_hilt',H*.2,'x');if(e.grip.hilt){scene.add(e.grip.hilt);e.grip.hilt.userData.s0=e.grip.hilt.scale.x;}}if(!e.grip.sgun){e.grip.sgun=eqModel('wm_sgun',H*.26,'x');if(e.grip.sgun){scene.add(e.grip.sgun);e.grip.sgun.userData.s0=e.grip.sgun.scale.x;}}}
  if(fx){for(const k of['saber','orb','blade']){const o=fx[k];if(o&&!o.userData.freed){if(o.parent)o.parent.remove(o);scene.add(o);o.userData.freed=1;}}}
- const meleeNow=u.melT>0||u.slashT>0||!!u.lunge||!!u.melSw||!!u.melSw2;const gunHeld=!!O.gun;
+ const meleeNow=u.melT>0||u.slashT>0||!!u.lunge||!!u.melSw||!!u.melSw2;/* v5.05 (user: "왼손에 칼, 오른손에 총을 거꾸로 들고 총으로 때린다"): one-hand-gun frames whose skills are blade work (NX-04 Knight: twin blasters + five cuts) put the pistol away while they swing and hold a blade instead; the blade stays 0.45 s after the last swing so a combo does not flicker */const nowM=performance.now()/1000;if(meleeNow&&L0.kind==='gun1')e._msw=nowM+.45;const melSwap=L0.kind==='gun1'&&!!O.gun&&(e._msw||0)>nowM;const gunHeld=!!O.gun&&!melSwap;
  const nowS=performance.now()/1000;const shooting=(nowS-(e.shotAt||0)<.8)||u._wantFire||(G.autoT&&!G.autoT.dead)||u.palmT>0;
  const aim=u.aa!=null?u.aa:(e.byaw||0);const aimV=new T3.Vector3(Math.cos(aim),-.06,Math.sin(aim)).normalize();const fw=new T3.Vector3(Math.cos(e.byaw||0),0,Math.sin(e.byaw||0));const up=new T3.Vector3(0,1,0);
  // arm poses: raise the gun arm to aim; on two-handers the left arm reaches for the shaft
@@ -7378,7 +7378,7 @@ gripTick=function(e,m,u,dt){const T3=window.THREE;const B=motBones(m);const scen
  else want=fw.clone().add(up.clone().multiplyScalar(.25)).normalize();
  if(twoHand&&meleeNow&&!gunHeld){const sw=u.melSw2;const ph=sw?clamp(sw.t/(sw.T||.3),0,1):.5;const a0=(sw&&sw.dir<0)?-1.4:1.4;const ang=lerp(a0,-a0,ph*ph*(3-2*ph));const sd=fw.clone().applyAxisAngle(up,ang*.6).add(up.clone().multiplyScalar(lerp(.9,-.3,ph))).normalize();pointArm(B.RightArm,B.RightHand,sd,.8);want=sd.clone();}
  const RF=fist(e.grip.wrapR,B.RightHand,B.RightForeArm,want);
- if(O.gun){const barrel=RF.Z.clone();setAlong(O.gun,RF.bar.clone().addScaledVector(RF.X,-len*.07),barrel,RF.X.clone().negate(),len*(L0.kind==='gun2'?.1:.18));O.gun.visible=true;}
+ if(O.gun&&gunHeld){const barrel=RF.Z.clone();setAlong(O.gun,RF.bar.clone().addScaledVector(RF.X,-len*.07),barrel,RF.X.clone().negate(),len*(L0.kind==='gun2'?.1:.18));O.gun.visible=true;}else if(O.gun)O.gun.visible=false;if(melSwap){if(!e.grip.swBl){let hv=false;try{const st=(typeof KIT!=='undefined'&&KIT[myMechKey()]||{}).style;hv=!!(st&&MSTYLE[st]&&MSTYLE[st].heavy);}catch(er){}e.grip.swBl=eqModel(hv?'wm_mace':'w_saber',H*(hv?.7:.75),'x');if(e.grip.swBl)scene.add(e.grip.swBl);}if(e.grip.swBl){e.grip.swBl.visible=true;setAlong(e.grip.swBl,RF.bar,RF.X,RF.Y,(e.grip.swBl.userData.len||H*.6)*.36);}}else if(e.grip.swBl)e.grip.swBl.visible=false;
  if(!O.melH&&e.eq.pl.mel){O.melH=eqModel(e.eq.pl.mel,H*e.eq.pl.melLen,'x');if(O.melH)scene.add(O.melH);}
  if(O.melH){O.melH.visible=true;setAlong(O.melH,RF.bar,RF.X,RF.Y,len*(L0.kind==='pole2'?.12:.36));}
  const wdir=gunHeld?RF.Z:RF.X;
@@ -8334,7 +8334,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v504';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v505';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
