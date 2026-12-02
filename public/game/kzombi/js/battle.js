@@ -391,6 +391,8 @@ function newGame(cfg) {
   /* 아레나: 좀비 대신 상대 처용과 상대 영웅 2명. 90초 안에 상대 처용을 쓰러뜨리면 승리 */
   if (mode === 'arena') nights = [Object.assign({}, nights[0], { name: '아레나 결투', boss: null, kind: 'boss', dur: 90, elites: [], rate: [0.0001, 0.0001], mix: {} })];
   if (mode === 'adventure' && C.objective === 'survive') nights = nights.map((n, i) => Object.assign({}, n, { rate: [n.rate[0] * (ch <= 6 ? 1.12 : 1.25), n.rate[1] * (ch <= 6 ? 1.12 : 1.25)], boss: null, elites: n.boss ? [0.3, 0.7] : n.elites, kind: n.boss ? 'elite' : n.kind }));
+  const FT1 = !!(cfg.firstPlay && ch === 1 && !cfg.act && !cfg.nightmare && mode === 'adventure' && nights.length >= 4 && !(typeof location !== 'undefined' && /[?&]noft1=1/.test(location.search || ''))); if (FT1) { const NL = nights[nights.length - 1]; nights = [Object.assign({}, nights[0], { dur: 32 }), Object.assign({}, nights[1], { dur: 38 }), Object.assign({}, NL, { name: nights[2].name, dur: 40, hp: NL.hp * 0.85, elites: [0.3], ft1Boss: 1 })]; }   /* FT1-nights 첫 10분(12-03): 1장 첫 판만 3밤(32·38·40초, 마지막 밤 작은 우두머리 하나) — 예전 4밤 약 6~7분(외부 기기 3대 모두 1장 못 끝냄). 1장 재도전·2장부터는 그대로. 끄기 ?noft1=1 */
+  { const FK = { 3: [0.8, 0.75, 0.6, 0.85] }[ch]; if (FK && !NMK && !cfg.act && !cfg.nightmare && mode === 'adventure') nights = nights.map((x, i) => Object.assign({}, x, { hp: x.hp * FK[Math.min(i, FK.length - 1)], rate: [x.rate[0] * (i >= 2 ? 0.8 : 1), x.rate[1] * (i >= 2 ? 0.8 : 1)] }, x.boss && i === nights.length - 1 ? { elites: [0.35] } : {})); }   /* FT1-curve 3장 절벽 완화(2장 3번째 밤 체력 1.4 → 3장 4.1 이던 것, 첫 도전 시뮬 3/8 → 목표 70%, 3·4번째 밤 물량 x0.8, 마지막 밤 우두머리(범) 둘 → 하나). 1막 모험만 */
   const shMax = Math.round((400 + (NMK ? ch + 29 : ch) * 60) * (1 + 0.2 * (fx.shrine20 || 0) + 0.15 * (fx.shrine15 || 0)));
   G = {
     cfg, ch, C, nights, chEl: D.chEl ? D.chEl(ch, !!cfg.nightmare, cfg.act >= 3 ? cfg.act : cfg.nightmare ? 2 : 1) : null, pkey: PKEY, nm: NMK, pzs: [], tierK: TIERK, night: 0, phase: 'day', t: 0, time: 0, spawnAcc: 0, dawnT: 0, slow: 1, mode, fx, atk0: atk0 * ((SB.cheoyong || 0) >= 2 ? 1.08 : 1), setBarracks: (SB.mugwan || 0) >= 6 ? 2 : 0, speed2: false, low: false,
@@ -408,6 +410,7 @@ function newGame(cfg) {
   };
   try { for (const id of (cfg.companions || []).slice(0, 2)) if (COMP[id]) { need(COMP[id].spr); } } catch (e) {} /*SM1-pre2*/ (cfg.companions || []).slice(0, 2).forEach((id, i) => { if (COMP[id]) G.comps.push({ id, x: CX + (i ? 60 : -60), y: WALL_Y - 40, cd: 1 + i * 0.4, face: 0, t: 0, fire: 0, active: i < D.HQ[G.hq].comps, drop: 0 }); });
   try { if (window.KZBOND && window.KZBOND.battleDuo) window.KZBOND.battleDuo(G); } catch (e) {} /*BD1-duo 두 영웅 인연 전투 대사*/
+  G.ft1 = FT1 ? 1 : 0; /* FT1-g */
   const els = G.comps.map(c => COMP[c.id].el);
   G.res = els.length === 2 && els[0] === els[1] ? els[0] : null;
   if (mode === 'dungeon' && cfg.dgHpF) G.player.hp = Math.max(1, Math.round(G.player.max * Math.min(1, cfg.dgHpF)));   /* 던전: 층을 넘어 체력 이어짐 */
@@ -1141,7 +1144,7 @@ function openLevel() {
   cards.innerHTML = '';
   /* 위쪽 슬롯 막대: 공격 5칸 / 보조 4칸 */
   { const sbEl = $('slotBar'); if (sbEl) { const ids = Object.keys(G.sk || {}), A = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind === 'atk'), Bf = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind !== 'atk'); const slot = (k) => k ? '<div class="s"><img src="' + (/^h_/.test(k) ? 'img/ui/hero_' + k.slice(2) + '.webp?v=4' /* QA1-hico 영웅 기술은 영웅 얼굴(없는 그림 404 줄임) */ : 'img/skills/' + (G.evo && G.evo[k] ? 'ev_' : '') + k + '.webp') + '" onerror="this.style.display=\'none\'"><b>' + G.sk[k] + '</b></div>' : '<div class="s"></div>'; let h = '<div class="grp a"><div class="ico h">⚔</div>'; for (let i = 0; i < Math.max(5, A.length); i++) h += slot(A[i]); h += '</div><div class="grp b">'; for (let i = 0; i < Math.max(4, Bf.length); i++) h += slot(Bf[i]); h += '<div class="ico h">🛡</div></div>'; sbEl.innerHTML = h; } }
-  const lcAll = cardRarity(levelChoices()); if (G.log && G.log.offers.length < 60) G.log.offers.push(lcAll.map(s => s.id));
+  const lcAll = ft1Cards(cardRarity(levelChoices())); /* FT1-card */ if (G.log && G.log.offers.length < 60) G.log.offers.push(lcAll.map(s => s.id));
   for (const s of lcAll) {
     const lv = s.evo ? 0 : skLv(s.id), b = document.createElement('button');
     b.className = 'card ' + (s.kind === 'evo' || s.kind === 'legend' ? 'atk awk evo' : s.kind === 'atk' ? 'atk' : 'buff') + (lv || s.evo || s.kind === 'legend' ? '' : ' new');
@@ -1216,7 +1219,7 @@ function pickSkill(id, rar) {
   FX.ring(p.x, p.y, 110, '140,255,220', 0.5, 8); FX.spark(p.x, p.y - 40, '180,255,230', 24, 320);
   if (G.pendingLv > 0) setTimeout(() => { if (G && G.phase === 'night') openLevel(); }, 250);
 }
-function gainXp(v) {
+function gainXp(v) { if (G && G.ft1 && G.night === 0 && G.player && G.player.lv <= 2) v *= 2.5; /* FT1-xp 첫 판 첫 밤 레벨 1~2 경험치 x2.5: 첫 레벨업을 밤 시작 뒤 약 10초 안에 */
   const p = G.player; p.xp += v;
   const lv0 = p.lv;
   while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; G.pendingLv++; }
@@ -1509,7 +1512,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   if (G.mode === 'arena') { arenaTick(); if (G.arFoe && G.arFoe.dead) { G.title = null; G.banner = { s: '결투 승리!', t: 2, kind: 'win' }; return endGame(true); } if (G.time >= N.dur) { G.loseWhy = '시간 안에 이기지 못했다'; return endGame(false); } }
   const NEMC = (G.mode || 'adventure') === 'adventure' && (!G.nm || nemA()) && !(G.cfg && G.cfg.wbBoss) && G.night === G.nights.length - 1 ? NEM_CH[G.ch] : null;
   if (NEMC && !G.nemDone && !G.nem && G.time >= N.dur && !bossAlive && (!N.boss || G.bossOut)) spawnNem(NEMC);
-  nemTick(dt); finalTick(dt); surTick(dt); /* SUR1-tick */
+  nemTick(dt); finalTick(dt); if (G.ft1) ft1Tick(); /* FT1-tick */ surTick(dt); /* SUR1-tick */
   if (G.time >= N.dur && !(N.boss && (!G.bossOut || bossAlive)) && !(NEMC && !G.nemDone)) {
     for (const e of G.enemies) { FX.p({ kind: 'glow', x: e.x, y: e.y - 20, life: 0.5, s: 40, s2: 4, c: '255,230,160' }); FX.ember(e.x, e.y - 10, '255,230,160', 4, 120); }
     G.kills += G.enemies.length; G.enemies = []; clearCombat();
@@ -2742,7 +2745,7 @@ function loseHint() { try {
   if (E && !hasEl) return { k: 'el', el: E };
   return { k: 'player' };
 } catch (e) { return null; } }
-function endGame(win) {
+function endGame(win) { try { if (G && G.ft1 && !G.__ft1e) { G.__ft1e = 1; ft1Step(win ? 'ft_win' : 'ft_lose', Math.round((performance.now() - (G.startT || performance.now())) / 1000) + 's n' + ((G.night | 0) + 1) + ' lv' + (G.player ? G.player.lv : 0)); } } catch (e) {} /* FT1-end */
   if (G.phase === 'win' || G.phase === 'lose') return;
   if (G.log) G.log.end = logSnap('end');
   G.phase = win ? 'win' : 'lose'; G.endT = 2.2; joy.on = false;
@@ -3670,6 +3673,23 @@ function newBuildIntro() {
     '<div id="kzNewBok" style="margin-top:12px;display:inline-block;padding:10px 40px;border-radius:14px;background:linear-gradient(#ffe48a,#f2b63a);color:#3a1a00;font-weight:900;font-size:20px;cursor:pointer">확인</div></div>';
   document.body.appendChild(box); window.__kzHold = (window.__kzHold || 0) + 1; let shut = false; const close = () => { if (shut) return; shut = true; box.remove(); window.__kzHold = Math.max(0, (window.__kzHold || 1) - 1); }; box.querySelector('#kzNewBok').addEventListener('click', close); /* HOLD1-b */
 }
+/* FT1-blk 첫 10분: 첫 레벨업 카드(공격 기술 희귀 +2단계로 3장)·고른 뒤 각성 충격파, 작은 우두머리(체력 60%)·처치 때 남은 적 연쇄 정리+느린 화면, 단계 기록 ft_* */
+function ft1Step(s, x) { try { if (window.kzStep) window.kzStep(s, 1, x); } catch (e) {} }
+function ft1Cards(list) { try { if (!G || !G.ft1 || G.__ft1c) return list; G.__ft1c = 1; G.__ft1pk = 1; const out = list.filter(s => s.kind !== 'legend'); const okS = s => s.kind === 'atk' && !s.hero && !s.evo && skLv(s.id) + 2 <= s.max && (!s.need || s.need(G)) && (!s.act || actNowSk() >= s.act) && skSetOk(s) && (!s.kiun || (G.kiunEls || []).indexOf(s.kiun) >= 0) && (!D.skUnlocked || D.skUnlocked(s.id, G.ch, G.nm)); const pool = SKILLS.filter(s => okS(s) && !out.some(o => o.id === s.id)); for (let g = 0; g < 6 && out.filter(okS).length < 3 && pool.length; g++) { const c = pool.splice((Math.random() * pool.length) | 0, 1)[0], i = out.findIndex(o => !okS(o)); if (i >= 0) out[i] = c; else if (out.length < 3) out.push(c); else break; } return out.map(s => okS(s) ? Object.assign({}, s, { rar: 'rare' }) : s); } catch (e) { return list; } }
+function ft1Tick() { try { const p = G.player, E = window.IS_EN;
+  if (!G.__ft1s) { G.__ft1s = 1; ft1Step('ft_start', G.nights.length + 'n'); }
+  if (G.phase === 'night' && !G.__ft1n0) G.__ft1n0 = performance.now();
+  if (G.__ft1pk === 1 && G.phase === 'night' && G.__ft1c) { G.__ft1pk = 2; ft1Step('ft_lv1', ((performance.now() - (G.__ft1n0 || G.startT)) / 1000).toFixed(1) + 's');   /* 각성 충격파: 고른 기술이 바로 눈에 띄게 */
+    G.slowmo = Math.max(G.slowmo || 0, 0.5); G.flash = { c: '255,236,170', t: 0.35 }; FX.shake = Math.max(FX.shake || 0, 0.35); FX.ring(p.x, p.y, 300, '255,215,110', 0.9, 16); FX.ring(p.x, p.y, 180, '160,255,220', 0.6, 10); FX.spark(p.x, p.y - 40, '255,230,150', 40, 420); sfx('boom', 0.7);
+    for (const e of G.enemies) { if (e.dead || e.boss || Math.hypot(e.x - p.x, e.y - p.y) > 300) continue; const d0 = Math.hypot(e.x - p.x, e.y - p.y); G.queue.push({ t: d0 / 900, fn: () => { if (!e.dead) { FX.skyBolt(e.x, e.y, '255,220,140', 0.9); hurtEnemy(e, e.elite ? e.max * 0.35 : e.hp + 1, 'player'); } } }); }
+    G.title = { s: E ? 'Power awakened!' : '신력 각성!', sub: E ? 'Your skill jumped 2 levels' : '기술이 한 번에 2단계 올랐다', t: 2.2, big: 1 }; }
+  const N = curN(); if (N && N.ft1Boss) { const bs = G.enemies.find(e => e.boss && !e.dead && !e.nem);
+    if (bs && !bs.__ft1) { bs.__ft1 = 1; bs.hp *= 0.6; bs.max *= 0.6; G.__ft1b = bs; G.queue.push({ t: 2.6, fn: () => { G.banner = { s: E ? 'A mini boss appears!' : '작은 우두머리 등장!', sub: E ? 'Defeat it to save the village' : '쓰러뜨리면 마을을 지킨다', t: 2.4, kind: 'boss' }; } }); /* 기존 우두머리 등장 글이 지나간 뒤 */ }
+    if (G.__ft1b && G.__ft1b.dead && !G.__ft1k) { G.__ft1k = 1; const b = G.__ft1b; ft1Step('ft_boss', Math.round((performance.now() - G.startT) / 1000) + 's');   /* 시원한 처치: 느린 화면, 금빛 고리 셋, 남은 적이 가까운 순서로 터짐, 곧 새벽 */
+      G.slowmo = Math.max(G.slowmo || 0, 1.1); G.flash = { c: '255,240,190', t: 0.6 }; FX.shake = 0.9; for (let i = 0; i < 3; i++) G.queue.push({ t: 0.12 + i * 0.22, fn: () => { FX.ring(b.x, b.y - 30, 200 + i * 180, i === 1 ? '255,255,255' : '255,210,90', 0.9, 14 - i * 3); FX.explode(b.x + rnd(-80, 80), b.y - rnd(20, 120), 110); sfx('boom', 0.8); } });
+      const L = G.enemies.filter(e => !e.dead).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y)); L.forEach((e, i) => G.queue.push({ t: 0.35 + Math.min(1.4, i * 0.045), fn: () => { if (!e.dead) { FX.skyBolt(e.x, e.y, '255,215,120', 1.1); hurtEnemy(e, e.hp + 1, 'player'); } } }));
+      G.title = { s: E ? 'Village saved!' : '마을을 지켜냈다!', sub: E ? 'Mini boss defeated' : '작은 우두머리 처치', t: 2.8, big: 1 }; G.time = Math.max(G.time, N.dur - 2.2); } }
+} catch (e) {} }
 $('btnStart').addEventListener('click', () => { const ch = +($('selCh').value || 1); newGame({ chapter: ch, companions: ['dokkaebi', 'samjoko'] }); });
 setTimeout(() => { if (!window.JZMETA) $('ovTitle').classList.add('on'); }, 0);
 
