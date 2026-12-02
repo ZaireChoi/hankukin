@@ -190,6 +190,11 @@ textarea{min-height:160px;resize:vertical;line-height:1.55}
     <button id="mtSave" style="margin-top:8px">점검 설정 저장</button>
     <p class="sub">점검 중에는 게임 시작 단추를 누르면 안내 창이 뜨고 전투가 시작되지 않아요. 시험 기기는 막히지 않아요.</p>
   </div>
+  <div class="card"><h3>새 모드 (오늘의 도전 · 무한의 밤)</h3><!-- MD1-adm -->
+    <div class="row" style="flex-wrap:wrap;gap:12px"><label><input type="checkbox" id="mdDc"> 오늘의 도전 켜기</label><label><input type="checkbox" id="mdEn"> 무한의 밤 켜기</label></div>
+    <button id="mdSave" style="margin-top:8px">새 모드 설정 저장</button>
+    <p class="sub">끄면 로비 모드 창·랭킹 탭에서 사라지고 새로 시작할 수 없어요(이미 하던 판은 끝까지). 기본은 켜짐. 순위판: kzrk-dc-{날짜(한국)} · kzrk-en-w-{주}.</p>
+  </div>
   <div class="card"><h3>공지</h3>
     <div class="tblwrap"><table id="ntTbl"></table></div>
     <h4>새 공지</h4>
@@ -558,6 +563,7 @@ async function lvSave(doc, okMsg) {
 function renderLive() {
   try { surAdmFill(); } catch (e) {} /* SUR1-admr */
   const c = LVS.config, m = c.maint || {};
+  { const md = c.modes || {}; $('mdDc').checked = md.dc !== false; $('mdEn').checked = md.en !== false; } /*MD1-admr*/
   $('mtOn').checked = !!m.on; $('mtS').value = lvLoc(m.start); $('mtE').value = lvLoc(m.end); $('mtTest').checked = !!m.test; $('mtKo').value = (m.msg || {}).ko || ''; $('mtEn').value = (m.msg || {}).en || '';
   const tag = x => (x.test ? ' <span class="sub">[시험]</span>' : '');
   const N = LVS.notices.list || [];
@@ -580,6 +586,7 @@ function surAdmFill() { const s = (LVS.config && LVS.config.sur) || {}, g = (o, 
 $('suSave').onclick = () => { if (!suLoaded) return lvMsg('먼저 운영 탭을 불러와 주세요(새로고침)', 1); const n = (id, lo, hi, d) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
   LVS.config.sur = { on: $('suOn').checked, gob: { on: $('suGob').checked, per: n('suGobPer', 0, 5, 1), sec: 10, lsh: n('suGobLsh', 0, 1, 0.3) }, charm: { on: $('suCh').checked, from: 2, every: Math.round(n('suChEv', 1, 10, 3)) }, elite: { on: $('suEl').checked, from: 4, p: n('suElP', 0, 1, 1) }, shop: { on: $('suSh').checked, p: n('suShP', 0, 1, 0.3), max: 2 } };
   lvSave('config', '깜짝 재미 설정을 저장했어요'); };
+$('mdSave').onclick = () => { LVS.config.modes = { dc: $('mdDc').checked, en: $('mdEn').checked }; lvSave('config', '새 모드 설정을 저장했어요'); }; /*MD1-adms*/
 $('mtSave').onclick = () => { LVS.config.maint = { on: $('mtOn').checked, start: lvIso($('mtS').value), end: lvIso($('mtE').value), test: $('mtTest').checked, msg: { ko: $('mtKo').value.trim(), en: $('mtEn').value.trim() } }; lvSave('config', '점검 설정을 저장했어요'); };
 $('ntAdd').onclick = () => {
   const ko = $('ntTk').value.trim(), en = $('ntTe').value.trim(); if (!ko && !en) return lvMsg('제목을 넣어 주세요', 1);
