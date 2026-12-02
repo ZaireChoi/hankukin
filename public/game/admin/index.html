@@ -89,6 +89,7 @@ textarea{min-height:160px;resize:vertical;line-height:1.55}
   <button data-tab="links">바로가기</button>
   <button data-tab="errs">게임 오류</button>
   <button data-tab="plays">플레이 기록</button>
+  <button data-tab="live">운영</button><!-- LIVE1-nav -->
 </nav>
 
 
@@ -176,6 +177,67 @@ textarea{min-height:160px;resize:vertical;line-height:1.55}
   </div>
 </section>
 
+<!-- LIVE1-sec 운영(라이브옵스): 공지·이벤트·우편·점검·시즌·쿠폰. 쓰기는 모두 /api/kzlive/admin(관리자 메일 해시 인증) 경유 -->
+<section data-pane="live" class="hide">
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h3>운영 (처용, 조선좀비)</h3><button class="sm" id="lvReload">새로고침</button></div>
+    <p class="sub">여기서 바꾼 것은 게임에 최대 30분 안에 보여요(게임은 시작할 때와 로비로 돌아올 때 30분마다 읽음). 시각은 이 컴퓨터 시각(한국 시각) 기준. <b>시험</b>에 체크한 것은 시험 기기(게임 주소 끝에 <code>?livetest=1</code> 을 한 번 붙여 연 브라우저)에서만 보여요.</p>
+    <p id="lvMsg" class="sub"></p>
+  </div>
+  <div class="card"><h3>점검 모드</h3>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><label><input type="checkbox" id="mtOn"> 점검 켜기</label><label>시작 <input type="datetime-local" id="mtS"></label><label>끝 <input type="datetime-local" id="mtE"></label><label><input type="checkbox" id="mtTest"> 시험</label></div>
+    <div class="row" style="gap:8px;margin-top:6px"><input id="mtKo" placeholder="안내(한국어, 비우면 기본 문구)" style="flex:1"><input id="mtEn" placeholder="Message (English)" style="flex:1"></div>
+    <button id="mtSave" style="margin-top:8px">점검 설정 저장</button>
+    <p class="sub">점검 중에는 게임 시작 단추를 누르면 안내 창이 뜨고 전투가 시작되지 않아요. 시험 기기는 막히지 않아요.</p>
+  </div>
+  <div class="card"><h3>공지</h3>
+    <div class="tblwrap"><table id="ntTbl"></table></div>
+    <h4>새 공지</h4>
+    <div class="row" style="gap:8px"><input id="ntTk" placeholder="제목(한국어)" style="flex:1"><input id="ntTe" placeholder="Title (English)" style="flex:1"></div>
+    <div class="row" style="gap:8px;margin-top:6px"><textarea id="ntBk" placeholder="내용(한국어)" style="flex:1;height:90px"></textarea><textarea id="ntBe" placeholder="Body (English)" style="flex:1;height:90px"></textarea></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px"><label>시작 <input type="datetime-local" id="ntS"></label><label>끝 <input type="datetime-local" id="ntE"></label><label><input type="checkbox" id="ntPop" checked> 로비 팝업</label><label><input type="checkbox" id="ntPin"> 맨 위 고정</label><label><input type="checkbox" id="ntTest"> 시험</label></div>
+    <button id="ntAdd" style="margin-top:8px">공지 올리기</button>
+  </div>
+  <div class="card"><h3>이벤트</h3>
+    <div class="tblwrap"><table id="evTbl"></table></div>
+    <h4>새 이벤트</h4>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><label>종류 <select id="evTy"><option value="x2">주말 배율(엽전·경험치)</option><option value="kill">기간 임무(좀비 처치)</option><option value="login">접속 보상(N일)</option></select></label><label>시작 <input type="datetime-local" id="evS"></label><label>끝 <input type="datetime-local" id="evE"></label><label><input type="checkbox" id="evTest"> 시험</label></div>
+    <div class="row" style="gap:8px;margin-top:6px"><input id="evTk" placeholder="이름(한국어)" style="flex:1"><input id="evTe" placeholder="Name (English)" style="flex:1"></div>
+    <div id="evX2" class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px"><label>엽전 배율 <input id="evG" type="number" step="0.5" min="1" max="5" value="2" style="width:70px"></label><label>경험치 배율 <input id="evX" type="number" step="0.5" min="1" max="5" value="2" style="width:70px"></label><label>요일(0=일 … 6=토, 비우면 기간 내내) <input id="evWd" value="6,0" style="width:90px"></label></div>
+    <div id="evKill" class="hide" style="margin-top:6px"><p class="sub">한 줄에 한 단계: <code>처치 수: 보상</code> 예) <code>500: jade=50</code> / <code>5000: jade=300, coin=20000</code> (보상 이름: jade 옥, coin 엽전, stone 신력석, torch 횃불, lsh 전설 조각)</p><textarea id="evSt" style="width:100%;height:90px">500: coin=5000
+1500: jade=50
+3000: stone=30
+5000: jade=200, coin=20000</textarea></div>
+    <div id="evLogin" class="hide" style="margin-top:6px"><p class="sub">한 줄에 하루치 보상: 첫 줄 = 1일째</p><textarea id="evDays" style="width:100%;height:90px">jade=30
+coin=5000
+stone=15
+torch=10
+jade=100</textarea></div>
+    <button id="evAdd" style="margin-top:8px">이벤트 만들기</button>
+  </div>
+  <div class="card"><h3>우편 일괄 보내기</h3>
+    <div class="tblwrap"><table id="mlTbl"></table></div>
+    <h4>새 우편</h4>
+    <div class="row" style="gap:8px"><input id="mlTk" placeholder="제목(한국어)" style="flex:1"><input id="mlTe" placeholder="Title (English)" style="flex:1"></div>
+    <div class="row" style="gap:8px;margin-top:6px"><input id="mlBk" placeholder="내용(한국어)" style="flex:1"><input id="mlBe" placeholder="Body (English)" style="flex:1"></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px"><label>보상 <input id="mlRw" value="jade=100" style="width:220px"></label><label>받는 기한 <input type="datetime-local" id="mlU"></label><label><input type="checkbox" id="mlTest"> 시험</label></div>
+    <p class="sub">받는 사람: 비우면 <b>전체</b>. 특정 사람만이면 한 줄에 하나씩 <code>uid:계정번호</code>(회원 탭의 번호) 또는 <code>did:기기번호</code>(플레이 기록의 기기). 계정 대상은 서버가 계정당 1번만 주고, 기기 대상은 그 기기에서 1번만.</p>
+    <textarea id="mlTo" style="width:100%;height:60px" placeholder="비우면 전체"></textarea>
+    <button id="mlAdd" style="margin-top:8px">우편 보내기</button>
+  </div>
+  <div class="card"><h3>시즌 (4주)</h3>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><label>시즌 번호 <input id="ssNo" type="number" min="1" style="width:70px"></label><label>시작 <input type="datetime-local" id="ssS"></label><label>끝 <input type="datetime-local" id="ssE"></label><label>보상 옥(1위/2~3위/4~10위/11~100위) <input id="ssRw" value="1000,600,300,100" style="width:150px"></label></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button id="ssSave">시즌 설정 저장</button><button id="ssClose" class="danger">시즌 마감(순위 계산·보상 확정)</button></div>
+    <p class="sub">시즌 마감: 시즌 기간의 주간 처치 랭킹(kzombi-주) 점수를 계정마다 더해 상위 100명에게 칭호(패왕·명장·용사·수호자)와 옥을 정해요. 이용자는 다음 로비 진입 때 로그인 상태면 자동으로 받아요(계정당 1번). 한 번 마감한 시즌은 다시 계산하지 않아요.</p>
+    <div id="ssRes" class="sub"></div>
+  </div>
+  <div class="card"><h3>쿠폰 만들기</h3>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><input id="cpCode" placeholder="코드(영문·숫자 4~32자)" style="width:220px"><label>옥 <input id="cpJade" type="number" min="0" max="100000" value="300" style="width:100px"></label><label>기한 <input type="datetime-local" id="cpU"></label><label><input type="checkbox" id="cpRep"> 여러 번</label><label><input type="checkbox" id="cpAdm"> 관리자만</label></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button id="cpAdd">쿠폰 만들기</button><button id="cpOff" class="ghost">이 코드 끄기</button></div>
+    <p class="sub">코드 원문은 어디에도 저장되지 않아요(해시만). 만든 코드는 따로 적어 두세요. 계정당 1번(여러 번 체크 시 반복), 로그인한 이용자만 쓸 수 있어요.</p>
+  </div>
+</section>
+
 <!-- 바로가기 -->
 <section data-pane="links" class="hide">
   <div class="card links">
@@ -250,6 +312,7 @@ $('tabs').onclick = e => {
   if (b.dataset.tab === 'board' && !loaded.board) loadBoards();
   if (b.dataset.tab === 'errs') loadErrs();
   if (b.dataset.tab === 'plays') loadPlays();
+  if (b.dataset.tab === 'live') loadLive(); /* LIVE1-tabh */
 };
 
 // ── 현황 ──
@@ -453,11 +516,97 @@ function kzPlaysHtml(run, step, fb) {
   const bd = {}; for (const x of run) { if (!x.fps) continue; const k = (x.dev || '?').slice(0, 40) + ' · ' + (x.q || ''); (bd[k] = bd[k] || []).push(x.fps); }
   { const pr = run.filter(x => x.perf && x.perf.n).slice(0, 15); if (pr.length) { const SK = ['upd', 'drw', 'fx_draw', 'fx_drawNums', 'fx_update', 'drawEnemy', 'drawSprite', 'drawHUD', 'shade', 'drawShot', 'drawComp', 'drawPlayer', 'updShots', 'update']; h += '<h4>최근 판 성능 (밤 10초 창 평균, 한 장면 기준 ms · 호출 수)</h4>' + tbl(['시각', '장', '기기·앱·화질', 'fps(최저창)', '적', ...SK.map(k => k + ' ms'), 'drawImage', 'fill', 'stroke', '그라디언트', '합성변경', '폰트변경', 'save', 'filter', 'shadow', '새 칸/초'], pr.map(x => { const p = x.perf, g = k => p['s_' + k] != null ? p['s_' + k] : '-'; return [esc(String(x.t || '').slice(5, 16)), x.ch, esc(((x.dev || '?').slice(0, 24)) + ' · ' + (x.app || '') + ' · ' + (x.q || '')), (p.fps || '-') + ' (' + (p.wfps || '-') + ')', p.en || '-', ...SK.map(g), p.di, p.fl, p.st, p.gr, p.gc, p.fo, p.sv, p.fi, p.sb, p.cm != null ? p.cm : '-']; })); } }   /* LAG6-admin */
   h += '<h4>기기별 fps (밤 평균)</h4>' + tbl(['기기 · 화질', '판', '평균', '최저'], Object.entries(bd).sort((a, b) => b[1].length - a[1].length).slice(0, 20).map(([k, a]) => [esc(k), a.length, Math.round(a.reduce((s, v) => s + v, 0) / a.length), Math.min(...a)]));
-  h += '<h4>의견</h4>' + (fb.length ? tbl(['시각', '내용', '장', '버전·기기'], fb.slice(0, 100).map(x => [kst(x.t), esc(x.m), esc(x.ch), esc(x.v) + ' ' + esc(x.app) + ' ' + esc((x.dev || '').slice(0, 30))])) : '<p class="sub">아직 없어요.</p>');
+  { const TYN = { bug: '버그', pay: '결제', etc: '기타' }, stSel = x => x.id ? '<select data-fb="' + esc(x.id) + '">' + [['new', '새로 옴'], ['doing', '확인 중'], ['done', '답변 끝']].map(([k, n]) => '<option value="' + k + '"' + ((x.st || 'new') === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' : '-';   /* LIVE1-fbtbl 문의 유형·주문번호·답변 상태 */
+  h += '<h4>의견</h4>' + (fb.length ? tbl(['시각', '유형', '내용', '주문번호', '장', '버전·기기', '답변 상태'], fb.slice(0, 100).map(x => [kst(x.t), TYN[x.ty] || '-', esc(x.m), esc(x.ord || ''), esc(x.ch), esc(x.v) + ' ' + esc(x.app) + ' ' + esc((x.dev || '').slice(0, 30)) + (x.did ? '<br><small>did:' + esc(x.did) + '</small>' : ''), stSel(x)])) : '<p class="sub">아직 없어요.</p>'); }
   h += '<h4>최근 판 50개</h4>' + tbl(['시각', '장', '결과', '시간', '레벨', '사당', '영웅', 'fps', '버전'], run.slice(0, 50).map(x => [kst(x.t), (x.act ? x.act + '막 ' : '') + x.ch + (x.mode && x.mode !== 'adventure' ? ' ' + esc(x.mode) : ''), x.win ? '승리' : (WHY[x.why] || esc(x.why)), x.time + '초', x.lv, x.sh + '%', esc((x.heroes || []).join(',')), x.fps, esc(x.v)]));
   return h;
 }
 $('btnPlays').onclick = loadPlays;
+// ── LIVE1-js 운영 탭 (조선좀비 라이브옵스) ──
+const LVS = { config: {}, events: { list: [] }, notices: { list: [] } };
+async function lvApi(body) {
+  const tk = await auth.currentUser.getIdToken();
+  const r = await fetch('/api/kzlive/admin', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.code || ('HTTP ' + r.status)); return j;
+}
+const lvMsg = (t, bad) => { const m = $('lvMsg'); m.textContent = t; m.style.color = bad ? '#ff8a80' : '#9ef0c0'; };
+const lvIso = v => v ? new Date(v).toISOString() : '';
+const lvLoc = s => { if (!s) return ''; const d = new Date(s), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const lvShow = s => s ? fmt(Date.parse(s)) : '-';
+const lvRw = t => { const o = {}; String(t || '').split(/[,\s]+/).forEach(x => { const m = /^(jade|coin|stone|torch|lsh)=(\d+)$/.exec(x.trim()); if (m) o[m[1]] = +m[2]; }); return o; };
+const lvRwTxt = o => Object.entries(o || {}).map(([k, v]) => ({ jade: '옥', coin: '엽전', stone: '신력석', torch: '횃불', lsh: '전설조각' }[k] || k) + ' ' + Number(v).toLocaleString()).join(', ');
+const lvId = p => p + Date.now().toString(36);
+const lvState = x => { const n = Date.now(); if (x.on === false) return '꺼짐'; if (x.start && n < Date.parse(x.start)) return '예정'; if ((x.end || x.until) && n > Date.parse(x.end || x.until)) return '끝남'; return '진행 중'; };
+async function loadLive() {
+  lvMsg('불러오는 중…');
+  try { const j = await lvApi({ act: 'get' }); LVS.config = j.config || {}; LVS.events = j.events || { list: [] }; LVS.notices = j.notices || { list: [] }; renderLive(); lvMsg('불러왔어요'); }
+  catch (e) { lvMsg('불러오지 못했어요: ' + e.message, 1); }
+}
+async function lvSave(doc, okMsg) {
+  try { await lvApi({ act: 'save', doc, data: LVS[doc] }); lvMsg(okMsg || '저장했어요'); renderLive(); } catch (e) { lvMsg('저장 실패: ' + e.message, 1); }
+}
+function renderLive() {
+  const c = LVS.config, m = c.maint || {};
+  $('mtOn').checked = !!m.on; $('mtS').value = lvLoc(m.start); $('mtE').value = lvLoc(m.end); $('mtTest').checked = !!m.test; $('mtKo').value = (m.msg || {}).ko || ''; $('mtEn').value = (m.msg || {}).en || '';
+  const tag = x => (x.test ? ' <span class="sub">[시험]</span>' : '');
+  const N = LVS.notices.list || [];
+  $('ntTbl').innerHTML = '<tr><th>제목</th><th>기간</th><th>상태</th><th>팝업</th><th></th></tr>' + (N.length ? N.map((n, i) => `<tr><td>${n.pin ? '📌 ' : ''}${esc((n.title || {}).ko || (n.title || {}).en)}${tag(n)}</td><td>${lvShow(n.start)} ~ ${lvShow(n.end)}</td><td>${lvState(n)}</td><td>${n.pop === false ? '-' : '예'}</td><td><button class="sm" data-lv="ntTog" data-i="${i}">${n.on === false ? '켜기' : '끄기'}</button> <button class="sm danger" data-lv="ntDel" data-i="${i}">지우기</button></td></tr>`).join('') : '<tr><td colspan="5" class="sub">공지가 없어요</td></tr>');
+  const E = LVS.events.list || [], TY = { x2: '배율', kill: '기간 임무', login: '접속 보상' };
+  $('evTbl').innerHTML = '<tr><th>이름</th><th>종류·내용</th><th>기간</th><th>상태</th><th></th></tr>' + (E.length ? E.map((e, i) => `<tr><td>${esc((e.title || {}).ko || (e.title || {}).en || e.id)}${tag(e)}</td><td>${TY[e.type] || e.type} · ${e.type === 'x2' ? '엽전 x' + e.gold + ' 경험치 x' + e.exp + (e.wd && e.wd.length ? ' (요일 ' + e.wd.join(',') + ')' : '') : e.type === 'kill' ? (e.st || []).map(s => s[0].toLocaleString() + '마리→' + lvRwTxt(s[1])).join(' / ') : (e.days || []).length + '일: ' + (e.days || []).map(lvRwTxt).join(' / ')}</td><td>${lvShow(e.start)} ~ ${lvShow(e.end)}</td><td>${lvState(e)}</td><td><button class="sm" data-lv="evTog" data-i="${i}">${e.on === false ? '켜기' : '끄기'}</button> <button class="sm danger" data-lv="evDel" data-i="${i}">지우기</button></td></tr>`).join('') : '<tr><td colspan="5" class="sub">이벤트가 없어요</td></tr>');
+  const M = c.mails || [];
+  $('mlTbl').innerHTML = '<tr><th>제목</th><th>보상</th><th>받는 사람</th><th>기한</th><th>상태</th><th></th></tr>' + (M.length ? M.map((x, i) => `<tr><td>${esc((x.title || {}).ko || (x.title || {}).en)}${tag(x)}</td><td>${lvRwTxt(x.rw)}</td><td>${(x.to || []).length ? (x.to || []).length + '명' : '전체'}</td><td>${lvShow(x.until)}</td><td>${lvState(x)}</td><td><button class="sm" data-lv="mlTog" data-i="${i}">${x.on === false ? '켜기' : '끄기'}</button> <button class="sm danger" data-lv="mlDel" data-i="${i}">지우기</button></td></tr>`).join('') : '<tr><td colspan="6" class="sub">우편이 없어요</td></tr>');
+  const s = c.season || {}; $('ssNo').value = s.no || ''; $('ssS').value = lvLoc(s.start); $('ssE').value = lvLoc(s.end); $('ssRw').value = (s.rw || [1000, 600, 300, 100]).join(',');
+  $('ssRes').textContent = (s.done || []).length ? '마감한 시즌: ' + s.done.join(', ') : '';
+}
+$('lvReload').onclick = loadLive;
+$('evTy').onchange = () => { const t = $('evTy').value; $('evX2').classList.toggle('hide', t !== 'x2'); $('evKill').classList.toggle('hide', t !== 'kill'); $('evLogin').classList.toggle('hide', t !== 'login'); };
+$('mtSave').onclick = () => { LVS.config.maint = { on: $('mtOn').checked, start: lvIso($('mtS').value), end: lvIso($('mtE').value), test: $('mtTest').checked, msg: { ko: $('mtKo').value.trim(), en: $('mtEn').value.trim() } }; lvSave('config', '점검 설정을 저장했어요'); };
+$('ntAdd').onclick = () => {
+  const ko = $('ntTk').value.trim(), en = $('ntTe').value.trim(); if (!ko && !en) return lvMsg('제목을 넣어 주세요', 1);
+  (LVS.notices.list = LVS.notices.list || []).unshift({ id: lvId('n'), on: true, title: { ko, en }, body: { ko: $('ntBk').value.trim(), en: $('ntBe').value.trim() }, start: lvIso($('ntS').value) || new Date().toISOString(), end: lvIso($('ntE').value), pop: $('ntPop').checked, pin: $('ntPin').checked, test: $('ntTest').checked });
+  lvSave('notices', '공지를 올렸어요'); for (const k of ['ntTk', 'ntTe', 'ntBk', 'ntBe']) $(k).value = '';
+};
+$('evAdd').onclick = () => {
+  const ty = $('evTy').value, s = lvIso($('evS').value), e = lvIso($('evE').value); if (!s || !e) return lvMsg('시작·끝 시각을 넣어 주세요', 1);
+  const ev = { id: lvId('e'), type: ty, on: true, title: { ko: $('evTk').value.trim(), en: $('evTe').value.trim() }, start: s, end: e, test: $('evTest').checked };
+  if (ty === 'x2') { ev.gold = +$('evG').value || 1; ev.exp = +$('evX').value || 1; ev.wd = $('evWd').value.split(',').map(x => x.trim()).filter(x => /^[0-6]$/.test(x)).map(Number); }
+  if (ty === 'kill') { ev.st = $('evSt').value.split('\n').map(l => { const m = /^\s*(\d+)\s*:\s*(.+)$/.exec(l); return m ? [+m[1], lvRw(m[2])] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]); if (!ev.st.length) return lvMsg('단계를 넣어 주세요', 1); }
+  if (ty === 'login') { ev.days = $('evDays').value.split('\n').map(lvRw).filter(o => Object.keys(o).length); if (!ev.days.length) return lvMsg('하루치 보상을 넣어 주세요', 1); }
+  (LVS.events.list = LVS.events.list || []).unshift(ev); lvSave('events', '이벤트를 만들었어요');
+};
+$('mlAdd').onclick = () => {
+  const rw = lvRw($('mlRw').value); if (!Object.keys(rw).length) return lvMsg('보상을 넣어 주세요 (예: jade=100)', 1);
+  const to = $('mlTo').value.split('\n').map(x => x.trim()).filter(x => /^(uid|did):[A-Za-z0-9_-]{4,64}$/.test(x));
+  if ($('mlTo').value.trim() && !to.length) return lvMsg('받는 사람 형식: uid:번호 또는 did:번호', 1);
+  if (!to.length && !$('mlTest').checked && !confirm('전체 이용자에게 보낼까요? (' + lvRwTxt(rw) + ')')) return;
+  const c = LVS.config; (c.mails = c.mails || []).unshift({ id: lvId('m'), on: true, title: { ko: $('mlTk').value.trim(), en: $('mlTe').value.trim() }, body: { ko: $('mlBk').value.trim(), en: $('mlBe').value.trim() }, rw, to, start: new Date().toISOString(), until: lvIso($('mlU').value), test: $('mlTest').checked });
+  lvSave('config', '우편을 보냈어요');
+};
+$('ssSave').onclick = () => { const s = LVS.config.season = LVS.config.season || {}; s.no = +$('ssNo').value || 0; s.start = lvIso($('ssS').value); s.end = lvIso($('ssE').value); s.rw = $('ssRw').value.split(',').map(x => +x || 0).slice(0, 4); s.on = true; lvSave('config', '시즌 설정을 저장했어요'); };
+const lvWeekKey = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return y + '-W' + Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); };   /* 게임 meta.js weekKey 와 같은 계산 */
+$('ssClose').onclick = async () => {
+  const s = LVS.config.season || {}; if (!s.no || !s.start || !s.end) return lvMsg('시즌 번호·시작·끝을 먼저 저장해 주세요', 1);
+  const ks = new Set(); for (let t = Date.parse(s.start); t < Date.parse(s.end); t += 864e5) ks.add('kzombi-' + lvWeekKey(new Date(t)));
+  const boards = [...ks].slice(0, 8); if (!confirm('시즌 ' + s.no + ' 을 마감할까요?\n대상 보드: ' + boards.join(', ') + '\n한 번 마감하면 다시 계산하지 않아요.')) return;
+  try { const j = await lvApi({ act: 'seasonClose', no: s.no, boards, rw: s.rw });
+    s.done = [...new Set([...(s.done || []), s.no])]; await lvApi({ act: 'save', doc: 'config', data: LVS.config });
+    $('ssRes').innerHTML = '시즌 ' + s.no + ' 마감: ' + j.res.n + '명 · 보드 ' + esc((j.res.boards || []).join(', ')) + '<br>' + (j.res.top || []).map(r => r[0] + '위 ' + esc(r[1]) + ' (' + r[2].toLocaleString() + ')').join(' · ');
+    lvMsg('시즌을 마감했어요'); }
+  catch (e) { lvMsg('시즌 마감 실패: ' + e.message, 1); }
+};
+$('cpAdd').onclick = async () => { const code = $('cpCode').value.trim(); try { await lvApi({ act: 'coupon', code, jade: +$('cpJade').value || 0, rep: $('cpRep').checked, admin: $('cpAdm').checked, until: lvIso($('cpU').value) }); lvMsg('쿠폰을 만들었어요. 코드를 따로 적어 두세요.'); $('cpCode').value = ''; } catch (e) { lvMsg('쿠폰 실패: ' + (e.message === 'EXISTS' ? '이미 있는 코드' : e.message === 'BAD_CODE' ? '코드 형식(영문·숫자 4~32자)' : e.message), 1); } };
+$('cpOff').onclick = async () => { const code = $('cpCode').value.trim(); if (!code) return; try { await lvApi({ act: 'couponOff', code }); lvMsg('그 쿠폰을 껐어요'); } catch (e) { lvMsg('끄기 실패: ' + e.message, 1); } };
+document.querySelector('section[data-pane="live"]').addEventListener('click', e => {
+  const b = e.target.closest('button[data-lv]'); if (!b) return; const i = +b.dataset.i, a = b.dataset.lv;
+  const L = a.startsWith('nt') ? LVS.notices.list : a.startsWith('ev') ? LVS.events.list : LVS.config.mails, doc = a.startsWith('nt') ? 'notices' : a.startsWith('ev') ? 'events' : 'config';
+  if (!L || !L[i]) return;
+  if (a.endsWith('Tog')) L[i].on = L[i].on === false; else if (a.endsWith('Del')) { if (!confirm('지울까요?')) return; L.splice(i, 1); }
+  lvSave(doc);
+});
+// 의견 답변 상태 (플레이 기록 탭 '의견' 표)
+document.addEventListener('change', async e => { const s = e.target.closest('select[data-fb]'); if (!s) return; try { await lvApi({ act: 'fbSet', id: s.dataset.fb, st: s.value, memo: '' }); s.style.outline = '2px solid #5fd39a'; } catch (x) { s.style.outline = '2px solid #ff8a80'; alert('상태 저장 실패: ' + x.message); } });
+window.loadLive = loadLive;
+
 window.kzPlaysHtml = kzPlaysHtml;
 </script>
 </body>
