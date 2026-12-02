@@ -73,6 +73,11 @@
     if (window.__plantOff) return;
     var st = stanceOf(m); if (!st) return; var T3 = T(); dt = dt || .016;
     for (var i = 0; i < st.length; i++) st[i][0].quaternion.slerp(st[i][1], .92);
+    /* v5.17 (사용자: 세이버가 뭉개져 고장난 로봇 같다): 기본 전투 자세가 무릎을 깊게 굽히고 상체를 앞으로 숙여 격납고 모습(곧게 선 기체)과 달랐다.
+       정지·천천히 움직일 때는 허리·다리·목을 모델 원래의 곧은 자세 쪽으로 UPR 만큼 되돌린다(팔은 그대로: 무기 든 자세 유지). */
+    if (UPR > 0) { var rq = m.__rq || (m.__rq = restQ(m.obj) || {}), uk = UPR * (1 - Math.min(1, (e.__brc || 0) * 1.4)) * (1 - Math.min(1, (e.__lgs || 0) * 1.5));
+      if (uk > .02) { if (!m.__upB) { m.__upB = []; m.obj.traverse(function (o) { if (o.isBone && rq[o.name] && /^(Hips|Spine\d*|neck|Neck|Head|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot)$/.test(o.name)) m.__upB.push(o); }); }
+        for (var ui = 0; ui < m.__upB.length; ui++) { var ub = m.__upB[ui]; ub.quaternion.slerp(rq[ub.name], uk); } } }
     /* 서 있는 자세가 A자로 넓으면 허벅지·정강이의 옆 벌어짐을 60% 줄여 발이 어깨너비쯤에 오게 한다 */
     if (typeof rotW === 'function' && e.root) { var qn = new T3.Quaternion(); e.root.getWorldQuaternion(qn); var rt = new T3.Vector3(1, 0, 0).applyQuaternion(qn).normalize(), fw = new T3.Vector3(0, 0, 1).applyQuaternion(qn).normalize(), A = new T3.Vector3(), B = new T3.Vector3();
       e.root.updateMatrixWorld(true);
@@ -94,7 +99,8 @@
       for (var k = 0; k < st.length; k++) { var b2 = st[k][0]; if (KNE.test(b2.name)) rotW(b2, new T3.Quaternion().setFromAxisAngle(right, KNEE_BEND * g + BRACE_K * bk)); }
     }
   };
-  var LEG_TILT = .25, KNEE_BEND = .35, NARROW = .6, BRACE_T = .22, BRACE_K = .38;
+  var LEG_TILT = .25, KNEE_BEND = .35, NARROW = .6, BRACE_T = .22, BRACE_K = .38, UPR = .7;
+  window.__upr = function (v) { UPR = v; };
   window.__legTune = function (t, kb, nr) { LEG_TILT = t; KNEE_BEND = kb; if (nr != null) NARROW = nr; };
   var SEQ = { light: ['cut1', 'cut2', 'cut3', 'cut4', 'fin'], heavy: ['cut3', 'reap', 'slam', 'cut4', 'spin'] };
   var heavyOf = function (u) { try { var S = window.__KX && window.__KX.styleOf ? window.__KX.styleOf(u) : null; return !!(S && (S.slow || S.len > 1.05 || S.wid > 1.1)) || u.eMech === 'knight'; } catch (e) { return false; } };
