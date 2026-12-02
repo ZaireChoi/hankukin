@@ -6,8 +6,9 @@
    - 가격은 서버 표(PRICES)로 다시 확인(브라우저 금액을 믿지 않음). 토스 승인 응답의 상태(DONE)·금액·주문번호가 맞아야만 서명 영수증을 준다.
    - 이미 승인된 결제(ALREADY_PROCESSED_PAYMENT)는 토스에서 결제를 다시 조회해 같은 확인을 거친다. */
 const PROJECT = 'hankukin-play';
-const PRICES = { jade300: [500, '옥 주머니 (옥 300)'], jade1k: [990, '옥 상자 (옥 1,000)'], starter: [990, '신규 스타트팩'], pass: [990, '황금 패스'], mbow: [1900, '신화 활 · 천궁'], mbowl: [990, '신화 활 · 천궁 (출시 기념)'] };
-const ITEM_OUT = { mbowl: 'mbowL' };
+const PRICES = { jade300: [500, '옥 주머니 (옥 300)'], jade1k: [990, '옥 상자 (옥 1,000)'], starter: [990, '신규 스타트팩'], pass: [990, '황금 패스'], mbow: [4900, '신화 활 · 천궁'], mbowl: [990, '신화 활 · 천궁 (출시 기념)'],
+  /* ECO1-pay(12-03) 가격표 추천안 — 웹 결제도 같은 값(게임은 옛 상품을 더 팔지 않음) */ starter2: [1900, '초심자 세트'], month: [3300, '월정액'], pass2: [4900, '황금 패스'], mythw: [4900, '신화 무기'], mytha: [4900, '신화 방어구'], j1900: [1900, '옥 2,000'], j4900: [4900, '옥 5,500'], j9900: [9900, '옥 12,000'], j29900: [29900, '옥 40,000'] };
+const ITEM_OUT = { mbowl: 'mbowL', mythw: 'mythW', mytha: 'mythA' };
 const ADMIN_H = ['1e0c8a2cfea8762da8a66aa642bd97ee25ffc1fbe7c68ebe066178b99e9b7e17'];
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const enc = s => new TextEncoder().encode(s);
