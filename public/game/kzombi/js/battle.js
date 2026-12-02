@@ -407,6 +407,7 @@ function newGame(cfg) {
     dmg: { skill: 0, hero: 0, building: 0, player: 0 }, pendingLv: 0, rerolls: 1 + (fx.reroll1 || 0), padKey: '', nearPad: -1, bossRef: null, dark: 0
   };
   try { for (const id of (cfg.companions || []).slice(0, 2)) if (COMP[id]) { need(COMP[id].spr); } } catch (e) {} /*SM1-pre2*/ (cfg.companions || []).slice(0, 2).forEach((id, i) => { if (COMP[id]) G.comps.push({ id, x: CX + (i ? 60 : -60), y: WALL_Y - 40, cd: 1 + i * 0.4, face: 0, t: 0, fire: 0, active: i < D.HQ[G.hq].comps, drop: 0 }); });
+  try { if (window.KZBOND && window.KZBOND.battleDuo) window.KZBOND.battleDuo(G); } catch (e) {} /*BD1-duo 두 영웅 인연 전투 대사*/
   const els = G.comps.map(c => COMP[c.id].el);
   G.res = els.length === 2 && els[0] === els[1] ? els[0] : null;
   if (mode === 'dungeon' && cfg.dgHpF) G.player.hp = Math.max(1, Math.round(G.player.max * Math.min(1, cfg.dgHpF)));   /* 던전: 층을 넘어 체력 이어짐 */
