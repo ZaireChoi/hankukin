@@ -21,7 +21,7 @@
   // internal language must be English for the four dictionary languages, Korean/English as chosen
   var want = (cur === 'ko') ? 'ko' : 'en';
   if (internal() !== want && typeof setLang === 'function') { try { setLang(want); } catch (e) { } try { sessionStorage.setItem('asc_lang_fix', '1'); } catch (e) { } if (!sessionStorage.getItem('asc_lang_rl')) { try { sessionStorage.setItem('asc_lang_rl', '1'); } catch (e) { } location.reload(); return; } }
-  window.__ascI18n = { lang: cur, names: NAMES, supported: SUP };
+  window.__ascI18n = { lang: cur, names: NAMES, supported: SUP }; try { if (!window.JZL) window.JZL = cur; } catch (e) { } /* v5.07: the shared account panel (account-core.js lang()) reads window.JZL first, so its notices follow the language chosen in ASCEND */
   try { document.documentElement.lang = cur; } catch (e) { }
 
   var choose = function (code) {
@@ -81,7 +81,7 @@
 
   // ── dictionary swap (English → chosen language)
   var D = {};
-  try { var x = new XMLHttpRequest(); x.open('GET', 'lang/' + cur + '.json?v=474', false); x.send(); if (x.status === 200) D = JSON.parse(x.responseText) || {}; } catch (e) { }
+  try { var x = new XMLHttpRequest(); x.open('GET', 'lang/' + cur + '.json?v=507', false); x.send(); if (x.status === 200) D = JSON.parse(x.responseText) || {}; } catch (e) { }
   var has = function (k) { return Object.prototype.hasOwnProperty.call(D, k) && typeof D[k] === 'string' && D[k]; };
   var NUM = /\d+(?:[.,]\d+)*/g, TPL = {};
   for (var k in D) { if (!has(k) || !/\d/.test(k)) continue; var nums = []; var tk = k.replace(NUM, function (m) { nums.push(m); return '{' + (nums.length - 1) + '}'; }); var tv = D[k], ok = true, pos = 0;
