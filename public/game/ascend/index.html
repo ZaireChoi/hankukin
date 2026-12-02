@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v4.98</div>
+   <div class="ver"><i></i>ASCEND · v4.99</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -3405,7 +3405,8 @@ function mechFXCleanup(e){const fx=e.mfx;if(!fx)return;for(const d of fx.drones|
 function mdlAnimate(e,m,u,dt,now){const A=m.mx.acts;const sp=Math.hypot(u.vx||0,u.vy||0);const isM=!!(A.hover||A.glide);const nowS=performance.now()/1000;
  if(A.idle||A.hover){const aim=u.aa!=null?u.aa:u.a;const acting=(nowS-(e.shotAt||0)<.7)||u.slashT>0||u.barT>0||u.palmT>0;const mvA=Math.atan2(u.vy||0,u.vx||0);let tgt=acting?aim:(sp>25?mvA:(e.byaw!=null?e.byaw:aim));if(e.byaw==null)e.byaw=tgt;const rate=(isM?3.2:10)*dt;e.byaw+=clamp(ANGD(e.byaw,tgt),-rate,rate);e.root.rotation.y=-e.byaw;}
  let want;const shooting=nowS-(e.shotAt||0)<.45||u.palmT>0;if(e.lastHp==null)e.lastHp=u.hp;if(u.hp<e.lastHp-u.mhp*.05&&(A.block||A.hit||A.dodge)&&!(u.reactT>0)){u.reactT=1.2;e.react=A.block||A.hit||A.dodge;}e.lastHp=u.hp;if(u.reactT>0)u.reactT-=dt;if(shooting&&!isM&&A.skill&&!(u.skillT>0)&&Math.random()<.02){u.skillT=1.6;}if(u.skillT>0)u.skillT-=dt;
- if(u.boardT>0&&A.hover)want=A.hover;else if(u.skillT>0&&A.skill)want=A.skill;else if(u.reactT>.6&&e.react)want=e.react;else if(u.slashT>0&&A.slash)want=A.slash;else if(shooting&&!isM&&!A.shoot&&A.slash)want=A.slash;else if(u.barT>0&&(A.barrage||A.fire))want=A.barrage||A.fire;else if(shooting&&(A.fire||A.shoot))want=isM?(A.fire||A.shoot):(sp>150&&A.run?A.run:A.shoot);else if(isM)want=(u.fly&&A.idle)?A.idle:(A.hover||A.idle);/* v4.19: in the air the frame holds its standing pose (the hover clip kicked one leg up) */else if(sp<15&&A.idle)want=A.idle;else want=sp>170&&A.run?A.run:(A.walk||m.mx.cur);
+ const palmShot=(u._lzCh>0)||(u._lzShot!=null&&G&&G.t-u._lzShot<.8);/* v4.99: the fire clip swings the RIGHT arm (it is made for a gun in that hand); while the LEFT palm charges and fires the frame keeps its stance clip and the palm layer poses the arm */
+ if(u.boardT>0&&A.hover)want=A.hover;else if(palmShot&&!(u.slashT>0)&&!(u.barT>0)&&(A.idle||A.walk))want=sp<15?(A.idle||A.walk):(sp>170&&A.run?A.run:(A.walk||A.idle));else if(u.skillT>0&&A.skill)want=A.skill;else if(u.reactT>.6&&e.react)want=e.react;else if(u.slashT>0&&A.slash)want=A.slash;else if(shooting&&!isM&&!A.shoot&&A.slash&&!(u._lzShot!=null&&G&&G.t-u._lzShot<.8)&&!(u._lzCh>0))want=A.slash;/* v4.99: a palm-laser shot (left hand) no longer plays the sword slash clip on the right arm */else if(u.barT>0&&(A.barrage||A.fire))want=A.barrage||A.fire;else if(shooting&&(A.fire||A.shoot))want=isM?(A.fire||A.shoot):(sp>150&&A.run?A.run:A.shoot);else if(isM)want=(u.fly&&A.idle)?A.idle:(A.hover||A.idle);/* v4.19: in the air the frame holds its standing pose (the hover clip kicked one leg up) */else if(sp<15&&A.idle)want=A.idle;else want=sp>170&&A.run?A.run:(A.walk||m.mx.cur);
  if(want&&want!==m.mx.cur){const once=want===A.slash||want===A.barrage||want===A.skill||want===e.react;want.reset();want.setLoop(once?window.THREE.LoopOnce:window.THREE.LoopRepeat);want.clampWhenFinished=once;want.play();if(m.mx.cur)m.mx.cur.crossFadeTo(want,.22,false);m.mx.cur=want;}
  if(want){want.timeScale=(!isM&&(want===A.walk||want===A.run))?clamp(sp/(want===A.run?230:85),.45,1.7):(want===A.walk&&sp<6?0:1);}
  m.mx.mixer.update(dt);
@@ -8333,7 +8334,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v498';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v499';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8770,7 +8771,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/terrainfx.js?v=349"></script>
 <script src="lib/ascend348.js?v=498"></script>
 <script src="lib/ascend_outer.js?v=495"></script>
-<script src="lib/ascend_motion5.js?v=497"></script>
+<script src="lib/ascend_motion5.js?v=499"></script>
 <script src="lib/ascend_rank.js?v=473"></script>
 <script src="lib/ascend_event.js?v=475"></script>
 <script src="lib/ascend_grow.js?v=350"></script>
@@ -8794,7 +8795,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_wr.js?v=361"></script>
 <script src="lib/ascend_mem.js?v=370"></script>
 <script src="lib/ascend_tension.js?v=498"></script>
-<script src="lib/ascend_palm.js?v=498"></script>
+<script src="lib/ascend_palm.js?v=499"></script>
 <script src="lib/ascend_missile.js?v=395"></script>
 <script src="lib/ascend_floor.js?v=498"></script>
 <script src="lib/ascend_planet.js?v=364"></script>
