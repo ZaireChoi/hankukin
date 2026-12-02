@@ -17,7 +17,7 @@ import {
   sendEmailVerification, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, collection, getDocs, serverTimestamp, query, orderBy, limit, increment
+  getFirestore, doc, getDoc, setDoc, collection, getDocs, serverTimestamp, query, orderBy, limit, increment, runTransaction /* FIN2-imp */
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // ── Firebase 설정 (공개해도 되는 값. 보안은 Firestore 규칙이 맡는다) ──
@@ -192,11 +192,24 @@ function setMark(g, m) { try { localStorage.setItem(markKey(g), JSON.stringify(m
 
 // ── 클라우드 ──
 const saveRef = (uid, g) => doc(db, 'users', uid, 'saves', g);
-async function pushSave(user, g, prefixes, reason) {
+async function pushSave(user, g, prefixes, reason, force) {   /* FIN2-cas 게임이 window.HKAccountCAS = { on: true, onConflict(cloud) } 를 켜면 버전 번호(ver) + 조건부 쓰기. 안 켠 게임은 예전 그대로 */
   const data = collectLocal(prefixes);
   const h = hashOf(data);
   const now = Date.now();
-  await setDoc(saveRef(user.uid, g), { data, hash: h, updatedAtMs: now, updatedAt: serverTimestamp(), reason: reason || 'auto', ua: navigator.userAgent.slice(0, 120) });
+  const body = { data, hash: h, updatedAtMs: now, updatedAt: serverTimestamp(), reason: reason || 'auto', ua: navigator.userAgent.slice(0, 120) }, cas = window.HKAccountCAS;
+  if (cas && cas.on) {   /* FIN2-tx 트랜잭션: 계정 기록 ver 가 내가 마지막으로 맞춘 ver(mark.ver)와 같을 때만 쓰고 ver+1. 다르면 쓰지 않고 게임에 알림(두 기기 1초 안 동시 저장도 한쪽이 반드시 알게 됨) */
+    const ref = saveRef(user.uid, g), mk = getMark(g), mine = mk && mk.uid === user.uid ? mk : null; let nv = 1, clash = null;
+    await runTransaction(db, async tx => {
+      clash = null; const sn = await tx.get(ref), c = sn.exists() ? sn.data() : null, cv = c ? (+c.ver || 0) : 0;
+      const ok = !c || force || (mine && (mine.ver != null ? +mine.ver === cv : (cv === 0 || c.hash === mine.hash)));   /* 예전 표시(ver 없음)는 계정 기록도 ver 없거나 내용이 같을 때만 */
+      if (!ok) { clash = c; return; }
+      nv = cv + 1; tx.set(ref, Object.assign({}, body, { ver: nv }));
+    });
+    if (clash) { try { cas.onConflict && cas.onConflict(clash); } catch (e) {} const er = new Error('HK_SAVE_CONFLICT'); er.code = 'conflict'; throw er; }
+    setMark(g, { uid: user.uid, at: now, hash: h, ver: nv });
+    return h;
+  }
+  await setDoc(saveRef(user.uid, g), body);
   setMark(g, { uid: user.uid, at: now, hash: h });
   return h;
 }
@@ -328,7 +341,7 @@ async function syncGame(user) {
     if (hasLocal) await pushSave(user, GAME, PREFIXES, 'first');
     lastHash = lh;
   } else if (cloud.hash === lh) {
-    setMark(GAME, { uid: user.uid, at: cloud.updatedAtMs || Date.now(), hash: lh });
+    setMark(GAME, { uid: user.uid, at: cloud.updatedAtMs || Date.now(), hash: lh, ver: cloud.ver });   /* FIN2-mk1 */
     lastHash = lh;
   } else {
     const sameAcc = mark && mark.uid === user.uid;
@@ -349,11 +362,11 @@ async function syncGame(user) {
     else pick = await chooseModal();
     if (pick === 'cloud') {
       applyLocal(PREFIXES, cloud.data || {});
-      setMark(GAME, { uid: user.uid, at: cloud.updatedAtMs || Date.now(), hash: cloud.hash });
+      setMark(GAME, { uid: user.uid, at: cloud.updatedAtMs || Date.now(), hash: cloud.hash, ver: cloud.ver });   /* FIN2-mk2 */
       const rk = 'hk_reloaded_' + GAME;
       if (!sessionStorage.getItem(rk)) { sessionStorage.setItem(rk, '1'); freezeAndReload(); return; }
     } else {
-      await pushSave(user, GAME, PREFIXES, 'choose-local');
+      await pushSave(user, GAME, PREFIXES, 'choose-local', true);   /* FIN2-force 이용자가 이 기기를 고름 = 덮어쓰기 */
     }
     lastHash = hashOf(collectLocal(PREFIXES));
   }
