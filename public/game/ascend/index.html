@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.00</div>
+   <div class="ver"><i></i>ASCEND · v5.01</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -806,7 +806,7 @@ function spawnUnit(s,cls,sp,opt){const c=CL[cls],sq=s.leader?((s.leader.skills||
  return u;}
 /* v4.98b: the 'enemy strike team' and 'enemy reinforcements' events (lib/ascend_tension*.js) hand over a team slot, not a unit; that threw here every time, so those events never happened. A slot is accepted now. __huntRoom keeps the hunters that are alive at once to 6 (3 on phones). */window.__huntRoom=function(){try{let n=0;for(const e of G.units)if(e._hunt&&e.drone&&!e.dead)n++;return n<(window.__phone?3:6);}catch(e){return true;}};
 function spawnMinion(owner,cls,x,y,ttl,z){const os=owner.slot||owner;if(owner.a==null)owner={slot:os,team:owner.team,a:0,aa:0,z:0};const ms={sid:os.sid,kind:'drone',name:os.name,team:owner.team,skills:os.skills,ownerSlot:os.ownerSlot||os,ch:os.ch,rank:0,wsel:{}};
- const u=spawnUnit(ms,cls,null,{x:clamp(x,20,WW-20),y:clamp(y,20,WH-20),z:z!=null?z:owner.z});u.drone=true;u.ttl=ttl;u.spawnProt=.3;u.a=owner.a;u.aa=owner.aa;return u;}
+ const u=spawnUnit(ms,cls,null,{x:clamp(x,20,WW-20),y:clamp(y,20,WH-20),z:z!=null?z:owner.z});u.drone=true;u.ttl=ttl;u.spawnProt=.3;u.a=Number.isFinite(owner.a)?owner.a:0;u.aa=Number.isFinite(owner.aa)?owner.aa:u.a;/* v5.01: callers that pass an owner with a facing but no aim angle (tension assault squads) left aa undefined -> NaN aim -> bullets with NaN positions that never hit */return u;}
 const isLocal=s=>s&&G&&(s===G.local||s.ownerSlot===G.local);
 const coreVuln=team=>(G&&G.inv&&team===1)?G.inv.act>=3:G.pts.filter(p=>p.owner===1-team).length>=(MAP.coreNeed||2);
 const ptIn=(u,p)=>d2(u.x,u.y,p.x,p.y)<PR*PR&&(!MAP.space||Math.abs((u.z||0)-(p.z||0))<220);
@@ -8334,7 +8334,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v500';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v501';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
