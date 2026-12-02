@@ -20,7 +20,7 @@
   // pressure on my frame
   var _hu = hurt;
   hurt = function (u, amt, src, ang, dt) {
-    try { if (ok() && u && u === me() && src && src.team !== u.team) { if (P.autoHunt) amt *= 1.55; if (bounty() && src.unit && src.unit._hunt) amt *= 1.2; } } catch (e) {}
+    try { if (ok() && u && u === me() && src && src.team !== u.team) { if (P.autoHunt) amt *= 1 + .55 * (window.__tensF ? window.__tensF() : 1); if (bounty() && src.unit && src.unit._hunt) amt *= 1.2; } } catch (e) {}
     return _hu(u, amt, src, ang, dt);
   };
   var tH = 0, tS = 0;

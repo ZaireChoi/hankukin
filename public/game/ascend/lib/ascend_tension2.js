@@ -41,10 +41,11 @@
       ev.zones.splice(i, 1); try { fx(0, Z.x, Z.y, 90); } catch (e) {} for (var j = 0; j < G.units.length; j++) { var e2 = G.units[j]; if (e2.dead || e2.layer > 0) continue; if (Math.hypot(e2.x - Z.x, e2.y - Z.y) < Z.r + (e2.r || 0)) try { hurt(e2, (e2.mhp || 200) * (e2 === u ? .22 : .35), own || null, 0, 'x'); } catch (er) {} } }
   };
   if (!window.__t2Ev && typeof step === 'function') { window.__t2Ev = 1; var stE = step; step = function (dt) { stE(dt); try { if (on()) bigEvents(dt); } catch (e) { window.__t2Err = String(e).slice(0, 160); } }; }
-  if (!window.__t2Hq && typeof hurt === 'function') { window.__t2Hq = 1; var hu2 = hurt; hurt = function (u, amt, src, ang, dt) { try { if (on() && u && u === me() && src && src.team !== u.team && nearEnemyHQ(u)) amt *= 1.8; } catch (e) {} return hu2(u, amt, src, ang, dt); }; }
+  var tf = function () { try { var r = window.__A && window.__A.R && window.__A.R(), lv = (r && r.lv) || 1; return lv < 15 ? .35 : lv < 30 ? .7 : 1; } catch (e) { return 1; } }; /* v5.08: pressure scales with pilot level - under Lv 15 a pilot gets 35% of the extra, Lv 15-29 70%, Lv 30+ all of it (Lv 7 test: 74% of damage came from hunters, 2 wrecks in 130 s) */ window.__tensF = tf;
+  if (!window.__t2Hq && typeof hurt === 'function') { window.__t2Hq = 1; var hu2 = hurt; hurt = function (u, amt, src, ang, dt) { try { if (on() && u && u === me() && src && src.team !== u.team && nearEnemyHQ(u)) amt *= 1 + .8 * tf(); } catch (e) {} return hu2(u, amt, src, ang, dt); }; }
 
     if (!window.__t2Hurt && typeof hurt === 'function') { window.__t2Hurt = 1; var hu = hurt;
-      hurt = function (u, amt, src, ang, dt) { try { if (on() && u && u === me() && src && src.team !== u.team) amt *= 1.6 * (1 + Math.min(.5, streak() * .05)); } catch (e) {} return hu(u, amt, src, ang, dt); }; }
+      hurt = function (u, amt, src, ang, dt) { try { if (on() && u && u === me() && src && src.team !== u.team) amt *= 1 + (1.6 * (1 + Math.min(.5, streak() * .05)) - 1) * tf(); } catch (e) {} return hu(u, amt, src, ang, dt); }; }
     if (!window.__t2Step && typeof step === 'function') { window.__t2Step = 1; var st = step;
       step = function (dt) { st(dt);
         try {
@@ -53,7 +54,7 @@
           if (!on()) return; var u = me(); if (!u || u.dead) return;
           for (var i = 0; i < G.units.length; i++) { var e = G.units[i]; if (e.dead || e.team === u.team || e.team === 2 || buffed.has(e)) continue; buffed.add(e); if (e.cls === 'arkframe' || e.elite || e.elite2 || e.named || e.eMech) { e.mhp = Math.round((e.mhp || 100) * 1.3); e.hp = Math.min(e.mhp, (e.hp || 0) * 1.3); } }
           tH += dt; tS += dt; var bounty = streak() >= 5;
-          if (tH >= 7) { tH = 0; hunt(u, bounty ? 4 : 2); }
+          if (tH >= 7) { tH = 0; var lowP = tf() < .5; hunt(u, bounty ? (lowP ? 2 : 4) : (lowP ? 1 : 2)); }
           if (tS >= 20 && !(window.__huntLow && window.__huntLow() && G.t < 30)) { tS = 0; /* v5.02: new pilots (under Lv 15) get the first strike team after 30 s */ var team = 1 - u.team, own = (G.slots || []).filter(function (s) { return s.team === team; })[0], A = Math.random() * 6.283;
             if (own && typeof spawnMinion === 'function' && (!window.__huntRoom || window.__huntRoom())) { for (var k = 0; k < 3; k++) { if (k && window.__huntRoom && !window.__huntRoom()) break; var m = spawnMinion(own, 'walker', u.x + Math.cos(A) * 560 + (Math.random() - .5) * 140, u.y + Math.sin(A) * 560 + (Math.random() - .5) * 140, 600, 0); if (m) { m.elite = 1; m._hunt = 1; m.tgt = u; if (m.bot) m.bot.tgt = u; } }
               try { pop(L('적 강습대 접근!', 'Enemy strike team!'), '#ff9b9b', false); } catch (e) {} } }
