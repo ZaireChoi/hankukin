@@ -217,6 +217,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     { let ap = 0, hpq = 0; for (const sl in S.equip) { const it = byUid(S.equip[sl]); if (it && it.af) for (const [k, v] of it.af) { if (k === 'atkP') ap += v; if (k === 'hpP') hpq += v; } } atk = Math.round(atk * (1 + ap / 100)); hp = Math.round(hp * (1 + hpq / 100)); }
     let cp = 0;
     for (const id of S.team) { const c = S.comps[id]; if (!c || !c.own) continue; const b = (1 + COMP[id].g * 0.5 + c.lv * 0.3) * (1 + (c.star - 1) * 0.25); if (COMP[id].bonus === 'atk') atk += Math.round(6 * b); else hp += Math.round(60 * b); cp += c.lv * 60 * (COMP[id].g + 1) * c.star; }
+    try { const BB = window.KZBOND && window.KZBOND.bonus(S); if (BB) { atk = Math.round(atk * (1 + BB.atk / 100)); hp = Math.round(hp * (1 + BB.hp / 100)); } } catch (e) {} /*BD1-st 영웅 인연 작은 보너스(합계 최대 25%+두 영웅 3%)*/
     const sk = Object.values(S.skills).reduce((a, b) => a + b, 0);
     const power = Math.round(atk * 9 + hp * 0.9 + cp + sk * 40);
     return { atk, hp, power };
@@ -485,7 +486,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   }
   function tabsBar() {
     const T = [['shop', '상점', 'tShop', false], ['equip', '장비', 'tEquip', false], ['home', '모험', 'tAdv', true], ['comp', '영웅', 'tComp', false], ['power', '신력', 'tPower', false]];
-    const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false }; dgrDots(dots); /*DGR1-dot*/
+    const dots = { shop: S.freeGold !== today(), equip: canMerge() || S.inv.some(i => i.nw), comp: COMPS.some(c => { const x = S.comps[c.id]; return (!x.own && x.sh >= 10) || (x.own && x.star < 5 && x.sh >= x.star * 10); }), power: false, home: false }; if (window.KZBOND && window.KZBOND.anyNew()) dots.comp = true; /*BD1-dot*/ dgrDots(dots); /*DGR1-dot*/
     return '<div class="tabs">' + T.map(([id, n, i, big]) => '<div class="tab ' + (big ? 'big ' : '') + (tab === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + icL(i) + '<span class="stroke-s">' + n + '</span>' + (dots[id] ? '<i class="dot' + (dgrHas(id) ? ' dgr-new' : '') /*DGR1-dotc*/ + '"></i>' : '') + '</div>').join('') + '</div>';
   }
   function renderLobby() { try { lvFetch(false); } catch (e) {} /* LIVE1-fetch 로비 복귀 때 30분 간격 */ try { clearTimeout(window.__kzPreT); window.__kzPreT = setTimeout(() => { try { if (window.JZB && JZB.preComp) JZB.preComp((S.team || []).slice(0, 2)); } catch (e) {} }, 1200); } catch (e) {} /*SM1-pre3 로비에서 동료 그림 미리*/
@@ -586,7 +587,7 @@ if (window.IS_EN) document.title = 'K Zombi';
         (inTeam ? '<div class="team stroke-s">출전</div>' : '') + (() => { const D = window.JZD; if (!D || !D.chEl || !D.COMP || !D.COMP[c.id]) return ''; const x = D.chEl(S.sel || 1, typeof isNM === 'function' && isNM(), lobMode() /* UG1-el9 */); return D.COMP[c.id].el === x.el ? '<div class="xadv stroke-s" style="background:' + D.EL[x.el].c + '">' + S.sel + '장 유리</div>' : ''; })() +
         (s.own ? '' : '<svg class="ic lk" viewBox="0 0 64 64">' + I.lock + '</svg>') +
         '<div class="nm stroke">' + c.n + '</div><div class="lv stroke-s">' + (s.own ? '<span class="cst">' + stars(s.star, 16) + '</span> 레벨 ' + s.lv : '조각 ' + s.sh + '/10') + '</div>' +
-        '<div class="shard"><i style="width:' + Math.min(100, s.sh / need * 100) + '%"></i></div>' +
+        '<div class="shard"><i style="width:' + Math.min(100, s.sh / need * 100) + '%"></i></div>' + (window.KZBOND ? window.KZBOND.card(c.id) : '') /*BD1-card*/ +
         ((!s.own && s.sh >= 10) || (s.own && s.star < 5 && s.sh >= need) ? '<i class="dot" style="right:6px;top:60px"></i>' : '') + '</div>';
     }).join('');
     const slots = [0, 1].map(i => { const id = S.team[i]; return id ? '<div class="mini" style="background-image:url(' + COMP[id].img + ');border-color:' + GR[COMP[id].g].c + '" data-act="unteam" data-v="' + id + '"></div>' : '<div class="mini empty">+</div>'; }).join('');
@@ -597,7 +598,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       (infoFold ? '<div class="infotab stroke-s" data-act="infoFold" data-v="0">▲ ' + sel.n + ' 정보 열기</div>' : '<div class="compinfo box">' +
       '<div class="xfold" data-act="infoFold" data-v="1" title="닫기">✕</div>' +
       '<div class="tsl"><div class="lbl stroke-s">출전</div>' + slots + '</div>' +
-      '<h3 class="stroke" style="color:' + GR[sel.g].c + '">' + sel.n + '</h3><div class="tags"><span style="background:' + GR[sel.g].c + ';color:#2a1a00">' + GR[sel.g].n + '</span><span>' + sel.eln + '</span><span>큰 기술 · ' + sel.ult + '</span></div>' +
+      '<h3 class="stroke" style="color:' + GR[sel.g].c + '">' + sel.n + (window.KZBOND ? window.KZBOND.pill(sel.id) : '') /*BD1-btn 영웅 이름 옆 '인연' 탭*/ + '</h3><div class="tags"><span style="background:' + GR[sel.g].c + ';color:#2a1a00">' + GR[sel.g].n + '</span><span>' + sel.eln + '</span><span>큰 기술 · ' + sel.ult + '</span></div>' +
       '<p>' + sel.desc + '</p>' + (guardLine(sel.id) ? '<p style="color:#ffe3a3;font-size:17px;margin-top:-4px">' + (window.IS_EN ? 'Awakened guardian: ' : '깨어난 수호자 · ') + guardLine(sel.id) + '</p>' : '') + (HERO_Q[sel.id] ? '<p style="font-size:17px;font-style:italic;color:#bfe6ff;margin-top:-6px">“' + (window.IS_EN ? HERO_Q[sel.id][1] : HERO_Q[sel.id][0]) + '”</p>' : '') +
       (ss.own ? '<p style="font-size:19px">' + stars(ss.star, 22) + ' 레벨 ' + ss.lv + '/' + maxLv + ' · 조각 ' + ss.sh + '</p>' +
         '<div class="row"><div class="btn ' + (S.team.includes(sel.id) ? 'r' : 'b') + '" data-act="team" data-v="' + sel.id + '">' + (S.team.includes(sel.id) ? '출전 빼기' : '출전하기') + '</div>' +
@@ -913,6 +914,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     ov.addEventListener('click', ev => { if (ev.target.closest('[data-skip]')) return end(); i++; if (i >= L.length) end(); else draw(); });
     draw(); document.body.appendChild(ov); return true; }
   window.KZ_chDlg = chDlg;
+  window.KZBOND_CTX = { S: () => S, save: () => save(), refresh: () => refresh(), toast: t => toast(t), COMP: COMP }; (function () { try { if (window.KZBOND || document.getElementById('kzBondJs')) return; const m = ((document.querySelector('script[src*="meta.js"]') || {}).src || '').match(/[?&]v=(\w+)/); const e = document.createElement('script'); e.id = 'kzBondJs'; e.src = 'js/bond.js' + (m ? '?v=' + m[1] : ''); e.onload = () => { try { if (S && $('#s-lobby').classList.contains('on')) renderLobby(); } catch (x) {} }; document.head.appendChild(e); } catch (e) {} })(); /*BD1-load 영웅 인연 이야기(js/bond.js) 불러오기*/
   function startBattle(n) { if (lvBlock()) return; /* LIVE1-maint */
     if (!S.nextWB && S.nextMode !== 'arena' && S.nextMode !== 'boss' && S.nextMode !== 'dungeon' && (!S.nextMode && isA3() ? chDlg('a' + curAct() + '_' + n, () => startBattle(n)) : chDlg(n, () => startBattle(n)))) return;
     tickTorch(); const WBX = S.nextWB || null, ARX = S.nextMode === 'arena' ? S.nextAR || null : null, DGX = S.nextMode === 'dungeon' ? (S.nextDG || {}) : null;
