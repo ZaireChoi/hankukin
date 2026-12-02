@@ -1631,9 +1631,33 @@ function fire(x, z, ang, dmg, pierce, kind, tgt, y = 10, vy = 0, life, col) {
   const sp = kind === 'w' ? 210 : kind === 'f' ? 240 : 300;
   shots.push({ x, z, y, vy, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, ang, life: life || (kind === 'w' ? .46 : .62), dmg, pierce, kind, tgt, hit: null, col });
 }
+/* v82 (ASCEND v5.12, 사용자: 진화표 능력이 원정 전투에도 적용돼야 한다): ASCEND 기술 진화표 값(EMB.cfg.sk)을 받아 E 스킬·R 계열 기술·Q 필살기·대시에 적용한다. 원정(embed)에서만. */
+const SKT = { K: null, last: { k: null, t: -9 }, use: {}, ghost: 0, wall: 0, chain: 0, inChain: false,
+  reset(K) { this.K = K || null; this.last = { k: null, t: -9 }; this.use = {}; this.ghost = 0; this.wall = 0; this.chain = 0; this.n = { cast: {}, crit: 0, dodge: 0 }; try { if (EMBED) window.__lsSKT = this; } catch (e) { } },
+  cast(k) { const K = this.K && this.K[k]; if (!K) return; this.last = { k, t: G.t }; this.use[k] = G.t; this.n.cast[k] = (this.n.cast[k] || 0) + 1;
+    if (K.heal) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * K.heal); if (K.ghost) this.ghost = G.t + 4; if (K.wall) this.wall = G.t + 3;
+    if (k === 'Q') { if (K.refund) later(.1, () => { P.ult = Math.min(100, (P.ult || 0) + K.refund * 100); });
+      if (K.freeze) for (const e of E) if (!e.dead && !e.ally && e.T.r <= 10 && Math.hypot(e.x - P.x, e.z - P.z) < 70) e.stun = Math.max(e.stun || 0, K.freeze);
+      if (K.shells > 0) { const pool = E.filter((e) => !e.dead && !e.ally && Math.hypot(e.x - P.x, e.z - P.z) < 140); const b = (st('rifle', 'dmg') + 10) * 2.2 * (P.skQ || 1) * (K.shellMul || 1);
+        for (let i = 0; i < K.shells && pool.length; i++) { const e = pool[(Math.random() * pool.length) | 0]; later(.35 + i * .12, () => { if (e.dead) return; ring(e.x, e.z, 4, 26, .35, 0xffa040); burst(e.x, 8, e.z, 10, 0xffb060, 120, .35, 4, .9); dealDmg(e, b, 0, 0, .6); }); } } }
+    if (k === 'R' && K.gale) { const fy = P.yaw, fx = Math.sin(fy), fz = Math.cos(fy), b = (st('rifle', 'dmg') + 10) * 1.6 * (P.skR || 1);
+      later(.12, () => { ring(P.x + fx * 30, P.z + fz * 30, 6, 40, .3, 0xbff6ff); for (const e of E) { if (e.dead || e.ally) continue; const dx = e.x - P.x, dz = e.z - P.z, dd = Math.hypot(dx, dz); if (dd < 80 && (dx * fx + dz * fz) / (dd || 1) > .5) dealDmg(e, b, fx, fz, .8); } }); } },
+  out(e, d) { const L = this.last; if (this.inChain || !this.K || G.t - L.t > 1.2) return d; const K = this.K[L.k]; if (!K) return d;
+    if (K.crit && Math.random() < K.crit) { d *= 1.75; this.n.crit++; if (gate('sktCr', 300)) num(e.x, e.T.h + 4, e.z, '치명타', '#ffb36b', 16); }
+    if (K.boss && e.T.r > 10) d *= 1 + K.boss; if (K.exec && e.hp / e.max < .3) d *= 1.4;
+    if (K.stun && e.T.r <= 10 && Math.random() < K.stun) e.stun = Math.max(e.stun || 0, .6);
+    if (K.drain) P.hp = Math.min(P.maxHp, P.hp + d * K.drain);
+    if (K.chain && G.t - this.chain > .25) { this.chain = G.t; const fs = E.filter((f) => f !== e && !f.dead && !f.ally && Math.hypot(f.x - e.x, f.z - e.z) < 50).slice(0, 2), dd = d * .45 / (P.dmgMul || 1);
+      later(.05, () => { this.inChain = true; try { for (const f of fs) { if (f.dead) continue; flare(f.x, 10, f.z, 0x9fdcff, 12, .15); dealDmg(f, dd, 0, 0, .3); } } finally { this.inChain = false; } }); }
+    return Math.round(d); },
+  kill() { const L = this.last; if (!this.K || G.t - L.t > 1.2) return; const K = this.K[L.k]; if (K && K.kheal) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * K.kheal); },
+  hurt(d) { if (!this.K) return d; if (this.ghost > G.t) { this.ghost = 0; this.n.dodge++; return -1; } let eva = 0, def = 0;
+    for (const k in this.use) if (G.t - this.use[k] < 4) { const K = this.K[k] || {}; eva += K.eva || 0; def += K.def || 0; }
+    if (this.wall > G.t) def += .35; eva = Math.min(.5, eva); def = Math.min(.7, def); if (eva && Math.random() < eva) { this.n.dodge++; return -1; } return d * (1 - def); } };
 function dealDmg(e, base, kx, kz, kb = 1) {
   if (e.ally || e.dead) return;
   const cr = Math.random() < P.crit; let d = Math.round(base * (P.dmgMul || 1) * (cr ? 2 : 1) * rand(.9, 1.1) * (e.vulT > 0 ? 1.3 : 1) * (P.relT > 0 ? 1.3 : 1));
+  if (SKT.K) d = SKT.out(e, d);
   const bossy = e.T.r > 10 && (e.T.boss || e.t === 'queen' || e.T.virt) && !e.flee;
   if (bossy) {
     if (e.groggy > 0) d = Math.round(d * 1.5);
@@ -1877,7 +1901,7 @@ function updPlayer(dt) {
   if (inp.dash && P.fly) { if (P.tfUp) endFly(); inp.dash = false; }
   P.flyCd -= dt;
   if (inp.dash && P.dashCd <= 0) {
-    P.dashT = .2; P.dashCd = P.dashMax; P.inv = Math.max(P.inv, .34); checkPerfectDodge();
+    P.dashT = .2; P.dashCd = P.dashMax; P.inv = Math.max(P.inv, .34); checkPerfectDodge(); SKT.cast('D');
     if (inp.x || inp.z) { const d = Math.hypot(inp.x, inp.z); P.dx = inp.x / d; P.dz = inp.z / d; }
     sfx.dash(); flare(P.x, 9, P.z, 0x9ff3ff, 16, .12);
     { const bx = P.x - P.dx * 6, bz = P.z - P.dz * 6; burst(bx, 9, bz, 10, 0x9fe8ff, 90, .25, 5, .1); flare(bx, 9, bz, 0xbff6ff, 10, .1); noise(.26, .07, 3600); tone(520, 170, .2, 'sawtooth', .018); }
@@ -2116,7 +2140,7 @@ function autoTick(dt) {
   if (!want && (save.skMan || !near)) return;
   if (P.fly && !['dive', 'featherstorm', 'bitstorm', 'palm', 'overdrive'].includes(A.k)) { if (want) { P.akQ = 0; denyBtn('#bAuto', '착지해야 씁니다'); } return; }
   const tg = near || nearest(P.x, P.z, 260) || (want ? fakeTg() : null);
-  if (tg && doAuto(A.k, tg)) { P.akQ = 0; P.akCd = A.cd * P.cdMul * (P.akK || 1); G.st.skills++; if (want) skPress('#bAuto'); }
+  if (tg && doAuto(A.k, tg)) { P.akQ = 0; P.akCd = A.cd * P.cdMul * (P.akK || 1); G.st.skills++; SKT.cast('E'); if (want) skPress('#bAuto'); }
 }
 function doAuto(k, tg) {
   const base = st('rifle', 'dmg') * (P.skE || 1), fy = P.yaw, fx = Math.sin(fy), fz = Math.cos(fy);
@@ -2144,7 +2168,7 @@ function doAuto(k, tg) {
 // 필살기(Q): 기체마다 본편의 필살기를 이 전장에 맞게 옮긴 것
 function castUlt() {
   const k = MECH(save.mech).ult.k, fy = P.yaw, fx = Math.sin(fy), fz = Math.cos(fy), big = (e) => e.T.r > 10;
-  P.ult = 0; P.inv = Math.max(P.inv, 1.2); P.sw = null; G.st.ults++; G.ultId = (G.ultId || 0) + 1; G.ultWin = G.t + 3; radio('ult', 1); if (P.rel) later(.3, () => castRelease(P.rel)); sfx.ult(); G.shake = Math.max(G.shake, 4);
+  P.ult = 0; P.inv = Math.max(P.inv, 1.2); P.sw = null; G.st.ults++; SKT.cast('Q'); G.ultId = (G.ultId || 0) + 1; G.ultWin = G.t + 3; radio('ult', 1); if (P.rel) later(.3, () => castRelease(P.rel)); sfx.ult(); G.shake = Math.max(G.shake, 4);
   const UC = { bladefall: '#bff6ff', tenzan: '#dff8ff', laserstorm: '#9ff3ff', phoenix: '#ff8a3a', satsnipe: '#9ff6ff', carpet: '#ffa040', aegis: '#ffd27a', titanfall: '#ffb04a', mstorm: '#ff9a4a', execute: '#b48cff', allrange: '#6fdcff', nova: '#ffe28a', descent: '#fff3b0' }[k] || '#ffffff';
   screenFlash(UC, .28, .5); lightFlash(P.x, 22, P.z, UC, 55, .5); ring(P.x, P.z, 4, 46, .45, +('0x' + UC.slice(1))); flare(P.x, 14 + P.alt, P.z, +('0x' + UC.slice(1)), 26, .2);
   const D = (e, small, large) => (big(e) ? large : small) * (P.skQ || 1);
@@ -2550,6 +2574,7 @@ function castBarrier() {
 function hurtPlayer(d, air) {
   if (P.inv > 0 || G.state !== 'play' || G.won || (P.alt > 10 && !air) || P.cloakT > 0) return;
   if (P.dodge && Math.random() < P.dodge) { P.inv = .25; num(P.x, 24 + P.alt, P.z, '회피', '#fff3b0', 15); flare(P.x, 12 + P.alt, P.z, 0xfff3b0, 14, .15); return; }
+  if (SKT.K) { const r = SKT.hurt(d); if (r < 0) { P.inv = .25; num(P.x, 24 + P.alt, P.z, '회피', '#7dffb0', 15); return; } d = r; }
   d = Math.round(d * (G.modDmg || 1) * (P.bashT > 0 ? .7 : 1) * (1 + .2 * (G.threat - 1)) * (P.taken || 1) * (.3 + .7 * EZ()) * ((G.chal && G.chal.dmgMul) || 1) * (G.eDmgAdj || 1) * (1 + Math.min(G.t, RUN_TIME) / RUN_TIME * .35 * EZ()));
   if (P.bar > 0) {          // 보호막이 먼저 받는다
     const a = Math.min(P.bar, d); P.bar -= a; d -= a; P.barHit = 1; if (P.bar <= 0) { P.barT = 0; burst(P.x, 12, P.z, 30, 0x9ff3ff, 90, .4, 9); tone(900, 200, .25, 'square', .05); }
@@ -3400,7 +3425,7 @@ function bossAI(e, dt, d, toP, rage) {
 
 function kill(e) {
   if (e.dead) return; e.dead = true; cancelDecal(e.dec); e.dec = null;
-  const T = e.T; G.kills++; comboKill(e); elemKill(e);
+  const T = e.T; G.kills++; comboKill(e); elemKill(e); SKT.kill(e);
   if (e.t === 'barrel') later(.05, () => explode(e.x, e.z, 46, 160 * (1 + .25 * (G.threat - 1)), 0xff7a3a));
   if (G.mods && G.mods.split && e.t === 'ling' && !e.mini && !e.ally && E.length < MAX_ALIVE) for (let i = 0; i < 2; i++) { const m = spawn('ling', e.x + rand(-5, 5), e.z + rand(-5, 5)); if (m) { m.mini = 1; m.sc = .68; m.hp = m.max = m.hp * .35; m.born = .1; } }
   if (e.gold && !e.flee) for (let i = 0; i < 4; i++) dropGem(e.x + rand(-8, 8), e.z + rand(-8, 8), 3);
@@ -3594,6 +3619,7 @@ async function startRun() {
   G.chi = (CHN ? clamp(CHN.ch || 1, 1, CHAPTERS.length) : clamp(save.ch, 1, save.chMax)) - 1; G.threat = CHAPTERS[G.chi].th; leaveLobby(); resetRun(); G.chal = CHN || null; if (CHN && CHN.threat) G.threat = CHN.threat; try { if (CHN && CHN.boss && ET[CHN.boss]) { if (ET[CHN.boss].virt) loadBossVis(CHN.boss).catch(() => { }); else if (ET[CHN.boss].lazy) ensureLazy(CHN.boss); } } catch (e) { } await setMech(save.mech);
   applyMech(MECH(save.mech)); applyChapterLook(CHAPTERS[G.chi]); P.rr = 2;
   if (G.chal) { if (G.chal.pDmg) P.dmgMul *= G.chal.pDmg; if (G.chal.pHp) { P.maxHp = Math.round(P.maxHp * G.chal.pHp); P.hp = P.maxHp; } if (G.chal.noRegen) P.regen = 0; }
+  P.ekK = 1; SKT.reset(EMBED && EMB.cfg && EMB.cfg.sk); if (SKT.K) { const K = SKT.K; if (K.E) { P.skE = (P.skE || 1) * (K.E.dmg || 1); P.akK = (P.akK || 1) * (K.E.cd || 1); } if (K.R) { P.skR = (P.skR || 1) * (K.R.dmg || 1); P.ekK = K.R.cd || 1; } if (K.Q) { P.skQ = (P.skQ || 1) * (K.Q.dmg || 1); P.ultGain = (P.ultGain || 1) * (1 + (K.Q.chg || 0)); } }
   G.recOk = (CHAPTERS[G.chi].rec || []).includes(MECH(save.mech).cls) || !!MECH(save.mech).allCls; if (G.recOk) { P.dmgMul *= 1.15; P.maxHp = Math.round(P.maxHp * 1.1); P.hp = P.maxHp; }
   // 등급 관문: 1막을 지나면 장마다 요구 등급이 있다. 등급이 모자란 기체는 아무리 강화해도 적이 그만큼 따라 강해져 오래 걸린다
   { const m = MECH(save.mech), ci = G.chi, gap = rankGap(m, ci), th = G.threat, rq = reqPow(ci), hpTh = 1 + .35 * (th - 1), dTh = 1 + .2 * (th - 1);
@@ -4443,7 +4469,7 @@ function allyTick(e, dt) {
 }
 
 // ───────── 계열 기술(R): 재사용이 끝나고 적이 모이면 저절로, 버튼을 누르면 바로
-const ekCdMax = () => ELEM[P.el].sk.cd * P.cdMul * (1 - .08 * (P.w.elemUp || 0)) * (P.elT >= 4 ? .75 : 1);
+const ekCdMax = () => ELEM[P.el].sk.cd * P.cdMul * (1 - .08 * (P.w.elemUp || 0)) * (P.elT >= 4 ? .75 : 1) * (P.ekK || 1);
 function elemTick(dt) {
   P.ekCd -= dt; if (P.relT > 0) { P.relT -= dt; relTick(dt); }
   for (const a of P.wAuto || []) { a.t -= dt; if (a.t <= 0 && nearest(P.x, P.z, 120)) { a.t = 16 * P.cdMul; castElem(a.el, .7); } }
@@ -4455,7 +4481,7 @@ function elemTick(dt) {
   if (!want && !save.skMan) { let n = 0; for (const e of E) { if (e.dead || e.ally) continue; if ((e.x - P.x) ** 2 + (e.z - P.z) ** 2 < 95 * 95) n += e.T.r > 10 ? 6 : 1; }
     want = n >= 6 || (P.el === 'water' && P.hp < P.maxHp * .45 && n > 0); }
   if (!want || P.mv) return;
-  castElem(P.el, P.skR || 1); P.ekQ = 0; P.ekCd = ekCdMax(); G.st.skills++; if (press) skPress('#bElem');
+  castElem(P.el, P.skR || 1); P.ekQ = 0; P.ekCd = ekCdMax(); G.st.skills++; SKT.cast('R'); if (press) skPress('#bElem');
 }
 function castElem(el, pw) {
   const k = pw * (1 + .25 * (P.elT || 0)) * (1 + .25 * (P.w.elemUp || 0)), base = (st('rifle', 'dmg') + 10) * k, X = ELEM[el], C = X.hex;
