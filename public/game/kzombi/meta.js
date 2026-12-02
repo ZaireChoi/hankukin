@@ -190,8 +190,9 @@ if (window.IS_EN) document.title = 'K Zombi';
     }
   }
   function fixComps() { for (const c of COMPS) { if (!S.comps[c.id]) S.comps[c.id] = { own: c.id === 'dokkaebi', lv: 1, sh: 0, star: 1 }; if (!S.comps[c.id].star) S.comps[c.id].star = 1; } S.team = S.team.filter(id => COMP[id]); }
+  function kzDevId() { try { let d = localStorage.getItem('kz_dev_id'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('kz_dev_id', d); } return d; } catch (e) { return 'x'; } }   /* SEC3-devid 이 기기 번호(계정 동기 대상 아님) */
   let svBak = 0, svWarn = 0;   /* SEC1-save 1분마다 백업(kz_save_bak, 계정 동기 대상 아님) · 용량 초과면 백업 지우고 다시 · 그래도 안 되면 한 번 알림 */
-  function save() { if (window.__kzSyncHold) return; S.svAt = Date.now(); /* SEC2-hold */ let s = ''; try { s = JSON.stringify(S); localStorage.setItem(KEY, s); } catch (e) { if (!s) return; try { localStorage.removeItem('kz_save_bak'); localStorage.removeItem('kz_save_broken'); localStorage.setItem(KEY, s); } catch (e2) { if (!svWarn++) setTimeout(() => { try { toast('저장 공간이 꽉 차 저장하지 못했어요. 브라우저 저장 공간을 비워 주세요'); } catch (e3) {} }, 0); } return; }
+  function save() { if (window.__kzSyncHold) return; S.svAt = Date.now(); S.svDev = kzDevId(); /* SEC2-hold SEC3-svdev */ let s = ''; try { s = JSON.stringify(S); localStorage.setItem(KEY, s); } catch (e) { if (!s) return; try { localStorage.removeItem('kz_save_bak'); localStorage.removeItem('kz_save_broken'); localStorage.setItem(KEY, s); } catch (e2) { if (!svWarn++) setTimeout(() => { try { toast('저장 공간이 꽉 차 저장하지 못했어요. 브라우저 저장 공간을 비워 주세요'); } catch (e3) {} }, 0); } return; }
     if (Date.now() - svBak > 60000) { svBak = Date.now(); try { localStorage.setItem('kz_save_bak', s); } catch (e) {} } }
   const WKIND = ['bow', 'nogi', 'jochong', 'seungja'], WN = { bow: '각궁', nogi: '수노기', jochong: '조총', seungja: '승자총통' };
   const SETS = { cheoyong: { n: '처용 세트', c: '#ff8a6a', b: ['공격력 +8%', '처용 진노 대기 -20%', '처용무로 시작'] }, mugwan: { n: '무관 세트', c: '#8ac8ff', b: ['체력 +10%', '받는 피해 -10%', '병영 병사 +2'] }, seonbi: { n: '선비 세트', c: '#b9f08a', b: ['경험치 +10%', '카드 다시 뽑기 +1', '공격 기술 하나로 시작'] } };
@@ -2148,72 +2149,113 @@ if (window.IS_EN) document.title = 'K Zombi';
   const accName = () => { const u = accUser(); return (u && (u.displayName || (u.email || '').split('@')[0])) || S.name; };
   const accOnline = () => !!(window.HKAccount && !window.HKAccount.disabled);
   /* SEC2-sync 두 기기 덮어쓰기 막기(12-02). account-core.js(공용)는 그대로 두고 조선좀비 쪽에서만 처리.
-     - 로그인 중이면 계정 기록 문서(users/{uid}/saves/kzombi)를 지켜본다(바뀔 때만 읽기 1번).
-     - 다른 기기가 새로 저장한 것을 알면: 그 기록을 hkbak_kzombi 에 보관하고, 이 기기 저장을 잠시 멈춘 뒤 이 기기 localStorage 를 계정 기록으로 맞춘다
-       (그래서 15초 자동 저장이 와도 계정에는 같은 값이 올라가 다른 기기 진행이 지워지지 않는다).
-       · 이 기기에 바뀐 게 없고 전투 중이 아니면 → 계정 기록으로 조용히 새로고침
-       · 이 기기 진행(최고 장·레벨)이 더 앞서면 → 이 기기 기록을 다시 올림(계정 기록은 hkbak_kzombi 에 남음)
-       · 그 밖(계정이 더 앞서거나 같음) → 두 기록 요약을 보여 주고 고르게 함
-     - '기록이 두 개 있어요'(account-core 공용 창)가 뜨면 두 기록 요약(레벨·최고 장·엽전·마지막 시각)을 덧붙인다. */
+     SEC3-sync(12-02 저녁) 고침: 같은 기록인데 '다른 기기에서 새로 저장했어요' 창이 뜨던 문제.
+     - 이 기기 번호(localStorage kz_dev_id, 동기 대상 아님)를 저장(S.svDev)에 넣고, 이 기기가 쓴 기록이 되돌아오면 무시.
+     - 내용 비교(레벨·최고 장·엽전·옥·영웅·장비 요약)가 같으면 창 없이 조용히 맞춤.
+     - 엽전만 조금 다르고 10분 안이면 엽전 더 많은 쪽 자동 선택 + 작은 알림.
+     - 판 안(밤·낮 준비·결과 포함)에서는 창도, 기록 바꾸기도 안 함: 이 기기 저장만 멈추고 로비로 돌아오면 판단.
+     - 창은 다른 기기가 더 앞서거나 같은데 이 기기도 바뀐 진짜 충돌에서만. 두 기록의 다른 줄만 굵게. */
   (function kzSyncGuard() {
-    if (!/hankuk-in\.com$/.test(location.hostname)) return;
-    const MK = 'hk_sync_kzombi', E = () => !!window.IS_EN;
+    if (!/hankuk-in\.com$/.test(location.hostname) && !window.__kzSyncTest) return;
+    const MK = 'hk_sync_kzombi', E = () => !!window.IS_EN, DEV = kzDevId();
     const kzHash = obj => { const s = JSON.stringify(Object.keys(obj).sort().map(k => [k, obj[k]])); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };
     const localData = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('jz_save')) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
     const getMark = () => { try { return JSON.parse(localStorage.getItem(MK) || 'null'); } catch (e) { return null; } };
+    const setMark = m => { try { localStorage.setItem(MK, JSON.stringify(m)); } catch (e) {} };
+    const pj = s => { try { const p = JSON.parse(s || 'null'); return p && typeof p === 'object' ? p : null; } catch (e) { return null; } };
     const prog = p => { try { const nm = p.nm || {}, a3 = p.a3 || {}, ax = p.ax || {}; return Math.max(1, (p.chap || 1) - 1, nm.chap > 1 ? 30 + nm.chap - 1 : 0, nm.stars && (nm.stars[30] || 0) >= 1 ? 60 : 0, a3.chap > 1 ? 60 + a3.chap - 1 : 0, ...Object.keys(ax).map(k => ax[k] && ax[k].stars && (ax[k].stars[30] || 0) >= 1 ? 30 * k : ax[k] && ax[k].chap > 1 ? 30 * (k - 1) + ax[k].chap - 1 : 0)); } catch (e) { return 1; } };
-    const sum = (data, t) => { let p = null; try { p = JSON.parse((data || {}).jz_save || 'null'); } catch (e) {} if (!p || typeof p !== 'object') return null; return { lv: +p.lv || 1, ch: prog(p), gold: +p.gold || 0, t: +p.svAt || t || 0 }; };
+    const dig = p => { try { const cm = p.comps || {}, inv = Array.isArray(p.inv) ? p.inv : [], eq = p.equip || {};   /* SEC3-dig 영웅·장비 요약 */
+      const hs = Object.keys(cm).filter(k => cm[k] && cm[k].own).sort().map(k => k + ':' + (cm[k].lv || 1) + '.' + (cm[k].star || 1));
+      const es = Object.keys(eq).sort().map(sl => { const it = inv.find(i => i && i.uid === eq[sl]); return sl + ':' + (it ? (it.g || 0) + '.' + (it.lv || 1) + '.' + (it.s || 0) : '-'); });
+      return kzHash({ h: hs.join(','), e: es.join(','), n: inv.length }); } catch (e) { return ''; } };
+    const sumP = (p, t) => p ? { lv: +p.lv || 1, ch: prog(p), gold: Math.floor(+p.gold || 0), jade: Math.floor(+p.jade || 0), dg: dig(p), t: +p.svAt || t || 0 } : null;
+    const sum = (data, t) => sumP(pj((data || {}).jz_save), t);
     const score = x => x ? x.ch * 1e4 + x.lv : -1;
+    const same = (a, b) => !!(a && b && a.lv === b.lv && a.ch === b.ch && a.gold === b.gold && a.jade === b.jade && a.dg === b.dg);
+    const small = (a, b) => !!(a && b && a.lv === b.lv && a.ch === b.ch && a.jade === b.jade && a.dg === b.dg && Math.abs(a.gold - b.gold) <= Math.max(5000, 0.1 * Math.max(a.gold, b.gold)) && Math.abs((a.t || 0) - (b.t || 0)) <= 600000);
     const tTxt = ms => { try { return ms ? new Date(ms).toLocaleString(E() ? undefined : 'ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '-'; } catch (e) { return '-'; } };
-    const line = (lb, x) => '<div style="margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;line-height:1.5"><b>' + lb + '</b><br>' + (x ? (E() ? 'Lv ' + x.lv + ' · Best Ch ' + x.ch + ' · Coins ' + fmt(x.gold) + '<br>Last saved ' : '레벨 ' + x.lv + ' · 최고 ' + x.ch + '장 · 엽전 ' + fmt(x.gold) + '<br>마지막 저장 ') + tTxt(x.t) : (E() ? 'No save' : '기록 없음')) + '</div>';
+    const line = (lb, x, o) => {   /* SEC3-diff 다른 줄만 굵게 */
+      if (!x) return '<div style="margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px"><b>' + lb + '</b><br>' + (E() ? 'No save' : '기록 없음') + '</div>';
+      const r = (d, t) => '<div style="' + (d ? 'font-weight:800;color:#ffd36b' : 'color:#aebbd8') + '">' + t + '</div>';
+      const df = k => !!(o && o[k] !== x[k]);
+      return '<div style="margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;line-height:1.5"><b>' + lb + '</b>' +
+        r(df('lv'), (E() ? 'Lv ' : '레벨 ') + x.lv) + r(df('ch'), E() ? 'Best Ch ' + x.ch : '최고 ' + x.ch + '장') + r(df('gold'), (E() ? 'Coins ' : '엽전 ') + fmt(x.gold)) + r(df('jade'), (E() ? 'Jade ' : '옥 ') + fmt(x.jade)) +
+        (df('dg') ? r(true, E() ? 'Heroes/gear differ' : '영웅·장비 다름') : '') + r(false, (E() ? 'Last saved ' : '마지막 저장 ') + tTxt(x.t)) + '</div>';
+    };
     const inBattle = () => { try { const st = document.getElementById('stage'); return !!(window.JZB && window.JZB.G && st && st.style.display !== 'none'); } catch (e) { return false; } };
-    let unsub = null, uidOn = '', asking = false, mine = null;
+    const inRun = () => { try { return inBattle() || !!(meta && meta.classList.contains('off')) || !!(root && root.querySelector('.gacha,.fakebattle')); } catch (e) { return false; } };   /* SEC3-run 판 안 */
+    const log = (k, o) => { try { const L = (window.__kzSyncLog = window.__kzSyncLog || []); L.push(Object.assign({ t: Date.now(), k }, o || {})); if (L.length > 60) L.splice(0, L.length - 60); } catch (e) {} };
+    let unsub = null, uidOn = '', asking = false, pend = null, held = false, lastSync = null;   /* SEC3-last 마지막으로 계정과 맞춘 기록 요약(이 기기 바뀜 판단은 저장 시각이 아니라 내용으로) */
     function writeLocal(data) { try { const cur = localData(); for (const k in cur) if (!(k in data)) localStorage.removeItem(k); for (const k in data) localStorage.setItem(k, data[k]); } catch (e) {} }
+    function hold() { held = true; window.__kzSyncHold = true; }
+    function release() { const w = held; held = false; window.__kzSyncHold = false; pend = null; asking = false; if (w) { try { save(); } catch (e) {} } }
     function reloadNow() { window.__kzSyncHold = true; try { sessionStorage.setItem('hk_reloaded_kzombi', '1'); } catch (e) {} location.reload(); }
-    function keepMine() { if (!mine) return; writeLocal(mine); window.__kzSyncHold = false; mine = null; asking = false; try { save(); window.HKAccount && window.HKAccount.saveNow && window.HKAccount.saveNow(); } catch (e) {} toast(E() ? 'Kept this device\'s progress' : '이 기기 기록으로 계정을 맞췄어요'); }
-    function ask(cs, ls) {
-      const ov = document.createElement('div'); ov.className = 'hkacc-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(5,8,18,.78);display:flex;align-items:center;justify-content:center;padding:16px';
-      ov.innerHTML = '<div style="width:100%;max-width:390px;background:#121a30;border:1px solid rgba(120,150,220,.3);border-radius:18px;padding:20px;color:#e9eefc;font-family:system-ui,sans-serif"><h3 style="margin:0 0 6px;font-size:20px">' + (E() ? 'Another device saved newer progress' : '다른 기기에서 새로 저장했어요') + '</h3><p style="margin:0 0 8px;color:#9fb0d4;font-size:13.5px">' + (E() ? 'Pick the save to keep. The other one is kept as a backup on this device.' : '어느 기록을 쓸까요? 고르지 않은 기록은 이 기기에 한 벌 보관돼요.') + '</p>' +
-        line(E() ? 'Other device (account)' : '다른 기기(계정 기록)', cs) + line(E() ? 'This device' : '이 기기 기록', ls) +
+    function bakLocal() { try { localStorage.setItem('hkbak_kzombi_local', JSON.stringify({ at: Date.now(), from: 'local', data: Object.assign({}, pend && pend.loc || localData(), { jz_save: JSON.stringify(S) }) })); } catch (e) {} }
+    function bakCloud(c) { try { localStorage.setItem('hkbak_kzombi', JSON.stringify({ at: Date.now(), from: 'cloud', updatedAtMs: c.updatedAtMs || 0, data: c.data })); } catch (e) {} }
+    function useCloud(p, msg) { bakLocal(); writeLocal(p.c.data); setMark({ uid: p.uid, at: p.c.updatedAtMs || Date.now(), hash: p.c.hash }); if (msg) toast(msg); log('cloud'); setTimeout(reloadNow, msg ? 900 : 0); }
+    function keepMine(p, msg) { bakCloud(p.c); writeLocal(Object.assign({}, p.loc, { jz_save: JSON.stringify(S) })); held = false; window.__kzSyncHold = false; pend = null; asking = false; try { save(); window.HKAccount && window.HKAccount.saveNow && window.HKAccount.saveNow(); } catch (e) {} if (msg) toast(msg); log('mine'); }
+    function ask(p, cs, ls) {
+      asking = true; hold(); log('ask', { cs, ls });
+      const ov = document.createElement('div'); ov.className = 'hkacc-ov kzsync-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(5,8,18,.78);display:flex;align-items:center;justify-content:center;padding:16px';
+      ov.innerHTML = '<div style="width:100%;max-width:390px;background:#121a30;border:1px solid rgba(120,150,220,.3);border-radius:18px;padding:20px;color:#e9eefc;font-family:system-ui,sans-serif"><h3 style="margin:0 0 6px;font-size:20px">' + (E() ? 'Another device saved newer progress' : '다른 기기에서 더 진행했어요') + '</h3><p style="margin:0 0 8px;color:#9fb0d4;font-size:13.5px">' + (E() ? 'Pick the save to keep. Highlighted lines differ. The other one is kept as a backup on this device.' : '어느 기록을 쓸까요? 노란 굵은 줄이 서로 다른 곳이에요. 고르지 않은 기록은 이 기기에 한 벌 보관돼요.') + '</p>' +
+        line(E() ? 'Other device (account)' : '다른 기기(계정 기록)', cs, ls) + line(E() ? 'This device' : '이 기기 기록', ls, cs) +
         '<button type="button" data-k="cloud" style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:linear-gradient(90deg,#3b82f6,#8b5cf6);color:#fff">' + (E() ? 'Use other device' : '다른 기기 기록 쓰기') + '</button>' +
         '<button type="button" data-k="local" style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #2f4470;background:transparent;color:#cfdaf5;font-size:14px">' + (E() ? 'Keep this device' : '이 기기 기록 쓰기') + '</button></div>';
-      ov.addEventListener('click', e => { const k = e.target && e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return; ov.remove(); if (k === 'cloud') { mine = null; reloadNow(); } else keepMine(); });
+      ov.addEventListener('click', e => { const k = e.target && e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return; ov.remove(); if (k === 'cloud') useCloud(p); else keepMine(p, E() ? 'Kept this device\'s progress' : '이 기기 기록으로 계정을 맞췄어요'); });
       document.body.appendChild(ov);
     }
-    function onCloud(snap, uid) {
-      if (!snap.exists() || snap.metadata.hasPendingWrites || asking || document.querySelector('.hkacc-ov .hkacc-box')) return;   /* 공용 충돌 창이 떠 있으면 그쪽에 맡김 */
-      const c = snap.data() || {}, m = getMark();
-      if (!m || m.uid !== uid || !c.data) return;                                   /* 첫 동기 전: account-core 가 처리 */
-      if (c.hash === m.hash || (c.updatedAtMs || 0) <= (m.at || 0)) return;        /* 내가 쓴 것·옛 기록 */
-      const loc = localData(); if (c.hash === kzHash(loc)) return;                    /* 같은 내용(방금 내가 올린 것) */
-      const changed = kzHash(loc) !== m.hash, cs = sum(c.data, c.updatedAtMs), ls = sum(loc);
-      try { localStorage.setItem('hkbak_kzombi', JSON.stringify({ at: Date.now(), from: 'cloud', updatedAtMs: c.updatedAtMs || 0, data: c.data })); } catch (e) {}
-      try { (window.__kzSyncLog = window.__kzSyncLog || []).push({ t: Date.now(), changed, cs, ls }); } catch (e) {}
-      if (changed && score(ls) > score(cs)) return;                                 /* 이 기기가 더 앞섬: 그대로 올라감(계정 기록은 보관됨) */
-      asking = true; window.__kzSyncHold = true; mine = Object.assign({}, loc, { jz_save: JSON.stringify(S) });
-      try { localStorage.setItem('hkbak_kzombi_local', JSON.stringify({ at: Date.now(), from: 'local', data: loc })); } catch (e) {}
-      writeLocal(c.data); try { localStorage.setItem(MK, JSON.stringify({ uid, at: c.updatedAtMs || Date.now(), hash: c.hash })); } catch (e) {}
-      if (!changed && !inBattle()) { toast(E() ? 'Loading newer progress from your other device' : '다른 기기의 새 기록을 불러와요'); setTimeout(reloadNow, 900); return; }
-      ask(cs, ls);
+    /* 로비에서만 판단(판 안에서는 기다림) */
+    function decide() {
+      const p = pend; if (!p || asking) return;
+      const cs = sum(p.c.data, p.c.updatedAtMs), ls = sumP(S, Date.now());
+      const changed = p.changed || (p.ls0 != null && !same(ls, p.ls0));
+      if (!cs) { release(); return; }
+      if (same(cs, ls)) { log('same'); lastSync = cs; release(); setMark({ uid: p.uid, at: p.c.updatedAtMs || Date.now(), hash: kzHash(localData()) }); return; }
+      if (!changed) { useCloud(p, E() ? 'Loading newer progress from your other device' : '다른 기기의 새 기록을 불러와요'); return; }
+      if (small(cs, ls)) { log('small', { cs, ls }); if (cs.gold > ls.gold || (cs.gold === ls.gold && cs.t > ls.t)) useCloud(p, E() ? 'Synced with your other device' : '다른 기기 기록(엽전 조금 더 많음)으로 맞췄어요'); else keepMine(p, E() ? 'Synced: this device is ahead' : '이 기기 기록으로 맞췄어요'); return; }
+      if (changed && score(ls) > score(cs)) { keepMine(p, E() ? 'This device is further ahead · saved to account' : '이 기기가 더 앞서 계정에 올렸어요'); return; }
+      ask(p, cs, ls);
     }
+    function onCloud(snap, uid) {
+      if (!snap.exists() || snap.metadata.hasPendingWrites || asking || document.querySelector('.hkacc-ov .hkacc-box')) { log('skip0'); return; }   /* 공용 충돌 창이 떠 있으면 그쪽에 맡김 */
+      const c = snap.data() || {}, m = getMark();
+      if (!m || m.uid !== uid || !c.data) { log('skipM'); return; }                                   /* 첫 동기 전: account-core 가 처리 */
+      const cp = pj(c.data.jz_save);
+      if (cp && cp.svDev === DEV) { lastSync = sumP(cp, c.updatedAtMs); log('own'); return; }                            /* SEC3-own 이 기기가 쓴 기록이 되돌아온 것 */
+      if (c.hash === m.hash || (c.updatedAtMs || 0) <= (m.at || 0)) { log('skipOld'); return; }        /* 내가 쓴 것·옛 기록 */
+      const loc = pend ? pend.loc : localData(); if (c.hash === kzHash(loc)) { log('skipEq'); return; }  /* 같은 내용 */
+      const cs = sumP(cp, c.updatedAtMs), ls = sumP(S, Date.now());
+      if (!pend && same(cs, ls)) { lastSync = cs; log('same0'); setMark({ uid, at: c.updatedAtMs || Date.now(), hash: kzHash(loc) }); return; }   /* 같은 기록: 창 없이 조용히 */
+      if (pend) { pend.c = c; log('pend+'); return; }                               /* 이미 기다리는 중: 가장 새 계정 기록만 기억 */
+      pend = { c, uid, loc, changed: lastSync ? !same(ls, lastSync) : kzHash(loc) !== m.hash, ls0: null };
+      if (inRun()) {   /* 판 안: 이 기기 저장만 멈추고, 이 기기 저장칸은 계정 기록으로 맞춰 두어(자동 올리기가 와도 계정 기록 그대로) 로비에서 판단 */
+        pend.ls0 = ls; hold(); bakLocal(); writeLocal(c.data); setMark({ uid, at: c.updatedAtMs || Date.now(), hash: c.hash }); log('wait', { cs, ls }); return;
+      }
+      decide();
+    }
+    setInterval(() => { if (pend && !asking && !inRun()) { try { decide(); } catch (e) { console.warn('kzSync', e); } } }, 1000);   /* SEC3-wait 로비로 돌아오면 */
     async function watch(u) {
       const id = u && u.uid || '';
       if (id === uidOn) return; uidOn = id; if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
       if (!id) return;
-      try { const { fs: F, db } = await fbDb(); if (uidOn !== id) return; let first = true; unsub = F.onSnapshot(F.doc(db, 'users', id, 'saves', 'kzombi'), snap => { if (first) { first = false; return; } /* 처음 상태는 account-core 가 맞춤 */ try { onCloud(snap, id); } catch (e) { console.warn('kzSync', e); } }, e => console.warn('kzSync', e)); } catch (e) { console.warn('kzSync', e); }
+      try { const { fs: F, db } = await fbDb(); if (uidOn !== id) return; let first = true; unsub = F.onSnapshot(F.doc(db, 'users', id, 'saves', 'kzombi'), snap => { if (first) { first = false; try { const d = snap.exists() ? snap.data() : null; if (d && d.data) lastSync = sum(d.data, d.updatedAtMs); } catch (e) {} return; } /* 처음 상태는 account-core 가 맞춤 */ try { onCloud(snap, id); } catch (e) { console.warn('kzSync', e); } }, e => console.warn('kzSync', e)); } catch (e) { console.warn('kzSync', e); }
     }
     /* 공용 '기록이 두 개' 창에 요약 붙이기 */
     async function decorate(ov) {
       try {
         const box = ov.querySelector('.hkacc-box'); if (!box || box.querySelector('.kzsum')) return;
         const u = accUser(); if (!u) return; const { fs: F, db } = await fbDb(); const sn = await F.getDoc(F.doc(db, 'users', u.uid, 'saves', 'kzombi')); const c = sn.exists() ? sn.data() : {};
-        const d = document.createElement('div'); d.className = 'kzsum'; d.innerHTML = line(E() ? 'Account save' : '계정 기록', sum(c.data, c.updatedAtMs)) + line(E() ? 'This device' : '이 기기 기록', sum(localData()));
-        const b = box.querySelector('button'); if (b) box.insertBefore(d, b); else box.appendChild(d);
+        const a = sum(c.data, c.updatedAtMs), b = sum(localData());
+        const pickBtn = re => [...box.querySelectorAll('button')].find(x => re.test(x.textContent || ''));
+        const auto = same(a, b) ? 'l' : small(a, b) ? (a.gold > b.gold ? 'c' : 'l') : '';
+        if (auto) { const k = auto === 'c' ? pickBtn(/계정|account/i) : pickBtn(/이 기기|this device/i); if (k) { ov.style.display = 'none'; log(auto === 'c' ? 'smallStart' : 'sameStart'); if (auto === 'c') toast(E() ? 'Synced with your other device' : '다른 기기 기록(엽전 조금 더 많음)으로 맞췄어요'); k.click(); return; } }   /* SEC3-start 처음 켤 때 공용 '기록이 두 개' 창도 같은 기록이면 조용히 이 기기 것으로(내용 같음) */
+        const d = document.createElement('div'); d.className = 'kzsum'; d.innerHTML = line(E() ? 'Account save' : '계정 기록', a, b) + line(E() ? 'This device' : '이 기기 기록', b, a);
+        const bt = box.querySelector('button'); if (bt) box.insertBefore(d, bt); else box.appendChild(d);
       } catch (e) { console.warn('kzSync sum', e); }
     }
     try { new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList && n.classList.contains('hkacc-ov') && n.querySelector('.hkacc-box')) decorate(n); }).observe(document.body || document.documentElement, { childList: true }); } catch (e) {}
     let tries = 0; const t = setInterval(() => { const A = window.HKAccount; if (A && A.onChange) { clearInterval(t); if (!A.disabled) A.onChange(u => { watch(u); }); } else if (++tries > 120) clearInterval(t); }, 500);
-    window.KZSYNC = { log: () => window.__kzSyncLog || [], sum: () => sum(localData()) };   /* 시험용 */
+    window.KZSYNC = { log: () => window.__kzSyncLog || [], sum: () => sumP(S), dev: DEV, held: () => held, pend: () => !!pend, inRun };   /* 시험용 */
   })();
 
   async function googleLogin() {
