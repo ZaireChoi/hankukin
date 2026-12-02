@@ -36,11 +36,21 @@
   var free = function () { return Math.max(0, total() - spent()); };
   var mult = function (k) { var lv = lvOf(k), ev = ST().ev[k], m = 1 + lv * (k === 'R' || k === 'T' || k === 'A' ? .08 : .07); if (lv >= 10) m *= 1.3; if (k === 'Q' && ev === 'b') m *= 1.45; if (k === 'R' && ev === 'b') m *= 1.5; if (k === 'T' && ev === 'b') m *= 1.4; try { m *= 1 + bonus(k, 'dmg'); } catch (e) { } return m; };
   var cdm = function (k) { var b = 0; try { b = bonus(k, 'cd'); } catch (e) { } return Math.max(.45, (1 - lvOf(k) * .03) * (1 - b)); };
-  window.__skA = function () { var lv = lvOf('A'), ev = ST().ev.A; return { dmg: mult('A'), cd: cdm('A') * (lv >= 10 ? .8 : 1), r: (1 + lv * .02) * (ev === 'a' ? 1.35 : 1), twice: ev === 'b' }; };
+  window.__skA = function () { var lv = lvOf('A'), ev = ST().ev.A, sg = false, sp = 0; try { sg = ksHas('A', 'sig'); sp = bonus('A', 'sp'); } catch (e) { } return { dmg: mult('A') * (sg && ev === 'b' ? 1.2 : 1), cd: cdm('A') * (lv >= 10 ? .8 : 1), r: (1 + lv * .02) * (ev === 'a' ? 1.35 : 1) * (1 + sp), twice: ev === 'b' || sg }; };
   window.__skTree = { total: total, free: free, lvOf: lvOf, mult: mult };
 
   // ---------------------------------------------------------------- battle hooks (my frame only)
   var LAST = { k: null, t: 0 };
+  // v5.04 — each branch has its own character (user: 특이점 · 방어력 · 공격력 · 특수 스킬 · 민첩 · 회피 · 특성 should feel different).
+  // References: Path of Exile keystones (one cell that changes how you play), Diablo Immortal paragon trees (attack / survival lines),
+  // Last Epoch skill trees (every skill has its own special line). Cast-time effects below; cell values are in effOf().
+  var USE = {}, WALL = 0, GHOST = 0, CRT = 0, CHAIN = 0;
+  var tnow = function () { return performance.now(); };
+  var ftxt = function (u, t, c) { try { if (G.texts.length < 60) G.texts.push({ h: (typeof unitH === 'function' ? unitH(u) : 0) + 34, x: u.x, y: u.y - (u.r || 14) - 10, txt: t, c: c, l: .8 }); } catch (e) { } };
+  var onCast = function (k) { var u = me(); if (!u) return; var n = tnow(); USE[k] = n; try { var h = bonus(k, 'heal'); if (h > 0) u.hp = Math.min(u.mhp, u.hp + u.mhp * h); if (ksHas(k, 'wall')) WALL = n + 3000; if (ksHas(k, 'ghost')) GHOST = n + 4000; } catch (e) { } };
+  var defNow = function () { var n = tnow(), s = 0; ORDER.forEach(function (k) { if (USE[k] && n - USE[k] < 4000) s += bonus(k, 'def'); }); if (WALL > n) s += .35; return Math.min(.7, s); };
+  var evaNow = function () { var n = tnow(), s = 0; ORDER.forEach(function (k) { if (USE[k] && n - USE[k] < 4000) s += bonus(k, 'eva'); }); return Math.min(.5, s); };
+  var arty = function (u, n, b) { var p = aimPt(u, 420); for (var i = 0; i < n; i++) G.pend.push({ k: 'arty', x: p.x + (Math.random() - .5) * 320, y: p.y + (Math.random() - .5) * 320, t: .7 + i * .16, mt: .7 + i * .16, team: u.team, dmg: b, r: 110, owner: G.local, sm: 1.4 }); };
   var me = function () { try { return G && G.local && G.local.unit; } catch (e) { return null; } };
   var foes = function (u, x, y, r) { var o = []; for (var i = 0; i < G.units.length; i++) { var e = G.units[i]; if (e.dead || e.team === u.team || e.team === 2) continue; if (Math.hypot(e.x - x, e.y - y) <= r + (e.r || 14)) o.push(e); } return o; };
   var aimPt = function (u, d) { var a = u.aa != null ? u.aa : u.a; return { a: a, x: u.x + Math.cos(a) * d, y: u.y + Math.sin(a) * d }; };
@@ -49,26 +59,31 @@
     if (!window.__skAb && typeof ability === 'function') { window.__skAb = 1; var ab = ability;
       ability = function (u, n, inp) { var c1 = u && u.cd1, c2 = u && u.cd2; var r = ab.apply(this, arguments);
         try { var m = me(); if (u && u === m && u.cls === 'arkframe') { var k = n === 1 ? 'Q' : 'E';
-            if (n === 1 && (u.cd1 || 0) > (c1 || 0) + .05) { LAST = { k: 'Q', t: performance.now() }; u.cd1 *= cdm('Q'); if (ST().ev.Q === 'a') { var p = aimPt(u, 0); var d = 90 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('Q'); beam(u, p.a - .22, d); beam(u, p.a + .22, d); } }
-            if (n === 2 && (u.cd2 || 0) > (c2 || 0) + .05) { LAST = { k: 'E', t: performance.now() }; u.cd2 *= cdm('E'); } } } catch (e) { }
+            if (n === 1 && (u.cd1 || 0) > (c1 || 0) + .05) { LAST = { k: 'Q', t: performance.now() }; onCast('Q'); u.cd1 *= cdm('Q'); if (ST().ev.Q === 'a') { var p = aimPt(u, 0); var d = 90 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('Q'); beam(u, p.a - .22, d); beam(u, p.a + .22, d); } }
+            if (n === 2 && (u.cd2 || 0) > (c2 || 0) + .05) { LAST = { k: 'E', t: performance.now() }; onCast('E'); u.cd2 *= cdm('E'); } } } catch (e) { }
         return r; }; }
     if (!window.__skUl && typeof ultimate === 'function') { window.__skUl = 1; var ul = ultimate;
-      ultimate = function (u) { var r = ul.apply(this, arguments); try { if (u && u === me()) { LAST = { k: 'R', t: performance.now() }; if (ST().ev.R === 'a') { var p = aimPt(u, 420), b = 160 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('R'); for (var i = 0; i < 6; i++) G.pend.push({ k: 'arty', x: p.x + (Math.random() - .5) * 320, y: p.y + (Math.random() - .5) * 320, t: .6 + i * .18, mt: .6 + i * .18, team: u.team, dmg: b, r: 110, owner: G.local, sm: 1.4 }); } } } catch (e) { } return r; }; }
+      ultimate = function (u) { var r = ul.apply(this, arguments); try { if (u && u === me()) { LAST = { k: 'R', t: performance.now() }; onCast('R'); try { var xs = Math.floor(bonus('R', 'sp') + 1e-6) + (ksHas('R', 'sig') ? 4 : 0); if (xs > 0) arty(u, xs, 160 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('R') * (ksHas('R', 'sig') ? 1.5 : 1)); } catch (e) { } if (ST().ev.R === 'a') { var p = aimPt(u, 420), b = 160 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('R'); for (var i = 0; i < 6; i++) G.pend.push({ k: 'arty', x: p.x + (Math.random() - .5) * 320, y: p.y + (Math.random() - .5) * 320, t: .6 + i * .18, mt: .6 + i * .18, team: u.team, dmg: b, r: 110, owner: G.local, sm: 1.4 }); } } } catch (e) { } return r; }; }
     if (!window.__skAbs && typeof absolute === 'function') { window.__skAbs = 1; var as = absolute;
-      absolute = function (u) { var r = as.apply(this, arguments); try { if (u && u === me()) { LAST = { k: 'T', t: performance.now() }; var ev = ST().ev.T; if (ev === 'a') setTimeout(function () { try { G.local.ab = Math.max(G.local.ab || 0, 35); } catch (e) { } }, 50); if (ev === 'b') foes(u, u.x, u.y, 320).forEach(function (e) { if (!e.boss) e.stun = Math.max(e.stun || 0, 1); }); } } catch (e) { } return r; }; }
+      absolute = function (u) { var r = as.apply(this, arguments); try { if (u && u === me()) { LAST = { k: 'T', t: performance.now() }; onCast('T'); try { var rf = bonus('T', 'sp'); if (rf > 0) setTimeout(function () { try { G.local.ab = Math.max(G.local.ab || 0, Math.round(rf * 100)); } catch (e) { } }, 60); if (ksHas('T', 'sig')) foes(u, u.x, u.y, 380).forEach(function (e) { if (!e.boss) e.stun = Math.max(e.stun || 0, 1.5); }); } catch (e) { } var ev = ST().ev.T; if (ev === 'a') setTimeout(function () { try { G.local.ab = Math.max(G.local.ab || 0, 35); } catch (e) { } }, 50); if (ev === 'b') foes(u, u.x, u.y, 320).forEach(function (e) { if (!e.boss) e.stun = Math.max(e.stun || 0, 1); }); } } catch (e) { } return r; }; }
     if (!window.__skHurt && typeof hurt === 'function') { window.__skHurt = 1; var hu = hurt;
       hurt = function (e, dmg, src, a, dt) {
+        try { var u0 = me(); if (u0 && e === u0 && dmg > 0 && !e.dead) { var n0 = tnow(); if (GHOST > n0) { GHOST = 0; ftxt(e, L2('회피', 'DODGE'), '#7dffb0'); return; } var ev0 = evaNow(); if (ev0 > 0 && Math.random() < ev0) { ftxt(e, L2('회피', 'DODGE'), '#7dffb0'); return; } var dn = defNow(); if (dn > 0) dmg *= 1 - dn; } } catch (er) { }
         try { var u = me(); if (u && src === G.local && e && e !== u) { var k = null, now = performance.now();
-            if (dt === 'x' && now - LAST.t > 1500) k = 'A';
+            if (dt === 'qc') { } else if (dt === 'x' && now - LAST.t > 1500) { k = 'A'; if (!USE.A || now - USE.A > 3000) onCast('A'); USE.A = now; }
             else if (u.slashT > 0 || (u.melSw && Math.hypot(e.x - u.x, e.y - u.y) < (e.r || 14) + 260)) k = 'E';
             else if (now - LAST.t < 1400) k = LAST.k;
             if (k && k !== 'A') { dmg *= mult(k); if (k === 'Q' && ST().ev.Q === 'b' && !e.boss) e.stun = Math.max(e.stun || 0, .5); }
+            if (k && dt !== 'qc') { var bo = bonus(k, 'boss'); if (bo && (e.boss || e.elite || e.elite2 || e.named || e.eMech)) dmg *= 1 + bo; if (ksHas(k, 'exec') && e.mhp && e.hp / e.mhp < .3) dmg *= 1.4; var cr = bonus(k, 'crit'); if (cr && Math.random() < cr) { dmg *= 1.75; if (now - CRT > 350) { CRT = now; ftxt(e, L2('치명타', 'CRIT'), '#ffb36b'); } }
+              if (k === 'Q') { var sq = bonus('Q', 'sp'); if (sq && !e.boss && Math.random() < sq) e.stun = Math.max(e.stun || 0, .6); if (ksHas('Q', 'sig') && now - CHAIN > 250) { CHAIN = now; foes(u, e.x, e.y, 280).filter(function (f) { return f !== e; }).slice(0, 2).forEach(function (f) { try { hurt(f, dmg * .45, src, a, 'qc'); part(f.x, f.y, 0, 0, .3, '#9fdcff', 6, 40); } catch (er) { } }); } } }
+            var kh = k ? bonus(k, 'kheal') : 0, ls = k === 'E' ? bonus('E', 'sp') : 0;
+            if (kh || ls) { var hpA = e.hp, dA = e.dead, rA = hu(e, dmg, src, a, dt); try { var got = Math.max(0, hpA - (e.hp || 0)); if (k === 'E' && ST().ev.E === 'b') u.hp = Math.min(u.mhp, u.hp + got * .05); if (ls) u.hp = Math.min(u.mhp, u.hp + got * ls); if (kh && !dA && e.dead) u.hp = Math.min(u.mhp, u.hp + u.mhp * kh); } catch (er) { } return rA; }
             if (k === 'E' && ST().ev.E === 'b') { var hp0 = e.hp, r0 = hu(e, dmg, src, a, dt); try { var got = Math.max(0, hp0 - e.hp); u.hp = Math.min(u.mhp, u.hp + got * .05); } catch (er) { } return r0; } } } catch (er) { }
         return hu(e, dmg, src, a, dt); }; }
     if (!window.__skStep && typeof step === 'function') { window.__skStep = 1; var st = step; var seen = null;
-      step = function (dt) { st(dt); try { var u = me(); if (!u || u.dead || G.over || u.cls !== 'arkframe') return; var L = G.local;
+      step = function (dt) { var L0 = (typeof G !== 'undefined' && G && G.local) || null, ul0 = L0 ? L0.ult || 0 : 0, ab0 = L0 ? L0.ab || 0 : 0; st(dt); try { var u = me(); if (!u || u.dead || G.over || u.cls !== 'arkframe') return; var L = G.local; if (L === L0) { var cR = bonus('R', 'chg'), cT = bonus('T', 'chg'); if (cR && (L.ult || 0) > ul0) L.ult = Math.min(100, L.ult + (L.ult - ul0) * cR); if (cT && (L.ab || 0) > ab0) L.ab = Math.min(100, L.ab + (L.ab - ab0) * cT); }
           if (lvOf('R')) L.ult = Math.min(100, (L.ult || 0) + dt * .16 * lvOf('R')); if (lvOf('T') && L.absK) L.ab = Math.min(100, (L.ab || 0) + dt * .12 * lvOf('T'));
-          if (ST().ev.E === 'a' && u.melSw && u.melSw !== seen) { seen = u.melSw; var p = aimPt(u, 0); try { shoot(u, p.a, { dmg: 70 * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('E'), spd: 1000, range: 650, kind: 14, rad: 30 }); } catch (e) { } } } catch (e) { } }; }
+          var wv = (ST().ev.E === 'a' ? 1 : 0) + (ksHas('E', 'sig') ? .6 : 0); if (wv && u.melSw && u.melSw !== seen) { seen = u.melSw; var p = aimPt(u, 0); try { shoot(u, p.a, { dmg: 70 * wv * (typeof dmgMul === 'function' ? dmgMul(u) : 1) * mult('E'), spd: 1000, range: 650, kind: 14, rad: 30 }); } catch (e) { } } } catch (e) { } }; }
   };
   // remember the battle skill-bar pictures so the skill screen shows the same icons outside battle
   var iconCache = function () { ['Q', 'E', 'R', 'T'].forEach(function (k) { var el = document.querySelector('#skb2 .sk2[data-k="' + k + '"] img.ski'); if (!el || !el.src || el.style.visibility === 'hidden') return; try { if (localStorage.getItem('skIcon_' + k) !== el.src && el.src.length < 120000) localStorage.setItem('skIcon_' + k, el.src); } catch (e) { } }); };
@@ -102,20 +117,41 @@
   // before it. Filling everything costs about 560 points, so even a level-300 pilot has to choose. Tap a skill to zoom into it.
   var COL = { Q: '#5ab4ff', E: '#7dffb0', R: '#ff6b6b', T: '#c58cff', A: '#ffd166' };
   var ANG = { Q: -90, E: -18, R: 54, T: 126, A: 198 };
+  var TYP = ['atk', 'def', 'agi', 'spc'];
+  var TCOL = { atk: '#ff8a5c', def: '#5cb8ff', agi: '#7dffb0', spc: '#d49cff' };
+  var TNAME = { atk: K('공격력', 'Attack'), def: K('방어력', 'Defense'), agi: K('민첩', 'Agility'), spc: K('특수 스킬', 'Special') };
+  var TWN = { atk: K('특성 · 약점 공략', 'Trait · Weak spot'), def: K('특성 · 장갑 재생', 'Trait · Armor regen'), agi: K('회피', 'Evasion'), spc: K('특성 · 강화', 'Trait · Boost') };
+  var TDESC = { atk: K('이 기술의 피해와 치명타를 올립니다', 'Raises this skill\'s damage and critical hits'), def: K('이 기술을 쓴 뒤 4초 동안 받는 피해를 줄이고 체력을 수리합니다', 'After using this skill you take less damage for 4 s and repair'),
+    agi: K('재사용 시간(게이지)을 줄이고, 곁가지에서 회피를 얻습니다', 'Shorter cooldown (faster gauge); its twigs give evasion'), spc: null };
+  var SPD = { Q: K('Q로 맞힌 적을 0.6초 기절시킵니다', 'Q hits stun foes for 0.6 s'), E: K('E로 벤 피해의 일부를 체력으로 흡수합니다', 'E damage heals your frame'), R: K('궁극기 때 포탄을 더 떨어뜨립니다', 'The ultimate drops extra shells'), T: K('절대기술을 쓰면 게이지를 돌려받습니다', 'Using the absolute refunds gauge'), A: K('안드로이드 기술의 범위를 넓힙니다', 'Widens the android skill') };
+  var SPV = { Q: .04, E: .008, R: .5, T: .03, A: .03 };
   var BR = {
-    Q: [K('출력 회로', 'Output circuit'), K('냉각 회로', 'Cooling loop'), K('집속 렌즈', 'Focus lens'), K('과부하', 'Overload')],
-    E: [K('날 연마', 'Edge honing'), K('반응 속도', 'Reflex'), K('검기', 'Blade wave'), K('전투 본능', 'Battle instinct')],
-    R: [K('탄두', 'Warheads'), K('장전 속도', 'Reload'), K('유도 체계', 'Guidance'), K('폭심', 'Epicentre')],
-    T: [K('동조', 'Resonance'), K('증폭', 'Amplifier'), K('지속', 'Persistence'), K('연쇄', 'Chain')],
-    A: [K('링크 동기', 'Link sync'), K('출력', 'Output'), K('범위', 'Area'), K('회복 회로', 'Recovery')]
+    Q: [K('출력 회로', 'Output circuit'), K('반사 장갑', 'Reflect armor'), K('냉각 회로', 'Cooling loop'), K('감전 렌즈', 'Shock lens')],
+    E: [K('날 연마', 'Edge honing'), K('받아치기', 'Parry'), K('반응 속도', 'Reflex'), K('흡혈 칼날', 'Drain edge')],
+    R: [K('탄두', 'Warheads'), K('포격 차폐', 'Blast shield'), K('장전 속도', 'Reload'), K('추가 포격', 'Extra barrage')],
+    T: [K('증폭', 'Amplifier'), K('시간 장벽', 'Time barrier'), K('동조', 'Resonance'), K('시간 왜곡', 'Time warp')],
+    A: [K('링크 출력', 'Link output'), K('보호 회로', 'Guard circuit'), K('링크 동기', 'Link sync'), K('광역 전개', 'Wide deploy')]
   };
   var KEYN = {
-    Q: [K('광자 폭주', 'Photon surge'), K('무한 냉각', 'Endless cooling'), K('관통 초점', 'Piercing focus'), K('임계 출력', 'Critical output')],
-    E: [K('명검', 'Masterwork edge'), K('찰나', 'Instant'), K('천검', 'Heaven blade'), K('투신', 'War god')],
-    R: [K('대구경 탄두', 'Heavy warheads'), K('연속 장전', 'Rapid reload'), K('완전 유도', 'Perfect guidance'), K('섬멸 폭심', 'Annihilation')],
-    T: [K('완전 동조', 'Full resonance'), K('극한 증폭', 'Max amplifier'), K('영속', 'Everlasting'), K('연쇄 붕괴', 'Chain collapse')],
-    A: [K('완전 동기', 'Full sync'), K('한계 돌파', 'Limit break'), K('광역 전개', 'Wide deploy'), K('재생 회로', 'Regen circuit')]
+    Q: [K('처형 광선', 'Execution beam'), K('반사 방벽', 'Reflect wall'), K('잔상 기동', 'Afterimage'), K('연쇄 번개', 'Chain lightning')],
+    E: [K('처형 일섬', 'Execution cut'), K('불굴', 'Unbroken'), K('잔상 기동', 'Afterimage'), K('검풍', 'Blade gale')],
+    R: [K('섬멸 조준', 'Annihilation sight'), K('포화 속 방벽', 'Wall under fire'), K('잔상 기동', 'Afterimage'), K('융단 폭격', 'Carpet barrage')],
+    T: [K('종말 시계', 'Doomsday clock'), K('시간 방벽', 'Time wall'), K('잔상 기동', 'Afterimage'), K('시간 정지', 'Time stop')],
+    A: [K('공명 처형', 'Resonant execution'), K('보호막 링크', 'Shield link'), K('잔상 기동', 'Afterimage'), K('공명 증폭', 'Resonant echo')]
   };
+  var KSD = { exec: K('특이점: 체력 30% 미만인 적에게 이 기술 피해 +40%', 'Singularity: +40% damage to foes under 30% HP'), wall: K('특이점: 쓴 뒤 3초 동안 받는 피해 35% 추가 감소', 'Singularity: 35% less damage taken for 3 s after use'),
+    ghost: K('특이점: 쓴 뒤 4초 안에 받는 첫 공격을 완전히 피함', 'Singularity: the first hit within 4 s after use is fully dodged'),
+    sigQ: K('특이점: Q가 맞힌 적 주변 2명에게 번개가 튄다(피해 45%)', 'Singularity: Q arcs to 2 nearby foes (45%)'), sigE: K('특이점: 벨 때마다 검풍이 날아간다(60%)', 'Singularity: every swing throws a blade gale (60%)'),
+    sigR: K('특이점: 궁극기 때 포탄 4발 추가, 추가 포탄 피해 +50%', 'Singularity: 4 more shells, extra shells +50% damage'), sigT: K('특이점: 절대기술 때 주변 적 1.5초 정지', 'Singularity: the absolute freezes nearby foes for 1.5 s'),
+    sigA: K('특이점: 고유기를 한 번 더 시전한다(60%)', 'Singularity: the android casts once more (60%)') };
+  var effOf = function (k, j, m, twig) { var T = TYP[j], cdOK = k === 'Q' || k === 'E' || k === 'A';
+    if (m === 8) return T === 'atk' ? { dmg: .08, ks: 'exec' } : T === 'def' ? { def: .05, ks: 'wall' } : T === 'agi' ? (cdOK ? { cd: .05, ks: 'ghost' } : { chg: .1, ks: 'ghost' }) : { sp: SPV[k] * 2, ks: 'sig' };
+    if (twig) return T === 'atk' ? { boss: .05 } : T === 'def' ? { kheal: .006 } : T === 'agi' ? { eva: .04 } : { sp: SPV[k] * .5 };
+    var third = m % 3 === 0;
+    if (T === 'atk') return third ? { crit: .04 } : { dmg: m > 4 ? .03 : .025 };
+    if (T === 'def') return third ? { heal: .015 } : { def: .03 };
+    if (T === 'agi') return cdOK ? { cd: third ? .02 : .015 } : { chg: third ? .06 : .05 };
+    return { sp: SPV[k] }; };
   var PT = function (deg, r) { var a = deg * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; };
   var NODES = [], NID = {};
   (function build() {
@@ -125,13 +161,12 @@
       [[2, -1, 0, 31], [2, 1, 1, 31], [4, -1, 2, 17], [4, 1, 3, 17]].forEach(function (b) {
         var rank = b[0], side = b[1], j = b[2], off = b[3], r0 = 13 + rank * 8, prev = null;
         for (var m = 1; m <= 8; m++) {
-          var key = m === 8, eff = key ? { dmg: .12 } : (cdOK(k) && m % 3 === 2 ? { cd: .015 } : { dmg: .02 + (m > 4 ? .005 : 0) });
-          if (key && cdOK(k) && j === 1) eff = { dmg: .06, cd: .06 };
+          var key = m === 8, eff = effOf(k, j, m, false);
           var ang = th + side * off * Math.min(1, m / 2), rad = r0 + 3 + m * 5.6;
           var id = k + j + 'm' + m, p = PT(ang, rad);
           var n = { id: id, k: k, j: j, rank: rank, key: key, cost: key ? 5 : m <= 4 ? 1 : 2, eff: eff, par: prev, x: p[0], y: p[1] };
           NODES.push(n); NID[id] = n;
-          if (m === 3 || m === 6) { var tp = null; for (var t = 1; t <= 2; t++) { var q = PT(th + side * (off + (off > 20 ? -5 : 5) * t), rad + 2.2 * t), tid = id + 't' + t; var tn = { id: tid, k: k, j: j, rank: rank, key: false, cost: 2, eff: cdOK(k) && t === 2 ? { cd: .02 } : { dmg: .025 }, par: tp || id, x: q[0], y: q[1], twig: 1 }; NODES.push(tn); NID[tid] = tn; tp = tid; } }
+          if (m === 3 || m === 6) { var tp = null; for (var t = 1; t <= 2; t++) { var q = PT(th + side * (off + (off > 20 ? -5 : 5) * t), rad + 2.2 * t), tid = id + 't' + t; var tn = { id: tid, k: k, j: j, rank: rank, key: false, cost: 2, eff: effOf(k, j, m, true), par: tp || id, x: q[0], y: q[1], twig: 1 }; NODES.push(tn); NID[tid] = tn; tp = tid; } }
           prev = id;
         }
       });
@@ -139,12 +174,20 @@
   })();
   var NS = function () { var s = ST(); s.n = s.n || {}; return s.n; };
   var has = function (id) { return !!NS()[id]; };
+  var ksHas = function (k, ks) { var n = NS(); for (var id in n) { var d = NID[id]; if (n[id] && d && d.k === k && d.eff.ks === ks) return true; } return false; };
   var bonus = function (k, f) { var s = 0, n = NS(); for (var id in n) { var d = NID[id]; if (d && d.k === k && d.eff[f]) s += d.eff[f]; } return s; };
   var brSum = function (k, j, f, only) { var s0 = 0; NODES.forEach(function (d) { if (d.k === k && d.j === j && d.eff[f] && (!only || has(d.id))) s0 += d.eff[f]; }); return s0; };
   var brCnt = function (k, j) { var a = 0, b = 0; NODES.forEach(function (d) { if (d.k === k && d.j === j) { b++; if (has(d.id)) a++; } }); return [a, b]; };
   var pc = function (v) { return Math.round(v * 1000) / 10; };
   var canNode = function (d) { if (has(d.id)) return false; if (free() < d.cost) return false; if (d.par) return has(d.par); return lvOf(d.k) >= d.rank; };
-  var nodeTxt = function (d) { var t = []; if (d.eff.dmg) t.push(L2('피해 +', 'Damage +') + Math.round(d.eff.dmg * 1000) / 10 + '%'); if (d.eff.cd) t.push(L2('재사용 -', 'Cooldown -') + Math.round(d.eff.cd * 1000) / 10 + '%'); return t.join(' · '); };
+  var pcs = function (v) { return Math.round(v * 1000) / 10; };
+  var spTxt = function (k, v) { return k === 'Q' ? L2('기절 확률 +', 'Stun chance +') + pcs(v) + '%' : k === 'E' ? L2('흡혈 +', 'Drain +') + pcs(v) + '%' : k === 'R' ? L2('추가 포탄 +', 'Extra shells +') + (Math.round(v * 10) / 10) + L2('발', '') : k === 'T' ? L2('게이지 반환 +', 'Gauge refund +') + pcs(v) + '%' : L2('범위 +', 'Area +') + pcs(v) + '%'; };
+  var effTxt = function (k, e) { var t = []; if (e.dmg) t.push(L2('피해 +', 'Damage +') + pcs(e.dmg) + '%'); if (e.crit) t.push(L2('치명타 확률 +', 'Crit chance +') + pcs(e.crit) + '%'); if (e.boss) t.push(L2('보스·정예 피해 +', 'Boss/elite damage +') + pcs(e.boss) + '%');
+    if (e.def) t.push(L2('쓴 뒤 받는 피해 -', 'Damage taken after use -') + pcs(e.def) + '%'); if (e.heal) t.push(L2('쓸 때 체력 수리 ', 'Repair on use ') + pcs(e.heal) + '%'); if (e.kheal) t.push(L2('격파 때 체력 수리 ', 'Repair on kill ') + pcs(e.kheal) + '%');
+    if (e.cd) t.push(L2('재사용 -', 'Cooldown -') + pcs(e.cd) + '%'); if (e.chg) t.push(L2('게이지 충전 +', 'Gauge charge +') + pcs(e.chg) + '%'); if (e.eva) t.push(L2('쓴 뒤 회피 확률 +', 'Evasion after use +') + pcs(e.eva) + '%'); if (e.sp) t.push(spTxt(k, e.sp));
+    if (e.ks) t.push(tx(KSD[e.ks === 'sig' ? 'sig' + k : e.ks])); return t.join(' · '); };
+  var nodeTxt = function (d) { return effTxt(d.k, d.eff); };
+  var brTot = function (k, j, pick) { var e = {}; NODES.forEach(function (d) { if (d.k !== k || d.j !== j || !pick(d.id)) return; for (var f in d.eff) { if (f === 'ks') e.ks = d.eff.ks; else e[f] = (e[f] || 0) + d.eff[f]; } }); return e; };
   var SEL = 'Q', PICK = null, ZOOM = true;
   var css2 = function () {
     if (document.getElementById('sktCss2')) return; var s = document.createElement('style'); s.id = 'sktCss2';
@@ -184,15 +227,17 @@
       var route = chain.slice(); for (var i = 0; i <= d.rank; i++) route.push(CID(k, i));
       var need = chain.filter(function (q) { return !has(q); }), lvk = lvOf(k), tN = Math.max(0, d.rank - lvk);
       var m = +((/m(\d)/.exec(d.id) || [0, 0])[1]);
-      o = { id: id, k: k, kind: d.key ? 'key' : d.twig ? 'twig' : 'side', tag: tx(BR[k][d.j]) + (d.key ? ' · ' + L2('핵심', 'KEY') : d.twig ? ' · ' + L2('곁가지', 'TWIG') : ''),
-        name: d.key ? tx(KEYN[k][d.j]) : d.twig ? tx(BR[k][d.j]) + ' ' + L2('곁가지', 'twig') + ' ' + id.slice(-1) : tx(BR[k][d.j]) + ' ' + m,
-        eff: nodeTxt(d) + (d.key ? ' · ' + L2('갈래의 마지막 칸', 'last cell of the branch') : ''), on: has(id), av: canNode(d), cost: d.cost, route: route, leads: [], next: [], goal: null, opens: [],
+      var ty = TYP[d.j];
+      o = { id: id, k: k, typ: ty, kind: d.key ? 'key' : d.twig ? 'twig' : 'side', tag: tx(TNAME[ty]) + ' · ' + tx(BR[k][d.j]) + (d.key ? ' · ' + L2('특이점', 'SINGULARITY') : d.twig ? ' · ' + tx(TWN[ty]) : ''),
+        name: d.key ? tx(KEYN[k][d.j]) : d.twig ? tx(TWN[ty]).replace(/^특성 · |^Trait · /, '') + ' ' + id.slice(-1) : tx(BR[k][d.j]) + ' ' + m,
+        eff: nodeTxt(d),
+        bdesc: ty === 'spc' ? tx(SPD[k]) : tx(TDESC[ty]), chain: chain, on: has(id), av: canNode(d), cost: d.cost, route: route, leads: [], next: [], goal: null, opens: [],
         why: has(id) ? '' : tN ? L2('몸통 ' + d.rank + '단계를 먼저 강화하세요', 'Upgrade the trunk to rank ' + d.rank + ' first') : d.par && !has(d.par) ? L2('앞 칸을 먼저 여세요', 'Unlock the cell before it first') : free() < d.cost ? L2('진화 포인트가 부족합니다', 'Not enough points') : '',
         need: { cells: need.length + tN, pts: need.reduce(function (a, q) { return a + NID[q].cost; }, 0) + trunkPts(k, lvk, d.rank) }, act: canNode(d) ? 'node' : null };
       var nx = kids(id); o.next = nx.map(function (q) { return q.id; });
       var cur = d, steps = [], c2 = 0; for (;;) { var ch = kids(cur.id).filter(function (q) { return d.twig || !q.twig; }); if (!ch.length) break; cur = ch[0]; steps.push(cur.id); c2 += has(cur.id) ? 0 : cur.cost; }
       o.leads = steps.concat(o.next.filter(function (q) { return steps.indexOf(q) < 0; }));
-      if (cur !== d) o.goal = { id: cur.id, name: cur.key ? tx(KEYN[k][d.j]) : tx(BR[k][d.j]) + ' ' + L2('곁가지 끝', 'twig end'), eff: nodeTxt(cur), n: steps.length, pts: c2 };
+      if (cur !== d) o.goal = { id: cur.id, name: cur.key ? L2('특이점 ', 'Singularity ') + tx(KEYN[k][d.j]) : tx(TWN[ty]) + ' ' + L2('끝', 'end'), eff: nodeTxt(cur), n: steps.length, pts: c2 };
       if (full) o.pv = sim(k, function (s) { if (lvOf(k) < d.rank) s.lv[k] = d.rank; var n0 = (s.n = s.n || {}); chain.forEach(function (q) { n0[q] = 1; }); });
       return o;
     }
@@ -272,16 +317,22 @@
         body += cls + ' fill="' + fill + '" stroke="' + stroke + '" stroke-opacity="' + so + '" stroke-width="' + sw + '"' + (on ? ' filter="url(#sktG)"' : '') + '/>';
         var ring = sel ? '<circle class="selr" cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + (r + 1.6).toFixed(2) + '" fill="none" stroke="#fff" stroke-width=".35" stroke-dasharray="1 .8"/>' : lead ? '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + (r + 1.1).toFixed(2) + '" fill="none" stroke="#ffd166" stroke-opacity=".8" stroke-width=".3" stroke-dasharray=".6 .6"/>' : '';
         return '<g class="nd" data-c="' + id + '">' + body + (inner ? inner(x, y, on) : '') + ring + '</g>'; };
-      var glyph = function (d) { return function (x, y, on) { if (!ZOOM) return ''; var col = on ? '#05080f' : COL[d.k]; if (d.key) return '<path d="M' + f1(x) + ' ' + f1(y - 1.4) + 'l1.2 1.4-1.2 1.4-1.2-1.4z" fill="' + (on ? '#fff' : col) + '" pointer-events="none"/>'; if (d.eff.cd) return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r=".62" fill="none" stroke="' + col + '" stroke-width=".25" pointer-events="none"/><path d="M' + f1(x) + ' ' + f1(y - .4) + 'V' + f1(y) + 'h.35" stroke="' + col + '" stroke-width=".2" fill="none" pointer-events="none"/>'; return '<path d="M' + f1(x - .6) + ' ' + f1(y + .4) + 'L' + f1(x) + ' ' + f1(y - .55) + 'L' + f1(x + .6) + ' ' + f1(y + .4) + 'Z" fill="' + col + '" opacity=".85" pointer-events="none"/>'; }; };
+      var glyph = function (d) { return function (x, y, on) { if (!ZOOM) return ''; var ty = TYP[d.j], col = on ? '#05080f' : TCOL[ty], pe = ' pointer-events="none"';
+        if (d.key) return '<path d="M' + f1(x) + ' ' + f1(y - 1.6) + 'l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45z" fill="' + (on ? '#fff' : col) + '"' + pe + '/>';
+        if (d.twig && ty === 'agi') return '<path d="M' + f1(x - .55) + ' ' + f1(y + .45) + 'Q' + f1(x) + ' ' + f1(y - .9) + ' ' + f1(x + .55) + ' ' + f1(y + .45) + '" stroke="' + col + '" stroke-width=".22" fill="none"' + pe + '/>';
+        if (ty === 'atk') return '<path d="M' + f1(x - .6) + ' ' + f1(y + .45) + 'L' + f1(x) + ' ' + f1(y - .6) + 'L' + f1(x + .6) + ' ' + f1(y + .45) + 'Z" fill="' + col + '" opacity=".9"' + pe + '/>';
+        if (ty === 'def') return '<path d="M' + f1(x - .55) + ' ' + f1(y - .5) + 'H' + f1(x + .55) + 'V' + f1(y + .05) + 'Q' + f1(x + .55) + ' ' + f1(y + .5) + ' ' + f1(x) + ' ' + f1(y + .7) + 'Q' + f1(x - .55) + ' ' + f1(y + .5) + ' ' + f1(x - .55) + ' ' + f1(y + .05) + 'Z" fill="' + col + '" opacity=".9"' + pe + '/>';
+        if (ty === 'agi') return '<path d="M' + f1(x - .6) + ' ' + f1(y - .45) + 'L' + f1(x - .1) + ' ' + f1(y) + 'L' + f1(x - .6) + ' ' + f1(y + .45) + 'M' + f1(x) + ' ' + f1(y - .45) + 'L' + f1(x + .5) + ' ' + f1(y) + 'L' + f1(x) + ' ' + f1(y + .45) + '" stroke="' + col + '" stroke-width=".22" fill="none"' + pe + '/>';
+        return '<path d="M' + f1(x) + ' ' + f1(y - .65) + 'L' + f1(x + .18) + ' ' + f1(y - .18) + 'L' + f1(x + .65) + ' ' + f1(y) + 'L' + f1(x + .18) + ' ' + f1(y + .18) + 'L' + f1(x) + ' ' + f1(y + .65) + 'L' + f1(x - .18) + ' ' + f1(y + .18) + 'L' + f1(x - .65) + ' ' + f1(y) + 'L' + f1(x - .18) + ' ' + f1(y - .18) + 'Z" fill="' + col + '"' + pe + '/>'; }; };
       var num = function (n) { return function (x, y, on) { return ZOOM ? '<text x="' + f1(x) + '" y="' + f1(y + .85) + '" text-anchor="middle" font-size="2.3" fill="' + (on ? '#05080f' : '#dfe7f5') + '">' + n + '</text>' : ''; }; };
       var labels = '';
       var pill = function (x, y, txt, c, anchor) { var w = Math.max(8, txt.length * 2.15 + 3), x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2; if (ZOOM) { x0 = Math.max(-50 + 1, Math.min(50 - 1 - w, x0)); y = Math.max(-110 + 3, y); } return '<g pointer-events="none"><rect x="' + f1(x0) + '" y="' + f1(y - 2.3) + '" width="' + f1(w) + '" height="3.9" rx="1.9" fill="rgba(5,8,15,.86)" stroke="' + c + '" stroke-opacity=".55" stroke-width=".22"/><text x="' + f1(x0 + w / 2) + '" y="' + f1(y + .55) + '" text-anchor="middle" font-size="2.15" fill="' + c + '">' + esc(txt) + '</text></g>'; };
       ORDER.forEach(function (k) {
         var c = COL[k], lv = lvOf(k), ev = S.ev[k];
-        NODES.forEach(function (d) { if (d.k === k) g += seg(d.par || CID(k, d.rank), d.id, has(d.id), c); });
+        NODES.forEach(function (d) { if (d.k === k) g += seg(d.par || CID(k, d.rank), d.id, has(d.id), TCOL[TYP[d.j]]); });
         for (var i = 1; i <= 5; i++) g += seg(CID(k, i - 1), CID(k, i), i <= lv, c);
         ['a', 'b'].forEach(function (x) { for (var q = 6; q <= 10; q++) g += seg(q === 6 ? CID(k, 5) : CID(k, q - 1, x), CID(k, q, x), ev === x && lv >= q, c); });
-        NODES.forEach(function (d) { if (d.k !== k) return; g += nodeG(d.id, d.key ? 'hex' : 'c', d.key ? 3 : d.twig ? 1.15 : 1.45, has(d.id), canNode(d), c, glyph(d)); });
+        NODES.forEach(function (d) { if (d.k !== k) return; g += nodeG(d.id, d.key ? 'hex' : 'c', d.key ? 3 : d.twig ? 1.15 : 1.45, has(d.id), canNode(d), TCOL[TYP[d.j]], glyph(d)); });
         var r0 = pos(CID(k, 0)); g += '<circle cx="' + f1(r0[0]) + '" cy="' + f1(r0[1]) + '" r="1.1" fill="' + c + '"/>';
         for (var n = 1; n <= 5; n++) { var cn = cell(CID(k, n)); g += nodeG(CID(k, n), n === 5 ? 'dia' : 'c', n === 5 ? 3.6 : 2.3, cn.on, cn.av, c, num(n)); }
         ['a', 'b'].forEach(function (x) { var mine = ev === x, other = ev && !mine;
@@ -291,8 +342,8 @@
             '<text x="' + f1(p[0]) + '" y="' + f1(p[1] + R2 * .35) + '" text-anchor="middle" font-size="' + (ZOOM ? 5 : 4) + '" fill="#fff" stroke="#05080f" stroke-width=".8" paint-order="stroke" opacity=".9">' + x.toUpperCase() + '</text>' + (sel10 ? '<circle class="selr" cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + (R2 + 2.4) + '" fill="none" stroke="#fff" stroke-width=".35" stroke-dasharray="1 .8"/>' : LD[id10] ? '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + (R2 + 1.9) + '" fill="none" stroke="#ffd166" stroke-width=".3" stroke-dasharray=".6 .6"/>' : '') + '</g>';
           if (ZOOM && k === SEL) labels += pill(p[0], p[1] - R2 - 3.6, tx(SK[k].ev[x].n), mine ? '#ffd166' : '#e8f0ff', 'middle');
         });
-        if (ZOOM && k === SEL) [0, 1, 2, 3].forEach(function (j) { var kp = pos(k + j + 'm8'), cnt = brCnt(k, j), t = tx(BR[k][j]) + ' ' + cnt[0] + '/' + cnt[1], side = j % 2 ? 1 : -1;
-          labels += j < 2 ? pill(kp[0], kp[1] - 5.8, t, c, 'middle') : pill(kp[0] - side * 3, kp[1] - 5.6, t, c, side > 0 ? 'start' : 'end'); });
+        if (ZOOM && k === SEL) [0, 1, 2, 3].forEach(function (j) { var kp = pos(k + j + 'm8'), cnt = brCnt(k, j), tc = TCOL[TYP[j]], t = tx(TNAME[TYP[j]]) + ' · ' + tx(KEYN[k][j]) + ' ' + cnt[0] + '/' + cnt[1], side = j % 2 ? 1 : -1;
+          labels += j < 2 ? pill(kp[0], kp[1] - 5.8, t, tc, 'middle') : pill(kp[0] - side * 3, kp[1] - 5.6, t, tc, side > 0 ? 'start' : 'end'); });
         if (!ZOOM) { var mp = PT(ANG[k], 40), lp = PT(ANG[k], 26); g += '<text x="' + f1(mp[0]) + '" y="' + f1(mp[1] + 1.4) + '" text-anchor="middle" font-size="4" fill="#fff" stroke="#05080f" stroke-width=".8" paint-order="stroke">×' + mult(k).toFixed(2) + '</text><text x="' + f1(lp[0]) + '" y="' + f1(lp[1] + 1.4) + '" text-anchor="middle" font-size="3.6" fill="' + c + '" stroke="#05080f" stroke-width=".6" paint-order="stroke">' + (k === 'A' ? 'N' : k) + '</text>'; }
       });
       g += labels + '<circle r="10" fill="#0c1324" stroke="rgba(255,209,102,.7)" stroke-width=".9"/>' + (mech ? '<image href="' + esc(mech) + '" x="-9" y="-9" width="18" height="18" preserveAspectRatio="xMidYMid slice" clip-path="circle(9px at 9px 9px)"/>' : '');
@@ -318,7 +369,9 @@
           else if (P.kind === 'key') rows = '<div class="nh">' + L2('이 갈래의 마지막 칸입니다', 'This is the last cell of the branch') + '</div>';
         }
         var needH = !P.on && P.need.cells > 1 && !P.why.match(/다른 진화|Another/) ? '<div class="pv">' + L2('여기까지 남은 칸 ', 'Cells to here ') + '<b>' + P.need.cells + '</b> · ' + L2('진화 포인트 ', 'points ') + '<b>' + P.need.pts + '</b></div>' : '';
-        pane = head + '<div class="cx"><small>' + L2('이 칸의 효과', 'This cell') + '</small><b>' + esc(P.eff) + '</b></div>' + pvH + needH + '<div class="nx" style="--c:' + COL[k] + '">' + rows + '</div>' + (P.why ? '<div class="why">' + P.why + '</div>' : '');
+        var brH = ''; if (P.typ) { var dN = NID[P.id], inC = {}; (P.chain || []).forEach(function (q) { inC[q] = 1; }); var t0 = effTxt(k, brTot(k, dN.j, function (q) { return has(q); })), t1 = effTxt(k, brTot(k, dN.j, function (q) { return has(q) || inC[q]; }));
+          brH = '<div class="pv" style="display:block"><b style="color:' + TCOL[P.typ] + '">' + esc(tx(TNAME[P.typ])) + '</b> · ' + esc(P.bdesc) + '</div>' + (t1 && t1 !== t0 ? '<div class="pv" style="display:block">' + L2('이 갈래 합계 ', 'Branch total ') + '<b>' + esc(t0 || L2('없음', 'none')) + '</b> → <b><em>' + esc(t1) + '</em></b></div>' : t0 ? '<div class="pv" style="display:block">' + L2('이 갈래 합계 ', 'Branch total ') + '<b>' + esc(t0) + '</b></div>' : ''); pvH = ''; }
+        pane = head + '<div class="cx"' + (P.typ ? ' style="--c:' + TCOL[P.typ] + '"' : '') + '><small>' + L2('이 칸의 효과', 'This cell') + '</small><b>' + esc(P.eff) + '</b></div>' + brH + pvH + needH + '<div class="nx" style="--c:' + COL[k] + '">' + rows + '</div>' + (P.why ? '<div class="why">' + P.why + '</div>' : '');
         act = P.act || ''; can = !!P.av || P.act === 'choose';
         btn = P.on ? L2('열림', 'Unlocked') : P.act === 'choose' ? L2('이 진화 고르기 · ', 'Choose · ') + tx(Sk.ev[P.x].n) : P.act === 'node' ? L2('열기 · 진화 포인트 ', 'Unlock · points ') + P.cost : P.act === 'rank' ? (lv === 5 && !ev ? L2('먼저 진화를 고르세요', 'Choose an evolution first') : free() < costOf(lv) ? L2('진화 포인트 부족 · ', 'Not enough points · ') + costOf(lv) : L2('강화 · 진화 포인트 ', 'Upgrade · points ') + costOf(lv)) : L2('아직 열 수 없음', 'Not available yet');
       } else {
@@ -326,13 +379,13 @@
         var head2 = '<div class="ph" style="--c:' + COL[k] + '"><div class="em"><img src="' + esc(icon(k)) + '" alt="" style="' + (k === 'A' ? 'object-position:50% 0;transform:scale(1.9);transform-origin:50% 8%' : '') + '"></div><div style="min-width:0"><small>' + (k === 'A' ? 'ANDROID · N' : 'KEY · ' + k) + '</small><b>' + esc(skName(k)) + '</b><em>Lv ' + lv + ' / 10' + (lv >= 10 ? ' · ' + L2('각성', 'AWAKENED') : '') + '</em></div></div>';
         var stats = '<div class="st"><div><b>×' + mult(k).toFixed(2) + '</b><span>' + L2('피해', 'Damage') + '</span></div><div><b>×' + cdm(k).toFixed(2) + '</b><span>' + L2('재사용', 'Cooldown') + '</span></div><div><b>' + unlocked + '/' + all + '</b><span>' + L2('칸', 'Cells') + '</span></div></div>';
         var brs = '<div class="br"><div class="bh">' + L2('갈래별 향상', 'Gains by branch') + '</div><div class="bt"><b>' + L2('몸통', 'Trunk') + '</b><span>' + lv + '/10</span><em>' + L2('피해 +', 'DMG +') + pc((k === 'R' || k === 'T' || k === 'A' ? .08 : .07) * lv) + '%</em></div>' +
-          [0, 1, 2, 3].map(function (j) { var cn = brCnt(k, j), dm2 = brSum(k, j, 'dmg', 1), cd2 = brSum(k, j, 'cd', 1); return '<div class="bt"><b>' + esc(tx(BR[k][j])) + '</b><span>' + cn[0] + '/' + cn[1] + '</span><em>' + L2('피해 +', 'DMG +') + pc(dm2) + '%' + (cd2 ? ' · ' + L2('재사용 -', 'CD -') + pc(cd2) + '%' : '') + '</em></div>'; }).join('') + '</div>';
+          [0, 1, 2, 3].map(function (j) { var cn = brCnt(k, j), tt = effTxt(k, brTot(k, j, function (q) { return has(q); })).split(' · ').filter(function (s) { return !/^특이점|^Singularity/.test(s); }).slice(0, 2).join(' · '); return '<div class="bt"><b style="color:' + TCOL[TYP[j]] + '">' + esc(tx(TNAME[TYP[j]])) + '</b><span>' + cn[0] + '/' + cn[1] + '</span><em>' + esc(tt || '-') + '</em></div>'; }).join('') + '</div>';
         pane = head2 + stats + brs + '<div class="why" style="color:#9fb0cc">' + L2('칸을 누르면 그 칸의 효과와 이어지는 진화가 보입니다.', 'Tap a cell to see its effect and where it leads.') + '</div>';
         act = 'next'; can = true; btn = L2('다음 칸 보기', 'Show next cell');
       }
       pane += '<div class="sp2"><button class="up2" data-act="' + act + '" ' + (can || act === 'next' ? '' : 'disabled') + '>' + btn + '</button></div>';
       var lgS = function (sh) { return '<svg viewBox="-6 -6 12 12">' + sh + '</svg>'; };
-      var legend = '<div class="lg"><span>' + lgS('<circle r="4" fill="' + COL[k] + '" stroke="#fff" stroke-width="1"/>') + L2('열림', 'Unlocked') + '</span><span>' + lgS('<circle r="4" fill="#0b1222" stroke="#ffd166" stroke-width="1.4"/>') + L2('열 수 있음', 'Can unlock') + '</span><span>' + lgS('<circle r="4" fill="#0b1222" stroke="' + COL[k] + '" stroke-opacity=".5" stroke-width="1"/>') + L2('잠김', 'Locked') + '</span><span>' + lgS('<path d="' + 'M0 -5L4.3 -2.5L4.3 2.5L0 5L-4.3 2.5L-4.3 -2.5Z" fill="#0b1222" stroke="' + COL[k] + '" stroke-width="1"/>') + L2('핵심', 'Key') + '</span><span>' + lgS('<path d="M-5 0H5" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 1.5"/>') + L2('고른 칸까지 길', 'Route') + '</span><span>' + lgS('<circle r="4" fill="none" stroke="#ffd166" stroke-width="1" stroke-dasharray="1.5 1.2"/>') + L2('이어지는 칸', 'Leads to') + '</span></div>';
+      var legend = '<div class="lg"><span>' + lgS('<circle r="4" fill="' + COL[k] + '" stroke="#fff" stroke-width="1"/>') + L2('열림', 'Unlocked') + '</span><span>' + lgS('<circle r="4" fill="#0b1222" stroke="#ffd166" stroke-width="1.4"/>') + L2('열 수 있음', 'Can unlock') + '</span><span>' + lgS('<circle r="4" fill="#0b1222" stroke="' + COL[k] + '" stroke-opacity=".5" stroke-width="1"/>') + L2('잠김', 'Locked') + '</span><span>' + lgS('<path d="' + 'M0 -5L4.3 -2.5L4.3 2.5L0 5L-4.3 2.5L-4.3 -2.5Z" fill="#0b1222" stroke="' + COL[k] + '" stroke-width="1"/>') + L2('특이점', 'Singularity') + '</span>' + TYP.map(function (t) { return '<span>' + lgS('<circle r="4" fill="' + TCOL[t] + '"/>') + esc(tx(TNAME[t])) + '</span>'; }).join('') + '<span>' + lgS('<path d="M-5 0H5" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 1.5"/>') + L2('고른 칸까지 길', 'Route') + '</span><span>' + lgS('<circle r="4" fill="none" stroke="#ffd166" stroke-width="1" stroke-dasharray="1.5 1.2"/>') + L2('이어지는 칸', 'Leads to') + '</span></div>';
       o.innerHTML = '<div class="hd"><div><small>SKILL CONSTELLATION</small><b>' + L2('전투 기술 진화', 'Skill Evolution') + '</b></div><span class="sp">' + L2('진화 포인트 ', 'Points ') + free() + ' / ' + total() + '</span><button class="rs" id="sktRs">' + L2('초기화 (무료)', 'Reset (free)') + '</button><span class="hint">' + L2('칸을 누르면 효과와 이어지는 진화가 보입니다', 'Tap a cell to see where it leads') + '</span><span class="msg" id="sktMsg"></span>' +
         '<button class="hb' + (DIRTY ? ' dirty' : SAVED ? ' ok' : '') + '" id="sktSave">' + (DIRTY ? L2('저장하기', 'Save') : SAVED ? '✓ ' + L2('저장됨', 'Saved') : L2('저장', 'Save')) + '</button>' +
         '<button class="hb ic" id="sktBack" title="' + L2('이전 화면', 'Back') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
