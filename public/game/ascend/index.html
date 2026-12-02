@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.13</div>
+   <div class="ver"><i></i>ASCEND · v5.14</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -6987,7 +6987,7 @@ try{STR.ko.battleStart='전투 개시! 기체로 거점을 점령하세요';STR.
 // ================= v3.10 : every frame's main weapon handles differently; Origin gets its own kit =================
 const PRIM={
  mech3:{m:'rifle',n:K('빔 라이플 · 정확한 연사','Beam Rifle · steady fire')},
- mech4:{m:'twin',n:K('쌍권총 · 좌우 교차 속사','Twin Blasters · alternating rapid fire')},
+ mech4:{m:'melee',n:K('쌍검 · 좌우 교차 베기','Twin Blades · alternating cross slashes')},
  m_ranger:{m:'charge',n:K('레일 저격총 · 누르고 있다가 떼면 관통 사격','Rail Sniper · hold to charge, release to pierce')},
  m_artillery:{m:'mortar',n:K('곡사포 · 조준한 자리에 포탄이 떨어짐','Howitzer · shells land where you aim')},
  m_guardian:{m:'shotgun',n:K('산탄 캐논 · 가까울수록 강함','Scatter Cannon · stronger up close')},
@@ -7312,7 +7312,7 @@ setInterval(()=>{try{for(const [id,tok] of[['tA1','Q'],['tA2','E'],['tUl','R'],[
 // off-hand: palm (empty hand fires the palm laser) · shield (large shield) · grip (second hand on the weapon) · blade (second blade) · none
 const LOADOUT={
  mech3:{main:'beamsaber',kind:'sword1',off:'palm'},
- mech4:{main:'wm_pistol',kind:'gun1',off:'shield'},
+ mech4:{main:'own',kind:'own',off:'none'},/* v5.14 (사용자: 쌍검이면 쌍검만 들게 해라): 나이트 모델에는 양팔 쌍검이 이미 붙어 있다. 총·방패·덧붙인 칼 없이 자기 쌍검만 */
  m_ranger:{main:'w_railsniper',kind:'gun2',off:'grip'},
  m_artillery:{main:'wm_hammer',kind:'pole2',off:'grip',how:true},
  m_guardian:{main:'w_plasmacannon',kind:'gun1',off:'shield'},
@@ -7335,7 +7335,7 @@ function loadoutOf2(u){const k=myMechKey();let L0=Object.assign({},LOADOUT[k]||L
   if(u&&u.melSub&&TWO_HAND_SUB[u.melSub]&&L0.kind!=='gun1'&&L0.kind!=='gun2'){L0.main=TWO_HAND_SUB[u.melSub][0];L0.kind='pole2';L0.off='grip';}}catch(e){}return L0;}
 // equipment plan follows the loadout (only one weapon is carried)
 eqPlan=function(u){const L0=loadoutOf2(u);const pm=(window.__PRIM[myMechKey()]||{m:'rifle'}).m;const gunKind=L0.kind==='gun1'||L0.kind==='gun2';
- const own=!!(window.__NEWMECH&&window.__NEWMECH[myMechKey()]);   // new frames carry their own modelled weapons
+ const own=!!(window.__NEWMECH&&window.__NEWMECH[myMechKey()])||L0.kind==='own';   // new frames carry their own modelled weapons
  return{gun:gunKind&&!own?L0.main:null,gun2:null,mel:(!gunKind&&L0.main!=='beamsaber'&&!own)?L0.main:null,melLen:L0.kind==='sword2'?1:L0.kind==='pole2'?1.15:.8,shield:L0.off==='shield'&&!own?'wm_tshield':null,shieldBig:true,podR:!own,podL:false,how:!!L0.how&&!own,pm,meleeOnly:!gunKind,L0};};
 // grip: places fists, the one weapon, the off-hand (palm laser / shield / second hand / second blade)
 gripTick=function(e,m,u,dt){const T3=window.THREE;const B=motBones(m);const scene=e.root.parent;if(!B||!B.RightHand||!B.RightForeArm||!scene||!e.eq)return;const H=(e.wg&&e.wg.H)||90;const O=e.eq.o;const fx=e.mfx;const L0=e.eq.pl.L0||loadoutOf2(u);
@@ -8334,7 +8334,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v513';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v514';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8824,10 +8824,10 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_garage.js?v=460"></script>
 <script src="lib/ascend_pilot.js?v=457"></script>
 <script src="lib/ascend_floor2.js?v=370"></script>
-<script src="lib/ascend_lsbridge.js?v=512"></script>
+<script src="lib/ascend_lsbridge.js?v=514"></script>
 <script src="lib/ascend_front.js?v=513"></script>
 <script src="lib/ascend_glguard.js?v=498"></script>
-<script src="lib/ascend_mocap.js?v=440"></script>
+<script src="lib/ascend_mocap.js?v=514"></script>
 <script src="lib/ascend_android.js?v=447"></script>
 <script src="lib/ascend_skilltree.js?v=512"></script>
 <script src="lib/ascend_pay.js?v=513"></script>
