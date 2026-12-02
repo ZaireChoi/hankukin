@@ -85,7 +85,8 @@
     try { chal.boss = window.__lsBossPick(epi, idx, last || !!n.boss); } catch (e) { }
     var nm = ''; try { nm = X0.tx(M.n); } catch (e) { }
     return { kit: KIT[k] || 'mech3', model: M.mdl || k, name: nm, frame: k, chal: chal, swarm: 1.2 + Math.min(.3, act * .05), android: andOf(), sk: (window.__skTree && window.__skTree.ls) ? window.__skTree.ls() : null,   /* v5.12: 진화표 효과도 원정 전투로 */
-      arm: ownW(k) ? '' : undefined, off: ownW(k) ? '' : undefined, prim: ownW(k) ? 'saber' : undefined };   /* v5.14: 자기 쌍검을 가진 모델(나이트)은 원정에서도 총·방패 없이 */
+      arm: ownW(k) ? '' : undefined, off: ownW(k) ? '' : undefined, prim: ownW(k) ? 'saber' : undefined,
+      sig: ownW(k) ? [['dash', LLm('섬광 돌격', 'Flash Assault')], ['slash', LLm('5연격', 'Five Cuts')]] : undefined };   /* v5.15: 자기 쌍검 기체는 방패 카드 대신 쌍검 고유 기술 */   /* v5.14: 자기 쌍검을 가진 모델(나이트)은 원정에서도 총·방패 없이 */
   };
   function LLm(ko, en) { return LL(ko, en); }
 

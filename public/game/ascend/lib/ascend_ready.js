@@ -27,7 +27,10 @@
       var ready = !!(e && e.root && e.root.parent && ((e.mdl && e.mdl.obj) || (wc && wc.st === 'fail') || (!want && el0 > 1.5) || (typeof gfxMode === 'function' && gfxMode() === '2d')));   /* v4.13: wait until MY frame's model is really attached (only a failed file or 2D mode skip it), up to 12 s */
       if (!S.held && !ready) { S.held = true; G.paused = true; }
       var el = (performance.now() - S.t0) / 1000;
-      if (ready && !S.warm) { S.warm = true; if (S.held) show(L('셰이더 준비 중…', 'Preparing shaders…'), .85); try { R.r.compile(R.scene, R.cam); } catch (er) {} return; }
+      /* v5.15 (전투 초반 끊김): 폭발 효과 묶음을 미리 전투 장면에 넣은 뒤 그리기 준비를 한다. 첫 폭발 때 준비하느라 멈추지 않게. (장식 기다리기는 효과가 확인되지 않아 넣지 않음) */
+      if (ready && !S.warm) { S.warm = true; if (S.held) show(L('셰이더 준비 중…', 'Preparing shaders…'), .85);
+        try { var X = window.__xfx && window.__xfx.fx; if (X) { var ms = []; for (var kb in X.b) if (X.b[kb] && X.b[kb].mesh) ms.push(X.b[kb].mesh); (X.debris && X.debris.groups || []).forEach(function (g) { if (g && g.mesh) ms.push(g.mesh); }); ms.forEach(function (m) { if (m.parent !== R.scene) R.scene.add(m); }); X.scene = R.scene; } } catch (er) {}
+        try { R.r.compile(R.scene, R.cam); } catch (er) {} return; }
       if (ready || el > 12) { finish(); return; }
       if (S.held) show(L('기체 불러오는 중…', 'Loading your frame…'), Math.min(.8, el / 8));
     } catch (er) { try { finish(); } catch (e2) {} }
