@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.11</div>
+   <div class="ver"><i></i>ASCEND · v5.12</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -5576,7 +5576,7 @@ Object.assign(STR.ko,{news:'v2.6 — 은하 원정 RPG · 장 카드 · 고유 �
 try{applyLang();}catch(e){}
 // 1) no faction-battle radio inside RPG battles; tutorial hint matches the skill bar
 try{const _hq=COMMS.hq;COMMS.hq=function(...a){if(G&&G.rpg)return;return _hq.apply(this,a);};}catch(e){}
-{const ep=EPIS.find(e=>e.id==='e_p');if(ep)for(const n of ep.nodes)if(n.t==='battle')n.x=K('튜토리얼: 격납고로 몰려오는 제타를 막아라. 이동 WASD · 사격 마우스 왼쪽 · 아래 스킬바 Q·E·R (아이콘에 마우스를 올리면 설명)','Tutorial — Hold the hangar. Move WASD · fire with left click · skill bar Q·E·R below (hover an icon for details)');}
+{const ep=EPIS.find(e=>e.id==='e_p');/* v5.12 (테스터 의견: 폰인데 로딩 화면에 WASD·마우스 안내가 먼저 보여 헷갈림): 터치 기기는 터치 조작부터 안내 */const touchDev=(()=>{try{return matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);}catch(e){return false;}})();if(ep)for(const n of ep.nodes)if(n.t==='battle')n.x=touchDev?K('튜토리얼: 격납고로 몰려오는 제타를 막아라. 화면 왼쪽을 끌어 이동 · 공격은 자동 · 오른쪽 아래 변신 단추로 로봇과 비행 형태 전환','Tutorial: Hold the hangar. Drag the left side of the screen to move · attacks are automatic · the transform button (bottom right) switches robot and flight'):K('튜토리얼: 격납고로 몰려오는 제타를 막아라. 이동 WASD · 사격 마우스 왼쪽 · 아래 스킬바 Q·E·R (아이콘에 마우스를 올리면 설명)','Tutorial — Hold the hangar. Move WASD · fire with left click · skill bar Q·E·R below (hover an icon for details)');}
 // 3) fill empty slots automatically with the best unused item (gear and drones), in and out of battle
 function fillEmpty(){const r=R();let n=0;const eqIds=new Set(Object.values(r.eq||{}).filter(Boolean));for(const sl of Object.keys(SLOTS)){if(sl==='drone'||DSLOTS.includes(sl))continue;if(eqIt(r,sl))continue;const c=r.inv.filter(it=>it.slot===sl&&!eqIds.has(it.id)&&it.st!=='none').sort((a,b)=>(b.r-a.r)||((b.v||0)-(a.v||0)))[0];if(c){r.eq[sl]=c.id;eqIds.add(c.id);n++;}}
  DSLOTS.forEach((s,i)=>{if(!dSlotOpen(i)){if(r.eq[s]){r.eq[s]=null;n++;}return;}if(eqIt(r,s))return;const d=r.inv.filter(it=>it.slot==='drone'&&!eqIds.has(it.id)).sort((a,b)=>b.tier-a.tier)[0];if(d){r.eq[s]=d.id;eqIds.add(d.id);n++;}});if(n)saveP();return n;}
@@ -8334,7 +8334,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v511';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v512';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8824,17 +8824,17 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_garage.js?v=460"></script>
 <script src="lib/ascend_pilot.js?v=457"></script>
 <script src="lib/ascend_floor2.js?v=370"></script>
-<script src="lib/ascend_lsbridge.js?v=450"></script>
+<script src="lib/ascend_lsbridge.js?v=512"></script>
 <script src="lib/ascend_front.js?v=449"></script>
 <script src="lib/ascend_glguard.js?v=498"></script>
 <script src="lib/ascend_mocap.js?v=440"></script>
 <script src="lib/ascend_android.js?v=447"></script>
-<script src="lib/ascend_skilltree.js?v=507"></script>
+<script src="lib/ascend_skilltree.js?v=512"></script>
 <script src="lib/ascend_pay.js?v=510"></script>
 <script src="lib/ascend_trfb.js?v=511"></script>
 <script src="lib/ascend_ui2.js?v=452"></script>
 <script src="lib/ascend_hub.js?v=475"></script><script src="lib/ascend_screens.js?v=489"></script><script src="lib/ascend_lobby2.js?v=489"></script>
-<script src="lib/ascend_i18n.js?v=507"></script>
+<script src="lib/ascend_i18n.js?v=512"></script>
 <script src="lib/ascend_ftue.js?v=480"></script>
 <script src="lib/ascend_perf2.js?v=485"></script>
 <script src="lib/ascend_nearmiss.js?v=488"></script>
