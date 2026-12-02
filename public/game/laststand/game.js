@@ -5517,6 +5517,9 @@ window.LS = {
   ascendRun(cfg) {
     if (!EMBED || !booted || (G.state !== 'title' && G.state !== 'over')) return false;
     const kit = MECHS.find((m) => m.id === cfg.kit) || MECH('mech3'); EMB.cfg = cfg; if (cfg.swarm) EMB.swarm = cfg.swarm;
+    /* v84 (ASCEND v5.14, 사용자: 쌍검이면 쌍검만 들게 해라): ASCEND가 '자기 무기를 가진 모델'이라고 알려 주면 이번 출격에서만 손 무기·보조 장비를 빼고 기본 공격을 근접 베기로 쓴다. 다음 출격 전에 원래대로 되돌린다 */
+    kit.__orig = kit.__orig || { arm: kit.arm, off: kit.off, prim: kit.prim }; kit.arm = kit.__orig.arm; kit.off = kit.__orig.off; kit.prim = kit.__orig.prim;
+    if (cfg.arm !== undefined) { kit.arm = cfg.arm || null; kit.off = cfg.off || null; } if (cfg.prim) kit.prim = cfg.prim;
     if (cfg.name) kit.nm = cfg.name;
     if (cfg.model && cfg.model !== (MODEL_FILE[kit.id] || kit.id)) { MODEL_FILE[kit.id] = '../../ascend/models/' + cfg.model; if (kit.rar === 'UR') kit.rar = 'SSR'; delete mechCache[kit.id]; }
     save.own[kit.id] = save.own[kit.id] || 1; save.mech = kit.id; viewMech = kit.id;
