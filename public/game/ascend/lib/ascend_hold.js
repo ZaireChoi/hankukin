@@ -204,6 +204,43 @@
       bl.position.copy(fr.B).multiplyScalar(-.22 * fr.len).addScaledVector(fr.F, .6 * fr.len).addScaledVector(fr.A, Lb * .5);
     });
   }
+  // ── 부스트 자세(v5.22, 아머드 코어6 참고): 달리는 방향으로 몸 전체를 통째로 기울이고, 멈추면 반대로 받치며 출렁, 방향을 틀면 안쪽으로 기운다 ──
+  // 예전 기울기는 최대 3.4도였고 다른 코드가 매 프레임 0으로 되돌려 사실상 없었다(달려도 차렷 자세로 미끄러지는 조각상). 스프링으로 움직여 한 번 출렁이고 선다.
+  var LEAN = { sp: .16, acc: .1, bank: .12, k: 70, c: 10 };
+  window.__leanTune = LEAN;
+  function lean(e, m, u, dt) {
+    var T = window.THREE; if (!m.wrap || !m.wrap.parent || !e.root || window.__leanOff) return;
+    var W = m.wrap, L = e.__ln || (e.__ln = { px: NaN, pz: NaN, vx: 0, vz: 0, lx: 0, lz: 0, wx: 0, wz: 0, yaw: NaN, tr: 0, res: null, q: null });
+    // 지난 프레임에 더한 회전이 그대로 남아 있으면 먼저 되돌린다(다른 코드가 새로 정했으면 이미 없다)
+    if (L.res && L.q && W.quaternion.equals(L.res)) W.quaternion.premultiply(L.q.clone().invert());
+    L.res = null;
+    if (!(dt > 0)) return;
+    // 한 프레임에 여러 번 불려도 계산은 한 번만(두 번째부터는 같은 기울기를 다시 입힌다)
+    // 게임 시간이 흘른 때만 계산(일시정지·같은 시각에 여러 번 그릴 때는 같은 기울기를 다시 입힌다)
+    var gt = (typeof G !== 'undefined' && G && G.t != null) ? G.t : null;
+    if (gt != null && L.gt === gt) { if (L.qk) { W.quaternion.premultiply(L.qk); L.q = L.qk; L.res = W.quaternion.clone(); } return; }
+    if (gt != null && L.gt != null && gt > L.gt && gt - L.gt < .25) dt = gt - L.gt;
+    L.gt = gt; L.qk = null;
+    var p = { x: u.x, z: u.y };
+    if (isFinite(L.px)) { var nvx = (p.x - L.px) / dt, nvz = (p.z - L.pz) / dt; if (Math.hypot(nvx, nvz) > 2500) { nvx = L.vx; nvz = L.vz; } var ax = (nvx - L.vx) / dt, az = (nvz - L.vz) / dt; L.ax = (L.ax || 0) + (ax - (L.ax || 0)) * Math.min(1, dt * 8); L.az = (L.az || 0) + (az - (L.az || 0)) * Math.min(1, dt * 8); L.vx = nvx; L.vz = nvz; }
+    L.px = p.x; L.pz = p.z;
+    var sp = Math.hypot(L.vx, L.vz); e.__spd = sp; var melee = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2, amt = (u.dead ? 0 : 1) * (melee ? .3 : 1) * (u.fly ? 1.4 : 1);
+    // 목표 기울기(수평 벡터, 기울어질 방향×각도): 속도 방향 + 가속 방향(멈출 때는 뒤로)
+    var tx = 0, tz = 0; if (sp > 8) { var k = LEAN.sp * Math.min(1, sp / 220); tx += L.vx / sp * k; tz += L.vz / sp * k; }
+    var am = Math.hypot(L.ax || 0, L.az || 0); if (am > 30) { var ka = LEAN.acc * Math.min(1, am / 900); tx += L.ax / am * ka; tz += L.az / am * ka; }
+    // 회전(방향 틀기): 안쪽으로 기울기
+    var yaw = e.byaw || 0; if (isFinite(L.yaw)) { var dy = Math.atan2(Math.sin(yaw - L.yaw), Math.cos(yaw - L.yaw)) / dt; L.tr += (Math.max(-8, Math.min(8, dy)) - L.tr) * Math.min(1, dt * 6); } L.yaw = yaw;
+    if (sp > 40) { var bk = Math.max(-LEAN.bank, Math.min(LEAN.bank, L.tr * .035 * Math.min(1, sp / 200))); var rx = -L.vz / sp, rz = L.vx / sp; tx += rx * bk; tz += rz * bk; }
+    var tm = Math.hypot(tx, tz), lim = .26; if (tm > lim) { tx *= lim / tm; tz *= lim / tm; }
+    tx *= amt; tz *= amt;
+    // 스프링(살짝 넘치고 돌아옴)
+    L.wx += ((tx - L.lx) * LEAN.k - L.wx * LEAN.c) * dt; L.wz += ((tz - L.lz) * LEAN.k - L.wz * LEAN.c) * dt; L.lx += L.wx * dt; L.lz += L.wz * dt;
+    var lm = Math.hypot(L.lx, L.lz); if (lm < .002) { window.__leanStat = window.__leanStat || {}; window.__leanStat[u.id] = { sp: Math.round(sp), deg: 0 }; return; } if (lm > .32) { L.lx *= .32 / lm; L.lz *= .32 / lm; lm = .32; }
+    // 기울기: 위쪽 축을 (lx, lz) 쪽으로 lm 만큼 돌린다 → 회전축 = 위 × 방향
+    var axW = new T.Vector3(L.lz, 0, -L.lx).normalize(); var pq = W.parent.getWorldQuaternion(new T.Quaternion()).invert(); var axL = axW.applyQuaternion(pq).normalize();
+    var q = new T.Quaternion().setFromAxisAngle(axL, lm); W.quaternion.premultiply(q); L.q = q; L.qk = q; L.res = W.quaternion.clone();
+    window.__leanStat = window.__leanStat || {}; window.__leanStat[u.id] = { sp: Math.round(sp), deg: +(lm * 57.3).toFixed(1) };
+  }
   // ── 발과 땅 ──
   var tv = null;
   function feet(e, m, u, B, dt) {
@@ -236,7 +273,7 @@
     // 무릎: 휘두르기·돌진 중 무릎이 발보다 낮아지면 무릎 보호대가 바닥을 뚫지 않게 무릎 아래쪽(키의 6%)도 바닥 위에 둔다
     [B.LeftLeg, B.RightLeg].forEach(function (kb) { if (!kb) return; kb.getWorldPosition(tv); var kn = tv.y - H * .06; if (kn < sole) sole = kn; });
     // 상태: 빠르게 오래 움직이면 '순항'(조금 떠서 간다), 근접 전투·기술·정지면 '디딤'(두 발로 바닥을 밟는다)
-    var sp = Math.hypot(u.vx || 0, u.vy || 0), melee = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2 || u.castT > 0;
+    var sp = e.__spd != null ? e.__spd : Math.hypot(u.vx || 0, u.vy || 0), melee = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2 || u.castT > 0;   // u.vx 는 멈춰 있어도 값이 남아 실제 이동 속도(부스트 자세에서 잰 값)를 쓴다
     e.__cruT = (sp > 90 && !melee) ? Math.min(2, (e.__cruT || 0) + dt) : Math.max(0, (e.__cruT || 0) - dt * 3);
     var cruise = e.__cruT > .6;
     var tgt = cruise ? ground + H * .05 : ground + .3;
@@ -258,6 +295,7 @@
       if (!u || !m || !m.obj || u.cls !== 'arkframe') return;
       var B; try { B = motBones(m); } catch (er) { return; } if (!B) return;
       try { if (G && G.local && u === G.local.unit) holdLocal(e, m, u, B, dt); else holdOther(e, m, u, B); } catch (er) { ERR('hold ' + (er && er.stack || er)); }
+      try { lean(e, m, u, dt || 1 / 60); } catch (er) { ERR('lean ' + (er && er.stack || er)); }
       try { if (!window.__holdFeetOff) feet(e, m, u, B, dt || 1 / 60); } catch (er) { ERR('feet ' + (er && er.stack || er)); }
     };
     window.mdlAnimate = mdlAnimate;
