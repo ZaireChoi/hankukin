@@ -168,6 +168,24 @@
       var tgt = gripW.clone().addScaledVector(ax, GUNS[shown.userData.key] ? len * .25 : -len * .16);
       pointArm(B.LeftArm, B.LeftHand, tgt.sub(B.LeftArm.getWorldPosition(g0)), .85);
     }
+    /* v5.23 방패(건담 브레이커 참고): 모델이 몸 옆에 문짝처럼 따로 서 있던 것을 왼쪽 아래팔 바깥쪽에 고정한다(긴 쪽 = 팔 방향, 위끝은 팔꿈치 쪽).
+       맞거나 막을 때(0.5초)는 왼팔을 몸 앞으로 들어 방패로 버틴다. */
+    if (O.shield && B.LeftArm && B.LeftForeArm && B.LeftHand && !window.__shieldOff) {
+      var hpN = u.hp != null ? u.hp : 0; if (e.__hpP != null && hpN < e.__hpP - .5) e.__shB = .5; e.__hpP = hpN; if (e._block > 0) e.__shB = Math.max(e.__shB || 0, .3);
+      e.__shB = Math.max(0, (e.__shB || 0) - (dt || .016)); var bk2 = (e.__shK = (e.__shK || 0) + (((e.__shB > 0 && !melC) ? 1 : 0) - (e.__shK || 0)) * Math.min(1, (dt || .016) * (e.__shB > 0 ? 16 : 5)));
+      var ya3 = e.byaw || 0, fw3 = new T.Vector3(Math.cos(ya3), 0, Math.sin(ya3)), up3 = new T.Vector3(0, 1, 0);
+      e.root.updateMatrixWorld(true);
+      var hip3 = B.Hips ? B.Hips.getWorldPosition(new T.Vector3()) : e.root.position.clone(), sh3 = B.LeftArm.getWorldPosition(new T.Vector3()), side3 = sh3.clone().sub(hip3); side3.y = 0; side3.addScaledVector(fw3, -side3.dot(fw3)); if (side3.lengthSq() < 1e-6) side3.set(fw3.z, 0, -fw3.x); side3.normalize();
+      if (bk2 > .02) { pointArm(B.LeftArm, B.LeftForeArm, fw3.clone().multiplyScalar(.7).addScaledVector(side3, .25).addScaledVector(up3, -.55), bk2); e.root.updateMatrixWorld(true); pointArm(B.LeftForeArm, B.LeftHand, fw3.clone().multiplyScalar(.3).addScaledVector(side3, -.2).addScaledVector(up3, .9), bk2); e.root.updateMatrixWorld(true); }
+      var E3 = B.LeftForeArm.getWorldPosition(new T.Vector3()), W3 = B.LeftHand.getWorldPosition(new T.Vector3()), ax3 = W3.clone().sub(E3), fl3 = ax3.length() || 1; ax3.normalize();
+      var mid3 = E3.clone().addScaledVector(ax3, fl3 * .5), out3 = mid3.clone().sub(hip3); out3.addScaledVector(ax3, -out3.dot(ax3)); if (out3.lengthSq() < 1e-6) out3.copy(side3); out3.normalize();
+      if (bk2 > .5) { out3.lerp(fw3, Math.min(1, (bk2 - .5) * 2) * .7).addScaledVector(ax3, -out3.dot(ax3)).normalize(); }   // 버틸 때는 방패 앞면이 앞을 본다
+      var Y3 = ax3.clone().negate(), Z3 = out3.clone(), X3 = new T.Vector3().crossVectors(Y3, Z3).normalize(); Z3 = new T.Vector3().crossVectors(X3, Y3).normalize();
+      var sh = O.shield, bb3 = sh.userData.__bb || (sh.userData.__bb = (function () { var q0 = sh.quaternion.clone(); sh.quaternion.identity(); sh.updateMatrixWorld(true); var b = new T.Box3().setFromObject(sh); sh.quaternion.copy(q0); var s = b.getSize(new T.Vector3()); return { len: s.y, thick: Math.min(s.x, s.z) }; })());
+      sh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X3, Y3, Z3));
+      sh.position.copy(mid3).addScaledVector(Z3, bb3.thick * .5 + H * .045).addScaledVector(ax3, bb3.len * .12);
+      sh.visible = true;
+    }
     // 총구 위치(탄이 나가는 점)
     if (hd.gun && hd.gun.visible && ARMS[hd.gun.userData.key].muzzle) { e.root.updateMatrixWorld(true); e.muzzle = hd.gun.userData.body.localToWorld(V(ARMS[hd.gun.userData.key].muzzle)); }
     // 빔 세이버 손잡이: 손바닥 점에서 검지 쪽(A)으로 손잡이와 빔이 나간다
