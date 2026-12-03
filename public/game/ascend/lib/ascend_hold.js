@@ -302,6 +302,8 @@
     if (sp > 40) { var bk = Math.max(-LEAN.bank, Math.min(LEAN.bank, L.tr * .035 * Math.min(1, sp / 200))); var rx = -L.vz / sp, rz = L.vx / sp; tx += rx * bk; tz += rz * bk; }
     var tm = Math.hypot(tx, tz), lim = .26; if (tm > lim) { tx *= lim / tm; tz *= lim / tm; }
     tx *= amt; tz *= amt;
+    // v5.29 피격 충격: 체력이 깎이면 받은 피해만큼 몸 전체가 뒤로 밀렸다 출렁이며 돌아온다(팔은 그대로). 체력 5% ≈ 2도, 30% 이상 ≈ 14도
+    var hpN2 = u.hp != null ? u.hp : 0; if (L.hp != null && hpN2 < L.hp - .5 && !window.__hitRockOff) { var dF = (L.hp - hpN2) / Math.max(1, u.mhp || 1), peak = Math.min(.25, dF * .8 + .02), fy = e.byaw || 0, hx = -Math.cos(fy), hz = -Math.sin(fy); if (u.hitA != null) { hx = Math.cos(u.hitA); hz = Math.sin(u.hitA); } L.wx += hx * peak * 8.4; L.wz += hz * peak * 8.4; e.__hitRock = +(peak * 57.3).toFixed(1); } L.hp = hpN2;
     // 스프링(살짝 넘치고 돌아옴)
     L.wx += ((tx - L.lx) * LEAN.k - L.wx * LEAN.c) * dt; L.wz += ((tz - L.lz) * LEAN.k - L.wz * LEAN.c) * dt; L.lx += L.wx * dt; L.lz += L.wz * dt;
     var lm = Math.hypot(L.lx, L.lz); if (lm < .002) { window.__leanStat = window.__leanStat || {}; window.__leanStat[u.id] = { sp: Math.round(sp), deg: 0 }; return; } if (lm > .32) { L.lx *= .32 / lm; L.lz *= .32 / lm; lm = .32; }
