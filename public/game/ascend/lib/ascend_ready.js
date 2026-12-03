@@ -15,11 +15,16 @@
   };
   var hideCard = function () { if (!card) return; card.style.opacity = '0'; setTimeout(function () { if (card && card.style.opacity === '0') card.style.display = 'none'; }, 380); };
   var L = function (ko, en) { try { return (typeof LANG !== 'undefined' && LANG === 'en') ? en : ko; } catch (e) { return ko; } };
-  var finish = function () { S.done = true; if (S.held && G) G.paused = false; S.held = false; hideCard(); };
+  var finish = function () { S.done = true; S.st0 = 0; S.run = 0; if (S.held && G) G.paused = false; S.held = false; hideCard(); };
+  // 프레임 간격 감시: 50ms 아래가 연속 몇 번인지
+  var FR = { last: 0, calm: 0 }; var frTick = function (t) { if (FR.last) { var d = t - FR.last; FR.calm = d < 50 ? FR.calm + 1 : 0; } FR.last = t; requestAnimationFrame(frTick); }; requestAnimationFrame(frTick);
+  // 전투가 시작되는 바로 그 순간(첫 그리기 전) 카드를 덮는다
+  var early = function () { try { if (typeof newMatch !== 'function' || newMatch.__rdy) return false; var nm = newMatch; newMatch = function () { try { show(L('전장 진입', 'Entering the field'), .1); FR.calm = 0; } catch (e) { } return nm.apply(this, arguments); }; newMatch.__rdy = 1; return true; } catch (e) { return false; } };
+  if (!early()) { var en = 0, ei = setInterval(function () { if (early() || ++en > 100) clearInterval(ei); }, 200); }
   setInterval(function () {
     try {
-      if (typeof G === 'undefined' || !G || G.over || G.client) { if (S.held) finish(); if (!G) S.g = null; return; }
-      if (G !== S.g) { S.g = G; S.done = false; S.held = false; S.warm = false; S.t0 = performance.now(); }
+      if (typeof G === 'undefined' || !G || G.over || G.client) { if (S.held) finish(); else hideCard(); if (typeof G === 'undefined' || !G) S.g = null; return; }
+      if (G !== S.g) { S.g = G; S.done = false; S.held = false; S.warm = false; S.st0 = 0; S.run = 0; S.t0 = performance.now(); }
       if (S.done) return;
       var u = G.local && G.local.unit; if (!u) { if (performance.now() - S.t0 > 10000) finish(); return; }
       var R = window.R3, e = R && R.units && R.units.get(u.id);
@@ -30,7 +35,13 @@
       /* v5.15 (전투 초반 끊김): 폭발 효과 묶음을 미리 전투 장면에 넣은 뒤 그리기 준비를 한다. 첫 폭발 때 준비하느라 멈추지 않게. (장식 기다리기는 효과가 확인되지 않아 넣지 않음) */
       if (ready && !S.warm) { S.warm = true; if (S.held) show(L('셰이더 준비 중…', 'Preparing shaders…'), .85);
         try { var X = window.__xfx && window.__xfx.fx; if (X) { var ms = []; for (var kb in X.b) if (X.b[kb] && X.b[kb].mesh) ms.push(X.b[kb].mesh); (X.debris && X.debris.groups || []).forEach(function (g) { if (g && g.mesh) ms.push(g.mesh); }); ms.forEach(function (m) { if (m.parent !== R.scene) R.scene.add(m); }); X.scene = R.scene; } } catch (er) {}
-        try { R.r.compile(R.scene, R.cam); } catch (er) {} return; }
+        try { R.r.compile(R.scene, R.cam); } catch (er) {} S.st0 = performance.now(); return; }
+      /* v5.18 (전투 시작 0.1~0.5초에 0.15~1.2초 멈춤이 눈에 보였다): 모델이 이미 있어도 출격 카드를 덮은 채(시간 멈춤) 화면을 미리 그려 두고,
+         프레임이 연속 5번 50ms 아래로 가라앉으면(최소 0.35초, 최대 2.5초) 카드를 걷는다 */
+      if (ready && S.st0 && !(el > 12)) { var sd = (performance.now() - S.st0) / 1000; if (!S.held) { S.held = true; G.paused = true; } show(L('전장 진입', 'Entering the field'), Math.min(1, .9 + sd * .04));
+        if (!S.run && ((sd > .35 && FR.calm >= 5) || sd > 2.5)) { S.run = performance.now(); FR.calm = 0; if (G) G.paused = false; }   // 2단계: 카드는 덮은 채 시간을 흘려 적·탄의 첫 등장 끊김도 카드 뒤에서 지나가게 한다
+        if (S.run) { var rd = (performance.now() - S.run) / 1000; if (G) G.paused = false; if ((G && G.t > .8 && FR.calm >= 5) || rd > 1.6) { window.__rdySettle = { ms: Math.round(sd * 1000), calm: FR.calm, gt: G ? +G.t.toFixed(2) : null }; S.held = false; finish(); } }
+        return; }
       if (ready || el > 12) { finish(); return; }
       if (S.held) show(L('기체 불러오는 중…', 'Loading your frame…'), Math.min(.8, el / 8));
     } catch (er) { try { finish(); } catch (e2) {} }

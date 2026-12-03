@@ -197,11 +197,18 @@
       if (!sk) return; var pos = sk.geometry.attributes.position, v = new T.Vector3(), mn = 1e9, st = Math.max(1, (pos.count / 600) | 0);
       for (var j = 0; j < pos.count; j += st) { v.fromBufferAttribute(pos, j); (sk.applyBoneTransform || sk.boneTransform).call(sk, j, v); v.applyMatrix4(sk.matrixWorld); if (v.y < mn) mn = v.y; }
       e.__sole = Math.min(0, mn - fy); if (!(e.__sole > -40)) e.__sole = 0;
+      /* v5.18 (휘두를 때 발끝·정강이가 꺾이면 발뼈 기준 짐작이 틀려 최대 15만큼 잠겼다): 정강이·발·발가락 뼈에 붙은 실제 표면 점 약 160개를 골라 두고 매 프레임 직접 잰다 */
+      try { var si = sk.geometry.attributes.skinIndex, sw = sk.geometry.attributes.skinWeight, bs = sk.skeleton.bones, low = {}, cand = [];
+        for (var b = 0; b < bs.length; b++) if (/(Left|Right)(Leg|Foot|ToeBase|Toe_End|Toe)$/.test(bs[b].name.replace(/^mixamorig:?/, ''))) low[b] = 1;
+        for (var q = 0; q < pos.count; q++) { var bi = 0, bw = -1; for (var c = 0; c < 4; c++) { var w = sw.getComponent(q, c); if (w > bw) { bw = w; bi = si.getComponent(q, c); } } if (low[bi]) cand.push(q); }
+        var stp = Math.max(1, Math.floor(cand.length / 160)), pick = []; for (var r = 0; r < cand.length; r += stp) pick.push(cand[r]);
+        e.__lowV = pick.length >= 8 ? { sk: sk, idx: pick } : null; } catch (er) { e.__lowV = null; }
     }
     // 바닥 = 게임이 아는 실제 바닥 높이(발판·지형 포함). 기체 기준점은 ±4만큼 출렁이고 비행·도약 때는 높이 뜨므로 쓰지 않는다
     var ground = (typeof unitH === 'function') ? unitH(u) : e.root.position.y;
     if (!(ground > -1e4) || e.root.position.y > ground + 12) { e.__fS = 0; return; }   // 공중(비행 전환·도약·잠깐 뜨기): 고치지 않는다
     var sole = fy + e.__sole, H = (e.wg && e.wg.H) || 90;
+    if (e.__lowV) { var LV = e.__lowV, ps2 = LV.sk.geometry.attributes.position, vv = tv.clone(), mn2 = 1e9; for (var li = 0; li < LV.idx.length; li++) { vv.fromBufferAttribute(ps2, LV.idx[li]); (LV.sk.applyBoneTransform || LV.sk.boneTransform).call(LV.sk, LV.idx[li], vv); vv.applyMatrix4(LV.sk.matrixWorld); if (vv.y < mn2) mn2 = vv.y; } if (mn2 < 1e8) sole = mn2; }
     // 무릎: 휘두르기·돌진 중 무릎이 발보다 낮아지면 무릎 보호대가 바닥을 뚫지 않게 무릎 아래쪽(키의 6%)도 바닥 위에 둔다
     [B.LeftLeg, B.RightLeg].forEach(function (kb) { if (!kb) return; kb.getWorldPosition(tv); var kn = tv.y - H * .06; if (kn < sole) sole = kn; });
     // 상태: 빠르게 오래 움직이면 '순항'(조금 떠서 간다), 근접 전투·기술·정지면 '디딤'(두 발로 바닥을 밟는다)
