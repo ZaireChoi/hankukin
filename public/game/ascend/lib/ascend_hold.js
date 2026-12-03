@@ -186,6 +186,19 @@
       sh.position.copy(mid3).addScaledVector(Z3, bb3.thick * .5 + H * .045).addScaledVector(ax3, bb3.len * .12);
       sh.visible = true;
     }
+    /* v5.26 사격 반동·탄피(Mech Arena 참고): 쏘 때마다 무기가 총신 방향으로 뒤로 밀렸다 돌아오고 총구가 살짝 들린다.
+       실탄 무기(개틀링·권총)는 탄피가 옆으로 튀어 바닥에서 한 번 튕기고 사라진다. */
+    if (hd.gun && hd.gun.visible && !window.__recoilOff) {
+      var gk = hd.gun.userData.key, GA = ARMS[gk], rotG = hd.gun.userData.rot;
+      if (e.shotAt && e.shotAt !== e.__shot0) { e.__shot0 = e.shotAt; e.__rc = Math.min(1.4, (e.__rc || 0) + (gk === 'gatling' ? .45 : gk === 'rail' || gk === 'cannon' ? 1.3 : .9)); if (gk === 'gatling' || gk === 'pistol') try { casing(e, hd.gun, GA, u); } catch (er) { } }
+      var rc = e.__rc || 0;
+      if (rotG && GA && GA.tip) {
+        // 위치는 fit()이 매 프레임 다시 정하고, 회전은 원래 값에서 매번 다시 시작해 쌓이지 않게 한다
+        if (!rotG.userData.q0) rotG.userData.q0 = rotG.quaternion.clone(); rotG.quaternion.copy(rotG.userData.q0);
+        if (rc > .002) { var tipL = V(GA.tip).applyQuaternion(rotG.quaternion).normalize(), Lw = hd.gun.userData.len; rotG.position.addScaledVector(tipL, -Lw * .12 * Math.min(1, rc)); rotG.rotateZ(.06 * Math.min(1, rc) * (GA.tip[0] < 0 ? -1 : 1)); }
+      }
+      e.__rc = Math.max(0, rc - (dt || .016) * 7);
+    }
     // 총구 위치(탄이 나가는 점)
     if (hd.gun && hd.gun.visible && ARMS[hd.gun.userData.key].muzzle) { e.root.updateMatrixWorld(true); e.muzzle = hd.gun.userData.body.localToWorld(V(ARMS[hd.gun.userData.key].muzzle)); }
     // 빔 세이버 손잡이: 손바닥 점에서 검지 쪽(A)으로 손잡이와 빔이 나간다
@@ -208,6 +221,28 @@
         var sg = gp.sgun; if (sg && sg.visible) { var gl = sg.userData.len || H * .26; setAlong(sg, P, Fw, Bw.clone().negate(), gl * .2); if (e._gunK > .7) e.muzzle = P.clone().addScaledVector(Fw, gl * .7); }
       }
     }
+  }
+  // ── 탄피(놀달 원통, 40개 돌려 쓰기) ──
+  var CAS = { pool: [], i: 0, mat: null, geo: null };
+  function casing(e, w, A, u) {
+    var T = window.THREE, sc = R3 && R3.scene; if (!sc) return;
+    if (!CAS.geo) { CAS.geo = new T.CylinderGeometry(1, 1, 3.2, 8); CAS.mat = new T.MeshStandardMaterial({ color: 0xd9a441, metalness: .9, roughness: .3, emissive: 0x3a2400 }); }
+    var H = (e.wg && e.wg.H) || 90, L = w.userData.len || H * .6, s = H * .03;   // 탄피는 눈에 띄게 게임식으로 크게(키의 약 3%)
+    var c = CAS.pool[CAS.i]; if (!c) { c = new T.Mesh(CAS.geo, CAS.mat); c.userData.keep = 1; c.castShadow = false; CAS.pool[CAS.i] = c; } CAS.i = (CAS.i + 1) % 40;
+    if (c.parent !== sc) sc.add(c);
+    e.root.updateMatrixWorld(true);
+    var body = w.userData.body, g = body.localToWorld(V(A.grip)), tp = body.localToWorld(V([A.grip[0] + A.tip[0] * .2, A.grip[1] + A.tip[1] * .2, A.grip[2] + A.tip[2] * .2])), ax = tp.clone().sub(g).normalize();
+    var side = new T.Vector3().crossVectors(ax, new T.Vector3(0, 1, 0)); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize();
+    c.position.copy(g).addScaledVector(ax, L * .12).addScaledVector(new T.Vector3(0, 1, 0), L * .05);
+    c.scale.setScalar(s); c.visible = true; c.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    var sp = 260 + Math.random() * 120;
+    c.userData.v = side.multiplyScalar(sp).add(new T.Vector3(0, 220 + Math.random() * 120, 0)).addScaledVector(ax, -60 * Math.random());
+    c.userData.w = new T.Vector3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15); c.userData.t = 0; c.userData.gy = (typeof unitH === 'function') ? unitH(u) : 0; c.userData.b = 0; c.userData.s0 = s;
+    if (!CAS.ticking) { CAS.ticking = 1; var last = performance.now(); var tick = function () { var now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; var any = false;
+      for (var i = 0; i < CAS.pool.length; i++) { var k = CAS.pool[i]; if (!k || !k.visible) continue; any = true; var d = k.userData; d.t += dt; d.v.y -= 1100 * dt; k.position.addScaledVector(d.v, dt); k.rotation.x += d.w.x * dt; k.rotation.y += d.w.y * dt; k.rotation.z += d.w.z * dt;
+        if (k.position.y < d.gy + d.s0 * 1.2) { k.position.y = d.gy + d.s0 * 1.2; if (d.b < 2 && d.v.y < -60) { d.v.y *= -.32; d.v.x *= .5; d.v.z *= .5; d.w.multiplyScalar(.5); d.b++; } else { d.v.set(0, 0, 0); d.w.multiplyScalar(.9); } }
+        if (d.t > 1.1) { var f = Math.max(0, 1 - (d.t - 1.1) / .4); k.scale.setScalar(d.s0 * f); if (f <= 0) k.visible = false; } }
+      if (any) requestAnimationFrame(tick); else CAS.ticking = 0; }; requestAnimationFrame(tick); }
   }
   // ── 다른 기체: 손목에서 손가락 쪽으로 꽂혀 있던 빔 칼을 손바닥에 쥐고 검지 쪽으로 뻗게 한다 ──
   function holdOther(e, m, u, B) {
