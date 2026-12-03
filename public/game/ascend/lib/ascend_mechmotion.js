@@ -188,7 +188,8 @@
   var hooked = false, lastFno = -1;
   var hook = function () {
     if (hooked || typeof R3 === 'undefined' || !R3 || typeof R3.syncUnits !== 'function') return;
-    if (!window.__hkPosture2 && (performance.now() - T0) < 15000) return;   // 자세 층(ascend_posture.js)이 먼저 감싸기를 기다린다 hooked = true; window.__hkMechMotion = 1;
+    if (!window.__hkPosture2 && (performance.now() - T0) < 15000) return;   // 자세 층(ascend_posture.js)이 먼저 감싸기를 기다린다
+    hooked = true; window.__hkMechMotion = 1;   /* v5.21: 이 줄이 위 주석 안에 들어가 있어 0.7초마다 syncUnits를 한 겹씩 더 감쌌다(10분이면 약 850겹). 한 번만 감싼다 */
     var su = R3.syncUnits;
     R3.syncUnits = function (dt) { var r = su.apply(this, arguments); try { run(typeof dt === 'number' ? dt : 1 / 60); } catch (er) { M.err = String(er).slice(0, 200); } return r; };
   };

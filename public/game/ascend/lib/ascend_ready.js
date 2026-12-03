@@ -35,7 +35,11 @@
       /* v5.15 (전투 초반 끊김): 폭발 효과 묶음을 미리 전투 장면에 넣은 뒤 그리기 준비를 한다. 첫 폭발 때 준비하느라 멈추지 않게. (장식 기다리기는 효과가 확인되지 않아 넣지 않음) */
       if (ready && !S.warm) { S.warm = true; if (S.held) show(L('셰이더 준비 중…', 'Preparing shaders…'), .85);
         try { var X = window.__xfx && window.__xfx.fx; if (X) { var ms = []; for (var kb in X.b) if (X.b[kb] && X.b[kb].mesh) ms.push(X.b[kb].mesh); (X.debris && X.debris.groups || []).forEach(function (g) { if (g && g.mesh) ms.push(g.mesh); }); ms.forEach(function (m) { if (m.parent !== R.scene) R.scene.add(m); }); X.scene = R.scene; } } catch (er) {}
-        try { R.r.compile(R.scene, R.cam); } catch (er) {} S.st0 = performance.now(); return; }
+        /* v5.21 (전투 중 효과가 처음 나올 때 0.2~0.5초 멈춤): 그리기 준비(compile)는 보이는 물체만 하므로, 숨어 있는 효과 묶음도 잠깐 켜서 같이 준비한 뒤 되돌린다 */
+        var hid = []; if (!window.__warmAllOff) try { R.scene.traverse(function (o) { if (!o.visible) { hid.push(o); o.visible = true; } }); } catch (er) {}
+        try { R.r.compile(R.scene, R.cam); } catch (er) {}
+        for (var hi = 0; hi < hid.length; hi++) hid[hi].visible = false; window.__rdyWarmN = hid.length;
+        S.st0 = performance.now(); return; }
       /* v5.18 (전투 시작 0.1~0.5초에 0.15~1.2초 멈춤이 눈에 보였다): 모델이 이미 있어도 출격 카드를 덮은 채(시간 멈춤) 화면을 미리 그려 두고,
          프레임이 연속 5번 50ms 아래로 가라앉으면(최소 0.35초, 최대 2.5초) 카드를 걷는다 */
       if (ready && S.st0 && !(el > 12)) { var sd = (performance.now() - S.st0) / 1000; if (!S.held) { S.held = true; G.paused = true; } show(L('전장 진입', 'Entering the field'), Math.min(1, .9 + sd * .04));

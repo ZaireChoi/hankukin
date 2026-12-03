@@ -262,6 +262,22 @@
     };
     window.mdlAnimate = mdlAnimate;
     window.__hold = { ARMS: ARMS, handFrame: handFrame, norm: norm };
+    /* v5.21: 기계 무게감 동작 층(ascend_mechmotion.js)은 모든 기체를 그린 뒤 발을 디딜 때마다 허리를 내린다. 그 뒤에 발바닥이 바닥 아래로 가지 않게
+       syncUnits 맨 바깥에서 한 번 더 막는다(부드럽게 하기는 빼고 '바닥 아래 금지'만). 그 층이 먼저 감싼 뒤(또는 20초 뒤) 한 번만 감싼다. */
+    var t0p = performance.now(), postT = setInterval(function () {
+      try {
+        if (window.__holdPostHk) { clearInterval(postT); return; }
+        if (typeof R3 === 'undefined' || !R3 || typeof R3.syncUnits !== 'function') return;
+        if (!window.__hkMechMotion && performance.now() - t0p < 20000) return;
+        window.__holdPostHk = 1; clearInterval(postT);
+        var su = R3.syncUnits;
+        R3.syncUnits = function () {
+          var r = su.apply(this, arguments);
+          try { if (!window.__holdFeetOff && G && G.units) for (var i = 0; i < G.units.length; i++) { var u = G.units[i]; if (!u || u.cls !== 'arkframe' || u.dead) continue; var e = R3.units.get(u.id); if (!e || !e.mdl || !e.mdl.obj || !e.root || e.root.parent !== R3.scene) continue; var B = motBones(e.mdl); if (B) feet(e, e.mdl, u, B, 0); } } catch (er) { ERR('post ' + (er && er.message || er)); }
+          return r;
+        };
+      } catch (er) { ERR('posthk ' + er); }
+    }, 500);
     return true;
   }
   if (!install()) { var n = 0, iv = setInterval(function () { if (install() || ++n > 120) clearInterval(iv); }, 250); }
