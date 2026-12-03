@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>앱정리 개인정보처리방침 | HANKUKIN</title>
+<meta name="description" content="앱정리 안드로이드 앱의 개인정보처리방침">
+<link rel="canonical" href="https://www.hankuk-in.com/game/appjeongri/privacy/">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1020;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--text:#eef2fb;--sub:#aab6cf}
+html,body{background:var(--bg);color:var(--text);font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.7}
+a{color:#8fb0ff}
+.wrap{max-width:760px;margin:0 auto;padding:20px 20px 64px}
+.top{font-size:15px;color:var(--sub)}
+.top a{color:inherit;text-decoration:none}
+h1{font-size:30px;margin:24px 0 6px}
+.lead{color:var(--sub);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin-top:16px}
+h2{font-size:20px;margin-bottom:8px}
+ul{padding-left:20px}
+li{margin:6px 0;font-size:16px}
+p{font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:600}
+footer{margin-top:28px;font-size:14px;color:var(--sub);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><a href="/game/appjeongri/">← 앱정리</a></div>
+ <h1>앱정리 개인정보처리방침</h1>
+ <p class="lead">시행일: 2026년 12월 4일 · 적용 대상: 안드로이드 앱 「앱정리」(app.appjeongri, com.hankukin.appjeongri)</p>
+
+ <div class="card">
+  <h2>한눈에 보기</h2>
+  <ul>
+   <li>앱정리는 <b>회원 가입이 없고</b>, 이름·전화번호·연락처·사진·일정·설치된 앱 목록을 <b>우리 서버로 보내지 않습니다.</b></li>
+   <li>인터넷은 <b>날씨를 받아 올 때만</b> 씁니다. 이때 보내는 것은 <b>대략적인 좌표(소수 둘째 자리, 약 1km 단위)</b> 하나뿐이며, 저장하지 않습니다.</li>
+   <li>광고가 없고, 광고·분석 도구를 넣지 않았습니다.</li>
+  </ul>
+ </div>
+
+ <div class="card">
+  <h2>휴대폰 안에서만 쓰는 정보</h2>
+  <table>
+   <tr><th>정보</th><th>쓰는 곳</th><th>밖으로 보내나</th></tr>
+   <tr><td>설치된 앱 목록</td><td>앱을 종류별로 나누고, 보이스피싱(사기) 앱을 찾는 데</td><td>보내지 않음</td></tr>
+   <tr><td>앱을 연 횟수·시각</td><td>'자주 쓰는 앱'과 '최근 쓴 앱'을 고르는 데</td><td>보내지 않음</td></tr>
+   <tr><td>앱 사용 시간(허락한 경우만)</td><td>한 달 동안 많이 쓴 앱을 정확히 고르는 데(안드로이드 '사용 정보 접근')</td><td>보내지 않음</td></tr>
+   <tr><td>일정(허락한 경우만)</td><td>날짜 아래 '오늘 다음 일정' 한 줄</td><td>보내지 않음</td></tr>
+   <tr><td>가족 연락처(직접 고른 경우만)</td><td>가족 단축 전화·긴급 버튼</td><td>보내지 않음</td></tr>
+  </table>
+  <p style="margin-top:10px">이 정보들은 휴대폰 안의 앱 저장 공간에만 있고, 앱을 지우면 함께 지워집니다.</p>
+ </div>
+
+ <div class="card">
+  <h2>날씨(인터넷 사용)</h2>
+  <ul>
+   <li>홈 화면의 날씨를 보여 주려고 <code>https://www.hankuk-in.com/api/weather</code> 에 좌표를 보내고, 이 서버는 노르웨이 기상청(<a href="https://api.met.no/" rel="noopener">MET Norway</a>)의 예보를 받아 전달합니다.</li>
+   <li>위치는 <b>대략적인 위치(ACCESS_COARSE_LOCATION)</b>만 쓰며, 날씨 칸에서 '내 위치로'를 눌러 허락했을 때만 씁니다. 허락하지 않으면 사용자가 고른 지역(처음에는 서울)의 좌표를 씁니다.</li>
+   <li>좌표는 보내기 전에 소수 둘째 자리로 줄입니다. 서버는 같은 동네 예보를 30분 동안 보관해 나눠 쓸 뿐, 누가 요청했는지 기록하지 않습니다.</li>
+   <li>날씨 정보 출처: MET Norway (CC BY 4.0).</li>
+  </ul>
+ </div>
+
+ <div class="card">
+  <h2>앱이 요청하는 권한</h2>
+  <table>
+   <tr><th>권한</th><th>이유</th></tr>
+   <tr><td>모든 앱 목록 보기</td><td>홈 화면에 모든 앱을 보여 주고, 스토어 밖에서 깔린 위험한 앱을 찾기 위해</td></tr>
+   <tr><td>인터넷</td><td>날씨 받아 오기</td></tr>
+   <tr><td>대략적인 위치</td><td>내 동네 날씨(허락한 경우만)</td></tr>
+   <tr><td>일정 읽기</td><td>오늘 다음 일정 보이기(허락한 경우만)</td></tr>
+   <tr><td>전화 걸기</td><td>가족 단축 전화·긴급 버튼(쓸 때만 묻습니다)</td></tr>
+   <tr><td>앱 삭제 요청</td><td>경고 화면의 '지우기'(실제 삭제는 사용자가 확인)</td></tr>
+   <tr><td>사용 정보 접근</td><td>한 달 동안 많이 쓴 앱 고르기(설정에서 켠 경우만)</td></tr>
+  </table>
+ </div>
+
+ <div class="card">
+  <h2>분류 목록 보내기</h2>
+  <p>설정의 '분류 목록 보내기'를 누르면 앱 이름과 분류가 적힌 글이 만들어지고, <b>사용자가 고른 메일·메신저 앱</b>으로만 보낼 수 있습니다. 앱이 저절로 보내지 않습니다.</p>
+ </div>
+
+ <div class="card">
+  <h2>아동</h2>
+  <p>앱정리는 나이를 묻지 않으며, 아동의 정보를 따로 모으지 않습니다.</p>
+ </div>
+
+ <div class="card">
+  <h2>문의</h2>
+  <p>개인정보 관련 문의: <a href="mailto:suyol1974@gmail.com">suyol1974@gmail.com</a> (HANKUKIN, 최수열)</p>
+  <p style="margin-top:6px">이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>
+ </div>
+
+ <footer>© 2026 HANKUKIN · 앱정리</footer>
+</div>
+</body>
+</html>
