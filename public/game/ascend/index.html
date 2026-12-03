@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.26</div>
+   <div class="ver"><i></i>ASCEND · v5.27</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -6780,7 +6780,15 @@ function slashFx(u,S,dir,fin){try{const T3=window.THREE;if(!R3||!R3.scene||!T3)r
 // melee uses the frame's style (rate, multipliers, reach, arc)
 {const _msw=meleeSwing;meleeSwing=function(u,tg){const S=styleOf(u);const i=(G.t-(u.melLast||0)>1.3)?0:(u.melI||0);/* v5.24: slower heavy swings (up to 0.85 s) keep their combo */const n=S.mult.length;const fin=i===n-1;
  const save={r:MEL.range,a:MEL.arc,rt:MEL.rate,m:MEL.mult};MEL.range=S.range;MEL.arc=S.arc;MEL.rate=S.rate;const mm=(u.melMul||1);MEL.mult=[S.mult[i]*mm,S.mult[i]*mm,S.mult[i]*mm];u.melI=fin?2:(i===0?0:1);
- try{_msw(u,tg);}finally{MEL.range=save.r;MEL.arc=save.a;MEL.rate=save.rt;MEL.mult=save.m;}u.melI=(i+1)%n;u.melSw={t:0,T:S.rate*.8,i,fin};slashFx(u,S,i%2,fin);if(S.heavy&&fin){G.hstop=Math.max(G.hstop||0,.12);cam.shake=Math.max(cam.shake||0,10);}};}
+ MEL.range=save.r;MEL.arc=save.a;MEL.rate=save.rt;MEL.mult=save.m;
+ /* v5.27 (건담 브레이커·아머드 코어 참고, 사용자: 동작이 너무 빨라 느낌이 없다): 누르는 순간엔 휘두르는 동작(준비)만 시작하고, 칼이 실제로 도달하는 순간에 피해·넉백·불꽃·소리·칼 궤적이 나간다.
+    준비 시간: 가벼운 0.16초, 보통 0.22초, 무거운 0.30초. 다음 공격까지 간격(S.rate)은 그대로라 초당 피해는 같다. */
+ const W=window.__meleeWindOff?0:(S.heavy?.3:(S.rate<=.36?.16:.22));
+ const strike=()=>{try{if(!G||G.over||u.dead)return;const sv={r:MEL.range,a:MEL.arc,rt:MEL.rate,m:MEL.mult};MEL.range=S.range;MEL.arc=S.arc;MEL.rate=S.rate;MEL.mult=[S.mult[i]*mm,S.mult[i]*mm,S.mult[i]*mm];u.melI=fin?2:(i===0?0:1);
+  try{_msw(u,tg);}finally{MEL.range=sv.r;MEL.arc=sv.a;MEL.rate=sv.rt;MEL.mult=sv.m;}u.melI=(i+1)%n;u.melT=Math.max(0,S.rate-W);u.melSw={t:0,T:S.rate*.8,i,fin};slashFx(u,S,i%2,fin);if(S.heavy&&fin){G.hstop=Math.max(G.hstop||0,.12);cam.shake=Math.max(cam.shake||0,10);}}catch(er){window.__meleeErr=String(er).slice(0,160);}};
+ if(W<=0){strike();return;}
+ u.melT=S.rate;u.melLast=G.t;u.melI=(i+1)%n;u.slashT=Math.max(u.slashT||0,.3);u.melWind=W;/* 준비 동작 시작(무술 동작 클립은 slashT가 오르면 재생) */
+ if(typeof kLater==='function')kLater(W,()=>{u.melI=i;strike();});else setTimeout(()=>{u.melI=i;strike();},W*1000);};}
 // weapon model by style (replaces the plain saber)
 {const _sbB=saberBuild;saberBuild=function(T3,H,col){const u=window.__sbU;const S=u?styleOf(u):MSTYLE.saber;const k=u&&kitOf(u);const c2=(u&&iffOf(u)==='me'&&P.cust&&P.cust.saber)?col:(k&&k.col)||S.col||col;const g=_sbB(T3,H*S.len,iffOf(u||{})==='foe'?0xff3b47:c2);const ud=g.userData;ud.glow.scale.x=ud.glow.scale.z=S.wid;ud.halo.scale.x=ud.halo.scale.z=S.wid;
  const emM=new T3.MeshBasicMaterial({color:iffOf(u||{})==='foe'?0xff3b47:c2,transparent:true,opacity:.85,blending:T3.AdditiveBlending,depthWrite:false});const tipY=ud.base+ud.len;
@@ -8335,7 +8343,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v526';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v527';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
