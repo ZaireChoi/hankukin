@@ -144,7 +144,7 @@
     /* v5.20 (사용자: 무기 들기·쥐기·쓰는 동작을 다른 게임과 비교해 품질을 올려라): 건담 브레이커·아머드 코어처럼 대기·이동 중에는
        무기를 '낮은 경계 자세'로 든다 - 총구는 앞쪽 약간 아래, 한손 칼은 칼끝이 앞쪽 아래·몸 바깥쪽, 두손 칼·장병기는 몸 앞을 가로질러 왼쪽 아래.
        쏠 때·휘두를 때는 원래 동작(조준·무술 동작)에 맡기고, 들어갈 때·나올 때는 부드럽게 섞는다. 손목만 돌린다(어깨·팔꿈치 그대로). */
-    var nowC = performance.now() / 1000, shootC = (nowC - (e.shotAt || 0) < .8) || u._wantFire || u.palmT > 0, melC = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2;
+    var nowC = performance.now() / 1000, shootC = !(u.oh > 0) && ((nowC - (e.shotAt || 0) < .8) || u._wantFire || u.palmT > 0), melC = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2;
     e.__carK = (e.__carK || 0) + (((!shootC && !melC && !window.__carryOff) ? 1 : 0) - (e.__carK || 0)) * Math.min(1, (dt || .016) * (melC || shootC ? 14 : 5));
     if (shown && e.__carK > .02 && typeof rotW === 'function') {
       e.root.updateMatrixWorld(true);
@@ -152,7 +152,8 @@
       var cur = tW.sub(gW).normalize(), ya = e.byaw || 0, fwC = new T.Vector3(Math.cos(ya), 0, Math.sin(ya)), dn = new T.Vector3(0, -1, 0);
       var hipP = B.Hips ? B.Hips.getWorldPosition(new T.Vector3()) : e.root.position.clone(), out = B.RightHand.getWorldPosition(new T.Vector3()).sub(hipP); out.y = 0; out.addScaledVector(fwC, -out.dot(fwC)); if (out.lengthSq() < 1e-6) out.set(-fwC.z, 0, fwC.x); out.normalize();
       var isGun = !!GUNS[shown.userData.key] || shown.userData.key === 'rail';
-      var des = isGun ? fwC.clone().multiplyScalar(.9).addScaledVector(dn, .42)
+      var hot = u.oh > 0;   // v5.28 과열(Mech Arena의 재장전 빈틈): 총을 더 깊이 내려 든다
+      var des = isGun ? (hot ? fwC.clone().multiplyScalar(.45).addScaledVector(dn, .9) : fwC.clone().multiplyScalar(.9).addScaledVector(dn, .42))
         : ((L0.off === 'grip' || L0.kind === 'gun2') ? fwC.clone().multiplyScalar(.55).addScaledVector(dn, .72).addScaledVector(out, -.42)
           : fwC.clone().multiplyScalar(.78).addScaledVector(dn, .62).addScaledVector(out, .22));
       des.normalize();
@@ -199,6 +200,8 @@
       }
       e.__rc = Math.max(0, rc - (dt || .016) * 7);
     }
+    // v5.28 과열 중: 총과 어깨에서 증기가 뿜어져 위로 흩어진다
+    if (u.oh > 0 && !window.__steamOff) { e.__stT = (e.__stT || 0) - (dt || .016); if (e.__stT <= 0) { e.__stT = .07; try { e.root.updateMatrixWorld(true); var sp0 = []; if (hd.gun && hd.gun.visible) { var GA2 = ARMS[hd.gun.userData.key]; sp0.push(hd.gun.userData.body.localToWorld(V(GA2.grip))); } if (B.LeftShoulder) sp0.push(B.LeftShoulder.getWorldPosition(new T.Vector3())); if (B.RightShoulder) sp0.push(B.RightShoulder.getWorldPosition(new T.Vector3())); var pk = sp0[(Math.random() * sp0.length) | 0]; if (pk) steam(pk, H, u); } catch (er) { } } }
     // 총구 위치(탄이 나가는 점)
     if (hd.gun && hd.gun.visible && ARMS[hd.gun.userData.key].muzzle) { e.root.updateMatrixWorld(true); e.muzzle = hd.gun.userData.body.localToWorld(V(ARMS[hd.gun.userData.key].muzzle)); }
     // 빔 세이버 손잡이: 손바닥 점에서 검지 쪽(A)으로 손잡이와 빔이 나간다
@@ -243,6 +246,19 @@
         if (k.position.y < d.gy + d.s0 * 1.2) { k.position.y = d.gy + d.s0 * 1.2; if (d.b < 2 && d.v.y < -60) { d.v.y *= -.32; d.v.x *= .5; d.v.z *= .5; d.w.multiplyScalar(.5); d.b++; } else { d.v.set(0, 0, 0); d.w.multiplyScalar(.9); } }
         if (d.t > 1.1) { var f = Math.max(0, 1 - (d.t - 1.1) / .4); k.scale.setScalar(d.s0 * f); if (f <= 0) k.visible = false; } }
       if (any) requestAnimationFrame(tick); else CAS.ticking = 0; }; requestAnimationFrame(tick); }
+  }
+  // ── 증기(부드러운 흰 연기, 30개 돌려 쓰기) ──
+  var STM = { pool: [], i: 0, tex: null };
+  function steam(p, H, u) {
+    var T = window.THREE, sc = R3 && R3.scene; if (!sc) return;
+    if (!STM.tex) { var cv = document.createElement('canvas'); cv.width = cv.height = 64; var g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.5, 'rgba(230,236,245,.35)'); gr.addColorStop(1, 'rgba(220,230,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); STM.tex = new T.CanvasTexture(cv); }
+    var s = STM.pool[STM.i]; if (!s) { s = new T.Sprite(new T.SpriteMaterial({ map: STM.tex, transparent: true, depthWrite: false, opacity: .8 })); s.userData.keep = 1; STM.pool[STM.i] = s; } STM.i = (STM.i + 1) % 30;
+    if (s.parent !== sc) sc.add(s);
+    s.position.copy(p); s.visible = true; s.userData = { keep: 1, t: 0, v: new T.Vector3((Math.random() - .5) * 60, 90 + Math.random() * 60, (Math.random() - .5) * 60), s0: H * .13 };
+    s.scale.setScalar(H * .13); s.material.opacity = .9;
+    if (!STM.ticking) { STM.ticking = 1; var last = performance.now(); var tick = function () { var now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; var any = false;
+      for (var i = 0; i < STM.pool.length; i++) { var k = STM.pool[i]; if (!k || !k.visible) continue; any = true; var d = k.userData; d.t += dt; k.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 1.5); var f = d.t / .9; k.scale.setScalar(d.s0 * (1 + f * 2.2)); k.material.opacity = .9 * Math.max(0, 1 - f * f); if (f >= 1) k.visible = false; }
+      if (any) requestAnimationFrame(tick); else STM.ticking = 0; }; requestAnimationFrame(tick); }
   }
   // ── 다른 기체: 손목에서 손가락 쪽으로 꽂혀 있던 빔 칼을 손바닥에 쥐고 검지 쪽으로 뻗게 한다 ──
   function holdOther(e, m, u, B) {
