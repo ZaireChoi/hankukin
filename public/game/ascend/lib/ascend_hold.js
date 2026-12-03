@@ -114,7 +114,7 @@
   };
 
   // ── 내 기체(gripTick 무기들을 손 뼈 무기로 바꾼다) ──
-  function holdLocal(e, m, u, B) {
+  function holdLocal(e, m, u, B, dt) {
     var T = window.THREE, O = e.eq && e.eq.o, gp = e.grip; if (!O || !gp) return;
     var L0 = e.eq.pl.L0 || (typeof loadoutOf2 === 'function' ? loadoutOf2(u) : {}) || {};
     var H = (e.wg && e.wg.H) || 90;
@@ -141,6 +141,23 @@
       fit(w, hand); w.visible = vis; old.visible = false;
       if (vis && !shown && n !== 'off') shown = w;
     }
+    /* v5.20 (사용자: 무기 들기·쥐기·쓰는 동작을 다른 게임과 비교해 품질을 올려라): 건담 브레이커·아머드 코어처럼 대기·이동 중에는
+       무기를 '낮은 경계 자세'로 든다 - 총구는 앞쪽 약간 아래, 한손 칼은 칼끝이 앞쪽 아래·몸 바깥쪽, 두손 칼·장병기는 몸 앞을 가로질러 왼쪽 아래.
+       쏠 때·휘두를 때는 원래 동작(조준·무술 동작)에 맡기고, 들어갈 때·나올 때는 부드럽게 섞는다. 손목만 돌린다(어깨·팔꿈치 그대로). */
+    var nowC = performance.now() / 1000, shootC = (nowC - (e.shotAt || 0) < .8) || u._wantFire || u.palmT > 0, melC = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2;
+    e.__carK = (e.__carK || 0) + (((!shootC && !melC && !window.__carryOff) ? 1 : 0) - (e.__carK || 0)) * Math.min(1, (dt || .016) * (melC || shootC ? 14 : 5));
+    if (shown && e.__carK > .02 && typeof rotW === 'function') {
+      e.root.updateMatrixWorld(true);
+      var CA = ARMS[shown.userData.key], cb = shown.userData.body, gW = cb.localToWorld(V(CA.grip)), tW = cb.localToWorld(V([CA.grip[0] + CA.tip[0] * .2, CA.grip[1] + CA.tip[1] * .2, CA.grip[2] + CA.tip[2] * .2]));
+      var cur = tW.sub(gW).normalize(), ya = e.byaw || 0, fwC = new T.Vector3(Math.cos(ya), 0, Math.sin(ya)), dn = new T.Vector3(0, -1, 0);
+      var hipP = B.Hips ? B.Hips.getWorldPosition(new T.Vector3()) : e.root.position.clone(), out = B.RightHand.getWorldPosition(new T.Vector3()).sub(hipP); out.y = 0; out.addScaledVector(fwC, -out.dot(fwC)); if (out.lengthSq() < 1e-6) out.set(-fwC.z, 0, fwC.x); out.normalize();
+      var isGun = !!GUNS[shown.userData.key] || shown.userData.key === 'rail';
+      var des = isGun ? fwC.clone().multiplyScalar(.9).addScaledVector(dn, .42)
+        : ((L0.off === 'grip' || L0.kind === 'gun2') ? fwC.clone().multiplyScalar(.55).addScaledVector(dn, .72).addScaledVector(out, -.42)
+          : fwC.clone().multiplyScalar(.78).addScaledVector(dn, .62).addScaledVector(out, .22));
+      des.normalize();
+      var qC = new T.Quaternion().setFromUnitVectors(cur, des); rotW(B.RightHand, new T.Quaternion().slerp(qC, Math.min(1, e.__carK)));
+    }
     // 두 손 무기: 왼손이 자루·총몸을 잡는다
     var twoHand = L0.off === 'grip' || L0.kind === 'gun2';
     if (shown && twoHand && B.LeftArm && B.LeftHand) {
@@ -157,6 +174,13 @@
     if (L0.main === 'beamsaber' && B.RightHand) {
       var fr = handFrame(B.RightHand, B); if (fr) {
         e.root.updateMatrixWorld(true);
+        // 빔 세이버도 대기·이동 중에는 빔이 앞쪽 아래를 향하는 낮은 경계 자세
+        if (e.__carK > .02 && typeof rotW === 'function' && !(e._gunK > .3)) {
+          var hq0 = B.RightHand.getWorldQuaternion(new T.Quaternion()), A0 = fr.A.clone().applyQuaternion(hq0).normalize(), ya2 = e.byaw || 0, fw2 = new T.Vector3(Math.cos(ya2), 0, Math.sin(ya2));
+          var hp2 = B.Hips ? B.Hips.getWorldPosition(new T.Vector3()) : e.root.position.clone(), o2 = B.RightHand.getWorldPosition(new T.Vector3()).sub(hp2); o2.y = 0; o2.addScaledVector(fw2, -o2.dot(fw2)); if (o2.lengthSq() < 1e-6) o2.set(-fw2.z, 0, fw2.x); o2.normalize();
+          var d2 = fw2.clone().multiplyScalar(.78).addScaledVector(new T.Vector3(0, -1, 0), .62).addScaledVector(o2, .22).normalize();
+          rotW(B.RightHand, new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(A0, d2), Math.min(1, e.__carK))); e.root.updateMatrixWorld(true);
+        }
         var hq = B.RightHand.getWorldQuaternion(new T.Quaternion()), hs = new T.Vector3(); B.RightHand.getWorldScale(hs);
         var Lm = fr.len * Math.abs(hs.x || 1), Aw = fr.A.clone().applyQuaternion(hq).normalize(), Fw = fr.F.clone().applyQuaternion(hq).normalize(), Bw = fr.B.clone().applyQuaternion(hq).normalize();
         var P = B.RightHand.getWorldPosition(new T.Vector3()).addScaledVector(Bw, -.22 * Lm).addScaledVector(Fw, .6 * Lm);
@@ -233,7 +257,7 @@
       ma(e, m, u, dt, now);
       if (!u || !m || !m.obj || u.cls !== 'arkframe') return;
       var B; try { B = motBones(m); } catch (er) { return; } if (!B) return;
-      try { if (G && G.local && u === G.local.unit) holdLocal(e, m, u, B); else holdOther(e, m, u, B); } catch (er) { ERR('hold ' + (er && er.stack || er)); }
+      try { if (G && G.local && u === G.local.unit) holdLocal(e, m, u, B, dt); else holdOther(e, m, u, B); } catch (er) { ERR('hold ' + (er && er.stack || er)); }
       try { if (!window.__holdFeetOff) feet(e, m, u, B, dt || 1 / 60); } catch (er) { ERR('feet ' + (er && er.stack || er)); }
     };
     window.mdlAnimate = mdlAnimate;
