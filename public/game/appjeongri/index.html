@@ -3,52 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>앱정리 - 휴대폰 화면 깔끔하게 정리 | HANKUKIN</title>
-<meta name="description" content="휴대폰에 깔린 앱을 게임, 금융, 증권, 여행 등 18종으로 자동 분류하고, 종류별 폴더 바로가기를 홈 화면에 추가해 주는 안드로이드 앱.">
+<title>앱정리 - 폰 화면 자동 정리, 보이스피싱 앱 경고 | HANKUKIN</title>
+<meta name="description" content="깔지만 하면 휴대폰 화면이 알아서 정리됩니다. 늘 쓰는 앱은 맨 앞에, 큰 글씨로 한 화면에. 보이스피싱 앱 경고와 가족 단축 전화도 있습니다. 부모님 휴대폰, 큰글씨 화면에 좋습니다.">
 <link rel="canonical" href="https://www.hankuk-in.com/game/appjeongri/">
 <meta name="robots" content="noindex">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#070b16;--card:rgba(18,26,48,.85);--line:rgba(120,150,220,.25);--text:#e9eefc;--sub:#a9b8da;--ok:#ffd54a}
-html,body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
+:root{--bg:#0b1020;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--text:#eef2fb;--sub:#aab6cf;--accent:#6f9bff}
+html,body{background:var(--bg);color:var(--text);font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
 a{color:inherit}
-.wrap{max-width:720px;margin:0 auto;padding:20px 18px 60px}
-.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sub)}
+.wrap{max-width:720px;margin:0 auto;padding:20px 20px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--sub)}
 .top a{text-decoration:none}
-h1{font-size:clamp(30px,7vw,44px);font-weight:900;margin:28px 0 6px;letter-spacing:-.5px}
-h1 span{background:linear-gradient(90deg,#6cc4ff,#ffd54a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{color:var(--sub);font-size:17px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:20px}
+h1{font-size:clamp(32px,8vw,46px);font-weight:900;margin:28px 0 8px;letter-spacing:-.5px}
+.lead{color:var(--sub);font-size:19px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;margin-top:20px}
 .dl{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-.btn{display:block;width:100%;max-width:420px;text-align:center;text-decoration:none;font-weight:900;font-size:21px;padding:18px;border-radius:16px;color:#0b1530;background:linear-gradient(90deg,#6cc4ff,#ffd54a);box-shadow:0 10px 30px rgba(108,196,255,.25)}
-.meta{font-size:13px;color:var(--sub)}
+.btn{display:block;width:100%;max-width:440px;text-align:center;text-decoration:none;font-weight:900;font-size:22px;padding:20px;border-radius:18px;color:#fff;background:#3b6fd8;box-shadow:0 10px 30px rgba(59,111,216,.35)}
+.meta{font-size:15px;color:var(--sub)}
 .pc{display:none;align-items:center;gap:18px;text-align:left;flex-wrap:wrap;justify-content:center}
 .pc img{width:200px;height:200px;background:#fff;border-radius:12px;padding:12px}
 .is-pc .pc{display:flex}
-h2{font-size:20px;margin-bottom:10px}
-ol,ul{padding-left:22px}
-li{margin:6px 0}
-.small{font-size:14px;color:var(--sub)}
-.tags{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
-.tags span{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
-b.g{color:var(--ok)}
-.steps{display:flex;flex-direction:column;gap:14px}.step{display:flex;gap:14px;align-items:flex-start;font-size:18px}.step>b{flex:none;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#6cc4ff,#ffd54a);color:#0b1530;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}.step strong{font-size:20px}.step em{font-style:normal;font-weight:800;color:#ffd54a}
-footer{margin-top:30px;font-size:13px;color:var(--sub);text-align:center}
+h2{font-size:22px;margin-bottom:12px}
+ul{padding-left:22px}
+li{margin:8px 0;font-size:17px}
+.small li,.small{font-size:16px;color:var(--sub)}
+.steps{display:flex;flex-direction:column;gap:16px}
+.step{display:flex;gap:14px;align-items:flex-start;font-size:18px}
+.step>b{flex:none;width:44px;height:44px;border-radius:50%;background:#3b6fd8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}
+.step strong{font-size:20px}
+.step em{font-style:normal;font-weight:800;color:var(--accent)}
+.warn{border-color:rgba(255,99,90,.5);background:rgba(217,48,37,.12)}
+.warn h2{color:#ff8a80}
+footer{margin-top:30px;font-size:14px;color:var(--sub);text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="top"><a href="/game/">← HANKUKIN PLAY</a><span>안드로이드 전용 · v0.5</span></div>
+ <div class="top"><a href="/game/">← HANKUKIN PLAY</a><span>안드로이드 전용 · v0.9.6</span></div>
 
- <h1>앱정리 <span>휴대폰 깔끔하게</span></h1>
- <p class="lead">어지러운 휴대폰 화면을 종류별 큰 칸(게임, 금융, 쇼핑, 소통 등)으로 깔끔하게 정리해 줍니다. 부모님 휴대폰에도 좋습니다.</p>
+ <h1>앱정리</h1>
+ <p class="lead">깔지만 하면 휴대폰 화면이 알아서 정리됩니다. 늘 쓰는 앱은 맨 앞에, 나머지는 종류별로, 큰 글씨로 한 화면에 딱 맞게. 부모님 휴대폰에도 좋습니다.</p>
 
  <div class="card dl">
   <a class="btn" id="dlBtn" href="/game/appjeongri/appjeongri.apk" download="앱정리.apk">눌러서 설치하기</a>
-  <div class="meta">앱정리.apk · 약 55KB · 안드로이드 8.0 이상 · 권한 없음</div>
+  <div class="meta">앱정리.apk · 약 600KB · 안드로이드 8.0 이상 · 인터넷 권한 없음</div>
   <div class="pc">
    <img alt="휴대폰으로 찍으면 이 페이지가 열리는 QR 코드" src="/game/appjeongri/qr.png">
-   <div class="small">지금 PC로 보고 계시네요.<br>휴대폰 카메라로 이 QR 코드를 찍으면<br>휴대폰에서 이 페이지가 열립니다.<br>거기서 버튼을 누르세요.</div>
+   <div class="small">지금 PC로 보고 계시네요.<br>휴대폰 카메라로 이 QR 코드를 찍으면<br>휴대폰에서 이 페이지가 열립니다.</div>
   </div>
  </div>
 
@@ -65,27 +67,43 @@ footer{margin-top:30px;font-size:13px;color:var(--sub);text-align:center}
  <div class="card">
   <h2>정리된 화면</h2>
   <ul>
-   <li>위에는 큰 시계와 날짜, 가운데는 종류별 큰 칸, 아래에는 <b class="g">전화 · 문자 · 카카오톡 · 카메라</b>가 늘 있습니다.</li>
-   <li>칸을 누르면 그 종류의 앱이 큰 글씨로 뜨고, 앱을 누르면 열립니다.</li>
-   <li>새로 설치한 앱은 저절로 맞는 칸에 들어갑니다. 지운 앱은 저절로 빠집니다.</li>
-   <li>실수로 지우거나 옮기지 않도록 홈 화면에서는 편집이 잠겨 있습니다.</li>
+   <li><b>한 화면에 딱 맞게</b>: 휴대폰 크기에 맞춰 칸 수가 정해져, 위아래로 밀지 않아도 다 보입니다. 폴드를 접어도 펴도 맞춰집니다.</li>
+   <li><b>자주 쓰는 앱</b>이 맨 위에 가장 크게. 아침·낮·저녁마다 자주 여는 앱을 배워 앞에 둡니다.</li>
+   <li>나머지 앱은 <b>종류별 칸</b>(게임, 금융, 쇼핑, 소통 등)에 저절로 들어갑니다. 새로 설치한 앱도요. 한 달 넘게 안 쓴 앱은 '잘 안 쓰는 앱' 칸으로 갑니다.</li>
+   <li>아래에는 <b>전화 · 문자 · 카카오톡 · 유튜브 · 카메라</b>가 늘 있습니다(화면이 좁으면 유튜브는 자주 쓰는 앱 맨 앞).</li>
+   <li><b>앱 찾기</b>: 이름 일부나 초성(ㅋㅋㅇㅌ → 카카오톡)으로, 마이크를 누르면 말로도 찾습니다.</li>
+   <li>글자 크기는 보통 · 크게 · 아주 크게 중에 고릅니다(처음엔 크게).</li>
   </ul>
-  <div class="tags" style="margin-top:12px">
-   <span>🎮 게임</span><span>🤖 AI</span><span>📈 증권·투자</span><span>💳 금융</span><span>🍔 음식·배달</span><span>✈️ 여행·교통</span><span>🎬 영상·음악</span><span>🛒 쇼핑</span><span>💬 소통</span><span>📷 사진·카메라</span><span>📄 업무·문서</span><span>💪 건강·운동</span><span>📚 교육·학습</span><span>📰 뉴스·읽기</span><span>🏛️ 공공·통신</span><span>🔧 도구·설정</span><span>🌐 인터넷·검색</span><span>📦 기타</span>
-  </div>
+ </div>
+
+ <div class="card warn">
+  <h2>보이스피싱 앱 경고</h2>
+  <ul>
+   <li>인터넷 주소나 문자·메신저로 받은 파일로 설치된 앱이 문자 읽기, 화면 대신 조작, 다른 앱 위에 가짜 화면 띄우기, 기관 이름 쓰기 같은 일을 할 수 있으면 <b>화면 가득 빨간 경고</b>를 띄웁니다.</li>
+   <li>경고에서 <b>지금 지우기</b>, <b>가족에게 알리기</b>(문자 작성 창이 채워져 열림)를 바로 누를 수 있습니다. 지우기 전까지 그 앱은 '확인이 필요한 앱' 칸에 따로 두고, 열기 전에 한 번 더 묻습니다.</li>
+   <li>은행·검찰·경찰·금융감독원은 절대로 앱 설치를 시키지 않습니다.</li>
+  </ul>
+  <p class="small" style="margin-top:10px">이 휴대폰 안에서만 검사하며, 모든 악성 앱을 막지는 못합니다.</p>
+ </div>
+
+ <div class="card">
+  <h2>가족 단축 전화 (원할 때만)</h2>
+  <ul>
+   <li>⚙ 설정에서 연락처로 가족을 고르면 홈 화면에 얼굴이 나오고, 누르면 바로 전화합니다.</li>
+   <li>빨간 <b>긴급</b> 버튼은 2초 동안 꾹 누르면 가족 1순위(또는 119·112)로 전화합니다. 짧게 누르면 걸리지 않습니다.</li>
+  </ul>
  </div>
 
  <div class="card">
   <h2>알아 둘 점</h2>
   <ul class="small">
-   <li><b>원래 화면으로 돌아가기</b>: 홈 화면 오른쪽 위 ⚙ → <em>원래 삼성 홈 화면으로 돌아가기</em> → <em>One UI 홈</em>을 고르면 됩니다. 앱과 사진은 하나도 지워지지 않습니다.</li>
-   <li>분류가 틀린 앱은 ⚙ → <em>분류 고치기</em>에서 길게 눌러 옮깁니다.</li>
-   <li>삼성 홈 화면은 그대로 두고 폴더만 얹고 싶으면 ⚙ → <em>분류 고치기 · 삼성 홈에 폴더만 추가 (고급)</em>을 쓰세요.</li>
-   <li>인터넷 권한이 없어서 앱 목록을 어디로도 보내지 않습니다.</li>
+   <li><b>원래 화면으로 돌아가기</b>: 홈 화면 오른쪽 위 ⚙ → <em>원래 삼성 홈 화면으로 돌아가기</em> → 'One UI 홈'(삼성 기본 홈)을 고르면 됩니다. 앱과 사진은 하나도 지워지지 않습니다.</li>
+   <li>쓰는 허락: 설치된 앱 목록 보기(사기 앱 검사용, 밖으로 보내지 않음), 전화 걸기(가족 단축 전화를 쓸 때만 묻습니다), 앱 지우기 요청(경고 화면의 '지금 지우기', 실제 삭제는 직접 확인). 인터넷 권한은 없습니다.</li>
+   <li>예전 판(0.5 이하) 위에 그대로 덮어 설치됩니다.</li>
   </ul>
  </div>
 
- <footer>© 2026 HANKUKIN · 앱정리 v0.5</footer>
+ <footer>© 2026 HANKUKIN · 앱정리 v0.9.6</footer>
 </div>
 <script>
 (function(){
