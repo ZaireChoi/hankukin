@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.22</div>
+   <div class="ver"><i></i>ASCEND · v5.24</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -6653,17 +6653,17 @@ setInterval(()=>{try{const a=document.getElementById('hgAuto');if(a&&!document.g
 
 // ================= v3.8 : every frame plays differently — passives, Q/E/R kits, melee weapon styles with visible swings, slash waves =================
 /* v4.98b: names the add-on files call but could not see from outside this block (their features silently never ran) */try{Object.defineProperty(window,'MSTYLE',{configurable:true,get(){try{return MSTYLE;}catch(e){}}});}catch(e){}
-const MSTYLE={
- saber:{rate:.36,mult:[2.4,2.6,4.4],range:210,arc:1.15,len:1,wid:1,col:0xff5ad8,wave:1},
- twin:{rate:.24,mult:[1.7,1.7,1.9,3.6],range:200,arc:1.2,len:.8,wid:.9,col:0x6fe0ff,twin:1},
- katana:{rate:.3,mult:[2.6,2.8,3,5.6],range:235,arc:1,len:1.15,wid:.6,col:0xdff4ff,wave:1},
- axe:{rate:.55,mult:[3.6,4.2,7.2],range:230,arc:1.3,len:.9,wid:1.3,col:0xffa040,head:'axe',heavy:1},
- hammer:{rate:.6,mult:[3.8,4.4,7.8],range:220,arc:1.3,len:.85,wid:1.3,col:0xffc070,head:'hammer',heavy:1},
- mace:{rate:.5,mult:[3.2,3.6,6.4],range:210,arc:1.2,len:.75,wid:1.2,col:0x9fd0ff,head:'hammer',heavy:1},
- lance:{rate:.4,mult:[2.8,2.8,5],range:290,arc:.55,len:1.35,wid:.8,col:0x9ff6ff,head:'lance',thrust:1},
- dagger:{rate:.22,mult:[1.6,1.6,1.8,3.4],range:170,arc:1.1,len:.5,wid:.7,col:0xb48cff},
- staff:{rate:.36,mult:[2.2,2.2,4.2],range:245,arc:1.25,len:1.2,wid:.8,col:0xb48cff,head:'orb'},
- great:{rate:.5,mult:[3.8,4,7.6],range:265,arc:1.3,len:1.35,wid:1.5,col:0xffe28a,wave:1,heavy:1}};
+const MSTYLE={/* v5.24 (user: motions too fast to feel): swing interval now lets the motion-capture cut finish (clips are 0.6-0.7 s; old intervals 0.24-0.6 s cut every swing short). Per-hit damage raised by the same ratio, so damage per second is unchanged. */
+ saber:{rate:0.5,mult:[3.33,3.61,6.11],range:210,arc:1.15,len:1,wid:1,col:0xff5ad8,wave:1},
+ twin:{rate:0.36,mult:[2.55,2.55,2.85,5.4],range:200,arc:1.2,len:.8,wid:.9,col:0x6fe0ff,twin:1},
+ katana:{rate:0.45,mult:[3.9,4.2,4.5,8.4],range:235,arc:1,len:1.15,wid:.6,col:0xdff4ff,wave:1},
+ axe:{rate:0.8,mult:[5.24,6.11,10.47],range:230,arc:1.3,len:.9,wid:1.3,col:0xffa040,head:'axe',heavy:1},
+ hammer:{rate:0.85,mult:[5.38,6.23,11.05],range:220,arc:1.3,len:.85,wid:1.3,col:0xffc070,head:'hammer',heavy:1},
+ mace:{rate:0.75,mult:[4.8,5.4,9.6],range:210,arc:1.2,len:.75,wid:1.2,col:0x9fd0ff,head:'hammer',heavy:1},
+ lance:{rate:0.55,mult:[3.85,3.85,6.88],range:290,arc:.55,len:1.35,wid:.8,col:0x9ff6ff,head:'lance',thrust:1},
+ dagger:{rate:0.32,mult:[2.33,2.33,2.62,4.95],range:170,arc:1.1,len:.5,wid:.7,col:0xb48cff},
+ staff:{rate:0.5,mult:[3.06,3.06,5.83],range:245,arc:1.25,len:1.2,wid:.8,col:0xb48cff,head:'orb'},
+ great:{rate:0.78,mult:[5.93,6.24,11.86],range:265,arc:1.3,len:1.35,wid:1.5,col:0xffe28a,wave:1,heavy:1}};
 const KIT={
  mech3:{style:'saber',pass:K('균형: 에너지 회복 +15%','Balance: energy regen +15%'),en:1.15},
  mech4:{style:'twin',pass:K('기동: 대시 재사용 -40%, 대시 직후 1초간 피해 +30%','Agile: dash cooldown -40%, +30% damage for 1s after a dash'),dashCd:.6,q:['flash',6,K('섬광 돌격','Flash Assault')],e:['fivecut',7,K('5연격','Five Cuts')],r:['bladefall',0,K('천검 낙하','Thousand Blades')]},
@@ -6778,7 +6778,7 @@ function slashFx(u,S,dir,fin){try{const T3=window.THREE;if(!R3||!R3.scene||!T3)r
  for(const e of G.units){if(e.dead||w.hit.has(e)||e.team===G.local.team||e.team===2)continue;if(d2(e.x,e.y,w.x,w.y)<(100+(e.r||0))**2){w.hit.add(e);hurt(e,w.dmg,G.local,w.a,'x');}}try{swArea(w.x,w.y,100,w.dmg*.7,G.local);}catch(e){}
  if(w.t>.45){w.done=1;if(w.m){R3.scene.remove(w.m);w.m.geometry.dispose();w.m.material.dispose();}}}G.kwave=G.kwave.filter(w=>!w.done);}catch(e){}};}
 // melee uses the frame's style (rate, multipliers, reach, arc)
-{const _msw=meleeSwing;meleeSwing=function(u,tg){const S=styleOf(u);const i=(G.t-(u.melLast||0)>.9)?0:(u.melI||0);const n=S.mult.length;const fin=i===n-1;
+{const _msw=meleeSwing;meleeSwing=function(u,tg){const S=styleOf(u);const i=(G.t-(u.melLast||0)>1.3)?0:(u.melI||0);/* v5.24: slower heavy swings (up to 0.85 s) keep their combo */const n=S.mult.length;const fin=i===n-1;
  const save={r:MEL.range,a:MEL.arc,rt:MEL.rate,m:MEL.mult};MEL.range=S.range;MEL.arc=S.arc;MEL.rate=S.rate;const mm=(u.melMul||1);MEL.mult=[S.mult[i]*mm,S.mult[i]*mm,S.mult[i]*mm];u.melI=fin?2:(i===0?0:1);
  try{_msw(u,tg);}finally{MEL.range=save.r;MEL.arc=save.a;MEL.rate=save.rt;MEL.mult=save.m;}u.melI=(i+1)%n;u.melSw={t:0,T:S.rate*.8,i,fin};slashFx(u,S,i%2,fin);if(S.heavy&&fin){G.hstop=Math.max(G.hstop||0,.12);cam.shake=Math.max(cam.shake||0,10);}};}
 // weapon model by style (replaces the plain saber)
@@ -7990,7 +7990,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  window.__onPD=function(){if(G.t-IM.slowCd>12){IM.slowCd=G.t;slow(.5,.35);}openWin('pd');};
  // ---- every hit I land: hit-stop, flash, directional sparks, low thump with rising pitch; small enemies get knocked back ----
  const _hu331=hurt;hurt=function(e,dmg,src,a,dt){const u=me();const mine=u&&e&&e!==u&&(src===G.local||(src&&src.ownerSlot===G.local));const hp0=e?e.hp:0;const brk0=e&&e.brk;const r=_hu331(e,dmg,src,a,dt);try{if(mine&&e&&e.hp<hp0){const melee=Math.hypot(e.x-u.x,e.y-u.y)<(e.r||14)+230;const heavy=(hp0-e.hp)>=e.mhp*.22||dt==='x';let ang=(typeof a==='number'&&isFinite(a))?a:Math.atan2(e.y-u.y,e.x-u.x);if(!isFinite(ang))ang=0;
-    hitStop(e.dead?.12:heavy?.1:melee?.06:.03);
+    hitStop(e.dead?.12:heavy?.12:melee?.08:.03);/* v5.24: a touch more weight on melee hits */
     const h=(typeof unitH==='function'?unitH(e):0)+((e.r||14)*.9);part(e.x,e.y,0,0,.08,'#ffffff',(e.r||14)*1.3,h);const n=melee||heavy?16:8;for(let i=0;i<n;i++){const b=ang+rnd(-.7,.7),s=rnd(180,560);part(e.x,e.y,Math.cos(b)*s,Math.sin(b)*s,rnd(.25,.4),i%3?'#ffd28a':'#ffffff',melee?4:3,h+rnd(-10,10));}
     if(!e.boss&&!e.dead&&(e.r||14)<20&&isFinite(e.vx||0)&&isFinite(e.vy||0)){const k=melee||heavy?420:120;e.vx=(e.vx||0)+Math.cos(ang)*k;e.vy=(e.vy||0)+Math.sin(ang)*k;}
     if(melee||heavy)G.shake=Math.max(G.shake||0,heavy?8:4);
@@ -8335,7 +8335,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v522';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v524';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8829,7 +8829,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_front.js?v=513"></script>
 <script src="lib/ascend_glguard.js?v=498"></script>
 <script src="lib/ascend_mocap.js?v=519"></script>
-<script src="lib/ascend_hold.js?v=522"></script>
+<script src="lib/ascend_hold.js?v=523"></script>
 <script src="lib/ascend_android.js?v=447"></script>
 <script src="lib/ascend_skilltree.js?v=512"></script>
 <script src="lib/ascend_pay.js?v=519"></script>
