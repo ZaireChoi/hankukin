@@ -259,6 +259,28 @@
     var q = new T.Quaternion().setFromAxisAngle(axL, lm); W.quaternion.premultiply(q); L.q = q; L.qk = q; L.res = W.quaternion.clone();
     window.__leanStat = window.__leanStat || {}; window.__leanStat[u.id] = { sp: Math.round(sp), deg: +(lm * 57.3).toFixed(1) };
   }
+  // ── 무게 있는 회전(v5.25): 예전엔 초당 약 570도로 바로 최고 속도→바로 정지(뒤돌기 0.3초, 흍 도는 느낌).
+  //    돌기 시작은 서서히 빨라지고 목표 근처에서 서서히 멈춘다. 최고 속도: 가벼운 기체 6.5, 무거운 기체 4.5, 쏘거나 휘두를 때 9 (라디안/초) ──
+  var TURN = { light: 3.7, heavy: 2.8, act: 5, acc: 18, k: 7 };   // 예전 회전은 초당 3.2(약 183도)로 일정: 속도는 비슷하게, 출발·정지에 관성만 더한다
+  window.__turnTune = TURN;
+  function turn(e, m, u, dt) {
+    if (window.__turnOff || !e.root || e.byaw == null || u.dead || u.fly) { e.__yw = null; return; }
+    var gt = (typeof G !== 'undefined' && G && G.t != null) ? G.t : null; if (gt != null && e.__ywT === gt) { if (e.__yw != null) { e.byaw = e.__yw; e.root.rotation.y = -e.__yw; } return; }
+    if (gt != null && e.__ywT != null && gt > e.__ywT && gt - e.__ywT < .25) dt = gt - e.__ywT; e.__ywT = gt;
+    var ANG = function (a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+    var aim = u.aa != null ? u.aa : (u.a || 0), nowS = performance.now() / 1000;
+    var acting = (nowS - (e.shotAt || 0) < .7) || u.slashT > 0 || u.barT > 0 || u.palmT > 0 || u.melT > 0;
+    var sp = e.__spd != null ? e.__spd : 0, mvA = (e.__ln && (Math.abs(e.__ln.vx) + Math.abs(e.__ln.vz) > 1)) ? Math.atan2(e.__ln.vz, e.__ln.vx) : aim;
+    if (e.__yw == null) { e.__yw = e.byaw; e.__yv = 0; }
+    var tgt = acting ? aim : (sp > 25 ? mvA : e.byaw);
+    var heavy = false; try { var S = (typeof styleOf === 'function') ? styleOf(u) : null; heavy = !!(S && S.heavy); var L0 = e.eq && e.eq.pl && e.eq.pl.L0; if (L0 && (L0.kind === 'gun2' || L0.kind === 'pole2' || L0.kind === 'sword2')) heavy = true; } catch (er) { }
+    var wmax = acting ? TURN.act : (heavy ? TURN.heavy : TURN.light);
+    var d = ANG(e.__yw, tgt), want = Math.max(-wmax, Math.min(wmax, d * TURN.k));
+    var dv = want - (e.__yv || 0), lim = TURN.acc * dt; e.__yv = (e.__yv || 0) + Math.max(-lim, Math.min(lim, dv));
+    e.__yw += e.__yv * dt; if (Math.abs(ANG(e.__yw, tgt)) < .004 && Math.abs(e.__yv) < .05) { e.__yw = tgt; e.__yv = 0; }
+    e.byaw = e.__yw; e.root.rotation.y = -e.__yw;
+    window.__turnStat = { act: acting, heavy: heavy, w: +(e.__yv || 0).toFixed(2), d: +d.toFixed(2), dt: +dt.toFixed(3) };
+  }
   // ── 발과 땅 ──
   var tv = null;
   function feet(e, m, u, B, dt) {
@@ -312,6 +334,7 @@
       ma(e, m, u, dt, now);
       if (!u || !m || !m.obj || u.cls !== 'arkframe') return;
       var B; try { B = motBones(m); } catch (er) { return; } if (!B) return;
+      try { turn(e, m, u, dt || 1 / 60); if (e.root) e.root.updateMatrixWorld(true); } catch (er) { ERR('turn ' + (er && er.stack || er)); }
       try { if (G && G.local && u === G.local.unit) holdLocal(e, m, u, B, dt); else holdOther(e, m, u, B); } catch (er) { ERR('hold ' + (er && er.stack || er)); }
       try { lean(e, m, u, dt || 1 / 60); } catch (er) { ERR('lean ' + (er && er.stack || er)); }
       try { if (!window.__holdFeetOff) feet(e, m, u, B, dt || 1 / 60); } catch (er) { ERR('feet ' + (er && er.stack || er)); }
