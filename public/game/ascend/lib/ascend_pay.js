@@ -60,7 +60,7 @@
   var busy = false;
   var buyApp = function (key, price) {
     var sku = SKU(key), res = null;
-    return box('<b style="font-size:17px;color:#ffd166">' + nm(key) + '</b><div style="font:900 26px Rajdhani,\'Noto Sans KR\',sans-serif;margin-top:6px">' + (PRICE[key] || ('₩' + Number(price || 0).toLocaleString())) + '</div>' + refundTxt(),
+    return box('<b style="font-size:17px;color:#ffd166">' + nm(key) + '</b><div style="font:900 26px Rajdhani,\'Noto Sans KR\',sans-serif;margin-top:6px">' + (PRICE[key] || (window.ascPrice ? window.ascPrice(price) : ('₩' + Number(price || 0).toLocaleString()))) + '</div>' + refundTxt(),
       [{ l: L2('취소', 'Cancel') }, { l: L2('구글 플레이로 결제', 'Pay with Google Play'), pri: 1 }]).then(function (i) {
       if (i !== 1) return false;
       var req; try { req = new PaymentRequest([{ supportedMethods: 'https://play.google.com/billing', data: { sku: sku } }], { total: { label: 'Total', amount: { currency: 'KRW', value: '0' } } }); } catch (e) { say(L2('결제창을 열지 못했습니다', 'Could not open the payment sheet')); return false; }
@@ -85,7 +85,7 @@
       if (busy) return Promise.resolve(false);
       if (canPlay()) { busy = true; return buyApp(key, price).then(function (v) { busy = false; return v; }, function () { busy = false; return false; }); }
       try { var A = window.HKAccount; if (A && A.user && window.__adm && window.__adm(A.user)) { say(L2('(관리자 시험 지급)', '(admin test grant)')); return Promise.resolve(true); } } catch (e) { }
-      return box('<b style="font-size:17px;color:#ffd166">' + nm(key) + ' · ₩' + Number(price || 0).toLocaleString() + '</b><p style="font-size:14px;line-height:1.6;margin:8px 0 0">' + (isApp() ? L2('이 기기에서는 앱 결제를 쓸 수 없습니다. 구글 플레이 스토어에서 앱을 최신으로 업데이트해 주세요.', 'In-app payment is not available on this device. Please update the app from Google Play.') : L2('구매는 ASCEND 앱(구글 플레이)에서 할 수 있습니다. 같은 계정으로 로그인하면 기록이 이어집니다.', 'Purchases are made in the ASCEND app on Google Play. Log in with the same account to keep your progress.')) + '</p>',
+      return box('<b style="font-size:17px;color:#ffd166">' + nm(key) + ' · ' + (window.ascPrice ? window.ascPrice(price) : ('₩' + Number(price || 0).toLocaleString())) + '</b><p style="font-size:14px;line-height:1.6;margin:8px 0 0">' + (isApp() ? L2('이 기기에서는 앱 결제를 쓸 수 없습니다. 구글 플레이 스토어에서 앱을 최신으로 업데이트해 주세요.', 'In-app payment is not available on this device. Please update the app from Google Play.') : L2('구매는 ASCEND 앱(구글 플레이)에서 할 수 있습니다. 같은 계정으로 로그인하면 기록이 이어집니다.', 'Purchases are made in the ASCEND app on Google Play. Log in with the same account to keep your progress.')) + '</p>',
         [{ l: L2('닫기', 'Close') }, { l: L2('구글 플레이 열기', 'Open Google Play'), pri: 1 }]).then(function (i) { if (i === 1) try { window.open(STORE, '_blank'); } catch (e) { } return false; });
     }
   };

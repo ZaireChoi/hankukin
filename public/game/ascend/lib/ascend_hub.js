@@ -112,7 +112,7 @@
       var shortest = function (arr) { return arr.sort(function (a, b) { return (a.textContent || '').length - (b.textContent || '').length; })[0]; };
       var tag = (shortest(divs.filter(function (d) { return (window.__RE||Object)(/한정|Limited|limited/).test(d.textContent || '') && (d.textContent || '').length < 24; })) || {}).textContent || '';
       var ttl = (divs.filter(function (d) { var s = d.getAttribute('style') || ''; return /font-size:\s*(2\d|1[89])px/.test(s) && (d.textContent || '').length < 30; })[0] || {}).textContent || '';
-      var price = (divs.filter(function (d) { return /^\s*₩[\d,]+\s*$/.test(d.textContent || ''); })[0] || {}).textContent || '';
+      var price = (divs.filter(function (d) { return /^\s*(₩[\d,]+|\$\d+\.\d\d)\s*$/.test(d.textContent || ''); })[0] || {}).textContent || '';
       var items = [].slice.call(e.querySelectorAll('li')).map(function (l) { return (l.textContent || '').trim(); });
       if (!items.length) { var sm = e.querySelector('.small'); var t = sm ? sm.textContent : ''; items = t.split(/\.\s+|\.$|\n/).map(function (x) { return x.trim().replace(/\.$/, ''); }).filter(function (x) { return x && !/무료로 얻는 길/.test(x); }).slice(0, 3); }
       var free = ''; var sm2 = e.querySelector('.small'); if (sm2 && /무료로 얻는 길[^.]*/.test(sm2.textContent)) free = sm2.textContent.match(/무료로 얻는 길[^.]*/)[0];
