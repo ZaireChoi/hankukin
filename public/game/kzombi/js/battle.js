@@ -448,7 +448,22 @@ const aw = id => !!(G.evo && G.evo[id]);
 const PNERF = 0.8;
 const atkMul = () => PNERF * G.atk0 * (1 + 0.08 * (G.cfg.heroLv - 1)) * (1 + 0.25 * skLv('power'));
 /* 시설은 적 체력에 맞춰 장별로 강해지고(위력·내구) 기술 피해는 0.72배 — 탑이 주력이 되게 */
-const tScale = () => { const N = G.nights && G.nights[Math.min(G.night, G.nights.length - 1)]; return Math.max(1, Math.pow((N && N.hp) || 1, 0.7)); };
+const TWK = window.TW1K = {"tsx":0.08,"tkx":0.5,"lvg":0.55,"bld":1.15,"early":1.3,"upc":0.8,"rb":1.4,"rs":0.55,"r1":0.06,"r1c":0.008,"r1m":0.22,"r2":0.32,"rsp":1.2,"rng":1.1,"ech":5,"re":0.75,"r0":0.05,"rs2":0.3,"rsp2":1.35,"tkx2":0.2}; /* TW1-k 방어 타워 비중(12-08): 탑 화력·강화·돌진형·하늘 적 */
+const tScale = () => { const N = G.nights && G.nights[Math.min(G.night, G.nights.length - 1)]; return Math.max(1, Math.pow((N && N.hp) || 1, 0.7 + TWK.tsx)) * Math.pow(Math.max(1, G.tierK || 1), (G.cfg && ((G.cfg.act | 0) >= 2 || G.nm)) ? TWK.tkx2 : TWK.tkx); };
+function twOn() { return !!(G && G.cfg && (G.mode || 'adventure') === 'adventure' && !G.cfg.wbBoss && !G.cfg.firstPlay && ((G.cfg.act | 0) >= 2 || G.nm || G.ch >= 3)); }
+function twPlan() { if (!G || G.twN === G.night) return G && G.twP; G.twN = G.night; const nL = LANE_X.length, p = G.player; let far = 0, fd = -1; for (let i = 0; i < nL; i++) { const d = Math.abs(LANE_X[i] - (p ? p.x : D.CX)) + Math.random() * 120; if (d > fd) { fd = d; far = i; } } const pool = ((G.C && G.C.pool) || []).concat(Object.keys((curN() || {}).mix || {})); G.twP = { lane: far, rush: twOn(), fly: pool.some(k => EN[k] && EN[k].fly) }; return G.twP; }
+function twEarly() { return !(G.cfg.act | 0) && !G.nm && G.ch <= TWK.ech; }   /* 1막 3~5장: 셋째 밤부터 조금(5%), 덜 단단 */
+function twRate() { const A = G.cfg.act | 0; if (twEarly()) return G.night < 2 ? 0 : TWK.r0; return A >= 2 || G.nm ? TWK.r2 : Math.min(TWK.r1m, TWK.r1 + TWK.r1c * G.ch); }
+function twRush(e, o) { if (!twOn() || o.boss || o.elite || o.small || o.nem || o.rise || EN[e.type].fly) return; const rr = twRate(); if (!(rr > 0) || Math.random() >= rr) return; const P = twPlan(); e.twR = 1; e.sp *= ((G.cfg.act | 0) >= 2 || G.nm) ? TWK.rsp2 : TWK.rsp; if (LANE_X[P.lane] != null) e.x = LANE_X[P.lane] + rnd(-40, 40); }   /* 사당 돌진형: 처용을 무시하고 먼 길로 */
+function twHurtK(e, src) { if (!(e.twR || (EN[e.type] && EN[e.type].fly && twOn() && !twEarly()))) return 1; return src === 'building' ? TWK.rb : twEarly() ? TWK.re : ((G.cfg.act | 0) >= 2 || G.nm) ? TWK.rs2 : TWK.rs; }
+function twBld() { return TWK.bld * (G.ch <= 2 && !(G.cfg.act | 0) && !G.nm ? TWK.early : 1); }
+function twTick(dt) { if (!G.enemies || FX.low) return; let k = 0; for (const e of G.enemies) if (e.twR && !e.dead && k++ < 6 && Math.random() < dt * 2) FX.p({ kind: 'glow', x: e.x + rnd(-6, 6), y: e.y - 2, vy: -8, life: 0.3, s: 10, s2: 3, c: '255,70,40' }); }
+function twDraw() { if (!G || G.phase !== 'day' || !twOn()) return; const P = twPlan(); if (!P) return; const a = 0.8 + 0.2 * Math.sin(G.t * 4); ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  LANE_X.forEach((L, i) => { const red = P.rush && i === P.lane, pts = []; for (let t = 0.08; t <= 0.86; t += 0.04) pts.push(D.lanePt(L, t, i)); ctx.globalAlpha = red ? a : 0.6; ctx.strokeStyle = red ? 'rgba(255,60,30,1)' : 'rgba(255,240,210,1)'; ctx.lineWidth = red ? 22 : 10; ctx.setLineDash(red ? [] : [22, 18]); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 6; ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.setLineDash([]);
+    const ch = red ? [0.3, 0.5, 0.7, 0.84] : [0.84]; for (const t of ch) { const q = D.lanePt(L, t, i), q2 = D.lanePt(L, t + 0.02, i), an = Math.atan2(q2.y - q.y, q2.x - q.x), sz = red ? 46 : 30; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(q.x + Math.cos(an) * sz, q.y + Math.sin(an) * sz); ctx.lineTo(q.x + Math.cos(an + 2.5) * sz, q.y + Math.sin(an + 2.5) * sz); ctx.lineTo(q.x + Math.cos(an - 2.5) * sz, q.y + Math.sin(an - 2.5) * sz); ctx.closePath(); ctx.fill(); } });
+  if (P.fly && G.shrine) { const sh = G.shrine, x0 = D.CX + (P.lane % 2 ? -260 : 260), y0 = 60; ctx.globalAlpha = 0.8 + 0.2 * Math.sin(G.t * 3); ctx.strokeStyle = 'rgba(200,150,255,1)'; ctx.lineWidth = 12; ctx.setLineDash([10, 16]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + sh.x) / 2 + (P.lane % 2 ? -160 : 160), (y0 + sh.y) / 2, sh.x, sh.y - 120); ctx.stroke(); ctx.setLineDash([]);
+    for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x0, y0 + 30); ctx.quadraticCurveTo(x0 + s2 * 34, y0 - 4, x0 + s2 * 70, y0 + 26); ctx.stroke(); } }
+  ctx.restore(); }
 /* HB3 */ const HERO_ULT = {"heojun":2.04,"wonhyo":5.5,"dosa":1.25,"jangyeongsil":1.66,"kimchungseon":1.94,"uibyeong":1.5,"dongja":1.64,"daejang":2.5,"podol":2.45,"bari":1.1,"eulji":0.72}; /* HB1 */ const HERO_CAL = {"posu":1.24,"heojun":1.6,"imugi":0.6,"wonhyo":1.6,"sumunjang":1.43,"dosa":1.6,"jangyeongsil":1.6,"sadaham":1.5,"gumiho":0.85,"hwawon":0.95,"gwangdae":1.15,"kimchungseon":1.6,"samyeong":1.27,"honggildong":0.92,"uibyeong":1.6,"bobusang":0.77,"daejanggeum":0.6,"yisunsin":0.6,"dokkaebi":0.6,"haenyeo":0.62,"dongja":1.6,"jeonwoochi":0.67,"gangamchan":0.92,"daejang":1.6,"podol":1.6,"bari":1.6,"eulji":0.6}; const ULT_G = { 0: 45, 1: 42, 2: 40, 3: 38, 4: 35 }; const heroK = id => (0.8 / PNERF) * (1 + 0.35 * skLv('h_' + id)) * gradeK(id) * (HERO_CAL[id] || 1);
 const HSK = id => (G && G.cfg && G.cfg.heroSk && G.cfg.heroSk[id]) || [1, 1];
 const GRK = { 0: 0.75, 1: 0.82, 2: 0.9, 3: 1.05, 4: 1.35 }; const gradeK = id => { const g = G && G.cfg && G.cfg.heroG ? G.cfg.heroG[id] : null; return g == null ? 1 : (GRK[g] || 1); }; /* 등급이 높을수록 확실히 세게: 일반 0.75 · 희귀 0.9 · 영웅 1.05 · 전설 1.35 (사용자 11-29) */ /* 영웅 고유 기술·궁극기 강화 Lv(사용자 11-29) */
@@ -586,9 +601,9 @@ function hurtEnemy(e, dmg, src, o) {
   if (e.vulnUntil && G.t < e.vulnUntil) dmg *= 1.3;
   if ((e.elite || e.boss || e.nem) && src === 'hero' && G.comps && G.comps.some(c => c.id === 'haetae' && c.active)) { dmg *= 1.2; e.evilT = Math.max(e.evilT || 0, 1); } /* 해태 시비 판별: 강한 적에게 '악' 표식, 영웅 피해 +20% */ /* 구미호 홀림: 우두머리는 받는 피해 +30% */
   if (src === 'skill') dmg *= 0.22 / ((1 + 0.02 * (G.ch - 1)) * (1 + 0.02 * Math.max(0, G.ch - 14)));   /* TN2 뒤 장 기술 피해 감소 완화(30장: 원래 대비 6.5% -> 10.5%, 손맛) */   /* 뒤 장일수록 기술 비중을 낮춰 시설이 주력이 되게 */
-  dmg *= objBuildK(src, e);
+  dmg *= objBuildK(src, e) * twHurtK(e, src); /* TW1-hk */
   if (e.armor) dmg = Math.max(1, dmg - e.armor);
-  if (EN[e.type] && EN[e.type].shield && src !== 'skill' && e.y < G.player.y - 20) { dmg *= 0.45; if (Math.random() < 0.15) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 1.6, '200,170,110', 0.15, 3); }
+  if (EN[e.type] && EN[e.type].shield && src !== 'skill' && src !== 'building' /* TW1-sh */ && e.y < G.player.y - 20) { dmg *= 0.45; if (Math.random() < 0.15) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 1.6, '200,170,110', 0.15, 3); }
   let crit = false;
   if (!o.nocrit && Math.random() < 0.05 + 0.12 * skLv('crit') + 0.1 * fxN('crit10') + 0.05 * fxN('crit5')) { dmg *= 2 + 0.5 * Math.min(1, skLv('crit')) + 0.3 * fxN('critDmg30'); crit = true; }
   if (e.slowT > 0 && src === 'building') dmg *= 1.1;
@@ -795,7 +810,7 @@ function spawnEnemy(type, x, y, o) {
   if (!o.boss && !o.nem && G.cfg && G.cfg.act >= 3 && (G.mode || 'adventure') === 'adventure') e.dmgK = (e.dmgK || 1) * (ACT_DMG[G.cfg.act] || 1) * actDsh() * actRampD() * (G.night === 1 && firstNightEase() ? (NIGHT2_ADMG[G.cfg.act] || 1) : 1);   /* TN5 */
   if (!o.boss && !o.nem && hardA1()) { const HA = hardV();   /* TN1 */ e.hp *= HA.hp; e.max = e.hp; e.dmgK = (e.dmgK || 1) * HA.dmg; }   /* MX2 */   /* 떼 사냥: 일반 몹 한 마리는 약하게 */
   { const gk = guardK() * gateK(); if (gk !== 1) { e.hp *= gk; e.max = e.hp; e.dmgK = (e.dmgK || 1) * gk; } }   /* AD1 수호신의 가호·관문(적 생성) */
-  mutate(e); actVar(e);
+  mutate(e); actVar(e); twRush(e, o); /* TW1-sp */
   if (!o.boss && G.C && G.C.fresh && G.C.fresh.includes(type)) { G.seenNew = G.seenNew || {}; if (!G.seenNew[type]) { G.seenNew[type] = 1; G.banner = { s: '새 좀비 등장: ' + vName(type, e), t: 2.2, kind: 'boss' }; FX.ring(e.x, e.y, 120, d.tint || '255,220,120', 0.5, 6); } }
   if (o.rise) { e.st = 'rise'; e.stT = 1.0; FX.debris(e.x, e.y, 8, '#4a3a2a', 160); FX.smoke(e.x, e.y, 4, '90,80,60', 16, 30); }
   e.el = D.enemyEl ? D.enemyEl(type, actNowSk(), !!(o.boss || e.boss || e.nem || EN[type] && EN[type].boss)) : null;
@@ -927,7 +942,7 @@ function openBuildCard() {
   ovLevel.classList.add('on');
 }
 function upTurret(t, free) {
-  const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6));
+  const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6) * TWK.upc /* TW1-up0 */);
   if (t.lv >= D.HQ[G.hq].max) return false;
   if (!free) { if (G.gold < up) return false; G.gold -= up; if (G.log) { G.log.spent += up; G.log.ups++; } }
   t.lv++; t.max = d.hp * (1 + 0.4 * (t.lv - 1)); t.hp = t.max;
@@ -1018,7 +1033,7 @@ function buildUI() { rpAllUI(); /* RPR1-ui */
     info.innerHTML = '<b>1레벨 ' + d.name + '</b><p>' + d.d + '</p>' + '<p class="nx" style="color:' + (G.turrets.length >= slotMax() ? '#ffb0a0' : '#ffe08a') + '">' + '건설 칸 ' + G.turrets.length + '/' + slotMax() + '</p>' + (blkS ? '<p class="nx" style="color:#ffb0a0">' + blockMsg(selBuild, blkS) + '</p>' : '') + (lockS ? '<p class="nx" style="color:#ffb0a0">🔒 ' + lockS + '장에서 열려요</p>' : '<p class="nx">' + lvInfo(selBuild, 1) + '</p>' + (G.chEl && TUR_EL[selBuild] === G.chEl.el ? '<p class="nx" style="color:' + D.EL[G.chEl.el].c + '">이 장 약점 속성 · 피해 +' + Math.round(G.chEl.k * 100) + '%</p>' : '')) + pairTxt(selBuild);
     acts.appendChild(btn(!lockS && G.gold < d.cost ? '건설 <span style="font-size:.7em;color:#ffd27a">' + (G.gold >= d.cost * 0.7 ? '곧! ' : '') + (d.cost - G.gold) + ' 더</span>' : '건설', d.cost, !lockS && !blkS && G.gold >= d.cost, () => build(pad, selBuild), 'big'));
   } else {
-    const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6)), cap = D.HQ[G.hq].max;
+    const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6) * TWK.upc /* TW1-up1 */), cap = D.HQ[G.hq].max;
     info.innerHTML = '<div class="bthumb" style="background-image:url(sprites/' + d.spr + '.png)"></div><b>' + t.lv + '레벨 ' + d.name + '</b><p>' + lvInfo(t.type, t.lv) + '</p>' + (t.lv < 5 ? '<p class="nx">다음 ' + (t.lv + 1) + '레벨: ' + lvInfo(t.type, t.lv + 1) + (t.lv >= cap ? ' (사당 레벨 필요)' : '') + '</p>' : '<p class="nx">최고 레벨</p>') + pairTxt(t.type);
     if (t.hp < t.max - 0.5) { const rc = rpCost(t); info.innerHTML += '<p class="nx" style="color:#ffb0a0">' + (window.IS_EN ? 'HP ' : '체력 ') + Math.round(t.hp / t.max * 100) + '%' + (rpDisc() < 1 ? (window.IS_EN ? ' · Choe Mu-seon -30%' : ' · 최무선 -30%') : '') + '</p>'; acts.appendChild(btn(RPI + (window.IS_EN ? 'Repair' : '보수'), rc, G.gold >= rc, () => rpDo(t), 'big')); }   /* RPR1-tui */
     if (t.lv < 5) acts.appendChild(btn('강화', up, G.gold >= up && t.lv < cap, () => upTurret(t, false), t.hp < t.max - 0.5 ? '' : 'big'));
@@ -2116,14 +2131,15 @@ function genSkill(id, S, lv, sm, A, p) {
   if (g.t === 'shot') { const n = Math.floor(V(g.n)) * (A ? 2 : 1); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - n / 2) * 0.45, T = pick(es); shot({ kind: 'talisman', x: p.x, y: p.y - 50, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, sp: 460, dmg: dm, R: V(g.R), pierce: 0, life: 2.2, src: 'skill', target: T, home: 6, r: 12, rot: 0 }); } sfx('shoot', 0.6); return; }
   if (g.t === 'vortex') { const T = densest(p.x, p.y, 460) || es[0], a = Math.atan2(T.y - p.y, T.x - p.x), mk = da => G.vortexes.push({ x: p.x, y: p.y - 10, vx: Math.cos(a + da) * 110, vy: Math.sin(a + da) * 110, t: 3.6, life: 3.6, r: V(g.R), dps: dm, tick: 0 }); mk(0); if (A) mk(0.9); return; }
 }
-function turrets(dt) {
+if (!TUR.__tw1) { TUR.__tw1 = 1; for (const k of ['arrow', 'cannon', 'talisman', 'hwacha', 'fire', 'general']) if (TUR[k] && TUR[k].range) TUR[k].range = Math.round(TUR[k].range * TWK.rng); } /* TW1-rg */
+function turrets(dt) { twTick(dt); /* TW1-tk */
   const bl0 = 1 + skLv('bless') * 0.4;
   for (const t of G.turrets) {
     t.hitT -= dt; t.fire -= dt;
     const d = TUR[t.type]; G.curEl = TUR_EL[t.type] || null;
     if (t.seal > 0) { t.seal -= dt; continue; }
     if (d.kind === 'mine') { if (Math.random() < dt * 0.6) FX.p({ kind: 'glow', x: t.x + rnd(-14, 14), y: t.y - rnd(10, 40), vy: -30, life: 0.8, s: 6, s2: 1, c: '255,220,90' }); continue; }
-    const bl = bl0 * 3.4 * tScale() * (1 + 0.04 * Math.max(0, G.ch - 14)) * (1 + 0.1 * skLv('h_yisunsin')) * (1 + 0.4 * (t.lv - 1)) * (1 + 0.2 * fxN('build20')) * (1 + 0.05 * (G.cfg.heroLv - 1)) * chElK(TUR_EL[t.type]), oy = t.y - d.top * 0.75;
+    const bl = bl0 * 3.4 * tScale() * (1 + 0.04 * Math.max(0, G.ch - 14)) * (1 + 0.1 * skLv('h_yisunsin')) * (1 + TWK.lvg * (t.lv - 1)) * twBld() /* TW1-bl */ * (1 + 0.2 * fxN('build20')) * (1 + 0.05 * (G.cfg.heroLv - 1)) * chElK(TUR_EL[t.type]), oy = t.y - d.top * 0.75;
     if (d.kind === 'barracks') {
       solProd(t, d, dt);   /* SOL5f: 쓰러진 만큼 한 명씩 보충 */
       continue;
@@ -2166,7 +2182,7 @@ function turrets(dt) {
       t.cd = d.rate * W2.rate / (bl0 * (1 + 0.1 * (t.lv - 1)));
       for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * 16; const T2 = i ? (pick(G.enemies.filter(o => Math.hypot(o.x - t.x, o.y - t.y) < d.range)) || e) : e;
         for (let b = 0; b < W2.burst; b++) G.queue.push({ t: i * 0.07 + b * 0.09, fn: () => { if (T2.dead) return; const sx = t.x + ox, a2 = Math.atan2(T2.y - T2.hh * 0.45 - y0, T2.x - sx); t.crewA[i] = 0.3;
-          shot({ kind: W2.kind, x: sx, y: y0, vx: Math.cos(a2) * W2.sp, vy: Math.sin(a2) * W2.sp, dmg: d.dmg * bl * W2.dmg * (pairOn('p_yi') ? 1.5 : 1), pierce: W2.pierce, life: 0.7, src: 'building', r: 8, burn: pairOn('p_yi') ? 1 : 0, fire: pairOn('p_yi') ? 1 : 0 });
+          shot({ kind: W2.kind, x: sx, y: y0, vx: Math.cos(a2) * W2.sp, vy: Math.sin(a2) * W2.sp, dmg: d.dmg * bl * W2.dmg * (pairOn('p_yi') ? 1.5 : 1), pierce: W2.pierce, life: 0.7, src: 'building', r: 8, burn: pairOn('p_yi') || t.lv >= 4 ? 1 : 0, fire: pairOn('p_yi') || t.lv >= 4 ? 1 : 0 }); /* TW1-fa 4레벨 불화살 */
           if (W2.kind === 'tracer') { FX.p({ kind: 'glow', x: sx + Math.cos(a2) * 10, y: y0 + Math.sin(a2) * 10, life: 0.08, s: 26, s2: 8, c: '255,210,120', hard: 1 }); FX.smoke(sx + Math.cos(a2) * 12, y0, 2, '210,210,210', 8, 30); sfx('gun', 0.35); } else sfx('shoot', 0.3); } }); }
     } else if (d.kind === 'shot') {
       const a = Math.atan2(ty - oy, e.x - t.x);
@@ -2520,7 +2536,7 @@ function enemies(dt) {
     else if (e.type === 'peasant' || e.type === 'zdog' || e.type === 'zrat') { if (dist(e, p) < 170) tg = p; }
     else if (d.range) { let bd = dist(e, sh) - sh.r; const dp = dist(e, p); if (dp < bd) { bd = dp; tg = p; } for (const t of G.turrets) { const dd = dist(e, t); if (dd < bd) { bd = dd; tg = t; } } }
     else if (e.type === 'spear' || d.tank || e.type === 'mujang' || d.siege) { let bd = 420; for (const t of G.turrets) { const dd = dist(e, t); if (dd < bd) { bd = dd; tg = t; } } }
-    /* 우두머리·정예·거대 변이체는 사당을 노린다 */ if (e.boss || e.elite || e.mut === 'giant') tg = dist(e, p) < 90 ? p : sh; if (e.arena) tg = p; if (e.kdR && e.frenzy && e.kdP && !e.boss && dist(e, p) < 600) tg = p; /* KD9 */
+    /* 우두머리·정예·거대 변이체는 사당을 노린다 */ if (e.boss || e.elite || e.mut === 'giant') tg = dist(e, p) < 90 ? p : sh; if (e.arena) tg = p; if (e.twR && tg === p) tg = sh; /* TW1-tg */ if (e.kdR && e.frenzy && e.kdP && !e.boss && dist(e, p) < 600) tg = p; /* KD9 */
     { const hq = hhpTg(e, d, tg); if (hq) tg = hq; } /* HHP1 적이 영웅도 노림 */ if (G.allies && !d.fly && !e.boss && !e.elite) { let bs = 70; for (const a of G.allies) if (a.style === 'soldier') { const da = Math.hypot(a.x - e.x, a.y - e.y); if (da < bs) { bs = da; tg = a; } } }
     if (G.obj && !d.fly && !e.boss) { const O = G.obj; if (O.beacon && O.beacon.hp > 0 && dist(e, O.beacon) < 90 && !d.range && !(G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure' && (e.__bs == null ? (e.__bs = Math.random() < 0.5) : e.__bs))) tg = O.beacon; /* AD4 봉화대 목표 나눔 */ if (O.refs) for (const r of O.refs) if (r.hp > 0 && dist(e, r) < 120) { tg = r; break; } }
     const dx = tg.x - e.x, dy = tg.y - e.y, dd = Math.hypot(dx, dy) || 1;
@@ -3268,7 +3284,7 @@ function draw() { if (G) G.vb = {}; /* VFX1-vb 그리기마다 효과 예산 초
   if (G.fog) { const F = G.fog, a = Math.min(1, F.t / F.life * 1.6); ctx.save(); ctx.globalAlpha = 0.45 * a; const gr = ctx.createRadialGradient(F.x, F.y, F.R * 0.2, F.x, F.y, F.R); gr.addColorStop(0, 'rgba(' + F.col + ',.9)'); gr.addColorStop(1, 'rgba(' + F.col + ',0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(F.x, F.y, F.R, F.R * 0.75, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   if (G.hgGhost && G.hgGhost.length) { const hc = G.comps.find(o => o.id === 'honggildong'); if (hc) for (const o of G.hgGhost) hgdDraw(hc, COMP.honggildong, o, Math.min(0.85, o.t * 2.2)); /* HGD8d */ }
   if (G.pzs) for (const z of G.pzs) { const k = Math.min(1, z.t / 0.6, (z.life - z.t) * 4 + 0.2); ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1, 0.62); const gr = ctx.createRadialGradient(0, 0, 4, 0, 0, z.r); gr.addColorStop(0, 'rgba(150,240,70,' + 0.55 * k + ')'); gr.addColorStop(0.7, 'rgba(70,160,30,' + 0.4 * k + ')'); gr.addColorStop(1, 'rgba(40,90,20,0)'); ctx.fillStyle = gr; circle(0, 0, z.r); ctx.fill(); ctx.restore(); if (Math.random() < 0.15) FX.p({ kind: 'glow', x: z.x + rnd(-z.r * 0.7, z.r * 0.7), y: z.y + rnd(-14, 14), vy: -18, life: 0.7, s: 6, s2: 1, c: '170,255,90' }); }
-  bpDraw(); /* BP1 */ for (const t of G.tele) drawTele(t);
+  bpDraw(); /* BP1 */ twDraw(); /* TW1-dr */ for (const t of G.tele) drawTele(t);
   for (const t of G.tele) if (t.ico && SIG[sigBase(t.ico)]) { const k = Math.max(0, Math.min(1, 1 - t.t / (t.life || 0.5))); sigDraw(t.ico, t.x, t.y, sigD(t.ico, t.r), 0.4 * k, t.icoC); }
   if (G.vortexes) for (const v of G.vortexes) if (v.ico) sigTornado(v.x, v.y, sigVW() * 0.3 * (v.ico.indexOf('ev_') === 0 ? 1.2 : 1), v.ico.indexOf('hoeori') >= 0 ? '170,230,200' : '215,180,110', Math.min(1, v.t * 2));
   for (let i = 0; i < PADS.length; i++) {
