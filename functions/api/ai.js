@@ -8,7 +8,7 @@
 const LIMIT_DEVICE_DAY = 20;
 const LIMIT_ALL_DAY = 500;
 const LIMIT_ALL_MONTH = 5000;
-const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
 
 const SYSTEM = [
   '너는 휴대폰 앱 "앱정리" 안의 도우미다. 한국어로, 누구나 알아듣는 쉬운 말로 답한다.',
@@ -103,11 +103,13 @@ export async function onRequestPost({ request, env }) {
   }
 
   let out = null;
+  const errs = [];
   for (const m of MODELS) {
     out = await ask(env, m, q, image);
     if (!out.err) break;
+    errs.push(m + ':' + out.err);
   }
-  if (!out || out.err) return json({ ok: false, reason: 'busy', code: String(out && out.err) });
+  if (!out || out.err) return json({ ok: false, reason: 'busy', code: errs.join(' | ') });
   await Promise.all([cd.bump(), ca.bump(), cm.bump()]);
   return json({ ok: true, summary: out.summary, answer: out.answer, left: LIMIT_DEVICE_DAY - cd.n - 1 });
 }
