@@ -64,21 +64,21 @@ async function ask(env, model, q, image) {
       body: JSON.stringify(body),
       signal: ctl.signal,
     });
-    if (!r.ok) return { err: r.status };
+    if (!r.ok) { let m = ''; try { m = (await r.json())?.error?.status || ''; } catch (e) {} return { err: r.status + ' ' + m }; }
     const j = await r.json();
     const txt = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
     const o = JSON.parse(txt);
     if (!o.summary) return { err: 'empty' };
     return { summary: String(o.summary).trim(), answer: String(o.answer || '').trim() };
   } catch (e) {
-    return { err: 'fail' };
+    return { err: 'fail ' + (e && e.name) };
   } finally {
     clearTimeout(timer);
   }
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.GEMINI_API_KEY || !env.AI_USAGE) return json({ ok: false, reason: 'busy' }, 503);
+  if (!env.GEMINI_API_KEY || !env.AI_USAGE) return json({ ok: false, reason: 'busy', code: !env.GEMINI_API_KEY ? 'nokey' : 'nokv' });
   let input;
   try {
     input = await request.json();
@@ -99,7 +99,7 @@ export async function onRequestPost({ request, env }) {
     count(kv, `m:${month}`, 40 * 86400),
   ]);
   if (cd.n >= LIMIT_DEVICE_DAY || ca.n >= LIMIT_ALL_DAY || cm.n >= LIMIT_ALL_MONTH) {
-    return json({ ok: false, reason: 'limit' }, 429);
+    return json({ ok: false, reason: 'limit' });
   }
 
   let out = null;
@@ -107,7 +107,7 @@ export async function onRequestPost({ request, env }) {
     out = await ask(env, m, q, image);
     if (!out.err) break;
   }
-  if (!out || out.err) return json({ ok: false, reason: 'busy' }, 502);
+  if (!out || out.err) return json({ ok: false, reason: 'busy', code: String(out && out.err) });
   await Promise.all([cd.bump(), ca.bump(), cm.bump()]);
   return json({ ok: true, summary: out.summary, answer: out.answer, left: LIMIT_DEVICE_DAY - cd.n - 1 });
 }
