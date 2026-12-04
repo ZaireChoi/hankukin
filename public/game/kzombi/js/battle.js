@@ -2,6 +2,7 @@
 (function () {
 'use strict';
 const D = window.JZD, FX = window.JZFX, WD = window.JZW;
+/* UI3-sk 다시 그린 기술 아이콘(만화체 장난감 톤, 갈색 외곽선)은 img/sk3/ · 같은 그림 투사체는 img/fx/proj_*_u3 (카드=투사체 원칙) */ const SK3 = window.KZSK3 = {"beam":1,"byeoljari":1,"eunha":1,"gawi":1,"geurimja":1,"ghost":1,"honbul":1,"ice":1,"k_geomgi":1,"k_hoeori":1,"k_hwaryun":1,"k_jeonghwa":1,"k_jeoseung":1,"k_jilpung":1,"k_noeseong":1,"k_seoli":1,"k_kkotbi":1,"k_deonggul":1,"meteor":1,"morae":1,"mulgi":1,"thunder":1,"topni":1,"vortex":1,"yongam":1,"yukdo":1,"k_kalchum":1,"k_byeoksa":1}; window.KZSK = id => (SK3[id] ? 'img/sk3/' : 'img/skills/') + id + '.webp'; window.KZPJ3 = {"ghost":1,"icicle":1,"qi":1,"meteor":1,"yukdo":1,"kal":1,"star":1};
 /* LAG6-perf 실제 폰 계측: 밤에만, 구간 ms·ctx 호출 수를 10초 창 평균으로 모아 판 기록(perf)에 보냄. 계측 비용은 performance.now 두 번/구간 */
 const KZPF = window.__kzPF = { on: false, g: null, t: 0, f: 0, en: 0, ms: {}, c: { di: 0, fl: 0, st: 0, gr: 0, gc: 0, fo: 0, sv: 0, fi: 0, sb: 0 }, n: 0, sum: {}, worst: null };
 function __kzT(k, fn, th, a) { if (!KZPF.on) return fn.apply(th, a); const s = performance.now(); try { return fn.apply(th, a); } finally { KZPF.ms[k] = (KZPF.ms[k] || 0) + performance.now() - s; } }
@@ -1085,7 +1086,7 @@ function startNight() { clearCombat(); try { if (G && G.cfg && G.cfg.en && G.pha
 /* ---------- 성장 카드 ---------- */
 const ICON = {};
 const SKICO = {};
-for (const s of SKILLS) { if (/^h_/.test(s.id)) continue; const im = new Image(); im.onload = () => { SKI[s.id] = im; }; im.src = 'img/skills/' + s.id + '.webp'; if (!(D.EVO && D.EVO[s.id])) continue; const ie = new Image(); ie.onload = () => { SKI['ev_' + s.id] = ie; }; ie.src = 'img/skills/ev_' + s.id + '.webp'; }   /* 없는 그림 45개 요청 줄임(점검 11-29) */
+for (const s of SKILLS) { if (/^h_/.test(s.id)) continue; const im = new Image(); im.onload = () => { SKI[s.id] = im; }; im.src = KZSK(s.id); /* UI3-sk1 */ if (!(D.EVO && D.EVO[s.id])) continue; const ie = new Image(); ie.onload = () => { SKI['ev_' + s.id] = ie; }; ie.src = 'img/skills/ev_' + s.id + '.webp'; }   /* 없는 그림 45개 요청 줄임(점검 11-29) */
 function skillIcon(id, s) {
   const key = id + s; if (ICON[key]) return ICON[key];
   const sk = SKILLS.find(o => o.id === id) || { c: '#ccc', kind: 'buff' };
@@ -1179,7 +1180,7 @@ function openLevel() {
   { const ft = $('lvFoot'); if (ft) { const fr = rrFree(), M = window.JZMeta && JZMeta.save ? JZMeta.save() : null, tor = M ? (M.torch | 0) : 0; let lab = '', ok = true; if (G.rerolls > 0) lab = '새로고침 · 남은 ' + G.rerolls; else if (fr > 0) lab = '새로고침 · 오늘 무료 ' + fr + '/3'; else if (tor > 0) lab = '새로고침 · 횃불 1 (' + tor + ')'; else { lab = '새로고침 · 횃불 없음'; ok = false; } ft.innerHTML = '<button id="btnReroll" class="reroll rr2' + (ok ? '' : ' off') + '">⟳ ' + lab + '</button>'; } }
   cards.innerHTML = '';
   /* 위쪽 슬롯 막대: 공격 5칸 / 보조 4칸 */
-  { const sbEl = $('slotBar'); if (sbEl) { const ids = Object.keys(G.sk || {}), A = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind === 'atk'), Bf = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind !== 'atk'); const slot = (k) => k ? '<div class="s"><img src="' + (/^h_/.test(k) ? 'img/ui/hero_' + k.slice(2) + '.webp?v=4' /* QA1-hico 영웅 기술은 영웅 얼굴(없는 그림 404 줄임) */ : 'img/skills/' + (G.evo && G.evo[k] ? 'ev_' : '') + k + '.webp') + '" onerror="this.style.display=\'none\'"><b>' + G.sk[k] + '</b></div>' : '<div class="s"></div>'; let h = '<div class="grp a"><div class="ico h">⚔</div>'; for (let i = 0; i < Math.max(5, A.length); i++) h += slot(A[i]); h += '</div><div class="grp b">'; for (let i = 0; i < Math.max(4, Bf.length); i++) h += slot(Bf[i]); h += '<div class="ico h">🛡</div></div>'; sbEl.innerHTML = h; } }
+  { const sbEl = $('slotBar'); if (sbEl) { const ids = Object.keys(G.sk || {}), A = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind === 'atk'), Bf = ids.filter(k => (SKILLS.find(s => s.id === k) || {}).kind !== 'atk'); const slot = (k) => k ? '<div class="s"><img src="' + (/^h_/.test(k) ? 'img/ui/hero_' + k.slice(2) + '.webp?v=4' /* QA1-hico 영웅 기술은 영웅 얼굴(없는 그림 404 줄임) */ : KZSK((G.evo && G.evo[k] ? 'ev_' : '') + k) /* UI3-sk2 */) + '" onerror="this.style.display=\'none\'"><b>' + G.sk[k] + '</b></div>' : '<div class="s"></div>'; let h = '<div class="grp a"><div class="ico h">⚔</div>'; for (let i = 0; i < Math.max(5, A.length); i++) h += slot(A[i]); h += '</div><div class="grp b">'; for (let i = 0; i < Math.max(4, Bf.length); i++) h += slot(Bf[i]); h += '<div class="ico h">🛡</div></div>'; sbEl.innerHTML = h; } }
   const lcAll = ft1Cards(cardRarity(levelChoices())); /* FT1-card */ if (G.log && G.log.offers.length < 60) G.log.offers.push(lcAll.map(s => s.id));
   for (const s of lcAll) {
     const lv = s.evo ? 0 : skLv(s.id), b = document.createElement('button');
@@ -1191,7 +1192,7 @@ function openLevel() {
     const link = s.el ? G.comps.find(c => c.active && heroEls(c.id).indexOf(s.el) >= 0) : null;
     const elTag = s.el ? '<span class="el" style="background:' + D.EL[s.el].c + '">' + (D.EL[s.el].i || '') + D.EL[s.el].n + (G.chEl && G.chEl.el === s.el ? ' · 유리' : '') + '</span>' : '';
     b.innerHTML = '<div class="ic"></div><div class="tx"><div class="n">' + elTag + s.n + (lv || s.evo || s.kind === 'legend' ? '' : ' <em>새 기술</em>') + (willAw ? ' <em class="aw">진화</em>' : '') + '</div><div class="st">' + (s.evo ? '' : stars) + '</div><div class="d">' + (s.evo ? String(D.AWAKE[s.evo] || '').replace('각성:', '진화:') : s.d(lv + 1)) + '</div>' + ((link || s.hero) ? (() => { const hid = link ? link.id : s.hero, H = COMP[hid] || {}; return '<div class="hlink"><div class="chain"></div><img class="hf" src="img/ui/hero_' + hid + '.webp?v=' + (hid === 'haetae' ? 3 : hid === 'jeonwoochi' ? 5 : 4) + '" onerror="this.style.visibility=\'hidden\'"><div class="hn">' + (link ? '상성 ↑ ' : '전용 · ') + (H.n || '') + '</div><div class="hd">◆ ' + (link ? '같은 계열 · 이 기술 위력 +' + (synN(s.el) >= 2 ? 35 : 20) + '%, ' + (H.n || '') + ' 공격 +8%' : (H.n || '') + '와 함께일 때만 나오는 기술') + '</div></div>'; })() : '') + evoHint(s) + '</div>';
-    { const ic = b.querySelector('.ic'), src = s.icon ? s.icon : s.evo ? 'img/skills/ev_' + s.evo + '.webp' : s.hero ? 'img/ui/hero_' + s.hero + '.webp?v=' + (s.hero === 'haetae' ? 3 : s.hero === 'jeonwoochi' ? 5 : 4) : 'img/skills/' + s.id + '.webp'; const im = document.createElement('img'); im.src = src; im.style.cssText = 'width:96px;height:' + (s.evo ? 140 : 96) + 'px;object-fit:cover;border-radius:16px;box-shadow:0 4px 10px rgba(0,0,0,.5)'; im.onerror = () => { im.remove(); ic.appendChild(skillIcon(s.id, 96)); }; ic.appendChild(im); if (s.evo) { ic.style.flexBasis = '96px'; ic.style.height = '140px'; ic.style.borderRadius = '16px'; } }
+    { const ic = b.querySelector('.ic'), src = s.icon ? s.icon : s.evo ? 'img/skills/ev_' + s.evo + '.webp' : s.hero ? 'img/ui/hero_' + s.hero + '.webp?v=' + (s.hero === 'haetae' ? 3 : s.hero === 'jeonwoochi' ? 5 : 4) : KZSK(s.id) /* UI3-sk3 */; const im = document.createElement('img'); im.src = src; im.style.cssText = 'width:96px;height:' + (s.evo ? 140 : 96) + 'px;object-fit:cover;border-radius:16px;box-shadow:0 4px 10px rgba(0,0,0,.5)'; im.onerror = () => { im.remove(); ic.appendChild(skillIcon(s.id, 96)); }; ic.appendChild(im); if (s.evo) { ic.style.flexBasis = '96px'; ic.style.height = '140px'; ic.style.borderRadius = '16px'; } }
     { const tx = b.querySelector('.tx'), nn = tx && tx.querySelector('.n'), ic2 = b.querySelector('.ic'); if (nn && ic2) nn.after(ic2); }
     if (willAw) b.classList.add('awk');
     if (s.rar) { b.classList.add('rar-' + s.rar); const tg = document.createElement('div'); tg.className = 'rartag'; tg.textContent = s.rar === 'legend' ? '전설 · 한 판 한 번' : '희귀 · 한 번에 +2단계'; b.appendChild(tg); }
@@ -2086,7 +2087,7 @@ function skPost(pre) {
 
 /* 새 기술 연출(사용자 11-29: 새 기술 펼치는 모션·효과가 안 보임) — 기술 그림을 시전·장판·투사체·터짐에 크게 보여 준다 */
 const SKI = {};
-function skIco(id) { let im = SKICO[id]; if (!im) { im = new Image(); im.src = 'img/skills/' + id + '.webp?v=3'; SKICO[id] = im; } return im.complete && im.naturalWidth ? im : null; }
+function skIco(id) { let im = SKICO[id]; if (!im) { im = new Image(); im.src = KZSK(id) + '?v=3'; /* UI3-sk4 */ SKICO[id] = im; } return im.complete && im.naturalWidth ? im : null; }
 function hexRgb(h) { if (!h || h[0] !== '#') return '255,225,150'; const n = parseInt(h.slice(1, 7), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
 function drawIco(im, x, y, d, rot, alpha, col) {
   if (alpha <= 0.01 || d < 4) return; ctx.save(); ctx.globalAlpha = Math.min(1, alpha); ctx.translate(x, y);
@@ -3171,7 +3172,7 @@ function drawTele(t) {
   ctx.strokeStyle = 'rgba(' + t.c + ',.9)'; ctx.lineWidth = 4; circle(0, 0, t.r); ctx.stroke();
   ctx.restore();
 }
-/* FANP1-img */ const PROJ_IMG = (() => { const o = {}; for (const k of ['fan', 'tal', 'kal', 'qi', 'arrow', 'yukdo', 'icefan', 'meteor', 'ghost', 'icicle', 'butterfly', 'cannon', 'star', 'gwisin'] /* VFX1-img */) { /* FANP3-img */ /* ARW1-img */ /* FANP2-img */ const im = new Image(); im.src = 'img/fx/proj_' + k + '.webp?v=1'; o[k] = im; } return o; })();
+/* FANP1-img */ const PROJ_IMG = (() => { const o = {}; for (const k of ['fan', 'tal', 'kal', 'qi', 'arrow', 'yukdo', 'icefan', 'meteor', 'ghost', 'icicle', 'butterfly', 'cannon', 'star', 'gwisin'] /* VFX1-img */) { /* FANP3-img */ /* ARW1-img */ /* FANP2-img */ const im = new Image(); im.src = 'img/fx/proj_' + k + (window.KZPJ3 && KZPJ3[k] ? '_u3' : '') + '.webp?v=1'; /* UI3-pj */ o[k] = im; } return o; })();
 /* VFX1-fn */ function pImg(k, w, ang) { const I = projImg(k); if (!I) return false; const h = w * I.naturalHeight / I.naturalWidth; if (ang) ctx.rotate(ang); ctx.drawImage(I, -w / 2, -h / 2, w, h); return true; }
 function vfxBud(k, n) { const B = G.vb || (G.vb = {}); B[k] = (B[k] || 0) + 1; return B[k] <= (G.low ? Math.ceil(n / 3) : n); }
 function vfxStun(e, x, y) { if (e.reEl === 'thunder' && e.reT > -0.4) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(205,232,255,.95)'; ctx.lineWidth = 2; ctx.beginPath(); for (let j = 0; j < 2; j++) { let px = x + rnd(-e.r, e.r), py = y - rnd(e.hh * 0.2, e.hh * 0.9); ctx.moveTo(px, py); for (let k = 0; k < 3; k++) { px += rnd(-9, 9); py += rnd(-9, 9); ctx.lineTo(px, py); } } ctx.stroke(); ctx.restore(); return; }
@@ -3693,7 +3694,7 @@ function newSkillIntro() {
     box.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)';
     box.innerHTML = '<div style="width:min(86vw,420px);background:linear-gradient(#2a2a4a,#151528);border:3px solid #9ef0e0;border-radius:20px;padding:18px;color:#fff;text-align:center;font-family:inherit;box-shadow:0 10px 30px rgba(0,0,0,.6)">' +
       '<div style="font-size:24px;font-weight:900;color:#9ef0e0;margin-bottom:10px">새 기술이 열렸어요!</div>' +
-      show.map(s => '<div style="display:flex;gap:12px;align-items:center;text-align:left;margin:8px 0;background:rgba(255,255,255,.06);border-radius:14px;padding:8px"><img src="img/skills/' + s.id + '.webp" style="flex:0 0 64px;width:64px;height:64px;object-fit:cover;border-radius:12px" onerror="this.style.visibility=\'hidden\'"><div><b style="font-size:19px">' + s.n + '</b><div style="font-size:15px;color:#dfe6ff;line-height:1.3">' + s.d(1) + '</div></div></div>').join('') +
+      show.map(s => '<div style="display:flex;gap:12px;align-items:center;text-align:left;margin:8px 0;background:rgba(255,255,255,.06);border-radius:14px;padding:8px"><img src="' + KZSK(s.id) /* UI3-sk5 */ + '" style="flex:0 0 64px;width:64px;height:64px;object-fit:cover;border-radius:12px" onerror="this.style.visibility=\'hidden\'"><div><b style="font-size:19px">' + s.n + '</b><div style="font-size:15px;color:#dfe6ff;line-height:1.3">' + s.d(1) + '</div></div></div>').join('') +
       '<div style="font-size:15px;color:#c8d0e8;margin-top:6px">신력이 차오를 때 카드로 나와요' + (nx ? ' · 다음 기술은 ' + D.SK_UNLOCK[nx] + '장' : '') + '<br>영웅을 데려가면 그 영웅 전용 카드도 나와요</div>' +
       '<div id="kzNewSok" style="margin-top:12px;display:inline-block;padding:10px 40px;border-radius:14px;background:linear-gradient(#bff8ec,#5fd0b8);color:#08302a;font-weight:900;font-size:20px;cursor:pointer">확인</div></div>';
     document.body.appendChild(box); window.__kzHold = (window.__kzHold || 0) + 1; let shut = false; const close = () => { if (shut) return; shut = true; box.remove(); window.__kzHold = Math.max(0, (window.__kzHold || 1) - 1); }; box.querySelector('#kzNewSok').addEventListener('click', close); /* HOLD1-s 안내 창 동안 일시정지, 확인으로만 닫기 */
@@ -4157,3 +4158,30 @@ function hhpPort(c, cx, cy, cs) { if (!c.max) return; const r = cs / 2, X = cx +
   if (c.hp < c.max) hpBar(cx + 8, cy + cs + 4, cs - 16, 5, c.hp / c.max, c.hp / c.max < 0.3 ? '#ff6a4a' : '#5ee05a'); }
 /* HHP1-end */
 })();
+
+/* UI3-cv 캔버스 글자 속 이모지 → 그린 아이콘(img/ui2/ic_sheet.webp, 64칸 7줄) drawImage. 글자 폭·정렬(가운데·오른쪽·아랍어 오른쪽부터) 맞춰 글자 사이 자리에 그림. 그림이 아직 안 왔으면 예전처럼 글자 */
+(function () {
+  'use strict';
+  const MAP = {"🔥":0,"⚡":1,"💧":2,"☀":3,"⚔":4,"🌀":5,"☾":6,"🌿":7,"🔒":8,"🔓":9,"📜":10,"☁":11,"🙏":12,"✨":13,"👹":14,"💀":15,"🎁":16,"⛩":17,"🏮":18,"❓":19,"🎬":20,"💬":21,"💡":22,"📌":23,"🛡":24,"⚠":25,"👆":26,"👇":27,"❄":2}, RE = new RegExp("(🔥|💧|🌀|🌿|🔒|🔓|📜|🙏|👹|💀|🎁|🏮|🎬|💬|💡|📌|🛡|👆|👇|⚡|☀|⚔|☾|☁|✨|⛩|❓|⚠|❄)\\uFE0F?", 'g'), Q = /[\u2600-\u27BF]|\uD83C|\uD83D/;
+  const IM = new Image(); IM.src = 'img/ui2/ic_sheet.webp?v=u3a'; window.KZIC = IM;
+  const P = CanvasRenderingContext2D.prototype, F = P.fillText, S = P.strokeText, M = P.measureText;
+  const tr = s => { try { return window.JZtr ? window.JZtr(s) : s; } catch (e) { return s; } };
+  const fz = c => { const m = /(\d+(?:\.\d+)?)px/.exec(c.font); return m ? +m[1] : 16; };
+  const seg = t => { const o = []; let l = 0; RE.lastIndex = 0; let m; while ((m = RE.exec(t))) { if (m.index > l) o.push(t.slice(l, m.index)); o.push(MAP[m[1]]); l = m.index + m[0].length; } if (l < t.length) o.push(t.slice(l)); return o; };
+  const ok = () => IM.complete && IM.naturalWidth > 0;
+  function lay(c, t) { const g = seg(t), z = fz(c), iw = z * 1.15; let w = 0; const ws = g.map(x => { const v = typeof x === 'number' ? iw : M.call(c, x).width; w += v; return v; }); return { g, ws, w, z, iw }; }
+  function draw(c, s, x, y, mw, stroke) {
+    const t = tr(s); RE.lastIndex = 0; if (!RE.test(t)) return false;
+    const L = lay(c, t); let { g, ws, w, z, iw } = L; if (/[\u0600-\u06FF]/.test(t)) { g = g.slice().reverse(); ws = ws.slice().reverse(); }
+    const a = c.textAlign, rtl = c.direction === 'rtl'; const k = mw != null && w > mw && mw > 0 ? mw / w : 1, W = w * k;
+    let x0 = a === 'center' ? x - W / 2 : (a === 'right' || (a === 'end' && !rtl) || (a === 'start' && rtl)) ? x - W : x;
+    const b = c.textBaseline, is = z * 1.1; const iy = b === 'middle' ? -is / 2 : (b === 'top' || b === 'hanging') ? (z - is) / 2 : (b === 'bottom' || b === 'ideographic') ? -is : -is * 0.86;
+    c.save(); c.textAlign = 'left'; c.translate(x0, y); if (k !== 1) c.scale(k, 1);
+    let cx = 0; for (let i = 0; i < g.length; i++) { const v = g[i]; if (typeof v === 'number') { if (!stroke) c.drawImage(IM, (v % 7) * 64, Math.floor(v / 7) * 64, 64, 64, cx + (iw - is) / 2, iy, is, is); } else (stroke ? S : F).call(c, v, cx, 0); cx += ws[i]; }
+    c.restore(); return true;
+  }
+  P.fillText = function (s, x, y, mw) { if (typeof s === 'string' && Q.test(s) && ok()) { try { if (draw(this, s, x, y, mw, false)) return; } catch (e) {} } return F.apply(this, arguments); };
+  P.strokeText = function (s, x, y, mw) { if (typeof s === 'string' && Q.test(s) && ok()) { try { if (draw(this, s, x, y, mw, true)) return; } catch (e) {} } return S.apply(this, arguments); };
+  P.measureText = function (s) { if (typeof s === 'string' && Q.test(s) && ok()) { try { const t = tr(s); RE.lastIndex = 0; if (RE.test(t)) { const m = M.call(this, t.replace(RE, '')), L = lay(this, t); return { width: L.w, actualBoundingBoxAscent: m.actualBoundingBoxAscent, actualBoundingBoxDescent: m.actualBoundingBoxDescent, actualBoundingBoxLeft: m.actualBoundingBoxLeft, actualBoundingBoxRight: L.w, fontBoundingBoxAscent: m.fontBoundingBoxAscent, fontBoundingBoxDescent: m.fontBoundingBoxDescent }; } } catch (e) {} } return M.apply(this, arguments); };
+})();
+/* UI3-cv-end */
