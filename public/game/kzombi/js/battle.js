@@ -3536,7 +3536,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
   if (G.nemVig > 0) { const a = Math.min(1, G.nemVig / 1.2), vg = ctx.createRadialGradient(W / 2, VH / 2, VH * 0.28, W / 2, VH / 2, VH * 0.72); vg.addColorStop(0, 'rgba(80,0,120,0)'); vg.addColorStop(1, 'rgba(110,20,170,' + 0.7 * a + ')'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, VH); }
   if (G.banner && ui2On('b')) {   /* BN2 위쪽 얇은 띠 */ /* UI2-b */
     const B = G.banner, t0 = B.t0 || B.t, age = t0 - B.t, slide = Math.min(1, age * 6), a = Math.min(1, B.t * 4), by = ui2Y() /* UI2-by */, bw = 612;
-    ctx.globalAlpha = a; ctx.save(); ctx.translate((slide - 1) * 80, 0);
+    ctx.globalAlpha = a * Math.min(1, 0.3 + slide); ctx.save(); /* UI2-sl 옆에서 밀어 넣기(이동) 대신 서서히 나타남 — 화면 고정 글자가 머리 위 글자 시험(o)에 잡히던 것 */
     const col = B.kind === 'boss' ? '150,18,18' : B.kind === 'win' ? '170,120,20' : '170,80,10';
     const bg = ctx.createLinearGradient(0, 0, bw, 0); bg.addColorStop(0, 'rgba(' + col + ',0)'); bg.addColorStop(0.12, 'rgba(' + col + ',.8)'); bg.addColorStop(0.88, 'rgba(' + col + ',.8)'); bg.addColorStop(1, 'rgba(' + col + ',0)');
     ctx.fillStyle = bg; ctx.fillRect(0, by - 24, bw, 48);
@@ -4188,7 +4188,7 @@ function ui2Pri(v) { const s = String(v.s || ''), hot = v.kind === 'boss' || v.u
 function ui2On(k) { if (!G) return true; if (G.phase === 'win' || G.phase === 'lose') return k === 'b'; const o = k === 'b' ? G.banner : k === 't' ? G.title : G.toastC; return !!o && G.__nqA === o; }
 function ui2Y() { return G && G.bossRef && !G.bossRef.dead ? 364 : 272; }
 function ui2Band(s, sub, kind, t, t0) { const age = t0 - t, slide = Math.min(1, age * 6), a = Math.min(1, t * 4), by = ui2Y(), bw = 612;
-  ctx.globalAlpha = Math.max(0, a); ctx.save(); ctx.translate((slide - 1) * 80, 0);
+  ctx.globalAlpha = Math.max(0, a * Math.min(1, 0.3 + slide)); ctx.save();
   const col = kind === 'boss' ? '150,18,18' : kind === 'win' ? '170,120,20' : '27,34,56';
   const bg = ctx.createLinearGradient(0, 0, bw, 0); bg.addColorStop(0, 'rgba(' + col + ',0)'); bg.addColorStop(0.12, 'rgba(' + col + ',.85)'); bg.addColorStop(0.88, 'rgba(' + col + ',.85)'); bg.addColorStop(1, 'rgba(' + col + ',0)');
   ctx.fillStyle = bg; ctx.fillRect(0, by - 24, bw, 48); ctx.fillStyle = 'rgba(245,183,49,.7)'; ctx.fillRect(40, by - 25, bw - 80, 2); ctx.fillRect(40, by + 23, bw - 80, 2);
