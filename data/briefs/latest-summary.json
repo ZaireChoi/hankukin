@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T15:53:03.136Z",
-  "radarCollectedAt": "2026-12-02T15:52:48.067Z",
+  "generatedAt": "2026-12-05T02:10:50.266Z",
+  "radarCollectedAt": "2026-12-05T02:10:15.325Z",
   "counts": {
     "total": 6,
     "ready": 0,
@@ -10,11 +10,11 @@
   },
   "briefs": [
     {
-      "title": "Nine to Six",
-      "slug": "nine-to-six",
+      "title": "The Blue Road",
+      "slug": "the-blue-road",
       "gate": "needs_location",
       "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.667,
+      "radarScore": 0.588,
       "independentSources": 2,
       "locationPotential": 0.6
     },
@@ -23,25 +23,7 @@
       "slug": "good-partner",
       "gate": "needs_location",
       "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.659,
-      "independentSources": 2,
-      "locationPotential": 0.6
-    },
-    {
-      "title": "100 Days of Deception",
-      "slug": "100-days-of-deception",
-      "gate": "needs_location",
-      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.632,
-      "independentSources": 2,
-      "locationPotential": 0.6
-    },
-    {
-      "title": "The Blue Road",
-      "slug": "the-blue-road",
-      "gate": "needs_location",
-      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.587,
+      "radarScore": 0.48,
       "independentSources": 2,
       "locationPotential": 0.6
     },
@@ -55,12 +37,30 @@
       "locationPotential": 1
     },
     {
+      "title": "100 Days of Deception",
+      "slug": "100-days-of-deception",
+      "gate": "needs_location",
+      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
+      "radarScore": 0.388,
+      "independentSources": 2,
+      "locationPotential": 0.6
+    },
+    {
       "title": "The Devil's Plan",
       "slug": "the-devils-plan",
       "gate": "needs_signal",
       "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
       "radarScore": 0.37,
       "independentSources": 1,
+      "locationPotential": 0.6
+    },
+    {
+      "title": "Nine to Six",
+      "slug": "nine-to-six",
+      "gate": "needs_location",
+      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
+      "radarScore": 0.368,
+      "independentSources": 2,
       "locationPotential": 0.6
     }
   ]
