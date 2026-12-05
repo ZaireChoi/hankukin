@@ -187,7 +187,7 @@ function addSprite(k, m) {
   { const sm = ldS(m); if (sm) im.__s = m.ss; im.src = 'sprites/' + (sm ? m.s : m.src) + (m.v ? '?v=' + m.v : ''); }   /* LD2-srcs 작은 전송용 그림 */
 }
 let ART = false;
-const CQ2 = (() => { try { const q = location.search; if (/[?&]cq=1/.test(q)) localStorage.setItem('kz_cq', '1'); else if (/[?&]cq=0/.test(q)) localStorage.removeItem('kz_cq'); return localStorage.getItem('kz_cq') === '1'; } catch (e) { return /[?&]cq=1/.test(location.search); } })(); /* CQ2-sw 캐릭터 품질 시험 스위치: 켜면 manifest 의 cq 칸(새로 구운 그림, 이름 뒤 _cq)을 씀. 기본은 옛 그림 */
+const CQ2 = (() => { try { const q = location.search; if (/[?&]cq=1/.test(q)) localStorage.setItem('kz_cq', '1'); else if (/[?&]cq=0/.test(q)) localStorage.setItem('kz_cq', '0'); return localStorage.getItem('kz_cq') !== '0'; } catch (e) { return !/[?&]cq=0/.test(location.search); } })(); /* MX1-on 새 그림(Mixamo 동작·툰) 기본 켬, ?cq=0 이면 옛 그림 */ /* CQ2-sw 캐릭터 품질 시험 스위치: 켜면 manifest 의 cq 칸(새로 구운 그림, 이름 뒤 _cq)을 씀. 기본은 옛 그림 */
 const cq2m = m => { const o = Object.assign({}, m, m.cq); delete o.cq; return o; }; window.__kzCQ = CQ2; /* CQ2-m */
 (function loadSprites() {
   const MAN = Object.assign({}, window.MANIFEST || {});
