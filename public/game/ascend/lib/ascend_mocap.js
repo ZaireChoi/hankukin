@@ -13,10 +13,12 @@
   var MV = null, loading = false, MX = null, MXR = null;
   /* v5.31 (사용자: Mixamo 전문 동작으로 품질을 올려라): 대검·도끼·검과 방패 동작에서 '칼이 맞는 순간'을 기준으로
      0.32초 앞~0.35초 뒤를 잘라 쓴다(게임의 준비 동작 0.3초 뒤 타격과 맞춤). 다리는 여전히 서 있는 자세에 고정된다. */
-  var MXW = { gp1: ['gs_power', 0], gc1: ['gs_combo', 0], gc2: ['gs_combo', 1], gc3: ['gs_combo', 2], ax1: ['axe_down', 0], gsp: ['gs_spin', 1], sc1: ['ss_slashcombo', 0], sc2: ['ss_slashcombo', 1], sc3: ['ss_slashcombo', 2], sc4: ['ss_slashcombo', 3], sd1: ['ss_downslash', 0] };
+  var MXW = { gp1: ['gs_power', 0], gc1: ['gs_combo', 0], gc2: ['gs_combo', 1], gc3: ['gs_combo', 2], ax1: ['axe_down', 0], gsp: ['gs_spin', 1], sc1: ['ss_slashcombo', 0], sc2: ['ss_slashcombo', 1], sc3: ['ss_slashcombo', 2], sc4: ['ss_slashcombo', 3], sd1: ['ss_downslash', 0],
+    /* v5.32 상체에만 입히는 동작(구간 지정, 초): 방패 막기 자세·막고 버티기·재장전·큰 피격·착지 */
+    blk: ['ss_blockidle', 'r', 0, 1.3], bimp: ['ss_blocked', 'r', 0, .76], rld: ['rifle_reload', 'r', .4, 2.0], hitb: ['hit_big', 'r', 0, 1.0], land: ['land_hard', 'r', .1, 1.2] };
   var loadMx = function () {
     var THREE = T(); fetch('/game/ascend/models/anim_mx.json?v=531').then(function (r) { return r.json(); }).then(function (J) {
-      var out = {}; for (var nm in MXW) { var w = MXW[nm], C = J.clips[w[0]]; if (!C || !C.hits || C.hits[w[1]] == null) continue; var hit = C.hits[w[1]], f0 = Math.max(0, Math.round((hit - .32) * 30)), f1 = Math.min(C.n - 1, Math.round((hit + .35) * 30)), nF = f1 - f0 + 1, times = new Float32Array(nF); for (var f = 0; f < nF; f++) times[f] = f / 30;
+      var out = {}; for (var nm in MXW) { var w = MXW[nm], C = J.clips[w[0]]; if (!C) continue; var f0, f1; if (w[1] === 'r') { f0 = Math.max(0, Math.round(w[2] * 30)); f1 = Math.min(C.n - 1, Math.round(w[3] * 30)); } else { if (!C.hits || C.hits[w[1]] == null) continue; var hit = C.hits[w[1]]; f0 = Math.max(0, Math.round((hit - .32) * 30)); f1 = Math.min(C.n - 1, Math.round((hit + .35) * 30)); } var nF = f1 - f0 + 1, times = new Float32Array(nF); for (var f = 0; f < nF; f++) times[f] = f / 30;
         var tracks = []; for (var b in C.tr) { var src = C.tr[b], v = new Float32Array(nF * 4); for (var g = 0; g < nF; g++) for (var k = 0; k < 4; k++) v[g * 4 + k] = src[(f0 + g) * 4 + k]; tracks.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', times, v)); }
         out['mx_' + nm] = new THREE.AnimationClip('mx_' + nm, (nF - 1) / 30, tracks); if (!MXR) MXR = C.rest; }
       MX = out; }).catch(function (e) { window.__mocapErr = 'mx ' + String(e).slice(0, 120); MX = {}; });
@@ -68,6 +70,8 @@
       m.__mv = { acts: acts, n: 0, off: off }; } catch (e) { window.__mocapErr = 'prep ' + String(e).slice(0, 160); }
     return m.__mv;
   };
+  // v5.32: 다른 파일(ascend_hold.js)이 상체에만 입힐 동작을 가져갈 수 있게(기체 뼈대에 맞춰 옮긴 것)
+  window.__mocapClip = function (mm, k) { try { if (!MV) load(); var v = prep(mm); return v && v.acts[k] ? v.acts[k].getClip() : null; } catch (e) { return null; } };
   /* v5.14 (사용자: "두 다리가 이상하게 넓게 펴지고 아크로바틱하다, 로봇 같지 않다"): 사람 무술 동작 캡처(mv_ 동작)가 재생되는 동안
      골반과 두 다리는 그 기체의 서 있는 자세(idle 첫 장면)로 되돌린다. 칼을 휘두르는 윗몸만 캡처를 따르고, 다리는 땅에 박힌 로봇 자세를 지킨다. */
   var LOW = /^(Hips|LeftUpLeg|LeftLeg|LeftFoot|LeftToeBase|LeftToe_End|RightUpLeg|RightLeg|RightFoot|RightToeBase|RightToe_End)$/;

@@ -146,7 +146,7 @@
        쏠 때·휘두를 때는 원래 동작(조준·무술 동작)에 맡기고, 들어갈 때·나올 때는 부드럽게 섞는다. 손목만 돌린다(어깨·팔꿈치 그대로). */
     var nowC = performance.now() / 1000, shootC = !(u.oh > 0) && ((nowC - (e.shotAt || 0) < .8) || u._wantFire || u.palmT > 0), melC = u.melT > 0 || u.slashT > 0 || !!u.lunge || !!u.melSw || !!u.melSw2;
     e.__carK = (e.__carK || 0) + (((!shootC && !melC && !window.__carryOff) ? 1 : 0) - (e.__carK || 0)) * Math.min(1, (dt || .016) * (melC || shootC ? 14 : 5));
-    if (shown && e.__carK > .02 && typeof rotW === 'function') {
+    if (shown && e.__carK > .02 && typeof rotW === 'function' && !e.__rldOn) {
       e.root.updateMatrixWorld(true);
       var CA = ARMS[shown.userData.key], cb = shown.userData.body, gW = cb.localToWorld(V(CA.grip)), tW = cb.localToWorld(V([CA.grip[0] + CA.tip[0] * .2, CA.grip[1] + CA.tip[1] * .2, CA.grip[2] + CA.tip[2] * .2]));
       var cur = tW.sub(gW).normalize(), ya = e.byaw || 0, fwC = new T.Vector3(Math.cos(ya), 0, Math.sin(ya)), dn = new T.Vector3(0, -1, 0);
@@ -172,12 +172,14 @@
     /* v5.23 방패(건담 브레이커 참고): 모델이 몸 옆에 문짝처럼 따로 서 있던 것을 왼쪽 아래팔 바깥쪽에 고정한다(긴 쪽 = 팔 방향, 위끝은 팔꿈치 쪽).
        맞거나 막을 때(0.5초)는 왼팔을 몸 앞으로 들어 방패로 버틴다. */
     if (O.shield && B.LeftArm && B.LeftForeArm && B.LeftHand && !window.__shieldOff) {
-      var hpN = u.hp != null ? u.hp : 0; if (e.__hpP != null && hpN < e.__hpP - .5) e.__shB = .5; e.__hpP = hpN; if (e._block > 0) e.__shB = Math.max(e.__shB || 0, .3);
+      var hpN = u.hp != null ? u.hp : 0; if (e.__hpP != null && hpN < e.__hpP - .5) { if ((e.__shK || 0) > .5) e.__shHitT = .76; e.__shB = .5; } e.__hpP = hpN; if (e._block > 0) e.__shB = Math.max(e.__shB || 0, .3);
       e.__shB = Math.max(0, (e.__shB || 0) - (dt || .016)); var bk2 = (e.__shK = (e.__shK || 0) + (((e.__shB > 0 && !melC) ? 1 : 0) - (e.__shK || 0)) * Math.min(1, (dt || .016) * (e.__shB > 0 ? 16 : 5)));
       var ya3 = e.byaw || 0, fw3 = new T.Vector3(Math.cos(ya3), 0, Math.sin(ya3)), up3 = new T.Vector3(0, 1, 0);
       e.root.updateMatrixWorld(true);
       var hip3 = B.Hips ? B.Hips.getWorldPosition(new T.Vector3()) : e.root.position.clone(), sh3 = B.LeftArm.getWorldPosition(new T.Vector3()), side3 = sh3.clone().sub(hip3); side3.y = 0; side3.addScaledVector(fw3, -side3.dot(fw3)); if (side3.lengthSq() < 1e-6) side3.set(fw3.z, 0, -fw3.x); side3.normalize();
-      if (bk2 > .02) { pointArm(B.LeftArm, B.LeftForeArm, fw3.clone().multiplyScalar(.7).addScaledVector(side3, .25).addScaledVector(up3, -.55), bk2); e.root.updateMatrixWorld(true); pointArm(B.LeftForeArm, B.LeftHand, fw3.clone().multiplyScalar(.3).addScaledVector(side3, -.2).addScaledVector(up3, .9), bk2); e.root.updateMatrixWorld(true); }
+      // v5.32: Mixamo '방패 막기' 자세(왼팔·허리만)를 우선 쓴다. 막는 중에 맞으면 '막고 버티기'. 없으면 예전 계산
+      var usedMx = false; if (bk2 > .02 && !window.__ovOff && window.__mxBlock) { /* 시험 결과 Mixamo 막기는 방패가 머리 위에서 가로로 들려 기본은 끔(세로 가드 계산 유지) */ if (e.__shHitT > 0) { e.__shHitT -= (dt || .016); usedMx = ovApply(e, m, 'mx_bimp', .76 - Math.max(0, e.__shHitT), bk2, LEFTB); } else usedMx = ovApply(e, m, 'mx_blk', ((performance.now() / 1000) % 1.2), bk2, LEFTB); if (usedMx) e.root.updateMatrixWorld(true); }
+      if (bk2 > .02 && !usedMx) { pointArm(B.LeftArm, B.LeftForeArm, fw3.clone().multiplyScalar(.7).addScaledVector(side3, .25).addScaledVector(up3, -.55), bk2); e.root.updateMatrixWorld(true); pointArm(B.LeftForeArm, B.LeftHand, fw3.clone().multiplyScalar(.3).addScaledVector(side3, -.2).addScaledVector(up3, .9), bk2); e.root.updateMatrixWorld(true); }
       var E3 = B.LeftForeArm.getWorldPosition(new T.Vector3()), W3 = B.LeftHand.getWorldPosition(new T.Vector3()), ax3 = W3.clone().sub(E3), fl3 = ax3.length() || 1; ax3.normalize();
       var mid3 = E3.clone().addScaledVector(ax3, fl3 * .5), out3 = mid3.clone().sub(hip3); out3.addScaledVector(ax3, -out3.dot(ax3)); if (out3.lengthSq() < 1e-6) out3.copy(side3); out3.normalize();
       if (bk2 > .5) { out3.lerp(fw3, Math.min(1, (bk2 - .5) * 2) * .7).addScaledVector(ax3, -out3.dot(ax3)).normalize(); }   // 버틸 때는 방패 앞면이 앞을 본다
@@ -318,6 +320,35 @@
     var q = new T.Quaternion().setFromAxisAngle(axL, lm); W.quaternion.premultiply(q); L.q = q; L.qk = q; L.res = W.quaternion.clone();
     window.__leanStat = window.__leanStat || {}; window.__leanStat[u.id] = { sp: Math.round(sp), deg: +(lm * 57.3).toFixed(1) };
   }
+  // ── v5.32 Mixamo 동작을 상체에만 입히기(다리는 그대로): 큰 피격·착지·과열 재장전·방패 막기 ──
+  var UPB = /^(Spine02|Spine01|Spine|neck|Head|LeftShoulder|LeftArm|LeftForeArm|LeftHand|RightShoulder|RightArm|RightForeArm|RightHand)$/;
+  var LEFTB = /^(Spine02|Spine01|Spine|LeftShoulder|LeftArm|LeftForeArm|LeftHand)$/;
+  var TORSO = /^(Spine02|Spine01|Spine|neck|Head)$/;   // 피격·착지는 허리·목만(팔까지 따라가면 칼이 앞으로 찌르듯 뻗는다)
+  function ovGet(e, m, name) {
+    e.__ovc = e.__ovc || {}; var c = e.__ovc[name]; if (c !== undefined) return c;
+    if (!window.__mocapClip) return null; var clip = window.__mocapClip(m, name); if (!clip) return null;   // 아직 준비 안 됨: 다음에 다시
+    var bones = m.__bn || (m.__bn = (function () { var o = {}; m.obj.traverse(function (b) { if (b.isBone) o[b.name] = b; }); return o; })());
+    var tr = []; clip.tracks.forEach(function (t) { var p = t.name.split('.'); if (p[1] !== 'quaternion' || !bones[p[0]] || !UPB.test(p[0])) return; tr.push({ b: bones[p[0]], n: p[0], ip: t.createInterpolant() }); });
+    return (e.__ovc[name] = { dur: clip.duration, tr: tr });
+  }
+  var _oq = null;
+  function ovApply(e, m, name, t, w, filt) {
+    var c = ovGet(e, m, name); if (!c || w < .01) return !!c; if (!_oq) _oq = new window.THREE.Quaternion();
+    var tt = Math.max(0, Math.min(c.dur - 1e-4, t));
+    for (var i = 0; i < c.tr.length; i++) { var it = c.tr[i]; if (filt && !filt.test(it.n)) continue; var v = it.ip.evaluate(tt); _oq.set(v[0], v[1], v[2], v[3]).normalize(); it.b.quaternion.slerp(_oq, w); }
+    return true;
+  }
+  function ovPass(e, m, u, dt) {
+    if (window.__ovOff || !window.__mocapClip || u.dead) return;
+    var mh = Math.max(1, u.mhp || 1), hp = u.hp != null ? u.hp : 0;
+    if (e.__ovHp != null && hp < e.__ovHp - mh * .15) e.__ovOne = { n: 'mx_hitb', t: 0, w: .7 };
+    e.__ovHp = hp;
+    if ((e.__landN || 0) !== (e.__ovLandN || 0)) { e.__ovLandN = e.__landN || 0; e.__ovOne = { n: 'mx_land', t: 0, w: .55 }; }
+    var o = e.__ovOne; if (o) { var c = ovGet(e, m, o.n); if (c) { o.t += dt; var env = Math.min(1, o.t / .1) * Math.min(1, (c.dur - o.t) / .25); if (o.t >= c.dur) e.__ovOne = null; else ovApply(e, m, o.n, o.t, o.w * Math.max(0, env), TORSO); } else if ((o.wait = (o.wait || 0) + dt) > 1) e.__ovOne = null; }
+    // 과열(내 기체·총): 재장전 동작. 과열 1.6초에 맞춰 진행
+    e.__rldOn = false;
+    if (window.__mxReload && u.oh > 0 && e.__hold && e.__hold.gun && e.__hold.gun.visible) { /* 시험 결과 총을 내린 채 식히는 예전 모습이 더 잘 보여 기본은 끔 */ var cr = ovGet(e, m, 'mx_rld'); if (cr) { var p = Math.max(0, Math.min(1, 1 - u.oh / 1.6)), env2 = Math.min(1, p / .08) * Math.min(1, (1 - p) / .12); ovApply(e, m, 'mx_rld', p * cr.dur, .85 * env2, UPB); e.__rldOn = env2 > .3; } }
+  }
   // ── 무게 있는 회전(v5.25): 예전엔 초당 약 570도로 바로 최고 속도→바로 정지(뒤돌기 0.3초, 흍 도는 느낌).
   //    돌기 시작은 서서히 빨라지고 목표 근처에서 서서히 멈춘다. 최고 속도: 가벼운 기체 6.5, 무거운 기체 4.5, 쏘거나 휘두를 때 9 (라디안/초) ──
   var TURN = { light: 3.7, heavy: 2.8, act: 5, acc: 18, k: 7 };   // 예전 회전은 초당 3.2(약 183도)로 일정: 속도는 비슷하게, 출발·정지에 관성만 더한다
@@ -398,6 +429,7 @@
       ma(e, m, u, dt, now);
       if (!u || !m || !m.obj || u.cls !== 'arkframe') return;
       var B; try { B = motBones(m); } catch (er) { return; } if (!B) return;
+      try { ovPass(e, m, u, dt || 1 / 60); } catch (er) { ERR('ov ' + (er && er.stack || er)); }
       try { turn(e, m, u, dt || 1 / 60); if (e.root) e.root.updateMatrixWorld(true); } catch (er) { ERR('turn ' + (er && er.stack || er)); }
       try { if (G && G.local && u === G.local.unit) holdLocal(e, m, u, B, dt); else holdOther(e, m, u, B); } catch (er) { ERR('hold ' + (er && er.stack || er)); }
       try { lean(e, m, u, dt || 1 / 60); } catch (er) { ERR('lean ' + (er && er.stack || er)); }
