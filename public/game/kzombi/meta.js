@@ -321,10 +321,42 @@ if (window.IS_EN) document.title = 'K Zombi';
     addEventListener('resize', fit); fit();
   }
   function fit() {
+    if (window.KZV) { const V = KZV.calc(), s2 = Math.min(innerWidth / V.W, innerHeight / V.H); root.style.width = V.W + 'px'; root.style.height = V.H + 'px'; root.style.transform = 'translate(' + ((innerWidth - V.W * s2) / 2) + 'px,' + ((innerHeight - V.H * s2) / 2) + 'px) scale(' + s2 + ')'; return; } /* UI4-fit 바깥 화면도 화면 끝까지 */
     const s = Math.min(innerWidth / W, innerHeight / H);
     root.style.transform = 'translate(' + ((innerWidth - W * s) / 2) + 'px,' + ((innerHeight - H * s) / 2) + 'px) scale(' + s + ')';
   }
-  function show(id) { ui1Hand(); /* UI1-hand 바깥 화면으로 오면 전투 조이스틱 손가락(ocHand)은 지움 — 안내 손가락은 한 번에 하나 */ ui1Watch(); /* UI1-cnt 보상 숫자 세어 올라감 */ root.querySelectorAll('.m-scr').forEach(e => e.classList.toggle('on', e.id === id)); }
+/* UI4-mfn 전체 느낌 4단계 */
+  const UI4TX = { free: ['무료', 'Free', '免费', '免費', '無料', 'Miễn phí', 'Gratuit', 'Gratis', 'Grátis', 'Gratis', 'ฟรี', 'مجاني'], freeS: ['매일 받기', 'Every day', '每日领取', '每日領取', '毎日受け取り', 'Nhận mỗi ngày', 'Chaque jour', 'Cada día', 'Todo dia', 'Setiap hari', 'รับทุกวัน', 'كل يوم'], day: ['오늘의 상품', "Today's Deals", '今日商品', '今日商品', '本日の商品', 'Ưu đãi hôm nay', 'Offres du jour', 'Ofertas del día', 'Ofertas do dia', 'Penawaran hari ini', 'ดีลวันนี้', 'عروض اليوم'], pay: ['유료 상품', 'Premium', '付费商品', '付費商品', '有料商品', 'Gói trả phí', 'Offres payantes', 'De pago', 'Pagos', 'Berbayar', 'แพ็กเกจเติมเงิน', 'عروض مدفوعة'] };
+  const ui4L = k => { const I = { ko: 0, en: 1, zh: 2, 'zh-CN': 2, 'zh-TW': 3, ja: 4, vi: 5, fr: 6, es: 7, pt: 8, 'pt-BR': 8, id: 9, th: 10, ar: 11 }[window.JZL || (window.IS_EN ? 'en' : 'ko')]; return UI4TX[k][I == null ? 1 : I]; };
+  function ui4Shop(h) { try { const tp = document.createElement('template'); tp.innerHTML = h; const sh = tp.content.querySelector('.shop'); if (!sh) return h;
+    const gs = []; let cur = null; for (const k of [...sh.children]) { if (k.classList.contains('sect')) { cur = [k]; gs.push(cur); } else if (k.classList.contains('banner')) { gs.push([k]); cur = null; } else if (cur) cur.push(k); else gs.push([k]); }
+    const has = (g, q) => g.some(n => n.matches(q) || n.querySelector(q));
+    const mb = gs.find(g => g[0].classList.contains('mbowbn')), sp = gs.find(g => has(g, '[data-act=mythBuy],[data-act=monGet]')), lsh = gs.find(g => has(g, '.lsh')), leg = gs.find(g => has(g, '[data-act=buyLeg]')), gd = gs.find(g => g !== sp && has(g, '[data-act=buy]')), ga = gs.filter(g => g !== mb && g[0].classList.contains('banner'));
+    if (!gd) return h; const gw = gd.find(n => n.classList.contains('goods')); if (!gw) return h;
+    const fr = [], dy = [], py = []; for (const c of [...gw.children]) { const b = c.querySelector('[data-act=buy]'), v = (b && b.dataset.v) || ''; (v === 'freeGold' ? fr : v === 'starterPk' || /^j\d+$/.test(v) ? py : dy).push(c); }
+    const used = new Set([mb, sp, lsh, leg, gd, ...ga]), rest = gs.filter(g => !used.has(g));
+    const sect = (k, sub) => { const d = document.createElement('div'); d.className = 'sect stroke ui4sect ' + k; d.textContent = ui4L(k) + ' '; if (sub) { const m = document.createElement('small'); m.textContent = ui4L(sub); d.appendChild(m); } return d; };
+    const box = L => { const d = document.createElement('div'); d.className = 'goods'; L.forEach(c => d.appendChild(c)); return d; };
+    const out = []; if (fr.length) out.push(sect('free', 'freeS'), box(fr)); if (dy.length || lsh || leg) { out.push(sect('day')); if (dy.length) out.push(box(dy)); } if (lsh) out.push(...lsh); if (leg) out.push(...leg);
+    ga.forEach(g => out.push(...g)); out.push(sect('pay'));
+    if (mb) { const nw = Date.now() - (+S.born || Date.now()) < 7 * 864e5; if (nw) mb[0].classList.add('ui4fold'); out.push(...mb); } if (sp) out.push(...sp); if (py.length) out.push(box(py)); rest.forEach(g => out.push(...g));
+    sh.replaceChildren(...out); return tp.innerHTML; } catch (e) { console.warn('ui4Shop', e); return h; } }
+  function ui4Result(el, win) { try { el.classList.add('ui4r'); const sn = window.__ui4Snap || ''; window.__ui4Snap = '';
+    const bg = document.createElement('div'); bg.className = 'ui4rbg' + (sn ? '' : ' nosn'); if (sn) bg.style.backgroundImage = 'url(' + sn + ')'; el.insertBefore(bg, el.firstChild);
+    const hero = document.createElement('div'); hero.className = 'ui4hero ' + (win ? 'w' : 'l'); hero.innerHTML = '<i></i><img src="img/ui4/' + (win ? 'cy_win' : 'cy_lose') + '.webp?v=1" alt="">'; const t = el.querySelector('.rtitle'); if (t) el.insertBefore(hero, t);
+    const rw = el.querySelector('.rew'), dm = el.querySelector('.dmg'); if (rw && dm) dm.before(rw);
+    { const L = window.JZL || 'ko', fx = { zh: [/章 (\d+)/, '第$1章'], 'zh-CN': [/章 (\d+)/, '第$1章'], 'zh-TW': [/章 (\d+)/, '第$1章'], ja: [/章 (\d+)/, '第$1章'], th: [/บท (\d+)/, 'บทที่ $1'] }[L]; const rs = el.querySelector('.rsub'); if (fx && rs && window.MutationObserver) { const run = () => { const w = document.createTreeWalker(rs, 4); let n; while ((n = w.nextNode())) if (fx[0].test(n.data) && !/第\d+章|บทที่/.test(n.data)) n.data = n.data.replace(fx[0], fx[1]); }; const mo = new MutationObserver(run); mo.observe(rs, { childList: true, subtree: true, characterData: true }); run(); setTimeout(() => mo.disconnect(), 4000); } } /* UI4-jang2 결과 '장' 말을 로비와 같게(zh·ja 第N章, th บทที่ N) */
+  } catch (e) { console.warn('ui4Result', e); } }
+  let ui4LT = null;
+  function ui4Show(id) { try { const de = document.documentElement; de.classList.toggle('ui4title', id === 's-title');
+    if (!window.__ui4MO && window.MutationObserver) { window.__ui4MO = new MutationObserver(rs => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.classList.contains('hkacc-toast') && !n.__ui4 && de.classList.contains('ui4title')) { ui4LT = { t: n.textContent, c: n.onclick }; n.remove(); } }); window.__ui4MO.observe(document.body, { childList: true }); } /* UI4-login 타이틀의 '로그인하면 기록이 저장돼요' 띠는 로비로 */
+    if (id === 's-lobby' && ui4LT) { const L = ui4LT; ui4LT = null; setTimeout(() => { try { const d = document.createElement('div'); d.className = 'hkacc-toast ui4lt'; d.__ui4 = 1; d.textContent = L.t; if (L.c) d.onclick = L.c; document.body.appendChild(d); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 500); }, 4500); } catch (e) {} }, 1000); }
+    if (!window.IS_EN && (!window.JZL || window.JZL === 'ko') && !window.__ui4KO && window.MutationObserver) { window.__ui4KO = 1; /* UI4-jang 한국어: '챕터' → '장' 말 통일 */
+      const fx = v => v.replace(/챕터 (\d+)/g, '$1장').replace(/챕터(를|는|가|와|로)?/g, (m, j) => '장' + ({ 를: '을', 는: '은', 가: '이', 와: '과', 로: '으로' }[j] || ''));
+      const walk = n => { if (n.nodeType === 3) { if (n.data.indexOf('챕터') >= 0) n.data = fx(n.data); return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName)) return; for (const c of n.childNodes) walk(c); };
+      const tg = document.body; walk(tg); new MutationObserver(rs => { for (const r of rs) { if (r.type === 'characterData') { if (r.target.data.indexOf('챕터') >= 0) r.target.data = fx(r.target.data); } else for (const n of r.addedNodes) walk(n); } }).observe(tg, { childList: true, subtree: true, characterData: true }); }
+  } catch (e) {} }
+  function show(id) { ui4Show(id); /* UI4-show */ ui1Hand(); /* UI1-hand 바깥 화면으로 오면 전투 조이스틱 손가락(ocHand)은 지움 — 안내 손가락은 한 번에 하나 */ ui1Watch(); /* UI1-cnt 보상 숫자 세어 올라감 */ root.querySelectorAll('.m-scr').forEach(e => e.classList.toggle('on', e.id === id)); }
   function toast(t) { const d = document.createElement('div'); d.className = 'toast stroke-s'; d.textContent = t; root.appendChild(d); setTimeout(() => d.remove(), 1700); }
   function modal(html, cls) { closeModal(1); /* UI1-md 창 바꿈은 닫힘 움직임 없이 */ const m = document.createElement('div'); m.className = 'modal'; m.id = 'mdl'; m.innerHTML = '<div class="mbox box gold-frame ' + (cls || '') + '">' + html + '<div class="btn r x" data-act="close">✕</div></div>'; root.appendChild(m); }
   function closeModal(q) { const m = $('#mdl', root); if (m) { if (!q) ui1Out(m); /* UI1-cl 창 닫힘 0.12초 */ m.remove(); try { if ($('#s-lobby').classList.contains('on')) renderLobby(); } catch (e) {} } } /* RD-BADGE */
@@ -461,7 +493,7 @@ if (window.IS_EN) document.title = 'K Zombi';
   /* ---------------- 첫 화면 ---------------- */
   function renderTitle() {
     $('#s-title').innerHTML =
-      (window.IS_EN ? '<div class="logo logo-left-en"><div class="t" data-t="K Zombi">K Zombi</div></div>' : '<div class="logo logo-left"><div class="t2"><span data-t="처">처</span><span data-t="용">용</span></div></div>') + '<div class="kzmark"><i class="seal">K</i><b>K-ZOMBIE</b><small>JOSEON SURVIVAL</small></div>' +
+      '<div class="ui4cy"><div class="sw"><img src="img/ui4/title_cy.webp?v=1" alt=""></div></div><img class="ui4logo" src="img/ui4/logo_' + (!window.IS_EN && (!window.JZL || window.JZL === 'ko') ? 'ko' : 'en') + '.webp?v=1" alt="">' + /* UI4-logo 큰 로고 그림(한국어/그 밖 언어 영문) + 처용 숨쉬기 */ (false && window.IS_EN ? '<div class="logo logo-left-en"><div class="t" data-t="K Zombi">K Zombi</div></div>' : '<div class="logo logo-left"><div class="t2"><span data-t="처">처</span><span data-t="용">용</span></div></div>') + '<div class="kzmark"><i class="seal">K</i><b>K-ZOMBIE</b><small>JOSEON SURVIVAL</small></div>' +
       '<div class="tap stroke" data-act="enter">' + (window.IS_EN ? 'Tap to Start' : '터치하여 시작') + '</div>' +
       '<div class="cpy stroke-s">' + (window.IS_EN ? 'A night of plague. Cheoyong guards the village.' : '역병 든 밤, 처용이 마을을 지킨다') + '</div>';   /* UI1-fs 글자 크기 6단계 변수(--fs-*) · UI1-ver 타이틀 '시제품 0.4'·결과 '시제품: 광고 없이 바로' 글자 뺌 */
     $('#s-title').setAttribute('data-act', 'enter');
@@ -734,7 +766,8 @@ if (window.IS_EN) document.title = 'K Zombi';
   const LWK = () => Math.floor((Date.now() / 864e5 + 3) / 7), LEG_PRICE = 6000; /*ECO1-leg*/
   const legWeek = () => { const w = LWK(), ks = WKIND; return [ks[w % 4], ks[(w + 1) % 4]]; };
   function legShopHtml() { const done = S.legWk === LWK(); return '<div class="sect stroke">이번 주 전설 무기 <small>확정 구매 · 주 1개</small></div><div class="goods">' + legWeek().map(w => { const it = { slot: 'weapon', w, g: 4, lv: 1, t: curTier(), q: 98 }; return '<div class="good box"><div class="tag stroke-s">전설</div><div class="gi slot g4" style="width:64px;height:64px;margin:auto">' + itemImg(it) + '</div><div class="gn stroke-s">' + itemName(it) + '</div><div style="font-size:var(--fs-tag);color:#ffe9a8">고유 효과 1개 확정 · 품질 90~105%</div><div class="btn ' + (done ? 'b dis' : 'y') + '" data-act="buyLeg" data-v="' + w + '">' + (done ? '이번 주 구매함' : ic('jade') + '<span>' + fmt(LEG_PRICE) + '</span>') + '</div></div>'; }).join('') + '</div>'; }
-  function pgShop() {
+  function pgShop() { return ui4Shop(pgShop0()); } /* UI4-shop 무료 → 오늘의 상품 → 뽑기 → 유료(가격·상품은 그대로, 배치만) */
+  function pgShop0() {
     const free = S.freeGold !== today();
     const goods = [
       ['freeGold', '무료 엽전', 'coin', '엽전 500', free ? '무료' : '내일 다시', free ? 'g' : 'b dis', free ? '매일' : ''],
@@ -1076,6 +1109,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="rew box"><h4 class="stroke-s">보상' + (lvUp ? ' · <span style="color:#7df06a">레벨 올라감! ' + S.lv + '</span>' : '') + '</h4><div class="rewl" id="rewl">' + rewHtml(rw) + '</div>' + (!win ? loseHintHtml(r.hint) : '') + (() => { if (win || (r.mode && r.mode !== 'adventure') || !S.loseSt) return ''; const L = S.loseSt.n, gt = A3r && RAN >= 4 && window.JZD && JZD.isGate && JZD.isGate(RAN, n); let h = ''; if (gt ? L >= 5 : L >= 3) h += '<div class="stroke-s" style="text-align:center;font-size:var(--fs-tag);color:#ffe27a;margin-top:6px">' + (!gt && L >= 7 ? TT("수호신의 가호 · 다음 도전 적 -35%", "Guardian's Blessing · next try enemies -35%") : !gt && L >= 5 ? TT("수호신의 가호 · 다음 도전 적 -20%", "Guardian's Blessing · next try enemies -20%") : TT("수호신의 가호 · 다음 도전 적 -10%", "Guardian's Blessing · next try enemies -10%")) + '</div>'; return h; })() + '</div>' +
       '<div class="rbtns"><div class="btn p" data-act="adx2" id="adx2"><span>광고 보고 2배</span></div>' + (!win && (!r.mode || r.mode === 'adventure') ? '<div class="btn r" data-act="retryGo" data-v="' + n + '"><span>' + TT('다시 도전', 'Retry') + '</span></div>' : '') + '<div class="btn y" data-act="rok"><span>확인</span></div></div>';   /* RT3 다시 도전 */
     try { const r3 = el.querySelector('.rst3'); if (r3) { el.classList.add('has3'); const o3 = el.querySelector('.robj'); if (o3) { r3.appendChild(o3); el.classList.add('has3o'); } } } catch (e) {} /*SM1-r3 별 3줄은 제목 아래 칸으로(CSS)*/
+    ui4Result(el, win); /* UI4-res */
     show('s-result'); music('bgm_lobby');
     /* QA1-fit 결과 화면 맞춤: 별 3줄 칸이 있으면 부제를 한 줄로 줄임 / 단추 글이 넘치면 글자 줄임 / 보상 칸이 단추와 겹치면 피해 비율 칸을 좁히고 보상 칸을 올림 */
     { const qaFit = () => { try { if (!el.classList.contains('on')) return; const rs = el.querySelector('.rsub'); if (rs && el.classList.contains('has3')) { rs.style.whiteSpace = 'nowrap'; rs.style.paddingLeft = rs.style.paddingRight = '14px'; let f = 30; rs.style.fontSize = f + 'px'; while (f > 15 && rs.scrollWidth > rs.clientWidth + 1) { f--; rs.style.fontSize = f + 'px'; } }

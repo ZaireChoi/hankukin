@@ -703,3 +703,75 @@ html[lang=ar] #mroot .mbox>.btn.x{direction:ltr}
 #mroot .compinfo>p:first-of-type,#mroot .compinfo>p[style*="italic"],#mroot .compinfo>p[style*="#ffe3a3"]{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 #mroot .compinfo>p:first-of-type{-webkit-line-clamp:2}#mroot .compinfo>p[style*="italic"],#mroot .compinfo>p[style*="#ffe3a3"]{-webkit-line-clamp:1}
 #mroot .compinfo .row{margin-top:6px}#mroot .compinfo .row .btn{height:64px}
+
+/* UI4-css 전체 느낌 4단계 (61_전체느낌/ui4) */
+/* 화면 꽉 채우기: 단추 줄만 안전 영역 안 */
+#mroot .topbar{top:var(--kzsat,0px)}#s-lobby .pg{top:var(--kzsat,0px);bottom:var(--kzsab,0px)}#s-lobby .pg>.herostage,#s-lobby .pg>.statline{translate:0 calc(var(--kzdy,0px) * .6)}#mroot .tabs{bottom:var(--kzsab,0px)}#mroot .tabs:after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--kzsab,0px);background:inherit}
+#buildPanel{bottom:calc(18px + var(--kzsab,0px))!important}#btnBattle{bottom:calc(20px + var(--kzsab,0px))!important}
+/* 타이틀: 큰 로고 + 처용 숨쉬기 + 흰 '터치하여 시작' */
+#mroot #s-title{background:#2a1420 url(img/ui4/title_bg.jpg?v=1) center 100%/cover no-repeat!important}
+#s-title .ui4cy{position:absolute;left:50%;bottom:calc(214px + var(--kzsab,0px) + var(--kzdy,0px) * .25);height:calc(760px + var(--kzdy,0px) * .55);aspect-ratio:626/900;transform:translateX(-50%);pointer-events:none}#s-title .ui4cy .sw{position:absolute;inset:0;animation:ui4sway 5.2s ease-in-out infinite;transform-origin:50% 100%}
+#s-title .ui4cy:before{content:"";position:absolute;left:12%;right:12%;bottom:-2%;height:6%;border-radius:50%;background:rgba(20,8,10,.45);filter:blur(6px)}
+#s-title .ui4cy img{position:relative;display:block;width:100%;height:100%;transform-origin:50% 96%;animation:ui4breath 2.8s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+@keyframes ui4breath{0%,100%{transform:scale(1,1)}50%{transform:scale(.992,1.014)}}
+@keyframes ui4sway{0%,100%{transform:rotate(-.5deg)}50%{transform:rotate(.6deg)}}
+#s-title .ui4logo{position:absolute;left:50%;top:calc(54px + var(--kzsat,0px) + var(--kzdy,0px) * .35);width:600px;margin-left:-300px;z-index:3;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5));animation:ui4logoIn .8s cubic-bezier(.2,1.5,.4,1) both,ui4float 4s 1s ease-in-out infinite}
+@keyframes ui4logoIn{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes ui4float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+#s-title .kzmark,#s-title .logo{display:none}
+#mroot #s-title .tap{bottom:calc(150px + var(--kzsab,0px));z-index:4;color:#fff;font-size:var(--fs-h1);letter-spacing:1px;text-shadow:0 3px 0 #3A2418,3px 0 0 #3A2418,-3px 0 0 #3A2418,0 -3px 0 #3A2418,0 0 18px rgba(0,0,0,.55);animation:ui4tap 1.7s ease-in-out infinite}
+@keyframes ui4tap{0%,100%{opacity:.78;scale:.97}50%{opacity:1;scale:1.04}}
+#mroot #s-title .cpy{bottom:calc(64px + var(--kzsab,0px));z-index:4;opacity:.9}
+.hkacc-toast.ui4lt{top:calc(84px + env(safe-area-inset-top))!important}
+html.ui4title .hkacc-toast:not(.ui4lt){display:none!important}
+/* 레벨업 카드: 이름·큰 아이콘·별·짧은 설명만, 자세히는 길게 누르기/ⓘ */
+#ovLevel .card.ui4c{animation:ui4up .34s cubic-bezier(.2,1.3,.4,1) backwards!important;transition:transform .16s ease-out,opacity .18s,filter .18s,box-shadow .16s;padding-bottom:18px}
+@keyframes ui4up{0%{transform:translateY(110px) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+#ovLevel .card.ui4c .hlink,#ovLevel .card.ui4c .link,#ovLevel .card.ui4c .side{display:none!important}
+#ovLevel .card.ui4c .n{font-size:26px;min-height:56px}
+#ovLevel .card.ui4c .ic{width:150px;height:150px}#ovLevel .card.ui4c .ic img{width:150px!important;height:150px!important}
+#ovLevel .card.ui4c .d{font-size:20px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:52px}
+#ovLevel .card.ui4c .st{font-size:26px}
+#ovLevel .card.ui4c .ui4i{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:#1B2238;border:2px solid #F5B731;color:#F4E9D2;font:italic 900 20px/30px Georgia,serif;text-align:center;font-style:italic}
+#ovLevel .card.ui4c .ic{position:relative}#ovLevel .card.ui4c .ui4bd{position:absolute;right:4px;bottom:4px;width:44px;height:44px;z-index:2;border-radius:50%;background:#2a1a10 center/cover;border:2px solid #F5B731;box-shadow:0 2px 0 rgba(0,0,0,.35);color:#ffd664;font:900 22px/34px sans-serif;text-align:center;font-style:normal}
+#ovLevel .card.ui4c .ui4bd.evo{background:#7B4BD6;color:#fff}
+#ovLevel .card.ui4pick{transform:scale(1.1)!important;z-index:3;box-shadow:0 0 0 4px #fff3b0,0 0 46px 14px rgba(255,215,110,.95)!important}
+#ovLevel .card.ui4dim{opacity:.28;filter:grayscale(.7) blur(1px);transform:scale(.94)}
+#ui4tip{position:absolute;left:36px;right:36px;bottom:calc(150px + var(--kzsab,0px));z-index:20;padding:16px 20px;border-radius:16px;background:#1B2238;border:3px solid #F5B731;box-shadow:0 4px 0 rgba(0,0,0,.35);color:#F4E9D2;text-align:left;animation:ui1pop .2s var(--ez-pop,ease-out) both}
+#ui4tip b{display:block;font-size:24px;color:#F5B731;margin-bottom:6px}#ui4tip p{margin:4px 0;font-size:20px;line-height:1.35}#ui4tip p.l{color:#ffd664}#ui4tip p.h{color:#9ef0c0}
+html[dir=rtl] #ui4tip,html[lang=ar] #ui4tip{text-align:right;direction:rtl}
+/* 결과: 전투 화면 흐림 + 처용 그림, 보상 먼저·숫자 크게 */
+#s-result.ui4r.on{display:flex;flex-direction:column;align-items:center;padding:calc(8px + var(--kzsat,0px)) 0 calc(26px + var(--kzsab,0px));background:#140c12}
+#s-result.ui4r .rays{display:none}
+#s-result.ui4r>*{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;flex:0 0 auto;z-index:1}
+#s-result.ui4r>.ui4rbg{position:absolute!important;left:-40px!important;right:-40px!important;top:-40px!important;bottom:-40px!important;z-index:0;background:center/cover no-repeat;filter:blur(10px) brightness(.5) saturate(1.15)}
+#s-result.ui4r>.ui4rbg.nosn{background-image:url(img/ui4/title_bg.jpg?v=1)}
+#s-result.ui4r.lose>.ui4rbg{filter:blur(10px) brightness(.32) saturate(.55)}
+#s-result.ui4r>.ui4hero{flex:1 1 330px;min-height:110px;max-height:420px;width:100%}
+#s-result.ui4r>.ui4hero img{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%);filter:drop-shadow(0 10px 12px rgba(0,0,0,.6));animation:ui4heroIn .55s cubic-bezier(.2,1.5,.4,1) both}
+#s-result.ui4r>.ui4hero.w img{animation:ui4heroIn .55s cubic-bezier(.2,1.5,.4,1) both,ui4hop 2.4s .6s ease-in-out infinite}
+#s-result.ui4r>.ui4hero.l img{height:82%}
+#s-result.ui4r>.ui4hero i{position:absolute;left:50%;bottom:4%;width:440px;height:440px;margin-left:-220px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,110,.55),rgba(255,215,110,0) 65%);transform-origin:50% 50%}
+#s-result.ui4r>.ui4hero.l i{background:radial-gradient(circle,rgba(150,160,200,.28),rgba(150,160,200,0) 65%)}
+@keyframes ui4heroIn{0%{transform:translateX(-50%) translateY(60px) scale(.7);opacity:0}100%{transform:translateX(-50%);opacity:1}}
+@keyframes ui4hop{0%,100%{translate:0 0}50%{translate:0 -10px}}
+#s-result.ui4r>.rtitle{margin-top:-64px;font-size:110px;line-height:1}
+#s-result.ui4r.has3>.rtitle{font-size:84px;margin-top:-50px}
+#s-result.ui4r>.rsub{margin:6px 20px 0;width:auto}
+#s-result.ui4r>.rst3{margin:6px 30px 0!important;width:calc(100% - 60px)}
+#s-result.ui4r>.robj{margin:4px 20px 0}
+#s-result.ui4r>.rinfo{margin:10px 30px 0;width:calc(100% - 60px)}
+#s-result.ui4r>.rew{margin:12px 0 0;width:calc(100% - 60px);padding:14px 14px 16px}
+#s-result.ui4r .rew .rw{width:122px;height:122px}#s-result.ui4r .rew .rw svg{width:70px;height:70px}
+#s-result.ui4r .rew .rw b{font-size:var(--fs-btn);right:6px;bottom:0}
+#s-result.ui4r .rew .rw.rwdrop b{font-size:var(--fs-tag)}#s-result.ui4r .rew .rw>span{font-size:var(--fs-tag)!important;white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+#s-result.ui4r>.dmg{margin:10px 0 0;width:calc(100% - 60px);padding:10px 22px 10px;flex:0 1 auto;min-height:0;overflow:hidden}
+#s-result.ui4r .dmg h4{margin:0 0 4px;font-size:var(--fs-sub)}#s-result.ui4r .drow{margin:3px 0}#s-result.ui4r .drow .ic2{width:40px;height:40px}#s-result.ui4r .drow .ic2 svg{width:28px;height:28px}#s-result.ui4r .drow .bar{height:18px}
+#s-result.ui4r>.rbtns{margin-top:auto;padding:14px 24px 0;width:100%}
+/* 상점: 무료 칸 강조, 신규 7일 큰 유료 배너 접기 */
+#mroot .shop .ui4sect.free{color:#7df06a}
+#mroot .shop .banner.mbowbn.ui4fold{height:96px!important;min-height:0!important;overflow:hidden}
+#mroot .shop .banner.mbowbn.ui4fold .d,#mroot .shop .banner.mbowbn.ui4fold .bb{display:none}
+#mroot .shop .banner.mbowbn.ui4fold h3{margin-top:0;line-height:64px}
+#mroot .shop .banner.mbowbn.ui4fold .art{background-size:auto 150%!important}
+#mroot .shop .banner.mbowbn.ui4fold:after{content:"›";position:absolute;right:24px;top:50%;transform:translateY(-50%);font-size:52px;color:#F5B731}
