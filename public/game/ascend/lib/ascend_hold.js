@@ -247,17 +247,23 @@
         if (d.t > 1.1) { var f = Math.max(0, 1 - (d.t - 1.1) / .4); k.scale.setScalar(d.s0 * f); if (f <= 0) k.visible = false; } }
       if (any) requestAnimationFrame(tick); else CAS.ticking = 0; }; requestAnimationFrame(tick); }
   }
+  // ── 착지 흙먼지: 발밑에서 바깥으로 퍼지는 먼지 10덩이 + 내 기체면 화면 흔들림 ──
+  function landFx(e, u, gy, H, k) {
+    var T = window.THREE, p = new T.Vector3(e.root.position.x, gy + H * .03, e.root.position.z);
+    for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 + Math.random() * .3, sp = (180 + Math.random() * 120) * (.6 + k * .6); steam(p.clone().add(new T.Vector3(Math.cos(a) * H * .15, 0, Math.sin(a) * H * .15)), H * (.7 + k * .5), u, { v: new T.Vector3(Math.cos(a) * sp, 25 + Math.random() * 40, Math.sin(a) * sp), col: 0xcdb89a, life: .75 }); }
+    try { if (G && G.local && u === G.local.unit) G.shake = Math.max(G.shake || 0, 5 + k * 9); } catch (er) { }
+  }
   // ── 증기(부드러운 흰 연기, 30개 돌려 쓰기) ──
-  var STM = { pool: [], i: 0, tex: null };
-  function steam(p, H, u) {
+  var STM = { pool: [], i: 0, tex: null };   // 착지 먼지도 같이 쓰므로 30 → 60개
+  function steam(p, H, u, o) {
     var T = window.THREE, sc = R3 && R3.scene; if (!sc) return;
     if (!STM.tex) { var cv = document.createElement('canvas'); cv.width = cv.height = 64; var g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.5, 'rgba(230,236,245,.35)'); gr.addColorStop(1, 'rgba(220,230,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); STM.tex = new T.CanvasTexture(cv); }
-    var s = STM.pool[STM.i]; if (!s) { s = new T.Sprite(new T.SpriteMaterial({ map: STM.tex, transparent: true, depthWrite: false, opacity: .8 })); s.userData.keep = 1; STM.pool[STM.i] = s; } STM.i = (STM.i + 1) % 30;
+    var s = STM.pool[STM.i]; if (!s) { s = new T.Sprite(new T.SpriteMaterial({ map: STM.tex, transparent: true, depthWrite: false, opacity: .8 })); s.userData.keep = 1; STM.pool[STM.i] = s; } STM.i = (STM.i + 1) % 60;
     if (s.parent !== sc) sc.add(s);
-    s.position.copy(p); s.visible = true; s.userData = { keep: 1, t: 0, v: new T.Vector3((Math.random() - .5) * 60, 90 + Math.random() * 60, (Math.random() - .5) * 60), s0: H * .13 };
-    s.scale.setScalar(H * .13); s.material.opacity = .9;
+    s.position.copy(p); s.visible = true; s.userData = { keep: 1, t: 0, v: (o && o.v) || new T.Vector3((Math.random() - .5) * 60, 90 + Math.random() * 60, (Math.random() - .5) * 60), s0: H * .13, life: (o && o.life) || .9 };
+    s.scale.setScalar(H * .13); s.material.opacity = .9; s.material.color.setHex((o && o.col) || 0xffffff);
     if (!STM.ticking) { STM.ticking = 1; var last = performance.now(); var tick = function () { var now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; var any = false;
-      for (var i = 0; i < STM.pool.length; i++) { var k = STM.pool[i]; if (!k || !k.visible) continue; any = true; var d = k.userData; d.t += dt; k.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 1.5); var f = d.t / .9; k.scale.setScalar(d.s0 * (1 + f * 2.2)); k.material.opacity = .9 * Math.max(0, 1 - f * f); if (f >= 1) k.visible = false; }
+      for (var i = 0; i < STM.pool.length; i++) { var k = STM.pool[i]; if (!k || !k.visible) continue; any = true; var d = k.userData; d.t += dt; k.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 1.5); var f = d.t / (d.life || .9); k.scale.setScalar(d.s0 * (1 + f * 2.2)); k.material.opacity = .9 * Math.max(0, 1 - f * f); if (f >= 1) k.visible = false; }
       if (any) requestAnimationFrame(tick); else STM.ticking = 0; }; requestAnimationFrame(tick); }
   }
   // ── 다른 기체: 손목에서 손가락 쪽으로 꽂혀 있던 빔 칼을 손바닥에 쥐고 검지 쪽으로 뻗게 한다 ──
@@ -341,6 +347,11 @@
     if (!m.wrap || !m.wrap.parent || !e.root || e.root.parent !== (R3 && R3.scene)) return;
     var y0 = m.wrap.position.y; if (e.__fAp && Math.abs(y0 - (e.__fY || 0)) < 1e-6) { y0 -= e.__fAp; }   // 다른 코드가 이번 프레임 높이를 새로 정했으면 내 보정은 이미 사라진 것
     m.wrap.position.y = y0; e.__fAp = 0;
+    // v5.30 착지 충격: 60 넘게 내려오다(초당 120 이상) 멈추면 착지 → 발밑 흙먼지, 내 기체면 화면 흔들림, 몸이 앞으로 한 번 눌렸다 일어난다
+    if (dt > 0 && !u.dead) { var ry = e.root.position.y, vy = (e.__ry == null) ? 0 : (ry - e.__ry) / dt; e.__ry = ry;
+      if (vy < -120) { e.__fall = (e.__fall || 0) + (-vy * dt); e.__fallT = .25; }
+      else { e.__fallT = (e.__fallT || 0) - dt; var lfH = u.lift > 0 ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - u.lift / 1.6))) * 170 : 0, gb = ((typeof unitH === 'function') ? unitH(u) : ry) - lfH, nearG = (ry - gb) < 15 && !(u.lift > .05) && !u.fly;
+        if ((e.__fall || 0) > 60 && vy > -30 && nearG && !window.__landOff) { var hH = Math.min(1, e.__fall / 260 + .3), gyL = (typeof unitH === 'function') ? Math.min(ry, unitH(u)) : ry; try { landFx(e, u, gyL, (e.wg && e.wg.H) || 90, hH); } catch (er) { } if (e.__ln) { var fyl = e.byaw || 0; e.__ln.wx += Math.cos(fyl) * .12 * hH * 8.4; e.__ln.wz += Math.sin(fyl) * .12 * hH * 8.4; } e.__landN = (e.__landN || 0) + 1; e.__fall = 0; } if (e.__fallT < 0) e.__fall = 0; } }
     if (u.fly || u.dead || u.layer !== 0 || (u.kJump > 0) || u.boardT > 0 || u.exitT > 0 || u.kupD || u.lift > 0) return;
     var fb = [B.LeftFoot, B.RightFoot, B.LeftToeBase, B.RightToeBase].filter(Boolean); if (!fb.length) return;
     e.root.updateMatrixWorld(true);
