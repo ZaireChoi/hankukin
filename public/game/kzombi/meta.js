@@ -1909,7 +1909,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (cdTab === 'zom') { const EN = (window.JZD && JZD.EN) || {}; return Object.keys(EN).map(k => ({ k, n: EN[k].n || k, own: !!S.codex.seenZ[k], img: zimg(k), g: 2, r: 10 })); }
     const out = []; for (const s of SLOTS) for (let g = 0; g < 6; g++) out.push({ k: s.id + g, n: (s.names && s.names[g]) || s.n, own: !!S.codex.seenI[s.id + g], img: '<img src="img/items/' + (s.id === 'weapon' ? 'weapon_g' + g : s.id + '_g' + g) + '.webp" style="width:70%;height:70%;object-fit:contain" onerror="this.style.display=\'none\'">', g, r: 5 + g * 5 }); return out;
   }
-  function zimg(k) { const m = MAN && MAN[k]; if (!m) return '<div class="xcimg">' + ic('lock') + '</div>'; const fr = m.frames || 1, dr = m.dirs || 1; return '<div class="xcimg" style="background-image:url(sprites/' + m.src + ');background-size:' + (fr * 100) + '% ' + (dr * 100) + '%;background-position:0 ' + (dr > 1 ? (2 / (dr - 1) * 100) : 0) + '%"></div>'; }
+  function zimg(k) { const m0 = MAN && MAN[k], m = m0 && m0.cq && window.__kzCQ !== false ? Object.assign({}, m0, m0.cq) : m0; /* MX1-codex 도감도 새 그림 */ if (!m) return '<div class="xcimg">' + ic('lock') + '</div>'; const fr = m.frames || 1, dr = m.dirs || 1; return '<div class="xcimg" style="background-image:url(sprites/' + m.src + ');background-size:' + (fr * 100) + '% ' + (dr * 100) + '%;background-position:0 ' + (dr > 1 ? (2 / (dr - 1) * 100) : 0) + '%"></div>'; }
   function codexModal() {
     xinit(); if (!MAN) { fetch('sprites/manifest.json').then(r => r.json()).then(j => { MAN = j; if ($('#mdl', root) && $('.xcodex', root)) codexModal(); }).catch(() => { MAN = {}; }); }
     const list = codexItems(), have = list.filter(x => x.own).length, box = S.codex[cdTab];
