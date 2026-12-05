@@ -187,10 +187,12 @@ function addSprite(k, m) {
   { const sm = ldS(m); if (sm) im.__s = m.ss; im.src = 'sprites/' + (sm ? m.s : m.src) + (m.v ? '?v=' + m.v : ''); }   /* LD2-srcs 작은 전송용 그림 */
 }
 let ART = false;
+const CQ2 = (() => { try { const q = location.search; if (/[?&]cq=1/.test(q)) localStorage.setItem('kz_cq', '1'); else if (/[?&]cq=0/.test(q)) localStorage.removeItem('kz_cq'); return localStorage.getItem('kz_cq') === '1'; } catch (e) { return /[?&]cq=1/.test(location.search); } })(); /* CQ2-sw 캐릭터 품질 시험 스위치: 켜면 manifest 의 cq 칸(새로 구운 그림, 이름 뒤 _cq)을 씀. 기본은 옛 그림 */
+const cq2m = m => { const o = Object.assign({}, m, m.cq); delete o.cq; return o; }; window.__kzCQ = CQ2; /* CQ2-m */
 (function loadSprites() {
   const MAN = Object.assign({}, window.MANIFEST || {});
   const CORE = /^(player$|wall|gate|base|shrine|build_pad|barracks|well|mine|tower_|tur_|guard_|cannon_head|hwacha_head|barricade)/;
-  const go = () => { for (const k in MAN) { SMETA[k] = MAN[k]; if (CORE.test(k)) need(k); }   /* LAG9-core 처용 옷은 입은 것만(판 시작 때 need(PKEY)) */ try { LD2.base0(); LD2.pre1(); } catch (e) {} /* LD2-core0 처용·시설은 1순위, 다른 시설은 2순위, 첫 방문은 1장 첫 밤 캐릭터도 미리 */ setTimeout(() => { const sp = SPR.player; if (sp) for (const a of ['walk', 'idle', 'atk', 'hit']) needAnim(sp, a); }, 300); };
+  const go = () => { for (const k in MAN) { SMETA[k] = CQ2 && MAN[k] && MAN[k].cq ? cq2m(MAN[k]) : MAN[k]; /* CQ2-use */ if (CORE.test(k)) need(k); }   /* LAG9-core 처용 옷은 입은 것만(판 시작 때 need(PKEY)) */ try { LD2.base0(); LD2.pre1(); } catch (e) {} /* LD2-core0 처용·시설은 1순위, 다른 시설은 2순위, 첫 방문은 1장 첫 밤 캐릭터도 미리 */ setTimeout(() => { const sp = SPR.player; if (sp) for (const a of ['walk', 'idle', 'atk', 'hit']) needAnim(sp, a); }, 300); };
   try { const fm = () => fetch('sprites/manifest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null); (window.__kzManP ? window.__kzManP.then(m => m || fm()) : fm()).then(m => { if (m) Object.assign(MAN, m); go(); }).catch(go); } catch (e) { go(); } /* LD3-man index 머리에서 미리 받아 둔 그림 목록을 씀(그림 받기 시작이 약 1초 빨라짐), 실패면 다시 받기 */
 })();
 /* 화면 방향(라디안) -> 8방향 행: 0 아래 1 왼아래 2 왼 3 왼위 4 위 5 오른위 6 오른 7 오른아래 */
