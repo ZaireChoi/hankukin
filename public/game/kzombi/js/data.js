@@ -251,7 +251,7 @@ D.COMP = {
   eulji:       { n: '을지문덕', role: '근거리', el: 'ice', grade: 4, d: '적에게 뛰어들어 회전 베기', spr: 'eulji', rate: 1.3, dmg: 34, range: 230, col: '120,200,255', ult: '살수대첩', ultD: '거대한 물결이 적을 쓸어 간다' },
   wonhyo:      { n: '원효대사', role: '법사', el: 'qi', el2: 'dark', grade: 4, d: '염주에서 금빛 광선을 쏜다', spr: 'wonhyo', rate: 0.1, dmg: 26, range: 330, col: '255,210,120', ult: '정화 결계', ultD: '큰 결계로 적을 태우고 아군을 치유' },
   gangamchan:  { n: '강감찬', role: '번개', el: 'thunder', el2: 'qi', grade: 3, d: '벼락이 적에서 적으로 옮겨 붙는다', spr: 'gangamchan', rate: 1.4, dmg: 22, range: 340, col: '140,190,255', ult: '귀주대첩', ultD: '화면 모든 적에게 벼락' },
-  honggildong: { n: '홍길동', role: '날쌘 공격', el: 'metal', el2: 'wind', grade: 3, d: '분신 둘이 함께 비수를 던진다', spr: 'honggildong', rate: 0.9, dmg: 12, range: 320, col: '200,60,60', ult: '둔갑 연속베기', ultD: '순간이동하며 적 열둘을 벤다' },
+  honggildong: { n: '홍길동', role: '날쌘 공격', el: 'metal', el2: 'wind', grade: 3, d: '비수를 던진다 · 큰 기술 때 분신이 7초 함께 싸운다' /* HGD9t1 */, spr: 'honggildong', rate: 0.9, dmg: 12, range: 320, col: '200,60,60', ult: '둔갑 연속베기', ultD: '적 열둘을 베고 분신 둘을 7초 부른다' /* HGD9t2 */ },
   gumiho:      { n: '구미호', role: '마법', el: 'fire', el2: 'dark', grade: 3, d: '여우불 셋이 적을 쫓아간다', spr: 'gumiho', rate: 1.6, dmg: 18, range: 360, col: '120,200,255', ult: '홀림', ultD: '적 여덟을 홀려 서로 싸우게 한다' },
   bari:        { n: '바리공주', role: '혼령술', el: 'qi', el2: 'dark', grade: 4, d: '쓰러진 좀비의 혼을 인도해 잠시 아군 혼령으로 싸우게 한다', spr: 'bari', rate: 1.4, dmg: 18, range: 320, col: '170,220,255', ult: '저승길 인도', ultD: '화면 안 적에게 피해를 주고 쓰러진 적을 혼령 아군으로 일으킨다' },
   jeonwoochi:  { n: '전우치', role: '도술 검객', el: 'thunder', el2: 'wind', grade: 4, d: '칼을 휘둘러 적을 꿰뚫는 검기를 날린다', spr: 'jeonwoochi', rate: 1.0, dmg: 26, range: 340, col: '90,170,255', ult: '화중병', ultD: '그림 속 먹물 병사 여섯을 불러내 함께 싸운다' },
