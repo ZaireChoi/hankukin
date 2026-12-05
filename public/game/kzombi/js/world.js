@@ -19,10 +19,15 @@ const TH = {
 const JZW = window.JZW = { TH };
 /* TOON_PROPS(11-26): 만화체 소품 그림. 못 불러오면 기존 코드 그림을 쓴다 */
 const PIMG = {}; JZW.PIMG = PIMG; ['house_a', 'house_b', 'tilewall', 'fence', 'cart', 'jars', 'willow', 'pine', 'bamboo', 'rock_a', 'rock_b', 'boat', 'lantern', 'dock', 'grass_a', 'grass_b', 'floor_tile', 'haystack', 'jangseung', 'reeds', 'lily', 'stall', 'crate', 'lanterns', 'ruin', 'brokenwall', 'palacewall', 'pillar', 'banner', 'rack', 'firewood', 'sheaf', 'snowpine', 'deadtree', 'icerock'].forEach(k => { const im = new Image(); im.onload = () => { PIMG[k] = im; }; im.src = 'sprites/props/' + k + '.png?v=1'; });
+/* UI5-tl 지역별 바닥 타일(만화체·이음매 없음 512, img/ground/ui5_*.webp). 마을은 바로, 나머지는 8초 뒤 낮은 순위로 받기 */
+const T5S = { village: 0.5, market: 0.55, snow: 0.55, burning: 0.5, ferry: 0.5, fortress: 0.5, seowon: 0.5, frozen: 0.42, hwangcheon: 0.55, palace: 0.5 }, TILE5 = {}; JZW.T5S = T5S;
+JZW.tile5 = (th, cb) => { if (window.KZ_UI5_OFF || /[?&]noui5=1/.test(location.search) || !T5S[th]) return null; let o = TILE5[th]; if (!o) { o = TILE5[th] = { im: new Image(), ok: 0, cbs: [] }; try { o.im.fetchPriority = th === 'village' ? 'auto' : 'low'; } catch (e) {} o.im.onload = () => { o.ok = 1; o.cbs.splice(0).forEach(f => { try { f(); } catch (e) {} }); }; o.im.onerror = () => { o.ok = -1; }; o.im.src = 'img/ground/ui5_' + th + '.webp?v=1'; } if (cb && !o.ok) o.cbs.push(cb); return o.ok === 1 && o.im.naturalWidth > 0 ? o.im : null; };
+try { JZW.tile5('village'); setTimeout(() => { try { Object.keys(T5S).forEach(k => JZW.tile5(k)); } catch (e) {} }, 8000); } catch (e) {}
+
 
 JZW.build = function (theme, LAY) {
   const LANES = (LAY && LAY.lanes) || LANE_X;
-  const T = TH[theme] || TH.village, GS = 1;
+  const T = TH[theme] || TH.village, U5 = !window.KZ_UI5_OFF && !/[?&]noui5=1/.test(location.search), GS = U5 ? Math.max(1, Math.min(1.2, +window.__ui5GS || 1)) : 1; /* UI5-gs 확대(밤 1.5배) 뒤에도 바닥이 흐리지 않게 */
   /* WIDE_MAP: 둘레 여백(멀리서 내려다보는 넓은 맵) */ const MX = 340, MT = 660, MB = 320; const cv = document.createElement('canvas'); cv.width = (W + 2 * MX) * GS; cv.height = (H + MT + MB) * GS;
   const g = cv.getContext('2d'); g.setTransform(GS, 0, 0, GS, MX * GS, MT * GS);
   let seed = 20261124 + theme.length * 77;
@@ -38,6 +43,9 @@ JZW.build = function (theme, LAY) {
   const AA = JZW.actArt || null;   /* 4~10막 그림(미술 갈래): 바닥 반복 그림 + 소품 */
   g.fillStyle = T.base; g.fillRect(-MX, -MT, W + 2 * MX, H + MT + MB);
   if (AA && AA.g) { try { const pt = g.createPattern(AA.g, 'repeat'); if (pt.setTransform) pt.setTransform(new DOMMatrix().scale(AA.gs || 0.45)); g.fillStyle = pt; g.fillRect(-MX, -MT, W + 2 * MX, H + MT + MB); } catch (e) {} }
+  const TL5 = U5 && !(AA && AA.g) && JZW.tile5 ? JZW.tile5(theme) : null; /* UI5-t5 */
+  if (TL5) { try { const pt = g.createPattern(TL5, 'repeat'), s5 = T5S[theme] || 0.5; if (pt.setTransform) pt.setTransform(new DOMMatrix().translate(-MX, -MT).scale(s5)); g.fillStyle = pt; g.fillRect(-MX, -MT, W + 2 * MX, H + MT + MB); } catch (e) {} }
+  if (U5) { for (let i = 0; i < 40; i++) blob(rr(-MX, W + MX), rr(-MT, H + MB), rr(200, 380), R() < 0.5 ? T.hi : T.lo, TL5 ? rr(0.04, 0.09) : rr(0.1, 0.2)); } else   /* UI5-bl 흐린 얼룩 340개 대신 아주 옅은 큰 밝기 변화 */
   for (let i = 0; i < (AA && AA.g ? 90 : 340); i++) blob(rr(-MX, W + MX), rr(-MT, H + MB), rr(70, 190), R() < 0.5 ? T.hi : T.lo, rr(0.2, 0.45));
   /* 물길 */
   if (T.water) {
@@ -52,24 +60,84 @@ JZW.build = function (theme, LAY) {
     }
   }
   /* 돌바닥 무늬 */
-  if (T.tiles || T.paving) {
+  if (!U5 && (T.tiles || T.paving)) { /* UI5-ot 돌판 줄긋기는 타일 그림으로 */
     g.strokeStyle = 'rgba(60,50,40,' + (T.tiles ? 0.22 : 0.12) + ')'; g.lineWidth = 2;
     const s = T.tiles ? 64 : 46;
     for (let y = 0; y < H; y += s) for (let x = (y / s % 2) * s / 2 - s; x < W; x += s) { if (R() < (T.tiles ? 0.9 : 0.35)) { g.strokeRect(x + 2, y + 2, s - 4, s - 4); if (R() < 0.3) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x + 4, y + 4, s - 8, s - 8); } } }
   }
-  /* 옅은 돌판 격자(판 전체, 아주 연하게) */ if (!T.tiles && !T.paving) { g.strokeStyle = 'rgba(40,30,20,.06)'; g.lineWidth = 2; const s2 = 76; for (let y = 0; y < H; y += s2) for (let x = 0; x < W; x += s2) if (R() < 0.55) g.strokeRect(x + 3, y + 3, s2 - 6, s2 - 6); }
+  /* 옅은 돌판 격자(판 전체, 아주 연하게) */ if (!U5 && !T.tiles && !T.paving) { /* UI5-og */ g.strokeStyle = 'rgba(40,30,20,.06)'; g.lineWidth = 2; const s2 = 76; for (let y = 0; y < H; y += s2) for (let x = 0; x < W; x += s2) if (R() < 0.55) g.strokeRect(x + 3, y + 3, s2 - 6, s2 - 6); }
   /* 밟혀서 드러난 길 세 갈래, 본진 둘레 */
   const dirt = (x, y, r) => blob(x + rr(-16, 16), y + rr(-16, 16), r * rr(0.8, 1.3), T.dirt, rr(0.4, 0.75));
+  if (!U5) { /* UI5-old1 흐린 흙 얼룩 길·마당·바퀴 자국은 새 흙길로 */
   for (let l = 0; l < LANES.length; l++) for (let t = 0; t <= 1; t += 0.011) { const k = t * t * (3 - 2 * t), x = LANES[l] + (CX - LANES[l]) * k * k, y = -40 + t * (WALL_Y + 40); dirt(x + Math.sin(t * 9 + l * 2) * 16, y, 44); }
   for (let l = 0; l < LANES.length; l++) for (let y = -MT; y < -30; y += 13) dirt(LANES[l] + Math.sin(y * 0.02 + l) * 10, y, 46);   /* 길 입구(판 위 여백) */
   for (let i = 0; i < 80; i++) { const a = rr(0, TAU), d = Math.sqrt(R()); dirt(SH.x + Math.cos(a) * d * 400, SH.y + Math.sin(a) * d * 240, 72); }
   for (let x = 96; x <= W - 96; x += 20) dirt(x, WALL_Y - 30, 30);
   /* 수레바퀴 자국 */
   g.strokeStyle = 'rgba(60,44,30,.16)'; g.lineWidth = 3;
-  for (let l = 0; l < LANES.length; l++) for (const o of [-12, 12]) { g.beginPath(); for (let t = 0; t <= 1; t += 0.02) { const k = t * t * (3 - 2 * t), x = LANES[l] + (CX - LANES[l]) * k * k + o + Math.sin(t * 9 + l * 2) * 16, y = -40 + t * (WALL_Y + 40); t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  for (let l = 0; l < LANES.length; l++) for (const o of [-12, 12]) { g.beginPath(); for (let t = 0; t <= 1; t += 0.02) { const k = t * t * (3 - 2 * t), x = LANES[l] + (CX - LANES[l]) * k * k + o + Math.sin(t * 9 + l * 2) * 16, y = -40 + t * (WALL_Y + 40); t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } /* UI5-old1e */
+  /* UI5-gd 바닥 품질(전체 느낌 5단계): 지역별 만화체 바닥 타일 위에 테두리 있는 흙길·사당 마당·작은 소품을 미리 한 장에 굽는다(그리기마다 비용 0) */
+  const U5A = (() => { if (!(AA && AA.g)) return null; try { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(AA.g, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } return [r, gg, b].map(v => v / 64); } catch (e) { return null; } })();   /* 4~10막: 흙길·마당 색을 막 바닥 그림 평균색에 맞춤 */
+  const U5C = { OL: 'rgba(58,36,24,', dk: U5A ? U5A.map(v => Math.round(v * 0.38)).join(',') : T.snowy ? '92,100,122' : T.burning ? '34,22,16' : T.ghost ? '44,26,44' : '66,42,26', dirt: U5A ? U5A.map((v, i) => Math.round(Math.min(255, v * 0.7 + [200, 172, 132][i] * 0.36))).join(',') : T.dirt };
+  const u5Pads = (LAY && LAY.pads) || [];
+  const u5Lane = (x, y, m) => LANES.some((L, i) => { for (let t = 0; t <= 1; t += 0.03) { const p = D.lanePt(L, t, i); if (Math.abs(p.y - y) < m * 0.8 && Math.abs(p.x - x) < m) return true; } return false; }) || (y < -20 && LANES.some(L => Math.abs(L - x) < m));
+  const u5Plaza = (x, y, m) => { const dx = (x - SH.x) / (380 + m), dy = (y - SH.y + 30) / (250 + m); return dx * dx + dy * dy < 1; };
+  const u5Clear = (x, y, m) => u5Lane(x, y, 62 + (m || 0)) || u5Plaza(x, y, 24 + (m || 0)) || u5Pads.some(p => Math.hypot(p[0] - x, p[1] - y) < 74 + (m || 0)) || (Math.abs(x - CX) < 90 && y > WALL_Y - 80);
+  const u5RR = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const u5Stone = (x, y, r, col) => { ell(x + 1, y + r * 0.5, r * 1.15, r * 0.5, 'rgba(20,14,8,.22)'); g.fillStyle = col; g.strokeStyle = U5C.OL + '.85)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, y, r, r * 0.72, 0, 0, TAU); g.fill(); g.stroke(); ell(x - r * 0.3, y - r * 0.28, r * 0.42, r * 0.24, 'rgba(255,255,255,.38)'); };
+  const u5Tuft = (x, y, s, c1, c2) => { ell(x, y + 1, 9 * s, 3 * s, 'rgba(20,14,8,.18)'); g.lineJoin = 'round'; for (let k = -2; k <= 2; k++) { const bx = x + k * 3 * s, tx = x + k * 5.5 * s + rr(-1.5, 1.5) * s, ty = y - (11 - Math.abs(k) * 2.2) * s * rr(0.85, 1.15); g.fillStyle = k % 2 ? c2 : c1; g.strokeStyle = U5C.OL + '.8)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(bx - 2.4 * s, y); g.quadraticCurveTo(bx - 0.5 * s, y - 6 * s, tx, ty); g.quadraticCurveTo(bx + 1.2 * s, y - 5 * s, bx + 2.4 * s, y); g.closePath(); g.fill(); g.stroke(); } };
+  const u5Flower = (x, y, c) => { ell(x, y + 1.2, 5.4, 3.6, 'rgba(58,36,24,.32)'); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 0.3; ell(x + Math.cos(a) * 2.7, y + Math.sin(a) * 2.1, 2.3, 1.9, c); } ell(x, y, 1.4, 1.2, '#F5B731'); };
+  const u5Leaf = (x, y, c, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.strokeStyle = U5C.OL + '.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 4); g.arc(0, 0, 6, -2.4, -0.7); g.closePath(); g.fill(); g.stroke(); g.restore(); };
+  const u5Shard = (x, y, s) => { g.fillStyle = 'rgba(214,238,255,.95)'; g.strokeStyle = 'rgba(70,110,150,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - 9 * s); g.lineTo(x + 3.5 * s, y); g.lineTo(x, y + 2 * s); g.lineTo(x - 3.5 * s, y); g.closePath(); g.fill(); g.stroke(); };
+  const u5Bone = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#efe6d2'; g.strokeStyle = U5C.OL + '.8)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 0, 6, 1.8, 0, 0, TAU); g.fill(); g.stroke(); ell(-6, 0, 2, 2, '#efe6d2'); ell(6, 0, 2, 2, '#efe6d2'); g.restore(); };
+  const u5Ash = (x, y) => { const r = rr(10, 20); ell(x, y, r, r * 0.55, 'rgba(30,22,18,.45)'); ell(x + rr(-4, 4), y, r * 0.5, r * 0.28, 'rgba(20,14,12,.35)'); };
+  const u5Road = () => {   /* UI5-road 테두리 있는 흙길 3갈래 + 사당 앞 마당(겉선은 한 번에, 안은 이어지게) */
+    const lane = (w, st, dy) => { g.strokeStyle = st; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; for (let l = 0; l < LANES.length; l++) { g.beginPath(); const p0 = D.lanePt(LANES[l], 0, l); g.moveTo(p0.x, -MT); for (let t = 0; t <= 1.0001; t += 0.02) { const p = D.lanePt(LANES[l], Math.min(1, t), l); g.lineTo(p.x, p.y + (dy || 0)); } g.stroke(); } };
+    const PZ = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, k = 1 + Math.sin(a * 3 + 1.3) * 0.035 + Math.sin(a * 7 + 0.4) * 0.02; PZ.push([Math.cos(a) * k, Math.sin(a) * k]); }
+    const plaza = (grow, st, dy) => { g.fillStyle = st; g.beginPath(); PZ.forEach((q, i) => { const x = SH.x + q[0] * (380 + grow), y = SH.y - 30 + (dy || 0) + q[1] * (250 + grow); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); };
+    const dirt = 'rgb(' + U5C.dirt + ')';
+    lane(90, 'rgba(20,14,8,.10)', 6); plaza(12, 'rgba(20,14,8,.10)', 6);
+    lane(80, U5C.OL.replace('58,36,24', U5C.dk) + '.62)'); plaza(6, U5C.OL.replace('58,36,24', U5C.dk) + '.55)');
+    lane(70, dirt); plaza(0, dirt);
+    lane(40, 'rgba(255,255,255,.09)'); plaza(-60, 'rgba(255,255,255,.07)');
+    /* 수레바퀴 자국(또렷한 가는 선) */ g.strokeStyle = 'rgba(' + U5C.dk + ',.20)'; g.lineWidth = 2.5; for (let l = 0; l < LANES.length; l++) for (const o of [-13, 13]) { g.beginPath(); for (let t = 0; t <= 1.0001; t += 0.02) { const p = D.lanePt(LANES[l], Math.min(1, t), l); t ? g.lineTo(p.x + o, p.y) : g.moveTo(p.x + o, p.y); } g.stroke(); }
+    /* 흙 알갱이·자갈(길 안), 길가 자갈 */
+    for (let l = 0; l < LANES.length; l++) for (let t = 0.0; t < 1; t += 0.012) { const p = D.lanePt(LANES[l], t, l); for (let k = 0; k < 2; k++) ell(p.x + rr(-26, 26), p.y + rr(-8, 8), rr(1.2, 2.6), rr(1, 2), R() < 0.6 ? 'rgba(' + U5C.dk + ',.26)' : 'rgba(255,255,255,.22)'); if (R() < 0.28) { const sd = R() < 0.5 ? -1 : 1; u5Stone(p.x + sd * rr(29, 37), p.y + rr(-6, 6), rr(3.5, 6.5), T.snowy ? '#d8e2ec' : '#b9b2a2'); } }
+    for (let i = 0; i < 160; i++) { const a = rr(0, TAU), d = Math.sqrt(R()); ell(SH.x + Math.cos(a) * d * 360, SH.y - 30 + Math.sin(a) * d * 235, rr(1.2, 2.6), rr(1, 2), R() < 0.6 ? 'rgba(' + U5C.dk + ',.22)' : 'rgba(255,255,255,.2)'); }
+    /* 사당 마당 돌판(사당 바로 뒤·건물 자리는 비움) + 마당 가장자리 풀 */ const SL = U5A ? 'rgb(' + U5C.dirt.split(',').map(v => Math.min(255, Math.round(v * 1.18 + 12))).join(',') + ')' : T.snowy ? '#dfe6ee' : T.burning ? '#8a7c70' : '#cbc2ae'; for (let i = 0, got = 0; i < 220 && got < 26; i++) { const an = rr(0, TAU), d = 0.3 + 0.62 * Math.sqrt(R()), x = SH.x + Math.cos(an) * d * 360, y = SH.y - 30 + Math.sin(an) * d * 232; if (Math.abs(x - SH.x) < 180 && y > SH.y - 280 && y < SH.y + 60) continue; if (u5Pads.some(p => Math.hypot(p[0] - x, p[1] - y) < 70)) continue; got++; const w = rr(24, 40), h = w * rr(0.52, 0.7); g.save(); g.translate(x, y); g.rotate(rr(-0.25, 0.25)); g.fillStyle = 'rgba(20,14,8,.16)'; u5RR(-w / 2 + 1.5, -h / 2 + 3, w, h, 4); g.fill(); g.fillStyle = SL; g.strokeStyle = U5C.OL + '.7)'; g.lineWidth = 1.6; u5RR(-w / 2, -h / 2, w, h, 4); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-w / 2 + 3, -h / 2 + 2, w * 0.45, 2.2); g.restore(); }
+    if (!T.snowy && !T.burning && !T.tiles) for (let i = 0; i < 46; i++) { const an = rr(0, TAU), x = SH.x + Math.cos(an) * rr(366, 384), y = SH.y - 30 + Math.sin(an) * rr(238, 250); if (u5Lane(x, y, 40)) continue; u5Tuft(x, y, rr(0.55, 0.8), 'rgb(' + T.lo + ')', 'rgb(' + T.hi + ')'); }
+    /* 길가로 삐져나온 풀(풀 지역만) */ if (!T.snowy && !T.burning && !T.tiles) for (let l = 0; l < LANES.length; l++) for (let t = 0.03; t < 0.97; t += 0.035) { if (R() < 0.45) continue; const p = D.lanePt(LANES[l], t, l), sd = R() < 0.5 ? -1 : 1; u5Tuft(p.x + sd * rr(33, 40), p.y + rr(-4, 6), rr(0.55, 0.8), 'rgb(' + T.lo + ')', 'rgb(' + T.hi + ')'); }
+  };
+  const u5Decals = () => {   /* UI5-dc 판 안 작은 소품(돌·풀포기·꽃·잎·뼈·얼음 조각) 흩뿌리기, 길·마당·건물 자리는 비움(시드 고정) */
+    const th = theme, A = AA && AA.g;
+    const FL = th === 'ferry' ? ['#7fb0ff', '#ffffff', '#f5d76e'] : th === 'seowon' ? ['#e8e0ff', '#c8a8ff'] : ['#ffffff', '#f5d76e', '#f6a8c0', '#ffffff'];
+    const kinds = A ? ['stone', 'stone', 'tuft'] : th === 'village' ? ['tuft', 'tuft', 'flower', 'flower', 'stone'] : th === 'market' ? ['stone', 'stone', 'tuft', 'straw'] : th === 'snow' ? ['stone', 'snowmound', 'stone'] : th === 'burning' ? ['ash', 'stone', 'ash'] : th === 'ferry' ? ['tuft', 'tuft', 'stone', 'flower'] : th === 'fortress' ? ['stone', 'stone', 'drytuft'] : th === 'seowon' ? ['leaf', 'stone', 'tuft', 'flower'] : th === 'frozen' ? ['shard', 'stone'] : th === 'hwangcheon' ? ['bone', 'petal', 'stone'] : ['tuft', 'stone'];
+    const sc = T.snowy ? '#d8e2ec' : T.burning ? '#6d635a' : '#a9a392', N = A ? 60 : 95;
+    for (let i = 0, got = 0; i < N * 4 && got < N; i++) { const x = rr(30, W - 30), y = rr(-MT + 120, H - 40); if (u5Clear(x, y, 0)) continue; got++; const k = kinds[(R() * kinds.length) | 0], n = 2 + ((R() * 3) | 0);
+      for (let j = 0; j < n; j++) { const px = x + rr(-18, 18), py = y + rr(-10, 10);
+        if (k === 'stone') u5Stone(px, py, rr(2.6, 6), sc);
+        else if (k === 'tuft') u5Tuft(px, py, rr(0.6, 0.95), 'rgb(' + T.lo + ')', 'rgb(' + T.hi + ')');
+        else if (k === 'drytuft') u5Tuft(px, py, rr(0.6, 0.9), '#b89a4e', '#d8bf6a');
+        else if (k === 'flower') u5Flower(px, py, FL[(R() * FL.length) | 0]);
+        else if (k === 'leaf') u5Leaf(px, py, R() < 0.7 ? '#E9B93A' : '#c98a2e', rr(0, TAU));
+        else if (k === 'straw') { g.strokeStyle = '#d9b860'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 6, py); g.lineTo(px + 6, py + rr(-4, 4)); g.stroke(); }
+        else if (k === 'snowmound') { ell(px + 1, py + 3, 12, 4.5, 'rgba(90,110,140,.22)'); g.fillStyle = '#f4f8ff'; g.strokeStyle = 'rgba(120,140,170,.7)'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(px, py, 11, 5.5, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); }
+        else if (k === 'ash') { if (j === 0) u5Ash(px, py); else u5Stone(px, py, rr(2, 4), '#4a3f38'); }
+        else if (k === 'shard') u5Shard(px, py, rr(0.7, 1.1));
+        else if (k === 'bone') u5Bone(px, py, rr(0, TAU));
+        else if (k === 'petal') ell(px, py, 3.2, 1.6, '#c8283c', rr(0, TAU)); } }
+    /* 큰 얼룩 대신 아주 옅은 밝기 변화(구름 그늘) */ for (let i = 0; i < 10; i++) { const x = rr(0, W), y = rr(-MT, H), r = rr(220, 380); const gr = g.createRadialGradient(x, y, r * 0.2, x, y, r); gr.addColorStop(0, 'rgba(10,14,30,.07)'); gr.addColorStop(1, 'rgba(10,14,30,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  };
+  const u5Props = (items, P) => {   /* UI5-pr 판 가장자리 안쪽 낮은 소품 + 사당 마당 등불(밤에 따뜻한 불빛) */
+    const LOW = (T.snowy ? ['rock', 'icerock', 'fence'] : T.burning ? ['rubble', 'crate', 'rock'] : T.ghost ? ['rock', 'stonelamp', 'fence'] : T.water ? ['rock', 'jars', 'reeds'] : ['rock', 'jars', 'fence', 'sheaf', 'haystack', 'crate']).filter(n => P[n]);
+    if (LOW.length && !(AA && AA.props && AA.props.length)) for (let i = 0, got = 0; i < 80 && got < 12; i++) { const side = R() < 0.5, x = side ? rr(40, 160) : rr(W - 160, W - 40), y = rr(150, H - 120); if (u5Clear(x, y, 30)) continue; got++; const nm = LOW[(R() * LOW.length) | 0]; items.push([y, () => P[nm](x, y)]); }
+    if (P.lantern) for (const sx of [-1, 1]) { const x = SH.x + sx * 300, y = SH.y + 150; if (u5Pads.some(p => Math.hypot(p[0] - x, p[1] - y) < 80)) continue; items.push([y, () => P.lantern(x, y)]); }
+  };
+
+
 
   /* TOON_ROAD(11-26): 적이 오는 길을 또렷한 만화풍 흙길/돌길 띠로 */
-  { const road = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; for (let l = 0; l < LANES.length; l++) { g.beginPath(); const p0 = D.lanePt(LANES[l], 0, l); g.moveTo(p0.x, -MT); for (let t = 0; t <= 1.0001; t += 0.02) { const p = D.lanePt(LANES[l], Math.min(1, t), l); g.lineTo(p.x, p.y); } g.stroke(); } };
+  if (U5) { try { u5Road(); } catch (e) {} } else { const road = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; for (let l = 0; l < LANES.length; l++) { g.beginPath(); const p0 = D.lanePt(LANES[l], 0, l); g.moveTo(p0.x, -MT); for (let t = 0; t <= 1.0001; t += 0.02) { const p = D.lanePt(LANES[l], Math.min(1, t), l); g.lineTo(p.x, p.y); } g.stroke(); } };
     const dk = T.snowy ? '120,130,150' : T.burning ? '40,26,18' : T.ghost ? '40,20,40' : '96,70,44';
     road(78, 'rgba(' + dk + ',.35)'); road(66, 'rgba(' + T.dirt + ',.92)'); road(30, 'rgba(255,255,255,.10)');
     const stone = T.tiles || T.paving || T.snowy; for (let l = 0; l < LANES.length; l++) for (let t = 0.02; t < 0.99; t += stone ? 0.03 : 0.05) { const p = D.lanePt(LANES[l], t, l), ox = rr(-20, 20), r = stone ? rr(9, 14) : rr(4, 8); ell(p.x + ox, p.y + 2, r + 2, (r + 2) * 0.62, 'rgba(' + dk + ',.45)'); ell(p.x + ox, p.y, r, r * 0.62, stone ? 'rgba(200,196,186,.85)' : 'rgba(' + T.lo + ',.55)'); } }
@@ -79,11 +147,11 @@ JZW.build = function (theme, LAY) {
     g.save(); g.translate(a.x, a.y); g.rotate(an); g.strokeStyle = 'rgba(200,40,40,' + (0.28 + 0.18 * Math.sin(t * 20)) + ')'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(-7, -9); g.lineTo(3, 0); g.lineTo(-7, 9); g.stroke(); g.restore();
   }
-  /* 풀포기, 잔돌, 잎 */
+  /* 풀포기, 잔돌, 잎 */ if (U5) { try { u5Decals(); } catch (e) {} } else { /* UI5-dc2 */
   const grassC = T.snowy ? ['rgba(255,255,255,.8)', 'rgba(170,190,210,.8)'] : T.burning ? ['rgba(60,40,30,.7)', 'rgba(120,80,50,.6)'] : ['rgba(66,128,52,.85)', 'rgba(204,232,124,.75)'];
   for (let i = 0; i < 90; i++) { const x = rr(10, W - 10), y = rr(10, H - 10); g.strokeStyle = R() < 0.5 ? grassC[0] : grassC[1]; g.lineWidth = 2; g.lineCap = 'round'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + k * 3, y); g.lineTo(x + k * 6, y - rr(6, 11)); g.stroke(); } }
   for (let i = 0; i < 40; i++) { const x = rr(10, W - 10), y = rr(10, H - 10), r = rr(3, 8); shadow(x + 1, y + r * 0.5, r * 1.2, r * 0.5, 0.25); ell(x, y, r, r * 0.7, R() < 0.5 ? '#8d8672' : '#7a7566'); ell(x - r * 0.25, y - r * 0.2, r * 0.45, r * 0.3, 'rgba(255,255,255,.18)'); }
-  if (!T.snowy && !T.tiles) for (let i = 0; i < 30; i++) { const x = rr(10, W - 10), y = rr(10, H - 10); const c = T.burning ? ['#2a201a', '#4a3020'] : ['#e8d070', '#f0a0b0', '#ffffff']; ell(x, y, 2.4, 2.4, c[(R() * c.length) | 0]); }
+  if (!T.snowy && !T.tiles) for (let i = 0; i < 30; i++) { const x = rr(10, W - 10), y = rr(10, H - 10); const c = T.burning ? ['#2a201a', '#4a3020'] : ['#e8d070', '#f0a0b0', '#ffffff']; ell(x, y, 2.4, 2.4, c[(R() * c.length) | 0]); } } /* UI5-dc2e */
 
   /* ---------- 소품 그리기 ---------- */
   const snowCap = (x, y, w) => { if (!T.snowy) return; ell(x, y, w, w * 0.32, 'rgba(250,252,255,.95)'); };
@@ -156,14 +224,16 @@ JZW.build = function (theme, LAY) {
     const nearL = (x, y) => LANES.some((L, i) => { for (let t = 0; t <= 1; t += 0.04) { const p = D.lanePt(L, t, i); if (Math.abs(p.y - y) < 54 && Math.abs(p.x - x) < 74) return true; } return false; });
     const clear = (x, y) => (Math.abs(x - CX) < 210 && y > WALL_Y - 430) || nearL(x, y);
     const dkp = T.snowy ? '150,160,180' : T.burning ? '50,34,24' : '110,84,56';
-    for (let i = 0, got = 0; i < 120 && got < 22; i++) { const x = rr(50, W - 50), y = rr(60, H - 60); if (clear(x, y)) continue; got++; const rx = rr(34, 64), ry = rx * rr(0.45, 0.6); ell(x + 2, y + 3, rx + 3, ry + 3, 'rgba(' + dkp + ',.22)'); ell(x, y, rx, ry, 'rgba(' + T.dirt + ',.5)'); ell(x - rx * 0.2, y - ry * 0.25, rx * 0.5, ry * 0.4, 'rgba(255,255,255,.07)'); }
-    for (let i = 0, got = 0; i < 140 && got < 26; i++) { const x = rr(40, W - 40), y = rr(80, H - 80); if (clear(x, y)) continue; const k = R() < 0.45 ? 'floor' : 'grass'; if (k === 'grass' && (T.snowy || T.burning || T.ghost)) continue; got++; items.push([y - 400, () => P[k](x, y)]); } }
+    if (!U5) /* UI5-sd 둥근 모래 자국 반복 빼기 */ for (let i = 0, got = 0; i < 120 && got < 22; i++) { const x = rr(50, W - 50), y = rr(60, H - 60); if (clear(x, y)) continue; got++; const rx = rr(34, 64), ry = rx * rr(0.45, 0.6); ell(x + 2, y + 3, rx + 3, ry + 3, 'rgba(' + dkp + ',.22)'); ell(x, y, rx, ry, 'rgba(' + T.dirt + ',.5)'); ell(x - rx * 0.2, y - ry * 0.25, rx * 0.5, ry * 0.4, 'rgba(255,255,255,.07)'); }
+    for (let i = 0, got = 0; i < 140 && got < 26; i++) { const x = rr(40, W - 40), y = rr(80, H - 80); if (clear(x, y)) continue; const k = R() < 0.45 ? 'floor' : 'grass'; if (k === 'grass' && (T.snowy || T.burning || T.ghost)) continue; got++; items.push([y - 400, () => P[k](x, y)]); } if (U5) try { u5Props(items, P); } catch (e) {} /* UI5-pr2 */ }
   items.sort((a, b) => a[0] - b[0]).forEach(it => it[1]());
 
   /* 양옆을 어둡게, 위쪽(적이 오는 곳)도 조금 어둡게 */
   let gr = g.createLinearGradient(-MX, 0, -MX + 240, 0); gr.addColorStop(0, 'rgba(' + T.edge + ',.5)'); gr.addColorStop(1, 'rgba(' + T.edge + ',0)'); g.fillStyle = gr; g.fillRect(-MX, -MT, 240, H + MT + MB);
   gr = g.createLinearGradient(W + MX, 0, W + MX - 240, 0); gr.addColorStop(0, 'rgba(' + T.edge + ',.5)'); gr.addColorStop(1, 'rgba(' + T.edge + ',0)'); g.fillStyle = gr; g.fillRect(W + MX - 240, -MT, 240, H + MT + MB);
   gr = g.createLinearGradient(0, -MT, 0, -MT + 320); gr.addColorStop(0, 'rgba(' + T.edge + ',.55)'); gr.addColorStop(1, 'rgba(' + T.edge + ',0)'); g.fillStyle = gr; g.fillRect(-MX, -MT, W + 2 * MX, 320);
+  if (U5) { /* UI5-vg 아래쪽·판 둘레도 어둡게(비네트) */ gr = g.createLinearGradient(0, H + MB, 0, H + MB - 240); gr.addColorStop(0, 'rgba(' + T.edge + ',.5)'); gr.addColorStop(1, 'rgba(' + T.edge + ',0)'); g.fillStyle = gr; g.fillRect(-MX, H + MB - 240, W + 2 * MX, 240);
+    const R5 = Math.hypot(W / 2 + MX, H * 0.55 + MT); gr = g.createRadialGradient(W / 2, H * 0.6, R5 * 0.45, W / 2, H * 0.6, R5); gr.addColorStop(0, 'rgba(' + T.edge + ',0)'); gr.addColorStop(1, 'rgba(' + T.edge + ',.38)'); g.fillStyle = gr; g.fillRect(-MX, -MT, W + 2 * MX, H + MT + MB); }
 
   /* 본진 둘레의 큰 흰 원 (지킬 구역 표시) */
   g.save(); g.translate(SH.x, SH.y - 40); g.scale(1, 0.62);
@@ -175,8 +245,8 @@ JZW.build = function (theme, LAY) {
 
   /* 본진 앞 등불 */
   [[CX - 64, WALL_Y - 58], [CX + 64, WALL_Y - 58], [SH.x - 90, SH.y + 90], [SH.x + 90, SH.y + 90]].forEach(q => lights.push({ x: q[0], y: q[1], r: 70, c: T.light, k: 0.9 }));
-  if (JZW.actArt && JZW.actArt.mirror) { try { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const g2 = c2.getContext('2d'); g2.translate(cv.width, 0); g2.scale(-1, 1); g2.drawImage(cv, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c2, 0, 0); g.setTransform(GS, 0, 0, GS, MX * GS, MT * GS); for (const L of lights.concat(fires)) if (L && typeof L.x === 'number') L.x = W - L.x; } catch (e) {} }   /* 9막 거울: 판 좌우 뒤집기 */
-  return { cv, GS, lights, fires, T, MX, MT, MB };
+  if (JZW.actArt && JZW.actArt.mirror) { try { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const g2 = c2.getContext('2d'); g2.translate(cv.width, 0); g2.scale(-1, 1); g2.drawImage(cv, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c2, 0, 0); c2.width = c2.height = 0; /* UI5-mem */ g.setTransform(GS, 0, 0, GS, MX * GS, MT * GS); for (const L of lights.concat(fires)) if (L && typeof L.x === 'number') L.x = W - L.x; } catch (e) {} }   /* 9막 거울: 판 좌우 뒤집기 */
+  return { cv, GS, lights, fires, T, MX, MT, MB, u5: U5 ? 1 : 0, t5: TL5 ? 1 : 0 /* UI5-ret */ };
 };
 
 /* 떠다니는 입자: 화면 범위(x0..x1, y0..y1) 안에 테마별로 띄운다 */
