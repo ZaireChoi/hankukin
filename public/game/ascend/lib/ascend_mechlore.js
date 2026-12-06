@@ -181,10 +181,27 @@
       }
     } catch (e) { note('apply', e); }
   }
-  function kick() { if (busy) return; busy = true; requestAnimationFrame(apply); }
+  /* v5.39: 지금 쓰는 격납고(#garage)의 '제원' 칸에도 넣는다(빈 공간이 많았음, 사진 확인) */
+  function garageKey(G) {
+    var els = G.querySelectorAll('b,h1,h2,h3,div,span');
+    for (var i = 0; i < els.length; i++) { var e = els[i]; if (e.children.length || !e.offsetParent) continue; var t = (e.textContent || '').trim(); if (t.length < 2 || t.length > 40) continue; var k = keyFromName(t); if (k) return k; }
+    try { return window.__rpgF.R().mech; } catch (e) { return null; }
+  }
+  function applyGarage() {
+    try {
+      var G = document.getElementById('garage'); if (!G) return;
+      var spec = G.querySelector('.pn.tabp[data-t="spec"]'); var old = document.getElementById('mlDesc2');
+      if (window.__mechloreOff) { if (old) old.remove(); return; }
+      if (!spec || !spec.offsetParent) return;
+      var k = garageKey(G); if (!k || (!D[k] && !(window.__MECHS || {})[k])) return;
+      if (!old || old.parentNode !== spec) { if (old) old.remove(); old = document.createElement('div'); old.id = 'mlDesc2'; old.style.cssText = 'margin:10px 0 6px;padding:8px 10px;border-left:3px solid #6fb7ff;background:rgba(8,14,30,.6);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.55;color:#dbe6ff'; var first = spec.firstElementChild; if (first) first.after(old); else spec.prepend(old); }
+      if (old.dataset.k !== k || old.dataset.lg !== String(EN())) { old.dataset.k = k; old.dataset.lg = String(EN()); old.innerHTML = '<div>' + textFor(k) + '</div><div style="margin-top:4px;font-size:11.5px">' + statLine(k) + '</div>'; }
+    } catch (e) { note('garage', e); }
+  }
+  function kick() { if (busy) return; busy = true; requestAnimationFrame(function () { apply(); applyGarage(); }); }
   try {
-    new MutationObserver(function () { if (document.getElementById('hgMechs')) kick(); })
+    new MutationObserver(function () { if (document.getElementById('hgMechs') || document.getElementById('garage')) kick(); })
       .observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) { note('mo', e); }
-  window.__mechlore = { D: D, text: textFor, stat: statLine, apply: apply };
+  window.__mechlore = { D: D, text: textFor, stat: statLine, apply: apply, applyGarage: applyGarage };
 })();
