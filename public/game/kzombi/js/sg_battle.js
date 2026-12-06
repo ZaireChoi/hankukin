@@ -355,15 +355,16 @@ const active = { on: false, onEnd: null };
 const IM = {}, MAN = {};
 function im(src, st) { if (IM[src]) return IM[src]; const i = new Image(); i.decoding = 'async'; if (st) i.onload = () => { GROUND = null; ui.layerDirty = 1; }; i.src = src; IM[src] = i; return i; }
 const ok = i => i && i.complete && i.naturalWidth > 0;
-function loadMan() { if (ui.manOk) return; const P = window.__kzManP || fetch('sprites/manifest.json').then(r => r.json()); Promise.resolve(P).then(m => { if (m && typeof m === 'object') { Object.assign(MAN, m); ui.manOk = 1; if (G) preload(); } }).catch(() => {}); }
+function loadMan() { if (ui.manOk) return; const P = window.__kzManP || fetch('sprites/manifest.json').then(r => r.json()); Promise.resolve(P).then(m => { if (m && typeof m === 'object') { Object.assign(MAN, m); ui.manOk = 1; preload(ui.pch, ui.phs); } }).catch(() => {}); }
 const PICS = ['sprites/tower_arrow.png', 'sprites/tower_cannon.png', 'sprites/tower_cannon_barrel.png', 'sprites/tur_general.png', 'sprites/guard_phoenix.png', 'sprites/shrine.png', 'sprites/gate.png', 'sprites/props/pine.png', 'sprites/props/grass_a.png', 'sprites/props/rock_b.png', 'sprites/props/house_a.png', 'sprites/props/house_b.png', 'sprites/props/lantern.png', 'img/ground/ui5_village.webp', 'img/fx/proj_fan.webp', 'img/fx/proj_arrow.webp', 'img/fx/vfx_explode.webp', 'img/fx/vfx_dust.webp', 'img/fx/vfx_holy.webp', 'img/fx/vfx_soul.webp', 'img/fx/vfx_zap.webp', 'img/fx/vfx_fire.webp'];
-function preload() { PICS.forEach(s => im(s, 1)); if (!ui.manOk) return; const ks = new Set(); NIGHTS.forEach(n => n.forEach(s => { if (s[1] !== 'boss') ks.add((SG.EN[s[1]] && SG.EN[s[1]].spr) || s[1]); })); const keys = ['player', G.bossKey].concat([...ks], G.heroes.map(h => h.spr));
+/* 미리 받기: 판 시작 전(준비 창·타이틀 뒤)부터. ch 장의 적·우두머리·장수·처용 그림 */
+function preload(ch, heroSprs) { PICS.forEach(s => im(s, 1)); if (!ui.manOk) return; ch = ch || (G && G.ch) || 1; const NN = SG.NIGHTS[ch] || [], ks = new Set(); NN.forEach(n => n.forEach(s => { if (s[1] !== 'boss') ks.add((SG.EN[s[1]] && SG.EN[s[1]].spr) || s[1]); })); const C = (window.JZD && JZD.CHAPTERS && JZD.CHAPTERS[ch - 1]) || {}; const keys = ['player', C.boss || 'mujang'].concat([...ks], heroSprs || (G ? G.heroes.map(h => h.spr) : []));
   for (const k of keys) { const s = MAN[k]; if (!s) continue; const L = s.anims ? ['walk', 'idle', 'atk'].map(a => s.anims[a]).filter(Boolean) : [s]; for (const a of L) im('sprites/' + (a.s || a.src)); } }
 let ctx = null;
 function drawChar(key, x, y, o) { const s = ui.manOk ? MAN[key] : null; if (!s) { ctx.fillStyle = 'rgba(40,30,20,.8)'; ctx.beginPath(); ctx.arc(x, y - 20, 14, 0, 7); ctx.fill(); return; }
   const an = o.anim && s.anims && s.anims[o.anim] ? s.anims[o.anim] : (s.anims && s.anims.walk) || s;
   let img = IM['sprites/' + (an.s || an.src)] || im('sprites/' + (an.s || an.src));
-  if (!ok(img)) { img = IM['sprites/' + an.src] || im('sprites/' + an.src); if (!ok(img)) { img = IM['sprites/' + s.src] || im('sprites/' + s.src); if (!ok(img)) return; } }
+  if (!ok(img)) { img = IM['sprites/' + an.src] || im('sprites/' + an.src); if (!ok(img)) { img = IM['sprites/' + s.src]; if (!ok(img)) { const r0 = (o.h || s.height || 60) * (o.sc || 1) * .28; ctx.fillStyle = 'rgba(40,30,20,.75)'; ctx.fillRect(x - r0 * .6, y - r0 * 2.6, r0 * 1.2, r0 * 2.4); return; } } }
   const FR = an.frames || s.frames || 1, cs = img.naturalWidth / FR, cell = s.cell || 256;
   const f = o.at != null ? Math.min(FR - 1, Math.floor(o.at * FR)) : Math.floor((o.t || 0) * 9) % FR;
   const dirs = s.dirs || 1, row = dirs > 1 ? ((Math.round(((o.ang == null ? Math.PI / 2 : o.ang) * 180 / Math.PI - 90) / 45) % 8) + 8) % 8 : 0; if (row * cs >= img.naturalHeight) return;
@@ -697,8 +698,8 @@ function botTick(dt) { botT -= dt; if (botT > 0) return; botT = .4;
 const sgOn = () => { try { return localStorage.getItem('sg_on') === '1'; } catch (e) { return false; } };
 function shouldSg(cfg) { return sgOn() && cfg && !cfg.__old && (cfg.mode || 'adventure') === 'adventure' && !cfg.act && !cfg.nightmare && !cfg.wbBoss && !cfg.arena && !cfg.mdk && !cfg.dgKind && (cfg.chapter | 0) >= 1 && (cfg.chapter | 0) <= 3; }
 let oldStart = null;
-function begin(cfg) { newGame(cfg); mkProps(); fit(); preload(); active.on = true; ui.upd(); closeCtx(); lastT = 0; if (!raf) raf = requestAnimationFrame(loop); }
-function start(cfg, onEnd) { mkDom(); loadMan(); active.onEnd = onEnd || null; active.on = false; G = null; ui.root.classList.add('on'); ui.err = 0; ui.hint('', .1);
+function begin(cfg) { newGame(cfg); mkProps(); fit(); preload(G.ch); active.on = true; ui.upd(); closeCtx(); lastT = 0; if (!raf) raf = requestAnimationFrame(loop); }
+function start(cfg, onEnd) { mkDom(); ui.pch = cfg.chapter | 0; ui.phs = (cfg.companions || []).slice(0, 2).map(compSpr); loadMan(); if (ui.manOk) preload(ui.pch, ui.phs); active.onEnd = onEnd || null; active.on = false; G = null; ui.root.classList.add('on'); ui.err = 0; ui.hint('', .1);
   try { const st = document.getElementById('stage'); if (st) st.style.display = 'none'; } catch (e) {}
   if (window.__sgBot || cfg.noPrep) { begin(cfg); return; }
   prep(cfg, slots => begin(Object.assign({}, cfg, { slots })), () => { ui.hide(); try { (oldStart || window.JZB.start)(Object.assign({}, cfg, { __old: 1 })); } catch (e) { console.error(e); } }); }
@@ -712,5 +713,7 @@ function sim(cfg, bo, dt) { window.__sgBot = Object.assign({ noMeta: 1 }, bo || 
   try { while (!res && n++ < 30 * 60 * 40) update(dt); } finally { window.__sgBot = null; } const out = res || { timeout: 1, night: G && G.night, ch: cfg.chapter }; G = null; return out; }
 window.SGB = { start, wrap, sim, shouldSg, sgOn, get G() { return G; }, get q() { return ui.q; }, setQ: q => { window.__sgQ = q; }, fps: () => { const f = perf.fr.slice(-300); if (!f.length) return null; const av = f.reduce((a, b) => a + b, 0) / f.length, mx = Math.max(...f); return { avg: Math.round(1000 / av), min: Math.round(1000 / mx), q: ui.q, n: f.length, u: +(perf.u || 0).toFixed(1), r: +(perf.r || 0).toFixed(1), h: +(perf.h || 0).toFixed(1), um: Math.round(perf.um || 0), rm: Math.round(perf.rm || 0), lay: Math.round(perf.lay || 0), ld: Math.round(perf.ld || 0), gr: Math.round(perf.gr || 0), fxm: Math.round(perf.fxm || 0), slow: (ui.slow || []).slice(-6) }; },
   scr: (x, y) => { const r = ui.cv.getBoundingClientRect(); return { x: r.left + x / W * r.width, y: r.top + (y + OY) / VH * r.height }; }, stakeXY, cellXY, cx, cy, COLS, pickCard, startNight, useDance, castSkill, heroUlt, putHero, place, bestPlace, doUndo, hide: () => ui.hide(), get grid() { return grid; } };
+/* 켜져 있으면 타이틀 뒤 4초에 1장 그림부터 미리 받기(전투 들어가자마자 캐릭터가 안 보이는 일 막기) */
+if (sgOn()) setTimeout(() => { try { ui.pch = ui.pch || 1; loadMan(); } catch (e) {} }, 4000);
 if (!wrap()) { let n = 0; const iv = setInterval(() => { if (wrap() || ++n > 200) clearInterval(iv); }, 100); }
 })();
