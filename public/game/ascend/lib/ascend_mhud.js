@@ -3,7 +3,8 @@
    1) the big "auto battle" button (#autoBtn) sat on top of the radio toggle (#rdTog) and the radio line under it
       -> it moves to the right of the squad button (#sqCmd) on the same row, same height (40px);
          if the radio line ever reaches that row, the row moves below the radio line.
-   2) the android button (#andBtn) covered the minimap -> it moves to the left of the minimap, a little smaller.
+   2) the android button (#andBtn) covered the minimap -> it moves to the left of the minimap, a little smaller (56px, top 34px),
+      so it also clears the kill feed line drawn under the minimap (v5.46).
    3) the top-bar squad button "G" (#tSq) covered the enemy team name drawn at the right end of the score bar
       -> it moves to the left of the pause button (#hkPause), over the plain bar.
    (4) the HP plate name/HP number overlap is fixed in index.html itself.)
@@ -17,7 +18,7 @@
   var err = function (e) { try { if (window.__mhudErr.length < 20) window.__mhudErr.push(String(e && e.message || e)); } catch (x) {} };
   var css = 'html.mhud body.dim #autoBtn#autoBtn{left:var(--mhAutoL,150px)!important;right:auto!important;top:auto!important;bottom:var(--mhRowB,calc(234px + env(safe-area-inset-bottom)))!important;height:40px!important;min-width:0!important;padding:0 14px!important;font:800 14px/40px "Noto Sans KR",sans-serif!important;border-radius:20px!important}' +
     'html.mhud body.dim #sqCmd#sqCmd{top:auto!important;bottom:var(--mhRowB,calc(234px + env(safe-area-inset-bottom)))!important}' +
-    'html.mhud body.dim #andBtn#andBtn{right:var(--mhAndR,140px)!important;top:var(--mhAndT,38px)!important;bottom:auto!important;width:60px!important;height:60px!important}' +
+    'html.mhud body.dim #andBtn#andBtn{right:var(--mhAndR,140px)!important;top:var(--mhAndT,34px)!important;bottom:auto!important;width:56px!important;height:56px!important}' +
     'html.mhud body.dim #touchUI #tSq#tSq{right:var(--mhGR,calc(50% - 144px))!important;left:auto!important}' +
     'html.mhud2 #hkPause#hkPause{left:var(--mhPzL,50%)!important;transform:none!important}';
   var st = document.createElement('style'); st.id = 'mhudCss'; st.textContent = css; document.head.appendChild(st);
