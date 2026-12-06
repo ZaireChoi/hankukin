@@ -353,8 +353,11 @@ const active = { on: false, onEnd: null };
 
 /* ---------- 그림(기존 그림만 다시 씀). PERF2 원칙: 바닥·성벽 층 캐시, 자동 품질(q 0~2), 작은 그림판(_s) ---------- */
 const IM = {}, MAN = {};
-function im(src, st) { if (IM[src]) return IM[src]; const i = new Image(); i.decoding = 'async'; if (st) i.onload = () => { GROUND = null; ui.layerDirty = 1; }; i.src = src; IM[src] = i; return i; }
-const ok = i => i && i.complete && i.naturalWidth > 0;
+/* 미리 풀어 둔(decode) 그림만 그림(처음 그릴 때 멈칫 막기). LD2 그림 받기 줄에서 새 전투 그림은 맨 앞(0) */
+function im(src, st) { if (IM[src]) return IM[src]; const i = new Image(); i.decoding = 'async'; IM[src] = i;
+  i.onload = () => { const done = () => { i._ok = 1; (ui.warm || (ui.warm = [])).push(i); if (st) { GROUND = null; ui.layerDirty = 1; } }; if (i.decode) i.decode().then(done, done); else done(); };
+  try { if (window.__ld2 && window.__ld2.boost) window.__ld2.boost([src], 0); } catch (e) {} i.src = src; return i; }
+const ok = i => i && i._ok && i.naturalWidth > 0;
 function loadMan() { if (ui.manOk) return; const P = window.__kzManP || fetch('sprites/manifest.json').then(r => r.json()); Promise.resolve(P).then(m => { if (m && typeof m === 'object') { Object.assign(MAN, m); ui.manOk = 1; preload(ui.pch, ui.phs); } }).catch(() => {}); }
 const PICS = ['sprites/tower_arrow.png', 'sprites/tower_cannon.png', 'sprites/tower_cannon_barrel.png', 'sprites/tur_general.png', 'sprites/guard_phoenix.png', 'sprites/shrine.png', 'sprites/gate.png', 'sprites/props/pine.png', 'sprites/props/grass_a.png', 'sprites/props/rock_b.png', 'sprites/props/house_a.png', 'sprites/props/house_b.png', 'sprites/props/lantern.png', 'img/ground/ui5_village.webp', 'img/fx/proj_fan.webp', 'img/fx/proj_arrow.webp', 'img/fx/vfx_explode.webp', 'img/fx/vfx_dust.webp', 'img/fx/vfx_holy.webp', 'img/fx/vfx_soul.webp', 'img/fx/vfx_zap.webp', 'img/fx/vfx_fire.webp'];
 /* 미리 받기: 판 시작 전(준비 창·타이틀 뒤)부터. ch 장의 적·우두머리·장수·처용 그림 */
