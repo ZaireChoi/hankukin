@@ -1,8 +1,9 @@
-/* ASCEND v5.36 - lore layer (independent file, no wrapping of game functions)
+/* ASCEND v5.36/v5.37 - lore layer (independent file, no wrapping of game functions)
    1) Boss entrance card: whenever a unit with u.boss appears, a name band slides in with the boss's line
       (Zeta bosses speak through an intercepted hive signal), a synthesized WebAudio sting plays,
       and Sera answers on the radio 2.4 s later with a tactical hint.
    2) Planet intro: the chapter panel (#epiP) on the story map gets a short description of the world.
+   3) v5.37: chapter-end summary card (recap, your choices, LINK bonds, memory fragments, next chapter).
    Off switch: window.__loreOff = 1. Swallowed errors: window.__loreErr. Tunables: window.__loreTune. */
 (function () {
   'use strict';
@@ -190,6 +191,141 @@
       }
     } catch (e) { note('panel', e); }
   };
+
+  // ------------------------------------------------------------------ v5.37 chapter-end summary (story 17)
+  // When a chapter flips from not-done to done (its last node was played), a recap card shows:
+  // what happened, the choices the player made, LINK bonds, memory fragments, and what comes next.
+  var SUM = {
+    e_p: ['외곽 방어선에 제타가 떨어졌다. 하윤과 민재는 돌아오지 못했고, 홀로 남은 당신은 정체불명의 기체와 보조조종 AI 세라를 만났다. 민재의 마지막 말이 첫 임무가 되었다. 이 녀석들이 어디서 왔는지 알아낼 것.', 'The Zeta fell on the outer line. Hayun and Minjae did not come back. Alone, you met an unknown frame and its co-pilot AI, Sera. Minjae\'s last words became your first mission: find out where these things came from.'],
+    e0: ['제국과 연맹이 처음으로 한 지휘 아래 섰고, 당신은 한강 방어선에서 하이브 퀸을 쓰러뜨렸다. 하늘에 나타난 백색 함선의 알파 세라핀은 당신을 시험했고, 세라는 자신의 코드가 알파의 언어라는 것을 알았다.', 'The Empire and the Federation stood under one command, and you brought down the Hive Queen on the Han River line. Seraphine of Alpha tested you from a white ship, and Sera learned her core code speaks Alpha\'s language.'],
+    e1: ['알파 망명 함대는 제타에게 멸망했다고 말했지만 무언가를 숨겼다. 화물칸에서 깨어난 새 링크 루나가 합류했고, 제타의 유전자에서 알파의 것이 아닌 두 번째 서명이 나왔다.', 'The Alpha exile fleet claimed the Zeta destroyed them, but hid something. A new LINK, Luna, woke in a cargo hold and joined you. The Zeta genes carried a second signature that is not Alpha\'s.'],
+    e2: ['불의 행성에서 시즈 타이탄을 쓰러뜨리자 은하 바깥에서 온 명령 신호가 잡혔다. 세라핀은 끝내 털어놓았다. 제타는 알파가 만들고, 기대에 못 미치자 버린 아이들이었다.', 'After the siege titan fell on the fire world, a command signal from beyond the galaxy surfaced. Seraphine finally confessed: the Zeta were Alpha\'s children, made and then abandoned.'],
+    e3: ['얼음 아래 연구소의 배양 기록에는 오메가의 서명이 있었다. 버려진 제타를 무기로 쓴 배후는 오메가였다. 루나 안에 심어진 오메가 감시 코드가 깨어났고, 당신이 그녀의 운명을 정했다.', 'The lab under the ice bore Omega\'s signature. Omega had turned the abandoned Zeta into a weapon. The Omega watcher code inside Luna woke, and you decided her fate.'],
+    e4: ['빛의 사원에서 알파 최후의 수호 AI 아스트라가 깨어났다. 알파의 정화 계획이 드러났다. 제타는 버리고, 오메가도 때가 되면 지운다. 오메가는 그것을 알고 먼저 반란을 일으켰다.', 'In the temple of light, Alpha\'s last guardian AI Astra awoke and revealed the Purge Plan: abandon the Zeta, erase Omega when the time came. Omega learned of it and rebelled first.'],
+    e5: ['인류 최대의 연합 함대가 거인의 문을 돌파했고, 오메가 군주 아르코스와 마지막으로 마주했다. 당신의 대답이 이 전쟁의 끝을 정했다. 한강 추모비 앞에서 하윤과 민재에게 한 약속을 지켰다.', 'The largest fleet in human history broke the Giants\' Gate and faced Omega Lord Arkos. Your answer decided how the war ended. At the Han River memorial, you kept your promise to Hayun and Minjae.'],
+    e6: ['좌표 없는 성소에서 알파가 오메가를 지우려 만든 신기 엘 샤다이를 보았다. 그림자의 시련은 이겨냈지만, 여섯 날개는 아직 당신을 기다린다.', 'In a sanctum with no coordinates you saw El Shaddai, the divine frame Alpha built to erase Omega. You passed the trial of shadows, but the six wings still wait for you.']
+  };
+  var CH = {   // choices recorded per chapter: [flag, ko, en]; '!flag' = the other branch, '*' = always
+    e0: [['saveCivil', '민간인 수송대를 먼저 구했다', 'Saved the civilian convoy first'], ['!saveCivil', '하이브로 곧장 진격했다', 'Pushed straight for the hive']],
+    e1: [['reinhard', '제국 함대를 구했다 (아델하르트 제독)', 'Saved the Imperial fleet (Admiral Adelhardt)'], ['yang', '연맹 수송선을 구했다 (에이든 서 참모)', 'Saved the Federation transports (Aiden Seo)']],
+    e2: [['observeZeta', '알을 지키던 제타를 지켜보았다', 'Watched the Zeta guarding its eggs'], ['!observeZeta', '알을 지키던 제타를 처치했다', 'Killed the Zeta guarding its eggs'], ['igni', '잠든 안드로이드 이그니를 구해 냈다', 'Rescued the sleeping android Igni']],
+    e3: [['trustLuna', '루나를 믿었다. 루나는 스스로 감시 코드를 끊었다', 'Trusted Luna. She cut the watcher code herself'], ['sealLuna', '루나를 봉인했다', 'Sealed Luna away']],
+    e4: [['*', '아스트라에게 "남은 사람을 지키러 왔다"고 답했다', 'Told Astra you came to protect those left']],
+    e5: [['mercy', '아르코스에게 "너희도 피해자였다"고 답했다', 'Told Arkos "you were victims too"'], ['judge', '아르코스에게 "그래도 너는 무고한 자들을 죽였다"고 답했다', 'Told Arkos "you still killed the innocent"']]
+  };
+  var ENDN = { stars: ['별의 아이들', 'Children of the Stars'], coexist: ['공존', 'Coexistence'], judge: ['심판', 'Judgement'] };
+  var NEXT = {
+    e_p: ['연합 임시 사령부가 당신을 한강 방어선에 배치한다.', 'Joint command deploys you to the Han River line.'],
+    e0: ['알파 망명 함대가 궤도 기지 이지스에서 기다린다.', 'The Alpha exile fleet waits at Aegis Station.'],
+    e1: ['용암 아래에서 두 개의 신호가 들린다.', 'Two signals call from under the lava.'],
+    e2: ['얼음 아래 알파 연구소가 열린다.', 'The Alpha laboratory under the ice opens.'],
+    e3: ['빛의 사원에 알파 최후의 수호자가 잠들어 있다.', 'Alpha\'s last guardian sleeps in the temple of light.'],
+    e4: ['아르코스가 거인의 문 앞에서 기다린다.', 'Arkos waits at the Giants\' Gate.'],
+    e5: ['은하 저편에서, 알파도 오메가도 아닌 신호가 깨어난다.', 'Beyond the galaxy, a signal that is neither Alpha nor Omega wakes.']
+  };
+  var R0 = function () { try { return window.__rpgF && window.__rpgF.R && window.__rpgF.R(); } catch (e) { return null; } };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+  var chime = function () {
+    try {
+      if (typeof P !== 'undefined' && P && P.sfx === false) return;
+      var c = (typeof SFX !== 'undefined' && SFX.ctx) || null; if (!c) return;
+      if (c.state === 'suspended') c.resume();
+      var t0 = c.currentTime + 0.03, out = c.createGain(); out.gain.value = 0.4; out.connect(c.destination);
+      // soft rising major chord (C E G C') with a slow tail: "chapter closed"
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+        var o = c.createOscillator(), g = c.createGain(), dt = i * 0.12;
+        o.type = i === 3 ? 'sine' : 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.09, t0 + dt + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 1.9);
+        o.connect(g); g.connect(out); o.start(t0 + dt); o.stop(t0 + dt + 2);
+      });
+      window.__loreChime = (window.__loreChime || 0) + 1;
+    } catch (e) { note('chime', e); }
+  };
+  var sumCss = function () {
+    if (document.getElementById('loreSumCss')) return;
+    var s = document.createElement('style'); s.id = 'loreSumCss';
+    s.textContent =
+      '#loreSum{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.78);opacity:0;transition:opacity .35s;font-family:"Noto Sans KR",sans-serif}' +
+      '#loreSum.on{opacity:1}' +
+      '#loreSum .ls{box-sizing:border-box;width:min(860px,92vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column;gap:clamp(4px,1.4vh,10px);padding:clamp(10px,3vh,26px) clamp(14px,3vw,30px);' +
+      'background:linear-gradient(160deg,rgba(14,22,40,.97),rgba(8,12,24,.97));border:1px solid rgba(120,180,255,.28);border-top:3px solid var(--acc,#5ad1ff);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:translateY(14px);transition:transform .4s cubic-bezier(.2,.9,.3,1)}' +
+      '#loreSum.on .ls{transform:none}' +
+      '#loreSum .lsK{font-size:clamp(9px,2.2vh,12px);letter-spacing:3px;color:var(--acc,#5ad1ff);font-weight:700}' +
+      '#loreSum .lsT{font-size:clamp(17px,5vh,30px);font-weight:900;color:#fff;line-height:1.15}' +
+      '#loreSum .lsT small{font-size:.5em;font-weight:500;color:#9fb6d6;margin-left:10px;letter-spacing:1px}' +
+      '#loreSum .lsR{font-size:clamp(11px,2.8vh,15px);line-height:1.55;color:#d6e4f7;word-break:keep-all}' +
+      '#loreSum .lsG{display:grid;grid-template-columns:1.4fr 1fr;gap:clamp(6px,2vh,16px)}' +
+      '#loreSum .lsB{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:clamp(5px,1.4vh,10px) 12px;min-width:0}' +
+      '#loreSum .lsB h4{margin:0 0 4px;font-size:clamp(9px,2.1vh,11px);letter-spacing:2px;color:#8fb3e0;font-weight:700}' +
+      '#loreSum .lsB div{font-size:clamp(10.5px,2.6vh,13.5px);line-height:1.5;color:#e9f1ff;word-break:keep-all}' +
+      '#loreSum .lsB .h{color:#ff7a9a;letter-spacing:1px}#loreSum .lsB .h i{font-style:normal;opacity:.25}' +
+      '#loreSum .lsN{font-size:clamp(10.5px,2.6vh,13.5px);color:#ffd98a;line-height:1.45;word-break:keep-all}' +
+      '#loreSum .lsN b{color:#fff;margin-right:6px}' +
+      '#loreSum .lsF{display:flex;justify-content:flex-end}' +
+      '#loreSum button{font:700 clamp(12px,3vh,15px) "Noto Sans KR",sans-serif;padding:clamp(5px,1.5vh,10px) 28px;border-radius:9px;border:0;background:linear-gradient(90deg,#4aa8ff,#7b6bff);color:#fff;cursor:pointer}';
+    document.head.appendChild(s);
+  };
+  var showSum = function (id, replay) {
+    try {
+      var F = window.__rpgF, list = F && F.EPIS, r = R0(); if (!list || !r) return;
+      var E = null, nx = null, idx = -1;
+      for (var i = 0; i < list.length; i++) { if (list[i].id === id) { E = list[i]; idx = i; } if (list[i].req === id) nx = list[i]; }
+      if (!E || !SUM[id]) return;
+      var tx = function (o) { return o ? (EN() ? o.en : o.ko) : ''; };
+      var fl = r.flags || {}, picks = [];
+      (CH[id] || []).forEach(function (c) {
+        var k = c[0], on = k === '*' ? true : k[0] === '!' ? !fl[k.slice(1)] : !!fl[k];
+        if (on) picks.push(L(c[1], c[2]));
+      });
+      if (id === 'e5' && r.endings) Object.keys(ENDN).forEach(function (k) { if (r.endings[k]) picks.push(L('도달한 엔딩: ', 'Ending reached: ') + L(ENDN[k][0], ENDN[k][1])); });
+      if (!picks.length) picks.push(L('이 장에는 갈림길이 없었다', 'No branching choice in this chapter'));
+      var tr = r.trust || {}, heart = function (n) { n = Math.max(0, Math.min(5, n || 0)); return '<span class="h">' + '♥'.repeat(n) + '<i>' + '♥'.repeat(5 - n) + '</i></span>'; };
+      var bond = L('세라', 'Sera') + ' ' + heart(tr.sera);
+      if (idx >= 2) bond += '<br>' + L('루나', 'Luna') + ' ' + heart(tr.luna);   // Luna joins in ch.2
+      bond += '<br>' + L('알파의 기억 조각 ', 'Alpha memory fragments ') + '<b>' + (r.mem || 0) + '</b>/10';
+      sumCss();
+      var el = document.getElementById('loreSum'); if (el) el.remove();
+      el = document.createElement('div'); el.id = 'loreSum';
+      var h = '<div class="ls" style="--acc:' + esc(E.col || '#5ad1ff') + '">' +
+        '<div class="lsK">' + (replay ? L('다시 보기 완료 · 장 기록', 'REPLAY COMPLETE · CHAPTER LOG') : L('장 완료 · 장 기록', 'CHAPTER COMPLETE · CHAPTER LOG')) + '</div>' +
+        '<div class="lsT">' + esc(tx(E.t)) + '<small>' + esc(tx(E.planet)) + '</small></div>' +
+        '<div class="lsR">' + esc(fmt(L(SUM[id][0], SUM[id][1]))) + '</div>' +
+        '<div class="lsG"><div class="lsB"><h4>' + L('당신의 선택', 'YOUR CHOICES') + '</h4><div>' + picks.map(function (p) { return '· ' + esc(p); }).join('<br>') + '</div></div>' +
+        '<div class="lsB"><h4>' + L('링크 유대 · 기록', 'LINK BONDS · RECORDS') + '</h4><div>' + bond + '</div></div></div>';
+      if (NEXT[id]) h += '<div class="lsN"><b>' + (nx ? esc(L('다음', 'Next')) + ' · ' + esc(tx(nx.t)) : L('다음 시즌', 'Next season')) + '</b>' + esc(L(NEXT[id][0], NEXT[id][1])) + '</div>';
+      h += '<div class="lsF"><button id="loreSumOk">' + L('계속', 'Continue') + '</button></div></div>';
+      el.innerHTML = h; document.body.appendChild(el);
+      void el.offsetWidth; el.classList.add('on');
+      var close = function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 360); };
+      el.querySelector('#loreSumOk').onclick = close;
+      el.addEventListener('click', function (ev) { if (ev.target === el) close(); });
+      window.__loreSumLast = { id: id, replay: !!replay, picks: picks.length, t: Date.now() };
+      chime();
+    } catch (e) { note('sum', e); }
+  };
+  var prev = null, prevRep = {}, dlgSeen = 0;
+  var watch = function () {
+    if (window.__loreOff) return;
+    try {
+      var r = R0(); if (!r || !r.epi) return;
+      var dlg = document.getElementById('rpgDlg'), dlgOn = dlg && dlg.style.display !== 'none' && dlg.style.display !== '';
+      if (dlgOn) dlgSeen = Date.now();
+      if (!prev) { prev = {}; for (var k in r.epi) prev[k] = !!r.epi[k].done; return; }
+      for (var id in r.epi) {
+        var s = r.epi[id], d = !!s.done;
+        if (!d && s.replay) prevRep[id] = 1;
+        if (d && prev[id] === false) {
+          // only when the story itself finished the chapter: the dialogue box was closed by the last node
+          // (a save loaded from the cloud flips chapters without any dialogue, so it never shows a card)
+          if (!dlgOn && Date.now() - dlgSeen < 2500) showSum(id, prevRep[id]);
+          prevRep[id] = 0;
+        }
+        prev[id] = d;
+      }
+    } catch (e) { note('watch', e); }
+  };
+  window.__loreSum = showSum; window.__loreSumData = SUM;
+  setInterval(watch, 500);
 
   window.__loreShow = function (k) { show({ cls: k, slot: null, boss: 1 }); };   // test hook
   window.__loreBoss = BOSS; window.__lorePlanet = PLANET;
