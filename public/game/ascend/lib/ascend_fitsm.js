@@ -42,8 +42,12 @@
     var go = c.querySelector('#epiGo'), cr = c.getBoundingClientRect();
     if (go && lore && (go.getBoundingClientRect().bottom > Math.min(cr.bottom, innerHeight) - 2 || lore.getBoundingClientRect().bottom > go.getBoundingClientRect().top - 4)) lore.style.display = 'none';
   }
+  /* v5.44 상점 '재화·보급' 탭: 휴대폰 가로(1008x432)에서 맨 아래 안내 글(확률·천장 설명)이 아래로 12px 잘렸다(측정 bottom 444>432, 사진).
+     칸 사이 간격 22px를 낮은 화면에서만 10px로 줄인다. */
+  var shopCss = null;
+  try { shopCss = document.createElement('style'); shopCss.id = 'fitsmShop'; shopCss.textContent = '@media (max-height:620px){#rpg.fx-shop #rpgBody .hg{row-gap:10px!important}}'; document.head.appendChild(shopCss); } catch (e) { ERR(e); }
   var busy = false;
-  function run() { busy = false; if (window.__fitsmOff) return; try { fitEvent(); } catch (e) { ERR(e); } try { fitDesc(); } catch (e) { ERR(e); } try { fitRpg(); } catch (e) { ERR(e); } }
+  function run() { busy = false; if (shopCss) shopCss.disabled = !!window.__fitsmOff; if (window.__fitsmOff) return; try { fitEvent(); } catch (e) { ERR(e); } try { fitDesc(); } catch (e) { ERR(e); } try { fitRpg(); } catch (e) { ERR(e); } }
   function kick() { if (busy) return; busy = true; requestAnimationFrame(run); }
   try { new MutationObserver(function () { if (document.getElementById('ev348') || document.getElementById('mlDesc2') || document.getElementById('epiP')) kick(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { ERR(e); }
   addEventListener('resize', kick);
