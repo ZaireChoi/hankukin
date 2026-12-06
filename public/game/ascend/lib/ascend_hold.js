@@ -252,7 +252,9 @@
   // ── 착지 흙먼지: 발밑에서 바깥으로 퍼지는 먼지 10덩이 + 내 기체면 화면 흔들림 ──
   function landFx(e, u, gy, H, k) {
     var T = window.THREE, p = new T.Vector3(e.root.position.x, gy + H * .03, e.root.position.z);
-    for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 + Math.random() * .3, sp = (180 + Math.random() * 120) * (.6 + k * .6); steam(p.clone().add(new T.Vector3(Math.cos(a) * H * .15, 0, Math.sin(a) * H * .15)), H * (.7 + k * .5), u, { v: new T.Vector3(Math.cos(a) * sp, 25 + Math.random() * 40, Math.sin(a) * sp), col: 0xcdb89a, life: .75 }); }
+    /* v5.35: 사막 언덕처럼 땅이 솔아 있으면 먼지 아래가 땅에 묻혀 일자로 잘렸다: 발밑 실제 땅 높이를 한 번 잰다 */
+    try { var rc = landFx.rc || (landFx.rc = new T.Raycaster()); rc.set(new T.Vector3(p.x, gy + 600, p.z), new T.Vector3(0, -1, 0)); rc.far = 1200; var hs = rc.intersectObjects(R3.scene.children, true); for (var hi = 0; hi < hs.length; hi++) { var ho = hs[hi].object; if (!ho.visible || !ho.isMesh || ho.isSkinnedMesh || ho.isInstancedMesh || (ho.material && (ho.material.transparent || Array.isArray(ho.material)))) continue; var up = ho, mine = false; while (up) { if (up === e.root) { mine = true; break; } up = up.parent; } if (mine) continue; gy = Math.max(gy, hs[hi].point.y); break; } } catch (er) { }
+    for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 + Math.random() * .3, sp = (180 + Math.random() * 120) * (.6 + k * .6); steam(p.clone().add(new T.Vector3(Math.cos(a) * H * .15, 0, Math.sin(a) * H * .15)), H * (.7 + k * .5), u, { v: new T.Vector3(Math.cos(a) * sp, 25 + Math.random() * 40, Math.sin(a) * sp), col: 0xcdb89a, life: .75, ground: gy }); }
     try { if (G && G.local && u === G.local.unit) G.shake = Math.max(G.shake || 0, 5 + k * 9); } catch (er) { }
   }
   // ── 증기(부드러운 흰 연기, 30개 돌려 쓰기) ──
@@ -260,12 +262,12 @@
   function steam(p, H, u, o) {
     var T = window.THREE, sc = R3 && R3.scene; if (!sc) return;
     if (!STM.tex) { var cv = document.createElement('canvas'); cv.width = cv.height = 64; var g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.5, 'rgba(230,236,245,.35)'); gr.addColorStop(1, 'rgba(220,230,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); STM.tex = new T.CanvasTexture(cv); }
-    var s = STM.pool[STM.i]; if (!s) { s = new T.Sprite(new T.SpriteMaterial({ map: STM.tex, transparent: true, depthWrite: false, opacity: .8 })); s.userData.keep = 1; STM.pool[STM.i] = s; } STM.i = (STM.i + 1) % 60;
+    var s = STM.pool[STM.i]; if (!s) { s = new T.Sprite(new T.SpriteMaterial({ map: STM.tex, transparent: true, depthWrite: false, opacity: .8 })); s.userData.keep = 1; s.onBeforeRender = function () { }; /* v5.35: 묶음 그리기(ascend_lean)가 먼지를 세운 판으로 바꿔 그려 아래가 일자로 잘렸다 -> 묶음에서 빼서 진짜 스프라이트로 그린다 */ STM.pool[STM.i] = s; } STM.i = (STM.i + 1) % 60;
     if (s.parent !== sc) sc.add(s);
-    s.position.copy(p); s.visible = true; s.userData = { keep: 1, t: 0, v: (o && o.v) || new T.Vector3((Math.random() - .5) * 60, 90 + Math.random() * 60, (Math.random() - .5) * 60), s0: H * .13, life: (o && o.life) || .9 };
+    s.position.copy(p); s.visible = true; s.userData = { keep: 1, t: 0, v: (o && o.v) || new T.Vector3((Math.random() - .5) * 60, 90 + Math.random() * 60, (Math.random() - .5) * 60), s0: H * .13, life: (o && o.life) || .9, gy: (o && o.ground != null) ? o.ground : null };   /* v5.35: 땅 먼지는 바닥 높이(gy)를 기억해 아래가 땅에 파묻혀 일자로 잘리지 않게 한다 */
     s.scale.setScalar(H * .13); s.material.opacity = .9; s.material.color.setHex((o && o.col) || 0xffffff);
     if (!STM.ticking) { STM.ticking = 1; var last = performance.now(); var tick = function () { var now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; var any = false;
-      for (var i = 0; i < STM.pool.length; i++) { var k = STM.pool[i]; if (!k || !k.visible) continue; any = true; var d = k.userData; d.t += dt; k.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 1.5); var f = d.t / (d.life || .9); k.scale.setScalar(d.s0 * (1 + f * 2.2)); k.material.opacity = .9 * Math.max(0, 1 - f * f); if (f >= 1) k.visible = false; }
+      for (var i = 0; i < STM.pool.length; i++) { var k = STM.pool[i]; if (!k || !k.visible) continue; any = true; var d = k.userData; d.t += dt; k.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 1.5); var f = d.t / (d.life || .9); k.scale.setScalar(d.s0 * (1 + f * 2.2)); if (d.gy != null) k.position.y = Math.max(k.position.y, d.gy + k.scale.y * .46); k.material.opacity = .9 * Math.max(0, 1 - f * f); if (f >= 1) k.visible = false; }
       if (any) requestAnimationFrame(tick); else STM.ticking = 0; }; requestAnimationFrame(tick); }
   }
   // ── 다른 기체: 손목에서 손가락 쪽으로 꽂혀 있던 빔 칼을 손바닥에 쥐고 검지 쪽으로 뻗게 한다 ──
@@ -436,7 +438,7 @@
       try { if (!window.__holdFeetOff) feet(e, m, u, B, dt || 1 / 60); } catch (er) { ERR('feet ' + (er && er.stack || er)); }
     };
     window.mdlAnimate = mdlAnimate;
-    window.__hold = { ARMS: ARMS, handFrame: handFrame, norm: norm };
+    window.__hold = { ARMS: ARMS, handFrame: handFrame, norm: norm, landFx: landFx };
     /* v5.21: 기계 무게감 동작 층(ascend_mechmotion.js)은 모든 기체를 그린 뒤 발을 디딜 때마다 허리를 내린다. 그 뒤에 발바닥이 바닥 아래로 가지 않게
        syncUnits 맨 바깥에서 한 번 더 막는다(부드럽게 하기는 빼고 '바닥 아래 금지'만). 그 층이 먼저 감싼 뒤(또는 20초 뒤) 한 번만 감싼다. */
     var t0p = performance.now(), postT = setInterval(function () {
