@@ -242,7 +242,7 @@ button.abs.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 14
  <div id="embers"></div>
  <div class="lb">
   <div class="lb-top">
-   <div class="ver"><i></i>ASCEND · v5.44</div>
+   <div class="ver"><i></i>ASCEND · v5.45</div>
    <button id="mHelp" class="sm ghost" data-t="howTo"></button>
    <button id="mSet" class="sm ghost" data-t="settings"></button>
    <button id="mLang" class="sm"></button>
@@ -2592,7 +2592,7 @@ function drawHUD(info,now){const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);const lt=
   const sts=[];if(info.stun)sts.push([t('stun'),'#ffe066']);else if(info.jam)sts.push([t('jam'),'#7df9ff']);if(u.fog)sts.push([t('fog'),'#c58cff']);if(u.cloak&&!u.fog)sts.push([t('hidden'),'#9fb4d8']);if(low&&Math.floor(now*3)%2)sts.push([t('lowHp'),'#ff5b64']);if(u.mc>0)sts.push([t('stMc'),'#ff6bd6']);if(u.frz>0)sts.push([t('stFrz'),'#fff3b0']);if(u.conf>0)sts.push([t('stConf'),'#d9a6ff']);if(u.haste>0)sts.push([t('stHaste'),'#ffe066']);if(u.phase>0)sts.push([t('stPhase'),'#c58cff']);if(MAP.space)sts.push([t('alt',Math.round(u.z||0))+(touchMode?'':'  [Space ▲ / C ▼]'),'#9fd0ff']);if(G.cjam&&G.cjam[lt]>0)sts.push([t('commsDown',''),'#66e0ff']);
   sts.forEach((s,i)=>{c.font=fnt(13);c.textAlign='left';c.fillStyle=s[1];c.fillText(s[0],x,y-38-i*17);});
   plate(x-10,y-(mob?24:30),w+20,mob?40:62,10);const cl=CL[info.cls];
-  c.fillStyle='#fff';c.font=fnt(mob?11:14);c.textAlign='left';const nm=tx(cl.n);c.fillText(nm,x,y-11);const nw=c.measureText(nm).width;c.font=fnt(12,500);c.fillStyle='#8ea3c8';if(info.wk&&W[info.wk])c.fillText('· '+fitText(c,tx(W[info.wk].n),w-nw-110),x+nw+6,y-11);
+  c.fillStyle='#fff';c.font=fnt(mob?11:14);c.textAlign='left';const nm=mob?fitText(c,tx(cl.n).replace(/\s*「[^」]*」?\s*$/,'')||tx(cl.n),w-96):tx(cl.n);c.fillText(nm,x,y-11);const nw=c.measureText(nm).width;c.font=fnt(12,500);c.fillStyle='#8ea3c8';/* v5.45: on a phone the weapon name ran under the HP number; draw it only when it fits before the number */if(info.wk&&W[info.wk]&&(!mob||w-nw-110>=34))c.fillText('· '+fitText(c,tx(W[info.wk].n),w-nw-110),x+nw+6,y-11);
   c.textAlign='right';c.font=fnt(mob?13:17,800,1);c.fillStyle=low?'#ff5b64':'#fff';const hs=String(Math.ceil(info.hp));c.fillText(hs,x+w-44,y-10);c.font=fnt(11,600);c.fillStyle='#8ea3c8';c.textAlign='left';c.fillText('/ '+Math.round(info.mhp),x+w-40,y-11);
   drawHUD.gh=drawHUD.uid===u.id?Math.max(hpF,lerp(drawHUD.gh||hpF,hpF,Math.min(1,hdt*2.5))):hpF;drawHUD.uid=u.id;
   pgram(x,y-2,w,11,4);c.fillStyle='rgba(255,255,255,.08)';c.fill();c.save();pgram(x,y-2,w,11,4);c.clip();c.fillStyle='rgba(255,255,255,.75)';c.fillRect(x,y-2,w*drawHUD.gh,11);
@@ -8343,7 +8343,7 @@ window.__adm=function(u){try{if(!u||!u.email)return false;let h=0x811c9dc5;for(c
  // smoke columns from the ruins
  let sT=0;const _st341=step;step=function(dt){_st341(dt);try{if(!(G&&MAP&&MAP.id==='sq_ruin')||G.over)return;sT+=dt;if(sT<.18)return;sT=0;const k=ROCKS[Math.floor(Math.random()*ROCKS.length)];if(k)part(k.x+rnd(-20,20),k.y+rnd(-20,20),rnd(-8,8),rnd(-8,8),2.4,Math.random()<.5?'#3a3532':'#55504a',rnd(14,26),rnd(60,170));if(Math.random()<.15){const x=rnd(200,WW-200),y=rnd(150,WH-150);part(x,y,0,0,.5,'#ff7a2a',4,6);}}catch(e){}};
  // new version notice (deploys reach players at once)
- const MYV='ascend-v544';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
+ const MYV='ascend-v545';const chk=()=>{fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='([^']+)'/);if(!m||m[1]===MYV||document.getElementById('verNew'))return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}catch(e){}const b=document.createElement('div');b.id='verNew';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9800;padding:8px 12px;border-radius:10px;background:rgba(10,16,28,.88);border:1px solid #9fb6cf;color:#f4e6c8;font:600 13px Noto Sans KR,sans-serif;display:flex;gap:8px;align-items:center';b.innerHTML=L('새 버전이 있습니다','A new version is out')+' <button style="padding:4px 10px;border-radius:6px;border:0;background:#cfe0f2;color:#0a1322;font-weight:900">'+L('새로고침','Reload')+'</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);}).catch(()=>{});};
  setTimeout(chk,4000);setInterval(()=>{if(!G||G.over)chk();},600000);
 }catch(e){window.__c41Err=String(e&&e.stack||e).slice(0,200);}}
 
@@ -8850,6 +8850,7 @@ window.__slabTex=function(dune){const k=dune?'d':'m';window.__slabC=window.__sla
 <script src="lib/ascend_killpop.js?v=542"></script>
 <script src="lib/ascend_fitsm.js?v=544"></script>
 <script src="lib/ascend_navfix.js?v=544"></script>
+<script src="lib/ascend_mhud.js?v=545"></script>
 <script src="lib/ascend_rsfit.js?v=537"></script>
 <script src="lib/ascend_android.js?v=447"></script>
 <script src="lib/ascend_skilltree.js?v=512"></script>
