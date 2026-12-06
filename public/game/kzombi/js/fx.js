@@ -2,6 +2,7 @@
 (function () {
 'use strict';
 const FX = window.JZFX = {};
+/* PERF2-fx 저가폰 성능(12-07) */ const PF2 = window.__P2 || (window.__P2 = (() => { const q = location.search, off = /[?&]noperf2=1/.test(q), x = ((/[?&]p2off=([\w,]+)/.exec(q) || [])[1] || '').split(','); const f = k => !off && x.indexOf(k) < 0 && !(window.__p2x && window.__p2x[k]); f.off = off; return f; })()); FX.lean = 0;
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 let parts = [], decals = [], nums = [], bolts = [], rings = [];
@@ -35,7 +36,7 @@ function smokeImg(c) {
   return (smokeCache[c] = cv);
 }
 FX.glow = function (ctx, x, y, r, c, a, hard) {
-  if (a <= 0 || r <= 0) return;
+  if (a <= 0 || r <= 0) return; if (FX.gb !== undefined && FX.gb-- <= 0) return; /* PERF2-gb3 */
   ctx.globalAlpha = Math.min(1, a); ctx.drawImage(glowImg(c, hard), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1;
 };
 
@@ -46,8 +47,8 @@ let vN = 0;
 const V2I = {}; [['coin', 'fx2_coin'], ['magpie', 'fx2_magpie'], ['gate', 'fx2_gate'], ['herb', 'fx2_herb'], ['bead', 'fx2_bead'], ['fan', 'proj_fan'], ['tal', 'proj_tal']].forEach(([k, f]) => { const i = new Image(); i.src = 'img/fx/' + f + '.webp?v=1'; V2I[k] = i; });
 FX.im = function (n) { const I = V2I[n]; return I && I.complete && I.naturalWidth ? I : null; };
 FX.img = function (n, o) { if (!FX.im(n)) return null; o.kind = 'pimg'; o.n = n; o.t = o.life = o.life || 0.6; o.vx = o.vx || 0; o.vy = o.vy || 0; o.rot = o.rot || 0; o.s = o.s || 10; return add(o); };
-FX.vfx = function (n, x, y, r, life, rot) { const im = VIMG[n]; if (!im || !im.complete || !im.naturalWidth || vN >= (FX.low ? 6 : 22)) return; vN++; add({ kind: 'vimg', n, x, y, t: life || 0.4, life: life || 0.4, s: r, rot: rot == null ? rnd(-0.4, 0.4) : rot, vx: 0, vy: 0 }); };
-function add(p) { if (parts.length >= (FX.low ? 240 : 700)) return p; if ((FX._nN | 0) >= (FX.low ? 40 : 110)) return p; FX._nN = (FX._nN | 0) + 1; if (p.kind === 'slash') { if ((FX._sN | 0) >= (FX.low ? 6 : 14)) return p; FX._sN = (FX._sN | 0) + 1; } if (p.kind === 'glow' && p.hard && p.s > 60) { if ((FX._fN | 0) >= (FX.low ? 1 : 3)) return p; FX._fN = (FX._fN | 0) + 1; }   /* LAG3-budget */ if ((p.kind === 'glow' || p.kind === 'ember') && (FX._gN | 0) >= (FX.low ? 30 : 90)) return p; if (p.kind === 'glow' || p.kind === 'ember') FX._gN = (FX._gN | 0) + 1; parts.push(p); return p; }   /* LAG1-cap 파티클·빛 상한 */
+FX.vfx = function (n, x, y, r, life, rot) { const im = VIMG[n]; if (!im || !im.complete || !im.naturalWidth || vN >= (FX.low ? (FX.lean >= 1 ? 3 : 6) : 22) /* PERF2-ln */) return; vN++; add({ kind: 'vimg', n, x, y, t: life || 0.4, life: life || 0.4, s: r, rot: rot == null ? rnd(-0.4, 0.4) : rot, vx: 0, vy: 0 }); };
+function add(p) { if (FX.lean >= 2 && (p.kind === 'smoke' || p.kind === 'debris' || p.kind === 'leaf' || p.kind === 'paper' || p.kind === 'ember' || (FX.lean >= 3 && p.kind === 'spark'))) return p; /* PERF2-ad 가볍게 2단계: 장식 입자(연기·파편·잎·종이·불티, 3단계 불꽃) 안 만듦 */ if (parts.length >= (FX.low ? (FX.lean >= 1 ? 140 : 240) : 700) /* PERF2-ln2 */) return p; if ((FX._nN | 0) >= (FX.low ? (FX.lean >= 1 ? 24 : 40) : 110)) return p; FX._nN = (FX._nN | 0) + 1; if (p.kind === 'slash') { if ((FX._sN | 0) >= (FX.low ? 6 : 14)) return p; FX._sN = (FX._sN | 0) + 1; } if (p.kind === 'glow' && p.hard && p.s > 60) { if ((FX._fN | 0) >= (FX.low ? 1 : 3)) return p; FX._fN = (FX._fN | 0) + 1; }   /* LAG3-budget */ if ((p.kind === 'glow' || p.kind === 'ember') && (FX._gN | 0) >= (FX.low ? (FX.lean >= 1 ? 16 : 30) : 90)) return p; if (p.kind === 'glow' || p.kind === 'ember') FX._gN = (FX._gN | 0) + 1; parts.push(p); return p; }   /* LAG1-cap 파티클·빛 상한 */
 /* kind: glow(가산) spark(가산 선) smoke(연기) debris(파편) ember(가산 작은 불티) leaf(낙엽) */
 FX.p = function (o) { o.t = o.life = o.life || 0.5; o.vx = o.vx || 0; o.vy = o.vy || 0; o.s = o.s || 6; o.s2 = o.s2 == null ? o.s : o.s2; return add(o); };
 
@@ -77,8 +78,8 @@ FX.drop = function (x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TA
 FX.arc = function (x, y, r, n, c) { for (let i = 0; i < n; i++) { const pts = []; let a = rnd(0, TAU), px = x + Math.cos(a) * r * 0.2, py = y + Math.sin(a) * r * 0.2; pts.push(px, py); for (let k = 0; k < 4; k++) { a += rnd(-0.9, 0.9); px += Math.cos(a) * r * 0.32; py += Math.sin(a) * r * 0.32; pts.push(px, py); } add({ kind: 'arc', x: 0, y: 0, pts, t: 0.15, life: 0.15, s: 2.2, c: c || '215,238,255' }); } };
 FX.leafs = function (x, y, n, c) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(60, 170); add({ kind: 'leaf', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, grav: 140, t: rnd(0.5, 0.8), life: 0.8, s: rnd(4, 6.5), rot: rnd(0, TAU), vr: rnd(-8, 8), c: c || '#6cc84a', drag: 2.2 }); } };
 FX.paper = function (x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(80, 200); add({ kind: 'paper', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, grav: 160, t: rnd(0.5, 0.8), life: 0.8, s: rnd(4, 6), rot: rnd(0, TAU), vr: rnd(-9, 9), drag: 2.5 }); } };
-FX.trail = function (x, y, c, s, life) { add({ kind: 'glow', x, y, t: life || 0.22, life: life || 0.22, s: s || 10, s2: 1, c }); };
-FX.decal = function (o) { o.t = o.life = o.life || 6; decals.push(o); if (decals.length > 120) decals.shift(); };
+FX.trail = function (x, y, c, s, life) { if (FX.lean >= 2) return; /* PERF2-tr 가볍게 2단계: 투사체 꼬리 빛 생략 */ add({ kind: 'glow', x, y, t: life || 0.22, life: life || 0.22, s: s || 10, s2: 1, c }); };
+FX.decal = function (o) { if (FX.lean >= 3 || (FX.lean >= 2 && o.kind === 'goo')) return; /* PERF2-dl */ o.t = o.life = o.life || 6; decals.push(o); if (decals.length > 120) decals.shift(); };
 FX.scorch = function (x, y, r) { FX.decal({ kind: 'scorch', x, y, r, life: 7, rot: rnd(0, TAU) }); };
 FX.goo = function (x, y, c, r) { FX.decal({ kind: 'goo', x, y, r: r || 16, c: c || '120,190,60', life: 5, rot: rnd(0, TAU), seed: Math.random() }); };
 
@@ -123,7 +124,7 @@ FX.skyBolt = function (x, y, c, w) {
 /* 피해 숫자 */
 FX.fmt = v => typeof v === 'string' ? v : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v));
 const NUMC = new Map();   /* LAG2-numc */
-FX.num = function (x, y, v, crit, col, sm) {   /* FEEL1-num sm: 지속 피해 숫자 작게 */
+FX.num = function (x, y, v, crit, col, sm) { if (FX.lean >= 2 && sm) return; /* PERF2-nm 가볍게 2단계: 지속 피해 작은 숫자 생략 */   /* FEEL1-num sm: 지속 피해 숫자 작게 */
   /* 같은 적 근처 0.2초 안 숫자는 하나로 합친다 */
   if (typeof v === 'number') for (let i = nums.length - 1; i >= 0 && i >= nums.length - 24; i--) { const n = nums[i]; if (typeof n.v === 'number' && !!n.crit === !!crit && n.col === col && n.life - n.t < 0.35 && Math.abs(n.ox - x) < 40 && Math.abs(n.oy - y) < 56) { n.v += v; if ((n.rf = (n.rf || 0) + 1) <= 3) n.t = Math.max(n.t, n.life - 0.1); return; } }   /* DN3 같은 자리 묶기, 갱신 3번까지 */
   { const B = window.JZB && window.JZB.G, cap = B && B.low ? 8 : 14;   /* LAG3-numcap */ while (nums.length >= cap) { let k = nums.findIndex(q => typeof q.v === 'number'); if (k < 0) k = 0; nums.splice(k, 1); } }   /* DN4 화면 숫자 상한 24(원활 12), 치명 0.6초 */
@@ -180,7 +181,9 @@ FX.drawDecals = function (ctx) {
 /* 위에 덮는 효과 */
 FX.draw = function (ctx) {
   /* 연기와 파편 (보통 섞기) */
+  const V9 = PF2('fxv') ? FX.view : null; /* PERF2-fxv2 화면 밖(여유 200) 조각 안 그림 */
   for (const p of parts) {
+    if (V9 && p.kind !== 'rope' && (p.x < V9[0] - 200 || p.x > V9[2] + 200 || p.y < V9[1] - 200 || p.y > V9[3] + 200)) continue;
     if (p.kind === 'smoke') {
       const k = p.t / p.life, s = p.s2 + (p.s - p.s2) * k;
       ctx.globalAlpha = Math.min(1, k * 1.6) * 0.8; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.drawImage(smokeImg(p.c), -s, -s, s * 2, s * 2); ctx.restore();
@@ -223,6 +226,7 @@ FX.draw = function (ctx) {
     ctx.restore();
   }
   for (const p of parts) {
+    if (V9 && p.kind !== 'arc' && p.kind !== 'line2' && (p.x < V9[0] - 200 || p.x > V9[2] + 200 || p.y < V9[1] - 200 || p.y > V9[3] + 200)) continue; /* PERF2-fxv3 */
     if (p.kind === 'glow') {
       const k = p.t / p.life, s = p.s2 + (p.s - p.s2) * k;
       ctx.globalAlpha = Math.min(1, k * 2.2); ctx.drawImage(glowImg(p.c, p.hard), p.x - s, p.y - s, s * 2, s * 2);
@@ -254,8 +258,9 @@ FX.draw = function (ctx) {
 /* 피해 숫자: 화면 좌표로 그린다. toS(x,y) -> [sx, sy] */
 const GLY = new Map(); let FR5 = 0, FR5t = -1e9; const fr5 = () => { if (FR5) return 1; const n5 = performance.now(); if (n5 - FR5t < 700) return 0; FR5t = n5; try { if (!window.KZ_FONT_T || (document.fonts && document.fonts.check('400 20px "KZTitle"', '0'))) FR5 = 1; } catch (e) { FR5 = 1; } return FR5; }; /* UI5-fr 글꼴이 늦게 오면 숫자 조각 다시 그림 */   /* LAG3-glyph 글자 조각 캐시 */
 function glyph(ch, col, crit) { const key = ch + '|' + col + '|' + crit + '|' + fr5(); let g = GLY.get(key); if (g) return g; const bs = (crit ? 42 : 28) * 2, c3 = document.createElement('canvas'), x3 = c3.getContext('2d'), fnt = (window.KZ_FONT_T ? '400 ' : '900 ') + bs + 'px ' + (window.KZ_FONT_T || window.KZ_FONT || '"Pretendard","Malgun Gothic",sans-serif'); /* UI1-ff1 게임 글꼴 */ /* UI5-nf 피해 숫자는 제목 글꼴 KZTitle */ x3.font = fnt; const w = Math.ceil(x3.measureText(ch).width); c3.width = w + 16; c3.height = Math.ceil(bs * 1.3) + 12; x3.font = fnt; x3.textAlign = 'left'; x3.textBaseline = 'middle'; x3.lineJoin = 'round'; x3.lineWidth = bs * 0.2; x3.strokeStyle = 'rgba(46,26,16,0.96)'; /* UI5-nf2 갈색 외곽선 */ x3.strokeText(ch, 8, c3.height / 2); x3.fillStyle = col; x3.fillText(ch, 8, c3.height / 2); g = { im: c3, w, h: c3.height }; GLY.set(key, g); return g; }
+const NUMW = new Map(); function numW(txt, col, cr) { /* PERF2-num2 글자 조각을 이어 붙인 숫자 한 장(같은 자리·크기) */ const key = txt + '|' + col + '|' + cr + '|' + fr5(); let o = NUMW.get(key); if (o) return o; const gs = []; let tw = 0; for (const ch of txt) { const g = glyph(ch, col, cr); gs.push(g); tw += g.w; } const h = gs.length ? gs[0].h : 1, cw = tw + 16, cv = document.createElement('canvas'); cv.width = Math.max(1, cw); cv.height = h; const x = cv.getContext('2d'); let cx = 0; for (const g of gs) { x.drawImage(g.im, cx, 0); cx += g.w; } o = { im: cv, tw, cw, h }; if (NUMW.size > 240) NUMW.delete(NUMW.keys().next().value); NUMW.set(key, o); return o; }
 FX.drawNums = function (ctx, toS) {
-  if (true) { for (const n of nums) { const age = n.life - n.t, pop = n.crit ? (age < 0.12 ? 1.6 - age / 0.12 * 0.5 : 1.1) : age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1 /* FEEL1-pop 치명타 크게 튀었다 조금 크게 남음 */, s = toS(n.x, n.y), txt = FX.fmt(n.v) + (n.crit ? '!' : ''), col = n.col || (n.crit ? '#ffd84a' : '#ffffff'), cr = n.crit ? 1 : 0, sc = pop * (n.sm ? 0.36 : 0.5);   /* FEEL1-sm */ ctx.globalAlpha = Math.min(1, n.t / 0.25); let tw = 0; const gs = []; for (const ch of txt) { const g = glyph(ch, col, cr); gs.push(g); tw += g.w; } let x = s[0] - tw * sc / 2; for (const g of gs) { ctx.drawImage(g.im, x - 8 * sc, s[1] - g.h * sc / 2, g.im.width * sc, g.h * sc); x += g.w * sc; } } ctx.globalAlpha = 1; return; }
+  if (true) { for (const n of nums) { const age = n.life - n.t, pop = n.crit ? (age < 0.12 ? 1.6 - age / 0.12 * 0.5 : 1.1) : age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1 /* FEEL1-pop 치명타 크게 튀었다 조금 크게 남음 */, s = toS(n.x, n.y), txt = FX.fmt(n.v) + (n.crit ? '!' : ''), col = n.col || (n.crit ? '#ffd84a' : '#ffffff'), cr = n.crit ? 1 : 0, sc = pop * (n.sm ? 0.36 : 0.5);   /* FEEL1-sm */ ctx.globalAlpha = Math.min(1, n.t / 0.25); if (PF2('num')) { const W2 = numW(txt, col, cr); ctx.drawImage(W2.im, s[0] - W2.tw * sc / 2 - 8 * sc, s[1] - W2.h * sc / 2, W2.cw * sc, W2.h * sc); continue; } /* PERF2-num */ let tw = 0; const gs = []; for (const ch of txt) { const g = glyph(ch, col, cr); gs.push(g); tw += g.w; } let x = s[0] - tw * sc / 2; for (const g of gs) { ctx.drawImage(g.im, x - 8 * sc, s[1] - g.h * sc / 2, g.im.width * sc, g.h * sc); x += g.w * sc; } } ctx.globalAlpha = 1; return; }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const n of nums) {
     const age = n.life - n.t, pop = age < 0.08 ? 1.35 - age / 0.08 * 0.35 : 1, s = toS(n.x, n.y);
