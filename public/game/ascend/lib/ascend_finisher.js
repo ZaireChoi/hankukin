@@ -8,6 +8,8 @@
      a white flash and a deep impact sound mark the blow.
    - LOSE: the camera rises slowly above the player's last position, also in slow motion.
    Off switch: window.__finisherOff = 1. Swallowed errors: window.__finisherErr.
+   v5.50: a win without a final kill (core destroyed, points, time up) now also gets the slow orbit,
+   around the destroyed enemy core, or around the player's machine when no core fell.
    Counter / last event: window.__finisherN. Test hook: window.__finisherPlay(x, y, win). */
 (function () {
   'use strict';
@@ -110,6 +112,15 @@
         // the kill that ended it is usually caught on this same poll (the unit died and G.over turned true together)
         for (var j = 0; j < GG.units.length; j++) { var v = GG.units[j]; if (v && v.dead && alive.has(v)) { var hh = 0; try { hh = typeof unitH === 'function' ? unitH(v) : 0; } catch (e) {} lastKill = { x: v.x, y: v.y, h: hh, r: v.r || 30, t: t, boss: !!v.boss }; } }
         if (win && lastKill && t - lastKill.t < 1.5) start(lastKill.x, lastKill.y, lastKill.h, lastKill.r, true);
+        else if (win) {
+          // v5.50: a win that was not a kill (enemy core destroyed, points, time): orbit the enemy core, or the player
+          var ec = null; try { ec = (GG.structs || []).filter(function (s) { return s && s.kind === 'core' && s.team !== team; }).sort(function (a, b) { return (a.dead ? 0 : 1) - (b.dead ? 0 : 1); })[0] || null; } catch (e) { note('core', e); }
+          var mw = GG.local.unit;
+          if (ec && (ec.dead || ec.hp <= 0)) start(ec.x, ec.y, 0, Math.max(60, ec.r || 80), true);
+          else if (mw && !mw.dead) { var mh = 0; try { mh = typeof unitH === 'function' ? unitH(mw) : 0; } catch (e) {} start(mw.x, mw.y, mh, mw.r || 40, true); }
+          else if (ec) start(ec.x, ec.y, 0, Math.max(60, ec.r || 80), true);
+          if (N.last) N.last.how = (ec && (ec.dead || ec.hp <= 0)) ? 'core' : 'other';
+        }
         else if (!win) { var me = GG.local.unit, p = (me && !me.dead) ? me : (GG.deathPos || me); if (p) start(p.x, p.y, 0, 40, false); }
       }
       if (!GG.over) wasOver = false;
