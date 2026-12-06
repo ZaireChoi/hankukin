@@ -2972,7 +2972,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'prob': probModal(v); break;
       case 'gacha': doGacha(v); break;
       case 'gclose': { const g = $('#gacha', root); if (g) g.remove(); refresh(); break; }
-      case 'adx2': { if (!lastRw || lastRw.dbl || qwDblLeft() <= 0) break; lastRw.dbl = true; S.dblN = (S.dblN | 0) + 1; /*QW1-x2b 하루 10번*/ S.gold += lastRw.gold; S.stone += lastRw.stone; save(); $('#rewl').innerHTML = rewHtml(lastRw); t.classList.add('dis'); toast('보상이 2배가 됐어요'); break; }
+      case 'adx2': { if (!lastRw || lastRw.dbl || qwDblLeft() <= 0) break; lastRw.dbl = true; S.dblN = (S.dblN | 0) + 1; /*QW1-x2b 하루 10번*/ S.gold += lastRw.gold; S.stone += lastRw.stone; save(); $('#rewl').innerHTML = rewHtml(lastRw); t.classList.add('dis'); try { const b2 = (t.closest && t.closest('#adx2')) || t, sm = b2.querySelector('small'); if (sm) sm.textContent = qwDblLeft() + '/' + QW_DBL_MAX; } catch (e) {} /* PERF2-qw 누른 그 화면에서 남은 횟수 바로 줄임 */ toast('보상이 2배가 됐어요'); break; }
       case 'retryGo': tab = 'home'; renderLobby(); startBattle(+v); break;   /* RT3 */
       case 'rok': qwRvFire(); /*QW1-rvf*/ tab = 'home'; renderLobby(); if (S.growPend || S.mbowPend) { S.growPend = 0; S.mbowPend = 0; setTimeout(() => kzWhenQuiet(() => { growModal(); }), 500); /*MD2-mbow*/ /*ECO2-rok*/ } break;   /* BF3 */
     }
