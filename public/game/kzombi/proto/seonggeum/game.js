@@ -31,14 +31,14 @@ function drawChar(key, x, y, o) {
   const f = o.at != null ? Math.min(FR - 1, Math.floor(o.at * FR)) : Math.floor((o.t || 0) * 9) % FR;
   const row = (s.dirs || 1) > 1 ? ((Math.round(((o.ang == null ? Math.PI / 2 : o.ang) * 180 / Math.PI - 90) / 45) % 8) + 8) % 8 : 0;
   const hh = (o.h || s.height) * (o.sc || 1), k = hh / (cell * (s.ch || .62)), w = cell * k;
-  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha; ctx.drawImage(img, f * cs, row * cs, cs, cs, x - w * s.anchorX, y - w * s.anchorY, w, w); ctx.restore();
+  const ga = ctx.globalAlpha; if (o.alpha != null) ctx.globalAlpha = ga * o.alpha; ctx.drawImage(img, f * cs, row * cs, cs, cs, x - w * s.anchorX, y - w * s.anchorY, w, w); ctx.globalAlpha = ga;
 }
 function drawPic(src, x, y, h, ay) { const i = IM[src]; if (!ok(i)) return; const w = i.naturalWidth * h / i.naturalHeight; ctx.drawImage(i, x - w / 2, y - h * (ay || .95), w, h); }
 let AC = null; const mute = Q.has('mute');
-function snd(type) { if (mute || BOT) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+let VOX = 0; function snd(type) { if (mute || BOT || VOX >= 10) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.connect(g); g.connect(AC.destination);
   const P = { place: [160, 80, .18, 'square', .22], crash: [120, 40, .3, 'sawtooth', .2], hit: [300, 120, .05, 'square', .04], boom: [90, 30, .3, 'sawtooth', .18], boss: [90, 40, .8, 'sawtooth', .25], win: [523, 1046, .6, 'triangle', .25], card: [660, 990, .12, 'triangle', .15], fix: [400, 700, .15, 'triangle', .18], tie: [520, 260, .18, 'triangle', .22], snap: [180, 60, .22, 'sawtooth', .18], ring: [700, 1400, .5, 'sine', .2] }[type] || [440, 440, .1, 'sine', .1];
-  o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); g.gain.setValueAtTime(P[4], t); g.gain.exponentialRampToValueAtTime(.001, t + P[2]); o.start(t); o.stop(t + P[2] + .02); }
+  o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); g.gain.setValueAtTime(P[4], t); g.gain.exponentialRampToValueAtTime(.001, t + P[2]); o.start(t); o.stop(t + P[2] + .02); VOX++; o.onended = () => { VOX--; try { g.disconnect(); } catch (e) {} }; }
 
 /* ---------- 격자 ---------- */
 const CS = 60, COLS = 12, ROWS = 15, GY = 150;
@@ -133,7 +133,7 @@ function heroOK(h, i) { const c = i % COLS, r = (i / COLS) | 0; if (G.heroes.som
 function putHero(h, i, why) { if (!heroOK(h, i)) { hint(h.role === 'block' ? '을지문덕은 좀비가 걷는 길 위에' : '이순신은 성벽 위 빈 칸에', 2); return false; } h.cell = i; h.x = cx(i % COLS); h.y = cy((i / COLS) | 0) + (h.role === 'range' ? 0 : 10); h.held.forEach(e => e.held = null); h.held = []; burst(h.x, h.y - 30, '#ffe7a0', 10); snd('place'); log(why || '영웅 배치', h.id); return true; }
 function log(k, v) { G.dec.push([Math.round(G.t * 10) / 10, k, v || '']); }
 function hint(s, t) { $('hint').textContent = s; G && (G.hintT = t || 6); }
-function burst(x, y, col, n) { for (let i = 0; i < n; i++) G.fx.push({ k: 'p', x, y, vx: rr(-90, 90), vy: rr(-140, -20), t: 0, life: rr(.35, .7), col }); }
+let LOWQ = 0, FT = 16, slowT = 0, fastT = 0; function burst(x, y, col, n) { n = LOWQ ? Math.ceil(n / 3) : n; for (let i = 0; i < n; i++) G.fx.push({ k: 'p', x, y, vx: rr(-90, 90), vy: rr(-140, -20), t: 0, life: rr(.35, .7), col }); }
 const stakesOn = () => G.night >= 3;
 /* ---------- 되돌리기 (하루 1회) ---------- */
 function snap() { G.undo = JSON.stringify({ grid: Array.from(grid), whp: Array.from(G.whp), tw: G.tw, sk: G.sk, ropes: G.ropes, gold: G.gold, rope: G.rope, pieces: G.pieces, freeSot: G.freeSot }); }
@@ -350,7 +350,7 @@ function drawRope(r) { const A = stakeXY(r.a), B = stakeXY(r.b), hg = r.high ? 7
   const n = Math.max(2, Math.floor(L / 30)); for (let i = 1; i < n; i++) { const p = q(i / n), k = i % 3, sw = Math.sin(G.t * 3 + i) * 2;
     if (k === 0) { ctx.fillStyle = '#2a211c'; ctx.beginPath(); ctx.ellipse(p.x + sw, p.y + 8, 4, 6, 0, 0, 7); ctx.fill(); } else if (k === 1) { ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3A2418'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.lineTo(p.x + 4 + sw, p.y + 6); ctx.lineTo(p.x - 3 + sw, p.y + 11); ctx.lineTo(p.x + 3 + sw, p.y + 17); ctx.lineTo(p.x - 4 + sw, p.y + 17); ctx.closePath(); ctx.fill(); ctx.stroke(); } else { ctx.fillStyle = '#d8301c'; ctx.beginPath(); ctx.ellipse(p.x + sw, p.y + 9, 3, 8, .2, 0, 7); ctx.fill(); } }
   if (r.hp < r.max * .7) { const w = 40, x = mx - w / 2, y = my - 16; ctx.fillStyle = '#3A2418'; ctx.fillRect(x - 1, y - 1, w + 2, 7); ctx.fillStyle = r.hp < r.max * .35 ? '#E0482F' : '#F5B731'; ctx.fillRect(x, y, w * Math.max(0, r.hp / r.max), 5); } }
-function txt(s, x, y, col, sz) { ctx.font = '900 ' + (sz || 16) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#3A2418'; ctx.strokeText(s, x, y); ctx.fillStyle = col || '#fff'; ctx.fillText(s, x, y); }
+let FONT0 = ''; function txt(s, x, y, col, sz) { const f = '900 ' + (sz || 16) + 'px sans-serif'; if (FONT0 !== f || ctx.font !== f) { ctx.font = f; FONT0 = f; } ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#3A2418'; ctx.strokeText(s, x, y); ctx.fillStyle = col || '#fff'; ctx.fillText(s, x, y); }
 function render() {
   ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0); if (!GROUND && ok(IM['img/ground/ui5_village.webp'])) mkGround(); if (GROUND) ctx.drawImage(GROUND, 0, 0); else { ctx.fillStyle = '#6a9a43'; ctx.fillRect(0, 0, W, VH); }
   ctx.translate(0, OY); const sh = G && G.shake > 0 ? G.shake * 14 : 0; if (sh) ctx.translate(rr(-sh, sh), rr(-sh, sh)); if (!G) return;
@@ -366,6 +366,7 @@ function render() {
   for (const i in G.sk) L.push([cy((+i / COLS) | 0) + 27, () => drawStake(+i)]);
   for (const pr of PROPS) L.push([pr.y, () => drawPic('sprites/props/' + pr.k + '.png', pr.x, pr.y, pr.h)]);
   L.push([SHR.y, () => drawPic('sprites/shrine.png', SHR.x, SHR.y, 180)]);
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); for (const e of G.en) { const d = EN[e.k], yy = e.y + (d.fly ? 40 : 0); ctx.moveTo(e.x + d.r * 1.2, yy); ctx.ellipse(e.x, yy, d.r * 1.2, d.r * .5, 0, 0, 7); } ctx.fill();
   for (const e of G.en) L.push([e.y + (EN[e.k].fly ? 200 : 0), () => drawEnemy(e)]);
   L.push([G.p.y, () => drawP()]);
   for (const h of G.heroes) if (h.cell != null) L.push([h.y + (h.role === 'range' ? 28 : 0), () => drawHero(h)]);
@@ -393,7 +394,7 @@ function render() {
   if (G.phase === 'night') { ctx.fillStyle = 'rgba(20,20,60,.16)'; ctx.fillRect(0, -OY, W, VH); }
   const sw = 150; ctx.fillStyle = '#3A2418'; ctx.fillRect(SHR.x - sw / 2 - 2, SHR.y - 204, sw + 4, 14); ctx.fillStyle = G.shr < 35 ? '#E0482F' : '#3FB89A'; ctx.fillRect(SHR.x - sw / 2, SHR.y - 202, sw * G.shr / G.shrMax, 10);
 }
-function drawEnemy(e) { const d = EN[e.k], alpha = e.dead ? Math.max(0, 1 - (e.dt || 0) * 2) : d.ghost ? .78 : 1; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + (d.fly ? 40 : 0), d.r * 1.2, d.r * .5, 0, 0, 7); ctx.fill();
+function drawEnemy(e) { const d = EN[e.k], alpha = e.dead ? Math.max(0, 1 - (e.dt || 0) * 2) : d.ghost ? .78 : 1;
   const tint = e.hitT > 0 ? 'rgba(255,255,255,.7)' : d.ghost ? 'rgba(110,220,255,.45)' : d.axe ? 'rgba(255,120,40,.25)' : e.burn > 0 ? 'rgba(255,120,40,.35)' : e.slow > 0 ? 'rgba(255,226,122,.3)' : null;
   const act = e.smash != null || e.blk || e.chop || e.held || e.atShr; drawChar(e.k, e.x, e.y, { t: e.t, anim: act ? 'atk' : null, at: act ? e.at : null, ang: act ? Math.PI / 2 : e.ang, alpha, tint, h: d.boss ? 170 : null, sc: d.boss ? 1 : 1.3 });
   if (!e.dead && e.hp < e.max) { const w = d.boss ? 90 : 30, y = e.y - (d.boss ? 170 : d.fly ? 60 : 70); ctx.fillStyle = '#3A2418'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 6); ctx.fillStyle = '#E0482F'; ctx.fillRect(e.x - w / 2, y, w * e.hp / e.max, 4); } }
@@ -454,11 +455,12 @@ function botHeroes() { const [eu, ys] = G.heroes;
   let bi = -1, bs = -1; for (let i = 0; i < grid.length; i++) { if (!vis[i]) continue; const r = (i / COLS) | 0; if (r < 3 || r > 12) continue; eu.cell = null; if (!heroOK(eu, i)) continue; let tw = 0; for (let j = 0; j < grid.length; j++) if (grid[j] === 1 && Math.abs((j % COLS) - (i % COLS)) <= 2 && Math.abs(((j / COLS) | 0) - r) <= 2) tw++; const s = vis[i] * 10 + r * 2 + tw; if (s > bs) { bs = s; bi = i; } } if (bi >= 0) putHero(eu, bi);
   bi = -1; bs = -1; for (let i = 0; i < grid.length; i++) { ys.cell = null; if (!heroOK(ys, i)) continue; const c = i % COLS, r = (i / COLS) | 0; let n = 0; for (let j = 0; j < grid.length; j++) if (vis[j] && Math.hypot(cx(j % COLS) - cx(c), cy((j / COLS) | 0) - cy(r)) < 290) n += vis[j]; if (n > bs) { bs = n; bi = i; } } if (bi >= 0) putHero(ys, bi); }
 let last = performance.now();
-function loop(now) { const real = Math.min(.05, (now - last) / 1000); last = now; if (G) { const st = window.__sgFast || (FAST > 1 ? FAST : 1); for (let i = 0; i < st; i++) update(real); } render(); hud(); requestAnimationFrame(loop); }
+function loop(now) { const real = Math.min(.05, (now - last) / 1000); last = now; FT = FT * .9 + real * 1000 * .1; if (FT > 30) { slowT += real; if (slowT > 3 && !LOWQ) LOWQ = 1; } else slowT = 0; if (LOWQ && FT < 17.5) { fastT += real; if (fastT > 8) { LOWQ = 0; fastT = 0; } } else fastT = 0; if (G) { const st = window.__sgFast || (FAST > 1 ? FAST : 1); for (let i = 0; i < st; i++) update(real); } render(); hud(); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 window.SG = { scr: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + x / W * r.width, y: r.top + (y + OY) / VH * r.height }; }, get G() { return G; }, grid: () => grid, newGame, bestPlace, bestRopeFor, botHeroes, stakeXY, cx, cy, COLS };
 if (BOT || Q.has('auto')) { $('title').style.display = 'none'; newGame(); }
 })();
+
 
 
 
