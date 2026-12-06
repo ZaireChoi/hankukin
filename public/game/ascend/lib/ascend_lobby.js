@@ -193,7 +193,7 @@ var SKIN=[
 ' #clsOv>div:nth-child(2){height:38vh}#clsOv #clsR{padding:14px!important}',
 ' #rpgDlg .box{bottom:2.5vh!important;width:96vw!important;padding:16px 16px 14px!important}#rpgDlg #dlgTx{font-size:15px!important;line-height:1.65!important}#rpgDlg .box .who{font-size:13.5px!important;margin-top:-30px!important}}'
 ].join('\n');
-var tagQuests=function(){var B=document.getElementById('rpgBody');if(!B)return;var es=B.querySelectorAll('.epi');for(var i=0;i<es.length;i++){var e=es[i],first=e.firstElementChild,on=!!e.querySelector('button.pri'),lock=!on&&/🔒/.test(e.textContent||'');
+var tagQuests=function(){var B=document.getElementById('rpgBody');if(!B)return;var es=B.querySelectorAll('.epi');for(var i=0;i<es.length;i++){var e=es[i],first=e.firstElementChild,on=!!e.querySelector('button.pri'),lock=!on&&/🔒|\u25a3/.test(e.textContent||'');
   if(lock!==e.classList.contains('lbyLock'))e.classList.toggle('lbyLock',lock);if(on!==e.classList.contains('lbyOn'))e.classList.toggle('lbyOn',on);}};
 // missions window: one button that claims everything that can be claimed
 var claimable=function(ov){return [].slice.call(ov.querySelectorAll('button')).filter(function(b){return !b.disabled&&b.id!=='m3All'&&b.offsetParent&&(window.__RE||Object)(/^(받기|Claim|오늘 출석 보상 받기|Claim today)$/).test((b.textContent||'').trim());});};
