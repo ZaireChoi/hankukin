@@ -608,7 +608,7 @@ function hurtEnemy(e, dmg, src, o) {
   if (e.vulnUntil && G.t < e.vulnUntil) dmg *= 1.3;
   if ((e.elite || e.boss || e.nem) && src === 'hero' && G.comps && G.comps.some(c => c.id === 'haetae' && c.active)) { dmg *= 1.2; e.evilT = Math.max(e.evilT || 0, 1); } /* 해태 시비 판별: 강한 적에게 '악' 표식, 영웅 피해 +20% */ /* 구미호 홀림: 우두머리는 받는 피해 +30% */
   if (src === 'skill') dmg *= 0.22 / ((1 + 0.02 * (G.ch - 1)) * (1 + 0.02 * Math.max(0, G.ch - 14)));   /* TN2 뒤 장 기술 피해 감소 완화(30장: 원래 대비 6.5% -> 10.5%, 손맛) */   /* 뒤 장일수록 기술 비중을 낮춰 시설이 주력이 되게 */
-  dmg *= objBuildK(src, e) * twHurtK(e, src); /* TW1-hk */
+  dmg *= objBuildK(src, e) * twHurtK(e, src); /* TW1-hk */ if (src === 'building' && G.tdK && TD1.on && TD1.K.b2) dmg *= tdVs(G.tdK, e); /* TD1-vs 갑옷·귀신 상성 */
   if (e.armor) dmg = Math.max(1, dmg - e.armor);
   if (EN[e.type] && EN[e.type].shield && src !== 'skill' && src !== 'building' /* TW1-sh */ && e.y < G.player.y - 20) { dmg *= 0.45; if (Math.random() < 0.15) FX.ring(e.x, e.y - e.hh * 0.5, e.r * 1.6, '200,170,110', 0.15, 3); }
   let crit = false;
@@ -914,7 +914,7 @@ function nextDayStep() { const f = G.daySteps && G.daySteps.shift(); if (f) f();
 function openBuildCard() {
   const opts = [], cap = D.HQ[G.hq].max;
   const empty = PADS.map((q, i) => i).filter(i => !G.turrets.some(t => t.pad === i));
-  const ups = G.turrets.filter(t => t.lv < cap && TUR[t.type].kind !== 'mine');
+  const ups = G.turrets.filter(t => t.lv < cap && TUR[t.type].kind !== 'mine' && !tdNeedBr(t)); /* TD1-card */
   const types = Object.keys(TUR).filter(k => (!D.tUnlocked || D.tUnlocked(k, G.ch, G.nm)) && !buildBlock(k));
   const pool = [];
   for (let i = 0; i < 3 && empty.length && types.length; i++) pool.push({ k: 'build', type: pick(types) });
@@ -952,8 +952,8 @@ function upTurret(t, free) {
   const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6) * TWK.upc /* TW1-up0 */);
   if (t.lv >= D.HQ[G.hq].max) return false;
   if (!free) { if (G.gold < up) return false; G.gold -= up; if (G.log) { G.log.spent += up; G.log.ups++; } }
-  t.lv++; t.max = d.hp * (1 + 0.4 * (t.lv - 1)); t.hp = t.max;
-  FX.ring(t.x, t.y, 70, '255,226,140', 0.5, 6); FX.spark(t.x, t.y - 30, '255,230,150', 20, 300); sfx('build'); G.padKey = '';
+  const tdBr0 = TD1.on && t.lv === 3 && !!TD1BR[t.type]; if (tdBr0 && !t.br) t.br = tdAutoBr(t); /* TD1-up 갈래 */ t.lv++; t.max = d.hp * (1 + 0.4 * (t.lv - 1)); t.hp = t.max;
+  FX.ring(t.x, t.y, 70, '255,226,140', 0.5, 6); FX.spark(t.x, t.y - 30, '255,230,150', 20, 300); sfx('build'); G.padKey = ''; if (TD1.on) { tdUpFx(t, tdBr0); if (tdBr0) G.banner = { s: tdName(t, d) + '!', t: 1.6, kind: 'win' }; } /* TD1-upfx */
   return true;
 }
 function upHQ(free) {
@@ -994,7 +994,7 @@ let selBuild = 'arrow';
 /* 장승 한 쌍: 천하대장군과 지하여장군이 함께 서면 서로 힘을 더한다 */
 function jangPair() { if (!G || !G.turrets) return false; let a = 0, b = 0; for (const o of G.turrets) { if (o.type === 'general') a = 1; else if (o.type === 'lady') b = 1; } return a && b; }
 function lvInfo(k, lv) {
-  const d = TUR[k], m = 3.4 * (1 + 0.4 * (lv - 1));
+  const d = TUR[k], m = 3.4 * (1 + 0.4 * (lv - 1)); if (k === 'drum') return td('drumI').replace('{0}', Math.round(tdDrumK(lv) * 100)); /* TD1-li */
   if (k === 'arrow') { const c = crewOf({ lv }); return (c[0] === 's_gun' ? '조총수' : c[0] === 's_crossbow' ? '연노병' : '궁수') + ' ' + c[1] + '명이 쏜다'; }
   if (k === 'barracks') return '병사 최대 ' + (2 + Math.floor(lv * 1.5)) + '명 · ' + (window.IS_EN ? 'refill 1 per ' + solPT(lv).toFixed(1) + 's' : solPT(lv).toFixed(1) + '초마다 1명 보충') /* SOL5j */ + ' · 전체 ' + (G && G.allies ? G.allies.filter(a => a.style === 'soldier').length : 0) + '/' + (G && G.hq ? soldierMax() : 9) + ' · ' + Object.keys(D.SOLDIER).filter(s => D.SOLDIER[s].unlock <= lv).map(s => D.SOLDIER[s].n).join(', ');
   if (k === 'mine') return '밤마다 엽전 +' + d.income * lv;
@@ -1041,9 +1041,9 @@ function buildUI() { rpAllUI(); /* RPR1-ui */
     acts.appendChild(btn(!lockS && G.gold < d.cost ? '건설 <span style="font-size:.7em;color:#ffd27a">' + (G.gold >= d.cost * 0.7 ? '곧! ' : '') + (d.cost - G.gold) + ' 더</span>' : '건설', d.cost, !lockS && !blkS && G.gold >= d.cost, () => build(pad, selBuild), 'big'));
   } else {
     const d = TUR[t.type], up = Math.round(d.cost * (0.8 + t.lv * 0.6) * TWK.upc /* TW1-up1 */), cap = D.HQ[G.hq].max;
-    info.innerHTML = '<div class="bthumb" style="background-image:url(sprites/' + d.spr + '.png)"></div><b>' + t.lv + '레벨 ' + d.name + '</b><p>' + lvInfo(t.type, t.lv) + '</p>' + (t.lv < 5 ? '<p class="nx">다음 ' + (t.lv + 1) + '레벨: ' + lvInfo(t.type, t.lv + 1) + (t.lv >= cap ? ' (사당 레벨 필요)' : '') + '</p>' : '<p class="nx">최고 레벨</p>') + pairTxt(t.type);
+    info.innerHTML = '<div class="bthumb" style="background-image:url(' + tdThumb(t, d) + ')"></div><b>' + t.lv + '레벨 ' + tdName(t, d) /* TD1-ui */ + '</b><p>' + lvInfo(t.type, t.lv) + '</p>' + (t.lv < 5 ? '<p class="nx">다음 ' + (t.lv + 1) + '레벨: ' + lvInfo(t.type, t.lv + 1) + (t.lv >= cap ? ' (사당 레벨 필요)' : '') + '</p>' : '<p class="nx">최고 레벨</p>') + pairTxt(t.type);
     if (t.hp < t.max - 0.5) { const rc = rpCost(t); info.innerHTML += '<p class="nx" style="color:#ffb0a0">' + (window.IS_EN ? 'HP ' : '체력 ') + Math.round(t.hp / t.max * 100) + '%' + (rpDisc() < 1 ? (window.IS_EN ? ' · Choe Mu-seon -30%' : ' · 최무선 -30%') : '') + '</p>'; acts.appendChild(btn(RPI + (window.IS_EN ? 'Repair' : '보수'), rc, G.gold >= rc, () => rpDo(t), 'big')); }   /* RPR1-tui */
-    if (t.lv < 5) acts.appendChild(btn('강화', up, G.gold >= up && t.lv < cap, () => upTurret(t, false), t.hp < t.max - 0.5 ? '' : 'big'));
+    if (!tdPanel(t, d, info, acts, btn, up, cap) /* TD1-ui2 표적·갈래 */ && t.lv < 5) acts.appendChild(btn('강화', up, G.gold >= up && t.lv < cap, () => upTurret(t, false), t.hp < t.max - 0.5 ? '' : 'big'));
     acts.appendChild(btn('거두기', '+' + Math.round(d.cost * 0.7), true, () => { G.gold += Math.round(d.cost * 0.7); if (G.log) { G.log.refund += Math.round(d.cost * 0.7); G.log.sold++; } G.turrets = G.turrets.filter(o => o !== t); FX.smoke(t.x, t.y, 6); G.padKey = ''; }, 'sell'));
   }
   bpTitle.appendChild(info); bpTitle.appendChild(acts);
@@ -1051,7 +1051,7 @@ function buildUI() { rpAllUI(); /* RPR1-ui */
 }
 /* 건물 수 제한(사용자 11-27: 병영만 6개로 쉽게 깸) — 본부 레벨에 따라 건설 칸·종류별 상한이 늘어난다 */
 const SLOTS = [0, 5, 6, 7, 8, 10];
-function tCap(k, hq) { hq = hq || (G ? G.hq : 1); if (k === 'barracks') return hq >= 5 ? 3 : hq >= 3 ? 2 : 1; if (k === 'mine' || k === 'well') return hq >= 2 ? 2 : 1; if (k === 'general' || k === 'lady' || k === 'cannon' || k === 'hwacha') return hq >= 3 ? 2 : 1; return hq >= 5 ? 4 : hq >= 3 ? 3 : 2; }
+function tCap(k, hq) { hq = hq || (G ? G.hq : 1); if (k === 'drum') return hq >= 4 ? 2 : 1; /* TD1-cap */ if (k === 'barracks') return hq >= 5 ? 3 : hq >= 3 ? 2 : 1; if (k === 'mine' || k === 'well') return hq >= 2 ? 2 : 1; if (k === 'general' || k === 'lady' || k === 'cannon' || k === 'hwacha') return hq >= 3 ? 2 : 1; return hq >= 5 ? 4 : hq >= 3 ? 3 : 2; }
 function tCount(k) { return G.turrets.filter(t => t.type === k).length; }
 function slotMax(hq) { return SLOTS[hq || G.hq] || 10; }
 function buildBlock(k) { if (G.C && G.C.rule === 'heroes') return 'rule'; if (G.C && G.C.rule === 'towers' && k === 'barracks') return 'rule';   /* 7막 재판정: 영웅만 / 탑만 */ if (G.turrets.length >= slotMax()) return 'slots'; if (tCount(k) >= tCap(k)) { for (let h = G.hq + 1; h <= 5; h++) if (tCap(k, h) > tCap(k)) return 'hq' + h; return 'max'; } return ''; }
@@ -1066,7 +1066,7 @@ function build(pad, k) {
   G.gold -= d.cost; if (G.log) { G.log.spent += d.cost; G.log.builds.push([k, G.night + 1, G._fb ? 1 : 0]); }
   const t = { type: k, lv: 1, pad, x: PADS[pad][0], y: PADS[pad][1], r: 16, hp: d.hp, max: d.hp, cd: rnd(0, 0.4), hitT: 0, pulse: 0, fire: 0, rise: 0.45 };
   G.turrets.push(t); G.tBuilt = (G.tBuilt || 0) + 1;
-  FX.smoke(t.x, t.y + 10, 10, '200,190,170', 20, 40); FX.ring(t.x, t.y + 10, 60, '255,240,200', 0.4, 5); FX.debris(t.x, t.y, 8, '#8a7a60', 200); sfx('build');
+  FX.smoke(t.x, t.y + 10, 10, '200,190,170', 20, 40); FX.ring(t.x, t.y + 10, 60, '255,240,200', 0.4, 5); FX.debris(t.x, t.y, 8, '#8a7a60', 200); sfx('build'); t.tdHam = 0.45; /* TD1-bd 망치 */
   G.padKey = '';
 }
 $('btnBattle').addEventListener('click', () => startNight());
@@ -1076,7 +1076,7 @@ function startNight() { clearCombat(); try { if (G && G.cfg && G.cfg.en && G.pha
   if (!G || G.phase !== 'day') return;
   $('btnBattle').classList.remove('on'); bPanel.classList.remove('on'); rpAllHide(); /* RPR1-hide */
   if (G.log) G.log.nights.push(logSnap('dusk'));
-  G.phase = 'night'; G.time = 0; G.spawnAcc = 0; G.eliteIdx = 0; G.bossOut = false; if (G.night === 0) G.queue.push({ t: 1.8, fn: () => heroSay(0) });
+  G.phase = 'night'; G.time = 0; G.spawnAcc = 0; G.tdRush = null; G.tdAim = null; /* TD1-sn */ G.eliteIdx = 0; G.bossOut = false; if (G.night === 0) G.queue.push({ t: 1.8, fn: () => heroSay(0) });
   if (fxN('shield')) G.shield = G.player.max * 0.25;
   if (G.pendingLv > 0) setTimeout(() => { if (G && G.phase === 'night') openLevel(); }, 2300);
   const N = curN();
@@ -1445,7 +1445,7 @@ function useCult(hid) {
 function onScreen(e) { /* WIDE_MAP2: 판 전체가 보여도 기술 범위는 예전 화면 크기(처용 둘레)로 */ const p = G.player; return e.x > p.x - 380 && e.x < p.x + 380 && e.y > p.y - 760 && e.y < p.y + 420; }
 
 /* ---------- 탄 만들기 ---------- */
-function shot(o) { if (o.el === undefined) o.el = G.curEl || null; o.hit = o.hit || []; o.t = 0; o.r = o.r || 8; G.shots.push(o); return o; }
+function shot(o) { if (o.el === undefined) o.el = G.curEl || null; if (o.tdk === undefined) o.tdk = G.tdK || 0; /* TD1-sh */ o.hit = o.hit || []; o.t = 0; o.r = o.r || 8; G.shots.push(o); return o; }
 function nearestEnemy(x, y, range, skip) {
   let best = null, bd = range;
   for (const e of G.enemies) { if (e.dead || (skip && skip.indexOf(e) >= 0)) continue; const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } }
@@ -1487,7 +1487,7 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   if (G.hurtV > 0) G.hurtV = Math.max(0, G.hurtV - dtr * 2.2); if (G.kickY) G.kickY = Math.abs(G.kickY) < 0.3 ? 0 : -G.kickY * Math.max(0, 1 - dtr * 14); if (G.kickX) G.kickX = Math.abs(G.kickX) < 0.3 ? 0 : -G.kickX * Math.max(0, 1 - dtr * 14); if (G.punch > 0) G.punch = Math.max(0, G.punch - dtr * 5);   /* FEEL1-kick2 */
   G.bubbleCd -= dt; G.alertT -= dt;
   for (const q of G.queue) q.t -= dt;
-  const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); for (const q of due) { G.curEl = q.el || null; q.fn(); } G.curEl = null;
+  const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); for (const q of due) { G.curEl = q.el || null; G.tdK = q.tdk || 0; /* TD1-q */ q.fn(); } G.curEl = null; G.tdK = 0;
   for (const c of G.corpses) c.t += dt; G.corpses = G.corpses.filter(c => c.t < (c.hasDie ? c.life : 0.75)); /* MOT1e2 */
   for (const b of G.beams) b.t -= dt; G.beams = G.beams.filter(b => b.t > 0);
   for (const t of G.turrets) { if (t.rise > 0) t.rise -= dt; if (t.crewA) for (let i = 0; i < t.crewA.length; i++) if (t.crewA[i] > 0) t.crewA[i] -= dt; }
@@ -1518,17 +1518,17 @@ function update(...a) { return __kzT('update', update__k, this, a); } /* LAG6-se
   if (!isNight()) return;
 
   const N = curN(), p = G.player, sh = G.shrine;
-  G.time += dt;
+  G.time += dt * tdRushK(); /* TD1-rush 봉수 */
   G.gtT = (G.gtT || 0) + dt;   /* AD4 싸운 시간(게임 시간, x2 배속 포함) */
   if (G.bossRef && G.bossRef !== G.__bL5 && G.cfg && G.cfg.act >= 4 && (G.mode || 'adventure') === 'adventure') { G.__bL5 = G.bossRef; const dps5 = Object.values(G.dmg || {}).reduce((s, v) => s + (+v || 0), 0) / Math.max(1, G.gtT || 1), r = G.bossRef.max / Math.max(1, dps5); G.bossR = Math.max(G.bossR || 0, r); G.bossLim = Math.max(G.bossLim || 0, Math.min(30, Math.max(12, Math.round(1.5 * Math.pow(r, 1))))); }   /* AD5 우두머리 시간: 별 3 우두머리 처치 시간을 우두머리 체력 / 그 판 지금까지 초당 피해(r초)에 비례해 12~30초 */
-  G.ult = Math.max(0, G.ult - dt); G.cult = Math.max(0, G.cult - dt); for (const hc of G.comps) { if (hc.cult == null) hc.cult = 18; hc.cult = Math.max(0, hc.cult - dt); } /* 영웅마다 궁극기 쿨타임 따로(사용자 11-29) */
+  tdSkTick(dt); /* TD1-sk */ G.ult = Math.max(0, G.ult - dt); G.cult = Math.max(0, G.cult - dt); for (const hc of G.comps) { if (hc.cult == null) hc.cult = 18; hc.cult = Math.max(0, hc.cult - dt); } /* 영웅마다 궁극기 쿨타임 따로(사용자 11-29) */
 
   /* 등장 */
   const prog = Math.min(1, G.time / N.dur);
   const bossAlive = G.bossRef && !G.bossRef.dead;
   const rate = G.time > N.dur ? (bossAlive && !G.nem ? 1.2 : 0) :   /* 숙적과 1:1 — 숙적이 있는 동안 일반 몹 생성 멈춤(11-28) */ N.rate[0] + (N.rate[1] - N.rate[0]) * prog;
   if (N.elites && G.eliteIdx < N.elites.length && prog >= N.elites[G.eliteIdx]) { G.eliteIdx++; if (N.boss) { spawnBig(N.boss, true); G.bossOut = true; } else spawnBig(N.eliteType, false); }
-  if (G.enemies.length < hordeCap()) { G.spawnAcc += rate * dt * hordeK(prog, N) * (G.bossRef && !G.bossRef.dead ? 0.65 : 1);   /* 우두머리 결투 중엔 졸개를 줄여 결투에 집중, 후반 늘어짐 완화 */ while (G.spawnAcc >= 1) { G.spawnAcc -= 1; spawnWave(); } }
+  if (G.enemies.length < hordeCap()) { G.spawnAcc += rate * dt * tdRushK() /* TD1-rush2 */ * hordeK(prog, N) * (G.bossRef && !G.bossRef.dead ? 0.65 : 1);   /* 우두머리 결투 중엔 졸개를 줄여 결투에 집중, 후반 늘어짐 완화 */ while (G.spawnAcc >= 1) { G.spawnAcc -= 1; spawnWave(); } }
 
   movePlayer(dt); moveComps(dt);
   playerAttack(dt);
@@ -2144,11 +2144,11 @@ function genSkill(id, S, lv, sm, A, p) {
   if (g.t === 'vortex') { const T = densest(p.x, p.y, 460) || es[0], a = Math.atan2(T.y - p.y, T.x - p.x), mk = da => G.vortexes.push({ x: p.x, y: p.y - 10, vx: Math.cos(a + da) * 110, vy: Math.sin(a + da) * 110, t: 3.6, life: 3.6, r: V(g.R), dps: dm, tick: 0 }); mk(0); if (A) mk(0.9); return; }
 }
 if (!TUR.__tw1) { Object.defineProperty(TUR, '__tw1', { value: 1, configurable: true }); /* TW3-ne for..in 에 안 걸리게(sprites/undefined.png) */ for (const k of ['arrow', 'cannon', 'talisman', 'hwacha', 'fire', 'general']) if (TUR[k] && TUR[k].range) TUR[k].range = Math.round(TUR[k].range * TWK.rng); } /* TW1-rg */
-function turrets(dt) { twTick(dt); /* TW1-tk */
+function turrets(dt) { G.tdK = 0; tdTagQ(); G.tdDr = TD1.on ? G.turrets.filter(o => o.type === 'drum' && !(o.seal > 0)) : null; turrets__td1(dt); tdTagQ(); G.tdK = 0; } /* TD1-tw */ function turrets__td1(dt) { twTick(dt); /* TW1-tk */
   const bl0 = 1 + skLv('bless') * 0.4;
   for (const t of G.turrets) {
     t.hitT -= dt; t.fire -= dt;
-    const d = TUR[t.type]; G.curEl = TUR_EL[t.type] || null;
+    const d = TUR[t.type]; G.curEl = TUR_EL[t.type] || null; tdTagQ(); G.tdK = TD1DT[t.type] || 0; if (d.kind === 'drum') { tdDrumTick(t, dt); continue; } /* TD1-t */
     if (t.seal > 0) { t.seal -= dt; continue; }
     if (d.kind === 'mine') { if (Math.random() < dt * 0.6) FX.p({ kind: 'glow', x: t.x + rnd(-14, 14), y: t.y - rnd(10, 40), vy: -30, life: 0.8, s: 6, s2: 1, c: '255,220,90' }); continue; }
     const bl = bl0 * 3.4 * tScale() * (1 + 0.04 * Math.max(0, G.ch - 14)) * (1 + 0.1 * skLv('h_yisunsin')) * (1 + TWK.lvg * (t.lv - 1)) * twBld() /* TW1-bl */ * (1 + 0.2 * fxN('build20')) * (1 + 0.05 * (G.cfg.heroLv - 1)) * chElK(TUR_EL[t.type]), oy = t.y - d.top * 0.75;
@@ -2176,22 +2176,22 @@ function turrets(dt) { twTick(dt); /* TW1-tk */
       t.cd -= dt; if (t.cd <= 0) { t.cd = 0.2; for (const o of G.enemies) { const dd = Math.hypot(o.x - t.x, o.y - oy); if (dd < fr + o.r && Math.abs(((Math.atan2(o.y - oy, o.x - t.x) - a + Math.PI * 3) % TAU) - Math.PI) < 0.35) hurtEnemy(o, d.dps * bl * 0.2 * fk, 'building', { acc: 1 }); } }
       continue;
     }
-    const e0 = nearestEnemy(t.x, t.y, d.range); if (e0) { const want = Math.atan2(e0.y - t.y, e0.x - t.x); let da = ((want - (t.aim || -Math.PI / 2)) + Math.PI * 3) % TAU - Math.PI; t.aim = (t.aim || -Math.PI / 2) + clamp(da, -6 * dt, 6 * dt); }
+    const e0 = tdPick(t, d); /* TD1-p1 */ if (e0) { const want = Math.atan2(e0.y - t.y, e0.x - t.x); let da = ((want - (t.aim || -Math.PI / 2)) + Math.PI * 3) % TAU - Math.PI; t.aim = (t.aim || -Math.PI / 2) + clamp(da, -6 * dt, 6 * dt); }
     if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 5);
     t.cd -= dt;
     if (t.cd > 0) continue;
-    const e = nearestEnemy(t.x, t.y, d.range);
+    const e = tdPick(t, d); /* TD1-p2 표적 우선 */
     if (!e) { t.cd = 0.1; continue; }
-    t.cd = d.rate / (bl0 * (1 + 0.1 * (t.lv - 1))); t.fire = 0.12;
+    t.cd = d.rate / (bl0 * (1 + 0.1 * (t.lv - 1))) / tdSpd(t); /* TD1-sp 전고대 */ t.fire = 0.12;
     const ty = e.y - e.hh * 0.5;
-    if (d.kind === 'beam') {
+    if (tdFire(t, d, e, bl, oy, ty)) { /* TD1-f 갈래 쏘기 */ } else if (d.kind === 'beam') {
       G.beams.push({ x1: t.x, y1: t.y - d.top * 0.78, x2: e.x, y2: ty, c: d.col, w: 7, t: 0.16, life: 0.16 });
       const pair = jangPair(); hurtEnemy(e, d.dmg * bl * (pair ? 1.4 : 1), 'building'); FX.hit(e.x, ty, '255,140,100', true); sfx('zap', 0.4);
       if (pair) { const e2 = G.enemies.find(o => o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 120); if (e2) { G.beams.push({ x1: e.x, y1: ty, x2: e2.x, y2: e2.y - e2.hh * 0.5, c: '120,190,255', w: 5, t: 0.16, life: 0.16 }); hurtEnemy(e2, d.dmg * bl * 0.7, 'building'); } }
     } else if (d.kind === 'shot' && d.crew) {
-      const [spr, n] = crewOf(t), y0 = t.y + 18 - d.top * 0.62 - 20; t.crewA = t.crewA || [];
+      const [spr, n] = crewOf(t), y0 = t.y + 18 - tdDeck(t, d) - 20; /* TD1-dk */ t.crewA = t.crewA || [];
       const W2 = spr === 's_gun' ? { sp: 1400, dmg: 3.2, kind: 'tracer', burst: 1, pierce: 2, rate: 1.9 } : spr === 's_crossbow' ? { sp: 980, dmg: 0.75, kind: 'bolt', burst: 3, pierce: 0, rate: 1.0 } : { sp: 780, dmg: 1, kind: 'tarrow', burst: 1, pierce: 0, rate: 1 };
-      t.cd = d.rate * W2.rate / (bl0 * (1 + 0.1 * (t.lv - 1)));
+      tdW2(t, W2); /* TD1-w2 */ t.cd = d.rate * W2.rate / (bl0 * (1 + 0.1 * (t.lv - 1))) / tdSpd(t);
       for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * 16; const T2 = i ? (pick(G.enemies.filter(o => Math.hypot(o.x - t.x, o.y - t.y) < d.range)) || e) : e;
         for (let b = 0; b < W2.burst; b++) G.queue.push({ t: i * 0.07 + b * 0.09, fn: () => { if (T2.dead) return; const sx = t.x + ox, a2 = Math.atan2(T2.y - T2.hh * 0.45 - y0, T2.x - sx); t.crewA[i] = 0.3;
           shot({ kind: W2.kind, x: sx, y: y0, vx: Math.cos(a2) * W2.sp, vy: Math.sin(a2) * W2.sp, dmg: d.dmg * bl * W2.dmg * (pairOn('p_yi') ? 1.5 : 1), pierce: W2.pierce, life: 0.7, src: 'building', r: 8, burn: pairOn('p_yi') || t.lv >= 4 ? 1 : 0, fire: pairOn('p_yi') || t.lv >= 4 ? 1 : 0 }); /* TW1-fa 4레벨 불화살 */
@@ -2408,7 +2408,7 @@ const EGT = [];
 function egNear(x, rr) { EGT.length = 0; const c0 = Math.floor((x - rr) / EGC), c1 = Math.floor((x + rr) / EGC); for (let c = c0; c <= c1; c++) { const a = EGM.get(c); if (a) for (const e of a) EGT.push(e); } return EGT; }
 function updShots(...a) { return __kzT('updShots', updShots__k, this, a); } /* LAG6-sec */ function updShots__k(dt) {
   egBuild();
-  for (const b of G.shots) { G.curEl = b.el || null;
+  for (const b of G.shots) { G.curEl = b.el || null; G.tdK = b.tdk || 0; /* TD1-us */
     b.t += dt; b.life -= dt;
     if (b.kind === 'meteor' || b.kind === 'shell') {
       b.age += dt; const k = Math.min(1, b.age / b.T);
@@ -2467,7 +2467,7 @@ function updShots(...a) { return __kzT('updShots', updShots__k, this, a); } /* L
       if (b.pierce > 0 && b.pierce < 99) b.pierce--; else if (b.pierce !== 99) { b.life = 0; if (b.kind === 'arrow') { /* ARW1-stick */ const ST = G.stuck || (G.stuck = []), cap = G.low ? 15 : 40; if (ST.length < cap && onScreen(e) && ST.filter(q => q.e === e).length < 3) { ST.push({ e, dx: b.x - e.x, dy: b.y - e.y, a: Math.atan2(b.vy, b.vx) + rnd(-0.25, 0.25), t: G.t + 0.8 }); FX.spark(b.x, b.y, '170,120,70', 3, 140); } } }
     }
   }
-  G.shots = G.shots.filter(b => b.life > 0); G.curEl = null;
+  G.shots = G.shots.filter(b => b.life > 0); G.curEl = null; G.tdK = 0; /* TD1-us2 */
 }
 function boomShot(b) {
   b.exploded = true;
@@ -2689,7 +2689,7 @@ function enemies(dt) {
   }
   G.eshots = G.eshots.filter(a => a.life > 0);
   const before = G.turrets.length;
-  G.turrets = G.turrets.filter(t => { if (t.hp > 0) return true; G.tLost = (G.tLost || 0) + 1; /* RPR1-push */ (G.ruins = G.ruins || []).push({ ruin: 1, brk: 0.6, /* MOT1g3 */ type: t.type, lv: t.lv, pad: t.pad, x: t.x, y: t.y, free: t.free }); FX.explode(t.x, t.y - 30, 70); FX.debris(t.x, t.y, 16, '#6a5a48', 380); sfx('boom'); return false; });
+  G.turrets = G.turrets.filter(t => { if (t.hp > 0) return true; G.tLost = (G.tLost || 0) + 1; /* RPR1-push */ (G.ruins = G.ruins || []).push({ ruin: 1, brk: 0.6, /* MOT1g3 */ type: t.type, lv: t.lv, br: t.br, tg: t.tg, /* TD1-ru */ pad: t.pad, x: t.x, y: t.y, free: t.free }); FX.explode(t.x, t.y - 30, 70); FX.debris(t.x, t.y, 16, '#6a5a48', 380); sfx('boom'); return false; });
   if (G.turrets.length < before) G.banner = { s: '시설이 무너졌다', t: 1.6, kind: 'elite' };
 }
 
@@ -2720,7 +2720,7 @@ function rpDo(o, quiet) {
   G.gold -= c; G.rpSpent = (G.rpSpent || 0) + c; if (quiet) (G.hams = G.hams || []).push({ x: typeof o === 'string' ? CX : o.x, y: (typeof o === 'string' ? WALL_Y : o.y) - 40, t: -0.07 - (G.hams.length % 4) * 0.05 }); /* MOT1h3 모두 보수: 시설마다 망치질 */ if (G.log) { G.log.spent += c; G.log.rp = (G.log.rp || 0) + c; }
   if (o === 'walls') { for (const w of G.walls) if (w.built && w.hp > 0) w.hp = w.max; if (!quiet) rpHit(CX, WALL_Y); }
   else if (o === 'wallsRe') { for (const w of G.walls) if (w.built && w.hp <= 0) { w.hp = w.max; FX.smoke(w.x, WALL_Y, 3, '200,190,170', 16, 30); } if (!quiet) rpHit(CX, WALL_Y); }
-  else if (o.ruin) { G.ruins = G.ruins.filter(r => r !== o); const d = TUR[o.type], t = { type: o.type, lv: o.lv, pad: o.pad, x: o.x, y: o.y, r: 16, hp: 0, max: d.hp * (1 + 0.4 * (o.lv - 1)), cd: rnd(0, 0.4), hitT: 0, pulse: 0, fire: 0, rise: 0.45 }; if (o.free) t.free = o.free; t.hp = t.max; G.turrets.push(t); if (!quiet) { FX.smoke(t.x, t.y + 10, 10, '200,190,170', 20, 40); rpHit(t.x, t.y); } }
+  else if (o.ruin) { G.ruins = G.ruins.filter(r => r !== o); const d = TUR[o.type], t = { type: o.type, lv: o.lv, pad: o.pad, x: o.x, y: o.y, r: 16, hp: 0, max: d.hp * (1 + 0.4 * (o.lv - 1)), cd: rnd(0, 0.4), hitT: 0, pulse: 0, fire: 0, rise: 0.45 }; if (o.free) t.free = o.free; if (o.br) t.br = o.br; if (o.tg != null) t.tg = o.tg; /* TD1-rb */ t.hp = t.max; G.turrets.push(t); if (!quiet) { FX.smoke(t.x, t.y + 10, 10, '200,190,170', 20, 40); rpHit(t.x, t.y); } }
   else if (o === G.shrine) { o.hp = Math.min(o.max, o.hp + o.max * rpSh()); G.rpShN = G.night; if (!quiet) rpHit(o.x, o.y); }
   else { o.hp = o.max; if (!quiet) rpHit(o.x, o.y); }
   G.padKey = ''; return true;
@@ -3024,18 +3024,18 @@ function drawTurret(...a) { return __kzT('drawTurret', drawTurret__k, this, a); 
   shadowE(x, y + 16, 26);
   drawSprite('build_pad', x, y + 22, {});
   /* 만화체(11-25): 화포·화차는 받침 그림 + 옆모습 포신 1장을 캔버스로 돌린다 */
-  const barKey = d.head ? (t.type === 'cannon' ? 'tower_cannon_barrel' : 'tower_hwacha_rack') : null;
+  const sprK = tdSpr(t, d); tdDrawT(t, d, day); /* TD1-dt 단계 그림·사거리 원 */ const barKey = d.head ? tdBar(t, t.type === 'cannon' ? 'tower_cannon_barrel' : 'tower_hwacha_rack') : null;
   let ok;
   if (barKey && !SPR[barKey]) need(barKey);
-  if (barKey && SPR[barKey] && SPR[d.spr]) { const aim = t.aim == null ? -Math.PI / 2 : t.aim, rc = (t.recoil || 0), back = rc * rc * 10, lvS = 1 + 0.07 * Math.min(4, (t.lv || 1) - 1);
-    ok = drawSprite(d.spr, x, y + 18, { mode: t.hitT > 0 ? 'white' : null, sc: lvS, sy: rise, sx: 1 + (1 - rise) * 0.3, alpha: t.seal > 0 ? 0.6 : 1 });
-    const py = y + 18 - (HOV[d.spr] || SPR[d.spr].height) * lvS * rise * 0.92; ctx.save(); ctx.translate(x - Math.cos(aim) * back, py - Math.sin(aim) * back * 0.6); ctx.rotate(Math.atan2(Math.sin(aim) * 0.75, Math.cos(aim))); if (Math.cos(aim) < 0) ctx.scale(1, -1);
+  if (barKey && SPR[barKey] && SPR[sprK]) { /* TD1-dt2 */ const aim = t.aim == null ? -Math.PI / 2 : t.aim, rc = (t.recoil || 0), back = rc * rc * 10, lvS = 1 + 0.07 * Math.min(4, (t.lv || 1) - 1);
+    ok = drawSprite(sprK, x, y + 18, { mode: t.hitT > 0 ? 'white' : null, sc: lvS, sy: rise, sx: 1 + (1 - rise) * 0.3, alpha: t.seal > 0 ? 0.6 : 1 });
+    const py = y + 18 - (HOV[sprK] || SPR[sprK].height) * lvS * rise * 0.92; ctx.save(); ctx.translate(x - Math.cos(aim) * back, py - Math.sin(aim) * back * 0.6); ctx.rotate(Math.atan2(Math.sin(aim) * 0.75, Math.cos(aim))); if (Math.cos(aim) < 0) ctx.scale(1, -1);
     drawSprite(barKey, 0, 0, { mode: t.hitT > 0 ? 'white' : null, sc: lvS * rise, alpha: t.seal > 0 ? 0.6 : 1 }); ctx.restore(); }
   const headKey = !ok && d.head && SPR[d.head] ? d.head : null;
   if (ok) {}
   else if (headKey) { const hs = SPR[headKey], aim = t.aim == null ? -Math.PI / 2 : t.aim, rc = (t.recoil || 0); const back = rc * rc * 10;
     ok = drawSprite(headKey, x - Math.cos(aim) * back, y + 18 - Math.sin(aim) * back * 0.6, { dir: dirN(aim, hs.dirs || 16), mode: t.hitT > 0 ? 'white' : null, sy: rise * (1 - rc * 0.06), sx: 1 + (1 - rise) * 0.3 + rc * 0.04, alpha: t.seal > 0 ? 0.6 : 1 }); }
-  else { /* MOT2c 망루 둘로 나눠 그리기 */ const twD = () => drawSprite(d.spr, x, y + 18, { mode: t.hitT > 0 ? 'white' : null, sc: 1 + 0.07 * Math.min(4, (t.lv || 1) - 1) /* 강화할수록 커짐 */, sy: rise * (t.fire > 0 ? 1 - Math.sin(Math.min(1, t.fire / 0.12) * Math.PI) * 0.05 : 1), sx: 1 + (1 - rise) * 0.3 + (t.fire > 0 ? Math.sin(Math.min(1, t.fire / 0.12) * Math.PI) * 0.03 : 0), /* MOT1f2 쏠 때 반동 */ alpha: t.seal > 0 ? 0.6 : 1 }); ok = motTw(t, d, x, y, rise, twD); } /* MOT2c2 */
+  else { /* MOT2c 망루 둘로 나눠 그리기 */ const twD = () => drawSprite(sprK, x, y + 18, { mode: t.hitT > 0 ? 'white' : null, sc: 1 + 0.07 * Math.min(4, (t.lv || 1) - 1) /* 강화할수록 커짐 */, sy: rise * (t.fire > 0 ? 1 - Math.sin(Math.min(1, t.fire / 0.12) * Math.PI) * 0.05 : 1), sx: 1 + (1 - rise) * 0.3 + (t.fire > 0 ? Math.sin(Math.min(1, t.fire / 0.12) * Math.PI) * 0.03 : 0), /* MOT1f2 쏠 때 반동 */ alpha: t.seal > 0 ? 0.6 : 1 }); ok = sprK !== d.spr ? twD() : motTw(t, d, x, y, rise, twD); } /* MOT2c2 */ /* TD1-dt3 */
   /* 생동감: 깃발, 불꽃, 물빛, 금가루, 등불 */
   if (!t.rise || t.rise <= 0) {
     if (t.type === 'fire' && Math.random() < 0.5) FX.ember(x + rnd(-10, 10), y - d.top * 0.92, Math.random() < 0.5 ? '255,150,40' : '255,220,110', 1, 70);
@@ -3199,7 +3199,7 @@ function drawFan(x, y, a) {
 const CREW = [null, ['s_archer', 1], ['s_archer', 2], ['s_crossbow', 2], ['s_crossbow', 3], ['s_gun', 3]];
 function crewOf(t) { return CREW[Math.min(5, t.lv)] || CREW[1]; }
 function drawCrew(t, d) {
-  const [spr, n] = crewOf(t), y0 = t.y + 18 - d.top * 0.62;
+  const [spr, n] = crewOf(t), y0 = t.y + 18 - tdDeck(t, d); /* TD1-dk2 */
   for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * 16, aim = t.aim == null ? -Math.PI / 2 : t.aim, fa = (t.crewA && t.crewA[i]) || 0;
     if (!drawSprite(spr, t.x + ox, y0, { h: 30, dir: dir8(aim), anim: fa > 0 ? 'atk' : 'idle', at: fa > 0 ? 1 - fa / 0.3 : null, still: !(fa > 0), /* MOT1i */ t: G.t + i })) { circle(t.x + ox, y0 - 14, 7); ctx.fillStyle = spr === 's_gun' ? '#2a3050' : spr === 's_crossbow' ? '#2a5030' : '#3a6a3a'; ctx.fill(); ctx.fillStyle = '#17171a'; ctx.fillRect(t.x + ox - 8, y0 - 24, 16, 3); } }
 }
@@ -3325,7 +3325,7 @@ function draw() { if (G) G.vb = {}; ui5Tick(); /* UI5-rb2 */ /* VFX1-vb 그리�
   if (G.fog) { const F = G.fog, a = Math.min(1, F.t / F.life * 1.6); ctx.save(); ctx.globalAlpha = 0.45 * a; const gr = ctx.createRadialGradient(F.x, F.y, F.R * 0.2, F.x, F.y, F.R); gr.addColorStop(0, 'rgba(' + F.col + ',.9)'); gr.addColorStop(1, 'rgba(' + F.col + ',0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(F.x, F.y, F.R, F.R * 0.75, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   if (G.hgGhost && G.hgGhost.length) { const hc = G.comps.find(o => o.id === 'honggildong'); if (hc) for (const o of G.hgGhost) hgdDraw(hc, COMP.honggildong, o, Math.min(0.85, o.t * 2.2)); /* HGD8d */ }
   if (G.pzs) for (const z of G.pzs) { const k = Math.min(1, z.t / 0.6, (z.life - z.t) * 4 + 0.2); ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1, 0.62); const gr = ctx.createRadialGradient(0, 0, 4, 0, 0, z.r); gr.addColorStop(0, 'rgba(150,240,70,' + 0.55 * k + ')'); gr.addColorStop(0.7, 'rgba(70,160,30,' + 0.4 * k + ')'); gr.addColorStop(1, 'rgba(40,90,20,0)'); ctx.fillStyle = gr; circle(0, 0, z.r); ctx.fill(); ctx.restore(); if (Math.random() < 0.15) FX.p({ kind: 'glow', x: z.x + rnd(-z.r * 0.7, z.r * 0.7), y: z.y + rnd(-14, 14), vy: -18, life: 0.7, s: 6, s2: 1, c: '170,255,90' }); }
-  bpDraw(); /* BP1 */ twDraw(); /* TW1-dr */ for (const t of G.tele) drawTele(t);
+  bpDraw(); /* BP1 */ twDraw(); /* TW1-dr */ td1AimDraw(); /* TD1-ad */ for (const t of G.tele) drawTele(t);
   for (const t of G.tele) if (t.ico && SIG[sigBase(t.ico)]) { const k = Math.max(0, Math.min(1, 1 - t.t / (t.life || 0.5))); sigDraw(t.ico, t.x, t.y, sigD(t.ico, t.r), 0.4 * k, t.icoC); }
   if (G.vortexes) for (const v of G.vortexes) if (v.ico) sigTornado(v.x, v.y, sigVW() * 0.3 * (v.ico.indexOf('ev_') === 0 ? 1.2 : 1), v.ico.indexOf('hoeori') >= 0 ? '170,230,200' : '215,180,110', Math.min(1, v.t * 2));
   for (let i = 0; i < PADS.length; i++) {
@@ -3521,7 +3521,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
     { const bE = boss.el && D.EL[boss.el], wk = bE && D.elVs ? Object.keys(D.EL).find(k => D.elVs(k, boss.el) > 1) : null, wE = wk && D.EL[wk]; txt((bE ? (bE.i || '') + ' ' : '') + (boss.nemName || EN[boss.type].n) + (boss.enr ? (window.IS_EN ? ' · Enraged' : ' · 분노') : ''), 372, 220, 28 /* UI2-bn */, boss.enr ? '#ff7a5a' : '#ffcfb0', 'center'); if (wE) txt((window.IS_EN ? 'Weak to ' : '약점: ') + (wE.i || '') + (window.IS_EN ? ({ fire: 'Fire', thunder: 'Lightning', ice: 'Water', qi: 'Light', metal: 'Metal', wind: 'Wind', dark: 'Underworld', nature: 'Nature' }[wk] || wk) : wE.n), 372, 288, 20 /* UI2-bw */, '#ffd890', 'center'); }   /* 보스 이름 옆 계열·약점(사용자 11-30) */
     hpBar(156, 238, 452, 20, boss.hp / boss.max, boss.hp < boss.max * 0.5 ? '#ff3a1a' : '#e8322a'); ctx.restore(); /* UG1-bb2 */
   }
-  ctx.restore(); ctx.save(); ctx.translate(UI4.dx, UI4.b); /* UI4-hud2 아래 단추: 화면 아래 끝(안전 영역 위) */
+  td1Prev(); /* TD1-pv 다음 밤 미리보기 */ ctx.restore(); ctx.save(); ctx.translate(UI4.dx, UI4.b); /* UI4-hud2 아래 단추: 화면 아래 끝(안전 영역 위) */
   if (isNight() || G.phase === 'level') {
     /* 큰 기술 */
     const ux = 606, uy = 1084, us = 96;
@@ -3532,7 +3532,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
     ctx.globalCompositeOperation = 'source-over';
     if (G.ult > 0) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ux, uy, us, us * (G.ult / G.ultMax)); ctx.restore(); txt(String(Math.ceil(G.ult)), ux + us / 2, uy + us / 2, 41 /* UI2-ult */, '#fff'); }
     else { ctx.restore(); const a = 0.5 + 0.5 * Math.sin(G.t * 6); rrPath(ux - 4, uy - 4, us + 8, us + 8, (us + 8) / 2); ctx.strokeStyle = 'rgba(255,230,140,' + a + ')'; ctx.lineWidth = 5; ctx.stroke(); }
-    UI.ult = [ux, uy, us, us]; bpHud(); /* BP1 */
+    UI.ult = [ux, uy, us, us]; bpHud(); /* BP1 */ td1Hud(); /* TD1-hud */
     /* 동료 기술 */
     UI.cults = []; /* 출전 영웅마다 궁극기 단추(사용자 11-29: 처용 + 영웅 2명 = 3개) */
     for (let hi = 0; hi < Math.min(2, G.comps.length); hi++) {
@@ -3556,7 +3556,7 @@ if (G.C && G.C.rule === 'sandstorm') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 
   /* 약점 배지 → 정보칩으로 옮김 */
   /* 목표 배지 → 정보칩으로 옮김 */
   if (false && G.crisisT > 0 && !day) { /* UI2-cr 글자 대신 붉은 가장자리(이미 있음)만 */ const a = Math.min(1, G.crisisT * 1.5), sc = 1 + 0.06 * Math.sin(G.t * 12); ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 330); ctx.scale(sc, sc); txt('사당이 위험하다!', 0, 0, 52, '#ff5a46', 'center', '#2a0606', 10); ctx.restore(); }
-  } else { UI.ult = UI.cult = UI.auto = UI.spd = UI.low = null; }
+  } else { UI.ult = UI.cult = UI.auto = UI.spd = UI.low = null; UI.td1 = null; /* TD1-hud2 */ }
   ctx.restore(); /* UI4-hud3 */
   /* 낮 안내 */
   if (day && (!G.turrets.length || ocNeed())) {   /* OC4-txt */
@@ -3642,7 +3642,7 @@ cv.addEventListener('pointerdown', ev => {
   if (!G) return; ev.preventDefault();
   const q = spos(ev);
   if (inR(q, UI.pause)) return pause(true);
-  if (inR(q, UI.ult)) return useUlt();
+  if (td1Ptr(q)) return; /* TD1-ptr */ if (inR(q, UI.ult)) return useUlt();
   if (UI.cults) for (const u of UI.cults) if (inR(q, u.r)) return useCult(u.id);
   if (inR(q, UI.cult)) return useCult();
   if (inR(q, UI.auto)) { G.auto = !G.auto; return; }
@@ -3718,6 +3718,173 @@ function logFinish(res) {
 }
 
 /* ---------- 바깥과 잇는 창구 ---------- */
+/* ===== TD1 타워디펜스 업그레이드(12-06): 탑 갈래 진화·단계 그림·표적 우선·사거리 원·전고대(북) 시너지·봉수 올리기(일찍 부르기)·다음 밤 미리보기·처용 지원 기술(화살비·증원)·갑옷/귀신 상성·건설 손맛. 끄기 ?td1=0 ===== */
+const TD1 = window.TD1 = { on: !/[?&]td1=0/.test((typeof location !== 'undefined' && location.search) || ''), K: { b2: 0, drum0: 0.12, drumL: 0.04, drumR: 230, rainCd: 28, rainR: 125, rainK: 0.9, rfCd: 36, rfLife: 15, callK: 1.2, callB: 10, rush: 1.7, vsP: [0.8, 0.8], vsM: [1.2, 1.3], vsS: [1.2, 1.6] } }; /* TD1-k */
+const TD1LI = ({ ko: 0, en: 1, zh: 2, 'zh-TW': 3, ja: 4, vi: 5, fr: 6, es: 7, pt: 8, id: 9, th: 10, ar: 11 })[(typeof window !== 'undefined' && window.JZL) || 'ko'] || 0;
+const TD1W = {
+  tg: ['표적', 'Target', '目标', '目標', '狙い', 'Mục tiêu', 'Cible', 'Objetivo', 'Alvo', 'Target', 'เป้า', 'الهدف'],
+  t0: ['앞', 'First', '最前', '最前', '先頭', 'Đầu', 'Premier', 'Primero', 'Primeiro', 'Depan', 'หน้า', 'الأول'],
+  t1: ['강한', 'Strong', '最强', '最強', '強い', 'Mạnh', 'Fort', 'Fuerte', 'Forte', 'Kuat', 'แกร่ง', 'الأقوى'],
+  t2: ['가까운', 'Close', '最近', '最近', '近い', 'Gần', 'Proche', 'Cerca', 'Perto', 'Dekat', 'ใกล้', 'الأقرب'],
+  t3: ['하늘', 'Air', '空中', '空中', '空', 'Bay', 'Air', 'Aire', 'Ar', 'Udara', 'อากาศ', 'جوي'],
+  br: ['4레벨 갈래를 고르세요', 'Choose a Lv4 path', '选择4级分支', '選擇4級分支', 'Lv4の進化先を選ぶ', 'Chọn nhánh cấp 4', 'Choisissez une voie Nv4', 'Elige una rama Nv4', 'Escolha um ramo Nv4', 'Pilih jalur Lv4', 'เลือกสายเลเวล 4', 'اختر مسار المستوى 4'],
+  drum: ['전고대', 'War Drum', '战鼓台', '戰鼓台', '戦鼓台', 'Đài Trống', 'Tambour', 'Tambor', 'Tambor', 'Genderang', 'หอกลองศึก', 'طبل الحرب'],
+  drumD: ['북소리로 주변 탑의 공격 속도를 올린다', 'Drumbeats speed up nearby towers', '鼓声加快周围塔的攻击', '鼓聲加快周圍塔的攻擊', '太鼓の音で周りの塔の攻撃が速くなる', 'Tiếng trống làm tháp gần bắn nhanh hơn', 'Ses tambours accélèrent les tours proches', 'Sus tambores aceleran las torres cercanas', 'Seus tambores aceleram as torres próximas', 'Genderang mempercepat menara di dekatnya', 'เสียงกลองเร่งหอรอบข้างให้ยิงเร็วขึ้น', 'قرع الطبول يسرّع الأبراج القريبة'],
+  drumI: ['주변 탑 공격 속도 +{0}%', 'Nearby towers attack speed +{0}%', '周围塔攻速 +{0}%', '周圍塔攻速 +{0}%', '周りの塔の攻撃速度 +{0}%', 'Tốc độ bắn tháp gần +{0}%', 'Vitesse des tours proches +{0}%', 'Velocidad de torres cercanas +{0}%', 'Velocidade das torres próximas +{0}%', 'Kecepatan menara dekat +{0}%', 'ความเร็วหอรอบข้าง +{0}%', 'سرعة الأبراج القريبة +{0}%'],
+  next: ['다음 밤', 'Next night', '下一夜', '下一夜', '次の夜', 'Đêm tới', 'Nuit suivante', 'Próxima noche', 'Próxima noite', 'Malam berikutnya', 'คืนถัดไป', 'الليلة القادمة'],
+  aim: ['땅을 눌러 자리를 정하세요', 'Tap the ground to aim', '点击地面选择位置', '點擊地面選擇位置', '地面をタップして狙う', 'Chạm mặt đất để chọn chỗ', 'Touchez le sol pour viser', 'Toca el suelo para apuntar', 'Toque no chão para mirar', 'Ketuk tanah untuk membidik', 'แตะพื้นเพื่อเล็ง', 'المس الأرض للتصويب'],
+  rain: ['화살비', 'Arrow Rain', '箭雨', '箭雨', '矢の雨', 'Mưa tên', 'Pluie de flèches', 'Lluvia de flechas', 'Chuva de flechas', 'Hujan Panah', 'ฝนธนู', 'مطر السهام'],
+  reinf: ['증원', 'Reinforce', '增援', '增援', '援軍', 'Tiếp viện', 'Renforts', 'Refuerzos', 'Reforços', 'Bala bantuan', 'กำลังเสริม', 'تعزيزات'],
+  call: ['봉수를 올려 적을 일찍 불렀다', 'Beacon lit: enemies called early', '点燃烽火：提前召来敌人', '點燃烽火：提前召來敵人', '烽火で敵を早く呼んだ', 'Đốt lửa hiệu: gọi địch sớm', 'Signal allumé : ennemis appelés tôt', 'Almenara: enemigos llamados antes', 'Farol aceso: inimigos chamados cedo', 'Suar menyala: musuh dipanggil lebih awal', 'จุดสัญญาณ: เรียกศัตรูเร็วขึ้น', 'أُشعلت المنارة: استدعاء الأعداء مبكرًا'],
+  phys: ['물리 피해 · 갑옷·귀신에 약함', 'Physical · weak vs armor & spirits', '物理伤害 · 克制不了铠甲与鬼', '物理傷害 · 對鎧甲與鬼較弱', '物理 · 鎧と霊に弱い', 'Vật lý · yếu với giáp và ma', 'Physique · faible contre armure et esprits', 'Físico · débil contra armadura y espíritus', 'Físico · fraco contra armadura e espíritos', 'Fisik · lemah lawan zirah & roh', 'กายภาพ · อ่อนต่อเกราะและวิญญาณ', 'مادي · ضعيف ضد الدروع والأرواح'],
+  magic: ['술법 피해 · 갑옷·귀신에 강함', 'Magic · strong vs armor & spirits', '法术伤害 · 克制铠甲与鬼', '法術傷害 · 克制鎧甲與鬼', '術 · 鎧と霊に強い', 'Phép · mạnh với giáp và ma', 'Magie · fort contre armure et esprits', 'Magia · fuerte contra armadura y espíritus', 'Magia · forte contra armadura e espíritos', 'Sihir · kuat lawan zirah & roh', 'เวทมนตร์ · แข็งต่อเกราะและวิญญาณ', 'سحري · قوي ضد الدروع والأرواح'],
+  ar_a: ['신궁대', 'Divine Bow Tower', '神弓台', '神弓台', '神弓台', 'Đài Thần Cung', 'Tour de l\'Arc divin', 'Torre del Arco Divino', 'Torre do Arco Divino', 'Menara Busur Dewa', 'หอธนูเทพ', 'برج القوس الإلهي'],
+  ar_aD: ['명궁이 멀리서 강한 한 발 · 사거리 +25%', 'Master archers: strong single shots · range +25%', '神射手远距强力单发 · 射程+25%', '神射手遠距強力單發 · 射程+25%', '名手が遠くから強い一矢 · 射程+25%', 'Cung thủ bắn mạnh từ xa · tầm +25%', 'Tirs puissants à longue portée · portée +25%', 'Disparos potentes a distancia · alcance +25%', 'Tiros fortes de longe · alcance +25%', 'Tembakan kuat jarak jauh · jangkauan +25%', 'ยิงแรงจากระยะไกล · ระยะ +25%', 'رمية قوية من بعيد · المدى +25%'],
+  ar_b: ['연노대', 'Repeater Fort', '连弩台', '連弩台', '連弩台', 'Đài Liên Nỏ', 'Fort à arbalètes', 'Fuerte de ballestas', 'Forte de bestas', 'Benteng Busur Silang', 'ป้อมหน้าไม้กล', 'حصن القوس المتكرر'],
+  ar_bD: ['쇠뇌를 쉴 새 없이 연사 · 한 번에 +2발', 'Rapid crossbows · +2 bolts per volley', '连弩不停连射 · 每轮+2发', '連弩不停連射 · 每輪+2發', '連弩で連射 · 1回+2本', 'Nỏ bắn liên tục · +2 mũi mỗi loạt', 'Arbalètes rapides · +2 carreaux par salve', 'Ballestas rápidas · +2 virotes por ráfaga', 'Bestas rápidas · +2 virotes por rajada', 'Busur silang cepat · +2 baut per tembakan', 'หน้าไม้ยิงรัว · +2 ดอกต่อชุด', 'أقواس سريعة · +2 سهم لكل رشقة'],
+  ca_a: ['비격진천뢰', 'Thunder Bomb', '飞击震天雷', '飛擊震天雷', '飛撃震天雷', 'Bom Chấn Thiên Lôi', 'Bombe tonnerre', 'Bomba trueno', 'Bomba trovão', 'Bom Guntur', 'ระเบิดฟ้าคำราม', 'قنبلة الرعد'],
+  ca_aD: ['떨어진 뒤 한 번 더 크게 터진다', 'Lands, then bursts again even bigger', '落地后再次大爆炸', '落地後再次大爆炸', '着弾後もう一度大爆発', 'Rơi xuống rồi nổ lớn lần nữa', 'Retombe puis explose encore plus fort', 'Cae y vuelve a estallar más fuerte', 'Cai e explode de novo, maior', 'Jatuh lalu meledak lagi lebih besar', 'ตกแล้วระเบิดใหญ่อีกครั้ง', 'تسقط ثم تنفجر مجددًا بقوة أكبر'],
+  ca_b: ['판옥선 대포', 'Warship Cannon', '板屋船大炮', '板屋船大炮', '板屋船の大砲', 'Pháo chiến thuyền', 'Canon de navire', 'Cañón de navío', 'Canhão naval', 'Meriam Kapal', 'ปืนใหญ่เรือรบ', 'مدفع السفينة'],
+  ca_bD: ['멀리 빠르게 쏘는 함포 · 사거리 +30%', 'Long, fast naval shots · range +30%', '远距快速炮击 · 射程+30%', '遠距快速炮擊 · 射程+30%', '遠く速い艦砲 · 射程+30%', 'Bắn xa và nhanh · tầm +30%', 'Tirs longs et rapides · portée +30%', 'Disparos largos y rápidos · alcance +30%', 'Tiros longos e rápidos · alcance +30%', 'Tembakan jauh & cepat · jangkauan +30%', 'ยิงไกลและเร็ว · ระยะ +30%', 'طلقات بعيدة وسريعة · المدى +30%'],
+  hw_a: ['대신기전', 'Great Singijeon', '大神机箭', '大神機箭', '大神機箭', 'Đại Thần Cơ Tiễn', 'Grande fusée', 'Gran cohete', 'Grande foguete', 'Roket Raksasa', 'จรวดยักษ์', 'الصاروخ الكبير'],
+  hw_aD: ['커다란 신기전 한 발이 넓게 터진다', 'One huge rocket with a wide blast', '一发巨型火箭大范围爆炸', '一發巨型火箭大範圍爆炸', '巨大な一発が広く爆発', 'Một hỏa tiễn lớn nổ rộng', 'Une énorme fusée à large explosion', 'Un cohete enorme de gran explosión', 'Um foguete enorme de grande explosão', 'Satu roket besar meledak luas', 'จรวดลูกใหญ่ระเบิดวงกว้าง', 'صاروخ ضخم بانفجار واسع'],
+  hw_b: ['소신기전', 'Rocket Swarm', '小神机箭', '小神機箭', '小神機箭', 'Tiểu Thần Cơ Tiễn', 'Essaim de fusées', 'Enjambre de cohetes', 'Enxame de foguetes', 'Kawanan Roket', 'จรวดฝูง', 'سرب الصواريخ'],
+  hw_bD: ['작은 신기전을 두 배로 쏟아 붓는다', 'Twice as many small rockets', '小火箭数量翻倍', '小火箭數量翻倍', '小さなロケットを倍に', 'Gấp đôi hỏa tiễn nhỏ', 'Deux fois plus de petites fusées', 'El doble de cohetes pequeños', 'O dobro de foguetes pequenos', 'Roket kecil dua kali lipat', 'จรวดเล็กเพิ่มเป็นสองเท่า', 'ضعف عدد الصواريخ الصغيرة'],
+  ta_a: ['뇌전 부적', 'Thunder Charm', '雷电符', '雷電符', '雷電の札', 'Bùa Sấm', 'Charme du tonnerre', 'Amuleto del trueno', 'Amuleto do trovão', 'Jimat Petir', 'ยันต์สายฟ้า', 'تعويذة الرعد'],
+  ta_aD: ['번개가 3번 더 옮겨 붙는다', 'Lightning chains 3 more times', '闪电多传导3次', '閃電多傳導3次', '雷が3回多く連鎖', 'Sét lan thêm 3 lần', 'La foudre rebondit 3 fois de plus', 'El rayo salta 3 veces más', 'O raio salta mais 3 vezes', 'Petir merambat 3 kali lagi', 'สายฟ้ากระโดดเพิ่ม 3 ครั้ง', 'البرق يقفز 3 مرات إضافية'],
+  ta_b: ['봉인 부적', 'Sealing Charm', '封印符', '封印符', '封印の札', 'Bùa Phong Ấn', 'Charme de sceau', 'Amuleto de sello', 'Amuleto de selo', 'Jimat Segel', 'ยันต์ผนึก', 'تعويذة الختم'],
+  ta_bD: ['맞은 적을 잠깐 묶고 귀신에게 더 세다', 'Briefly binds foes · extra vs spirits', '短暂束缚敌人 · 对鬼更强', '短暫束縛敵人 · 對鬼更強', '敵を少し縛る · 霊に強い', 'Trói địch giây lát · mạnh hơn với ma', 'Entrave brièvement · plus fort contre les esprits', 'Ata brevemente · más fuerte contra espíritus', 'Prende brevemente · mais forte contra espíritos', 'Mengikat sesaat · lebih kuat lawan roh', 'ตรึงศัตรูชั่วครู่ · แรงขึ้นต่อวิญญาณ', 'يقيّد الأعداء لحظة · أقوى ضد الأرواح'],
+};
+function td(k) { const r = TD1W[k]; return r ? (r[TD1LI] != null ? r[TD1LI] : r[1]) : k; }
+const TD1BR = { /* TD1-br 4레벨 갈래 */
+  arrow: { a: { n: 'ar_a', spr: 'td1_arrow_a', rk: 1.25 }, b: { n: 'ar_b', spr: 'td1_arrow_b' } },
+  cannon: { a: { n: 'ca_a', spr: 'td1_cannon_a', bar: 'td1_barrel_a' }, b: { n: 'ca_b', spr: 'td1_cannon_b', bar: 'td1_barrel_b', rk: 1.3 } },
+  hwacha: { a: { n: 'hw_a', spr: 'td1_hwacha3', bar: 'td1_rack_a' }, b: { n: 'hw_b', spr: 'td1_hwacha3', bar: 'td1_rack_b' } },
+  talisman: { a: { n: 'ta_a', spr: 'td1_talisman_a' }, b: { n: 'ta_b', spr: 'td1_talisman_b' } },
+};
+const TD1L3 = { arrow: 'td1_arrow3', cannon: 'td1_cannon3', hwacha: 'td1_hwacha3', talisman: 'td1_talisman3' };
+const TD1DECK = { td1_arrow3: 0.40, td1_arrow_a: 0.33, td1_arrow_b: 0.43 };
+const TD1DT = { arrow: 1, cannon: 1, hwacha: 1, talisman: 2, general: 2, lady: 2, fire: 2 }; /* 1 물리 · 2 술법 */
+{ const M = (s, h, ch, ax, ay) => ({ src: s, cell: 512, frames: 1, fps: 10, height: h, anchorX: ax || 0.5, anchorY: ay || 0.95, ch, v: 1206 });
+  Object.assign(SMETA, { td1_arrow3: M('td1_arrow3.webp', 140, 0.938), td1_arrow_a: M('td1_arrow_a.webp', 152, 0.938), td1_arrow_b: M('td1_arrow_b.webp', 148, 0.938), td1_cannon3: M('td1_cannon3.webp', 62, 0.641), td1_cannon_a: M('td1_cannon_a.webp', 64, 0.666), td1_cannon_b: M('td1_cannon_b.webp', 66, 0.678), td1_barrel_a: M('td1_barrel_a.webp', 26, 0.391, 0.42, 0.5), td1_barrel_b: M('td1_barrel_b.webp', 26, 0.391, 0.42, 0.5), td1_hwacha3: M('td1_hwacha3.webp', 66, 0.639), td1_rack_a: M('td1_rack_a.webp', 34, 0.604, 0.42, 0.5), td1_rack_b: M('td1_rack_b.webp', 34, 0.604, 0.42, 0.5), td1_talisman3: M('td1_talisman3.webp', 124, 0.938), td1_talisman_a: M('td1_talisman_a.webp', 132, 0.938), td1_talisman_b: M('td1_talisman_b.webp', 130, 0.938), td1_drum: M('td1_drum.webp', 100, 0.826) }); }
+if (TD1.on && TD1.K.b2 && !TUR.drum) { TUR.drum = { name: td('drum'), d: td('drumD'), kind: 'drum', cost: 70, range: TD1.K.drumR, hp: 100, spr: 'td1_drum', top: 90 }; D.TUR_UNLOCK.drum = 4; } /* TD1-drum 전고대 */
+const TD1IC = {}; if (TD1.on && TD1.K.b2) for (const k of ['rain', 'reinf', 'beacon']) { const im = new Image(); im.onload = () => { TD1IC[k] = im; }; im.src = 'sprites/td1_ic_' + k + '.webp?v=1206'; }
+function tdNeedBr(t) { return TD1.on && TD1.K.b2 && t && t.lv === 3 && !!TD1BR[t.type] && !t.br; }
+function tdAutoBr(t) { return Math.random() < 0.5 ? 'a' : 'b'; }
+function tdB(t) { return TD1.on && TD1.K.b2 && t.br && TD1BR[t.type] ? TD1BR[t.type][t.br] : null; }
+function tdRK(t) { const B = tdB(t); return B && B.rk || 1; }
+function tdSprKey(t) { const B = tdB(t); return B ? B.spr : (TD1.on && t.lv >= 3 && TD1L3[t.type]) || null; }
+function tdSpr(t, d) { const k = tdSprKey(t); if (!k) return d.spr; if (SPR[k]) return k; need(k); try { LD2.mk(k); } catch (e) {} return d.spr; }
+function tdBar(t, def) { const B = tdB(t), k = B && B.bar; if (!k) return def; if (SPR[k]) return k; need(k); try { LD2.mk(k); } catch (e) {} return def; }
+function tdDeck(t, d) { const k = tdSpr(t, d); if (k === d.spr || !TD1DECK[k]) return d.top * 0.62; return TD1DECK[k] * SMETA[k].height * (1 + 0.07 * Math.min(4, (t.lv || 1) - 1)); }
+function tdName(t, d) { const B = tdB(t); return B ? td(B.n) : d.name; }
+function tdThumb(t, d) { const k = tdSprKey(t); return k ? 'sprites/' + SMETA[k].src + '?v=1206' : 'sprites/' + d.spr + '.png'; }
+function tdDrumK(lv) { return TD1.K.drum0 + TD1.K.drumL * ((lv || 1) - 1); }
+function tdSpd(t) { if (!TD1.on || !G.tdDr || !G.tdDr.length) return 1; let b = 0; for (const o of G.tdDr) { if (Math.hypot(o.x - t.x, o.y - t.y) < TD1.K.drumR * 1.0) b = Math.max(b, tdDrumK(o.lv)); } t.tdDb = b; return 1 + b; }
+function tdTagQ() { for (const q of G.queue) if (q.tdk === undefined) q.tdk = G.tdK || 0; }
+function tdCls(e) { if (e.tdC != null) return e.tdC; const E = EN[e.type] || {}; return (e.tdC = (e.vGhost || E.ghost || /^(ghost_|skull_|shadow_|xwisp)/.test(e.type) || /원귀|해골|그림자|정령|저승/.test(E.n || '')) ? 2 : (E.armor > 0 || E.shield || E.tank || e.armor > 0) ? 1 : 0); }
+function tdVsOn() { return !!(TD1.K.b2 && G && G.cfg && ((G.cfg.act | 0) >= 2 || G.nm || G.ch >= 8)); }
+function tdVs(k, e) { if (!tdVsOn()) return 1; const c = tdCls(e); if (!c) return 1; const V = k === 1 ? TD1.K.vsP : k === 3 ? TD1.K.vsS : TD1.K.vsM; const m = V[c - 1]; if (m < 1 && Math.random() < 0.12 && !FX.low) FX.spark(e.x, e.y - e.hh * 0.6, '200,200,200', 3, 140); return m; }
+/* 표적 우선: 0 앞(사당에 가장 가까운) 1 강한 2 가까운(기본) 3 하늘 */
+function tdPick(t, d) { const R = d.range * tdRK(t), m = TD1.on && t.tg != null ? t.tg : 2; if (m === 2) return nearestEnemy(t.x, t.y, R); let best = null, bv = -1e18; const sh = G.shrine; for (const e of G.enemies) { if (e.dead) continue; const dd = Math.hypot(e.x - t.x, e.y - t.y); if (dd >= R) continue; const v = m === 0 ? -Math.hypot(e.x - sh.x, e.y - sh.y) : m === 1 ? e.hp + (e.boss || e.nem ? 1e9 : e.elite ? 1e8 : 0) : (EN[e.type] && EN[e.type].fly ? 1e8 : 0) - dd; if (v > bv) { bv = v; best = e; } } return best; }
+/* 망루 갈래: 쏘는 병사 무기 바꾸기 */
+function tdW2(t, W2) { const B = tdB(t); if (!B || t.type !== 'arrow') return; if (t.br === 'a') { W2.sp = 1300; W2.dmg = t.lv >= 5 ? 4.6 : 3.9; W2.kind = 'tarrow'; W2.burst = 1; W2.pierce = Math.max(1, W2.pierce); W2.rate = 1.7; } else { W2.sp = 980; W2.kind = 'bolt'; W2.burst = (t.lv >= 5 ? 6 : 5); W2.dmg = 0.5; W2.pierce = 0; W2.rate = 1.0; } }
+/* 화포·화차·부적탑 갈래 쏘기. 처리했으면 true */
+function tdFire(t, d, e, bl, oy, ty) {
+  const B = tdB(t); if (!B) return false;
+  if (d.kind === 'shell') { const a = t.br === 'a'; t.recoil = 1; const mzx = t.x + Math.cos(t.aim) * 34, mzy = t.y - 18 + Math.sin(t.aim) * 22; FX.p({ kind: 'glow', x: mzx, y: mzy, life: 0.12, s: a ? 60 : 50, s2: 14, c: '255,210,120', hard: 1 }); FX.smoke(mzx, mzy, a ? 9 : 6, '170,160,150', 16, 40); FX.spark(mzx, mzy, '255,200,100', 8, 260); FX.shake = Math.max(FX.shake, a ? 0.08 : 0.06);
+    const T = a ? 1.0 : 0.6, R = d.splash * (a ? 1 : 0.75); shot({ kind: 'shell', x: mzx, y: mzy, sx: mzx, sy: mzy, tx: e.x, ty: e.y, T, age: 0, dmg: d.dmg * bl * (a ? 0.6 : 1.2), R, src: 'building', life: 9, pierce: 99, nohit: 1, frzAll: pairOn('p_eul') ? 1 : 0 }); sfx('gun');
+    G.tele.push({ x: e.x, y: e.y, r: R, t: T, life: T, c: '255,140,60' });
+    if (a) { const x = e.x, y = e.y, R2 = d.splash * 1.45, dm = d.dmg * bl * 0.75; G.tele.push({ x, y, r: R2, t: T + 0.8, life: T + 0.8, c: '255,80,40' }); G.queue.push({ t: T + 0.8, fn: () => { FX.explode(x, y - 10, R2 * 0.9, null); FX.ring(x, y, R2, '255,190,90', 0.5, 10); FX.debris(x, y, 12, '#3a3030', 320); for (let i = 0; i < 10; i++) { const an = i / 10 * TAU; FX.p({ kind: 'spark', x, y: y - 10, vx: Math.cos(an) * 420, vy: Math.sin(an) * 260, life: 0.35, s: 5, s2: 1, c: '255,220,150' }); } for (const o of G.enemies) if (!o.dead && Math.hypot(o.x - x, o.y - y) < R2) hurtEnemy(o, dm, 'building'); FX.shake = Math.max(FX.shake, 0.18); sfx('boom', 0.8); } }); }
+    return true; }
+  if (d.kind === 'rocket') { t.recoil = 0.6; const mul = pairOn('p_jeon') ? 2 : 1;
+    if (t.br === 'a') { const T = tdPick({ x: t.x, y: t.y, tg: 1, type: t.type, br: t.br }, d) || e, a0 = t.aim; shot({ kind: 'rocket', x: t.x, y: oy, vx: Math.cos(a0) * 240, vy: Math.sin(a0) * 240, sp: 470, dmg: d.dmg * bl * d.shots * mul * 0.8, R: 95, pierce: 0, life: 2.2, src: 'building', target: T, home: 4, r: 18 }); FX.smoke(t.x, oy, 10, '200,190,180', 22, 60); FX.p({ kind: 'glow', x: t.x, y: oy, life: 0.18, s: 70, s2: 18, c: '255,170,80', hard: 1 }); FX.shake = Math.max(FX.shake, 0.08); sfx('boom', 0.5); }
+    else { const n = d.shots * 2 * mul; for (let i = 0; i < n; i++) G.queue.push({ t: i * 0.035, fn: () => { const a = t.aim + rnd(-0.5, 0.5); const T = pick(G.enemies.filter(o => !o.dead && Math.hypot(o.x - t.x, o.y - t.y) < d.range)) || e; shot({ kind: 'rocket', x: t.x + rnd(-12, 12), y: oy, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, sp: 560, dmg: d.dmg * bl * 0.5, R: 30, pierce: 0, life: 1.5, src: 'building', target: T, home: 6, r: 7 }); if (i % 3 === 0) sfx('shoot', 0.3); } }); }
+    return true; }
+  if (d.kind === 'chain') { const pg = pairOn('p_gang');
+    if (t.br === 'a') chainLightning(t.x, t.y - d.top * 0.85, e, d.dmg * bl * (pg ? 1.4 : 1), 6 + t.lv + (pg ? 2 : 0), '150,200,255', 'building');
+    else { G.tdK = 3; const n = 2 + t.lv + (pg ? 2 : 0); chainLightning(t.x, t.y - d.top * 0.85, e, d.dmg * bl * (pg ? 1.4 : 1), n, '200,120,255', 'building'); let k = 0; for (const o of G.enemies) { if (k >= n) break; if (o.dead || o.boss || o.nem || Math.hypot(o.x - e.x, o.y - e.y) > 150) continue; k++; o.stunT = Math.max(o.stunT || 0, 0.45); o.slowT = Math.max(o.slowT || 0, 1.2); } G.tdK = 2; }
+    return true; }
+  return false;
+}
+/* 전고대: 북 치는 빛 고리(밤) */
+function tdDrumTick(t, dt) { t.pulse = (t.pulse || 0) + dt; if (!isNight() || FX.low) return; t.tdBt = (t.tdBt || 0) - dt; if (t.tdBt <= 0) { t.tdBt = 0.6; t.fire = 0.15; FX.ring(t.x, t.y, TD1.K.drumR * 0.7, '255,200,120', 0.45, 4); } }
+/* 강화·갈래 손맛: 빛기둥 + 망치 */
+function tdUpFx(t, big) { if (FX.low) return; for (let i = 0; i < (big ? 26 : 14); i++) FX.p({ kind: 'glow', x: t.x + rnd(-14, 14), y: t.y - rnd(0, 30), vy: -rnd(320, 620), life: rnd(0.4, 0.75), s: rnd(12, 22), s2: 3, c: big ? '255,236,150' : '255,240,190' }); FX.ring(t.x, t.y + 6, big ? 120 : 80, '255,226,140', 0.6, big ? 10 : 6); t.tdPil = big ? 0.9 : 0.6; t.tdHam = 0.45; }
+function tdDrawT(t, d, day) { /* drawTurret 안: 사거리 원·빛기둥·망치 소리 */
+  if (!TD1.on) return;
+  if (day && d.range && d.kind !== 'drum' && t.pad === G.nearPad) { const R = d.range * tdRK(t); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1, 0.62); circle(0, 0, R); ctx.fillStyle = 'rgba(255,226,140,.10)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,226,140,.85)'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
+  if (d.kind === 'drum' && (day ? t.pad === G.nearPad : true)) { ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1, 0.62); circle(0, 0, d.range); ctx.fillStyle = 'rgba(255,170,90,' + (day ? 0.1 : 0.05 + 0.03 * Math.sin((t.pulse || 0) * 10)) + ')'; ctx.fill(); if (day) { ctx.strokeStyle = 'rgba(255,190,110,.8)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); ctx.stroke(); } ctx.restore(); }
+  if (t.tdPil > 0) { t.tdPil -= 1 / 60; const k = Math.max(0, t.tdPil); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, t.y - 260, 0, t.y); g.addColorStop(0, 'rgba(255,230,150,0)'); g.addColorStop(1, 'rgba(255,230,150,' + (0.55 * k) + ')'); ctx.fillStyle = g; ctx.fillRect(t.x - 26 - 10 * k, t.y - 260, 52 + 20 * k, 270); ctx.restore(); }
+  if (t.tdHam > 0) { const h0 = t.tdHam; t.tdHam -= 1 / 60; for (const s of [0.4, 0.25, 0.1]) if (h0 > s && t.tdHam <= s) { sfx('hit', 0.35); FX.debris(t.x + rnd(-16, 16), t.y + 6, 4, '#8a7a60', 160); FX.smoke(t.x + rnd(-16, 16), t.y + 10, 2, '200,190,170', 14, 30); } }
+}
+/* 탑 판: 표적 단추·갈래 단추 */
+function tdCss() { if (document.getElementById('td1css')) return; const s = document.createElement('style'); s.id = 'td1css'; s.textContent = '.td1tg{display:flex;gap:4px;margin:6px 0 2px;clear:both;align-items:center}.td1tg span{font-size:15px;color:#ffe08a;font-weight:900;margin-right:2px}.td1tg button{flex:1;min-width:0;padding:4px 2px;border-radius:10px;border:2px solid #a8823a;background:#2a2238;color:#f4e9d2;font-size:15px;font-weight:900}.td1tg button.on{background:#F5B731;color:#3A2418;border-color:#fff3c0}.td1tg button:active{transform:scale(.94)}.bbtn.td1br{display:flex;align-items:center;gap:6px;font-size:18px;padding:6px 8px;text-align:left;line-height:1.1}.bbtn.td1br i{flex:0 0 46px;height:46px;background:#f4e6c0 center/contain no-repeat;border-radius:10px}.binfo p.td1d{font-size:15px;color:#d8e8ff;margin:2px 0}'; document.head.appendChild(s); }
+function tdPanel(t, d, info, acts, btn, up, cap) { /* 돌려줌: 강화 단추를 대신 그렸으면 true */
+  if (!TD1.on) return false; tdCss();
+  const atk = /^(shot|beam|rocket|shell|chain)$/.test(d.kind);
+  if (atk) { const row = document.createElement('div'); row.className = 'td1tg'; const lb = document.createElement('span'); lb.textContent = td('tg'); row.appendChild(lb); const cur = t.tg != null ? t.tg : 2; ['t0', 't1', 't2', 't3'].forEach((k, i) => { const b = document.createElement('button'); b.textContent = td(k); if (i === cur) b.className = 'on'; b.addEventListener('click', ev => { ev.stopPropagation(); t.tg = i; G.padKey = ''; sfx('card', 0.5); }); row.appendChild(b); }); info.appendChild(row); }
+  if (tdVsOn() && TD1DT[t.type]) { const p = document.createElement('p'); p.className = 'td1d'; p.textContent = td(TD1DT[t.type] === 1 ? 'phys' : 'magic'); info.appendChild(p); }
+  if (t.type === 'drum' || (t.tdDb > 0 && atk)) { const p = document.createElement('p'); p.className = 'nx'; p.textContent = td('drumI').replace('{0}', Math.round((t.type === 'drum' ? tdDrumK(t.lv) : t.tdDb) * 100)); info.appendChild(p); }
+  if (!tdNeedBr(t)) return false;
+  const P = TD1BR[t.type], ok = G.gold >= up && t.lv < cap; const h = document.createElement('p'); h.className = 'nx'; h.textContent = td('br') + (t.lv >= cap ? ' (' + (window.IS_EN ? 'needs higher Shrine' : '사당 레벨 필요') + ')' : ''); info.appendChild(h);
+  for (const k of ['a', 'b']) { const B = P[k], p = document.createElement('p'); p.className = 'td1d'; p.textContent = td(B.n) + ': ' + td(B.n + 'D'); info.appendChild(p);
+    const b = btn('<i style="background-image:url(sprites/' + SMETA[B.spr].src + '?v=1206)"></i><span>' + td(B.n) + '</span>', up, ok, () => { t.br = k; if (!upTurret(t, false)) t.br = undefined; }, ''); b.classList.add('td1br'); acts.appendChild(b); }
+  return true;
+}
+/* 다음 밤 미리보기(낮, 위쪽): 적 그림·대략 수·하늘/돌진/갑옷/귀신 표시 */
+function td1Prev() { if (!TD1.on || !G || G.phase !== 'day' || !twOn()) return; const N = curN(); if (!N) return;
+  const tot = Math.max(1, N.dur * ((N.rate && (N.rate[0] + N.rate[1]) / 2) || 1)); let ms = 0; const L = []; for (const k in (N.mix || {})) { if (!EN[k]) continue; ms += N.mix[k]; L.push([k, N.mix[k]]); } L.sort((a, b) => b[1] - a[1]);
+  const items = []; if (N.base && EN[N.base]) items.push({ k: N.base, n: Math.round(tot * Math.max(0.25, 1 - ms)) }); for (const [k, w] of L.slice(0, 3)) items.push({ k, n: Math.max(1, Math.round(tot * w)) }); if (N.eliteType && N.elites && N.elites.length && !N.boss) items.push({ k: N.eliteType, n: N.elites.length, el: 1 }); if (N.boss && EN[N.boss]) items.push({ k: N.boss, n: 1, boss: 1 });
+  const P = twPlan(), rush = P && P.rush && twRate() > 0, w = 74, x0 = 360 - items.length * w / 2, y0 = 196;
+  rrPath(x0 - 12, y0 - 30, items.length * w + 24, 124, 16); ctx.fillStyle = 'rgba(27,34,56,.86)'; ctx.fill(); ctx.strokeStyle = '#F5B731'; ctx.lineWidth = 3; ctx.stroke(); txt(td('next'), 360, y0 - 12, 18, '#F5B731', 'center', false);
+  items.forEach((it, i) => { const cx = x0 + w / 2 + i * w, E = EN[it.k] || {}; if (it.boss || it.el) { circle(cx, y0 + 34, 30); ctx.fillStyle = it.boss ? 'rgba(224,72,47,.35)' : 'rgba(155,91,224,.3)'; ctx.fill(); }
+    ctx.save(); rrPath(cx - 34, y0 - 2, 68, 66, 10); ctx.clip(); drawSprite(EK(it.k), cx, y0 + 62, { h: it.boss ? 70 : 58, dir: 0, still: true }); ctx.restore();
+    txt((it.boss || it.el ? '' : '~') + it.n, cx, y0 + 78, 16, '#F4E9D2', 'center', '#1B2238', 4);
+    const tags = []; if (E.fly) tags.push('fly'); const c = tdVsOn() ? tdCls({ type: it.k }) : 0; if (c === 1) tags.push('arm'); if (c === 2) tags.push('gho'); if (rush && i === 0 && !E.fly) tags.push('rush');
+    tags.forEach((g, j) => tdTag(g, cx + 22 - j * 18, y0 + 2)); });
+}
+function tdTag(g, x, y) { circle(x, y, 9); ctx.fillStyle = g === 'fly' ? '#7B4BD6' : g === 'arm' ? '#9AA3AD' : g === 'gho' ? '#3FB89A' : '#E0482F'; ctx.fill(); ctx.strokeStyle = '#3A2418'; ctx.lineWidth = 2; ctx.stroke(); ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
+  if (g === 'fly') { ctx.moveTo(x - 6, y + 1); ctx.quadraticCurveTo(x - 3, y - 6, x, y); ctx.quadraticCurveTo(x + 3, y - 6, x + 6, y + 1); ctx.stroke(); }
+  else if (g === 'arm') { ctx.moveTo(x, y - 6); ctx.lineTo(x + 5, y - 3); ctx.lineTo(x + 4, y + 3); ctx.lineTo(x, y + 6); ctx.lineTo(x - 4, y + 3); ctx.lineTo(x - 5, y - 3); ctx.closePath(); ctx.fill(); }
+  else if (g === 'gho') { ctx.arc(x, y - 1, 4.5, Math.PI, 0); ctx.lineTo(x + 4.5, y + 5); ctx.lineTo(x + 1.5, y + 3); ctx.lineTo(x - 1.5, y + 5); ctx.lineTo(x - 4.5, y + 3); ctx.closePath(); ctx.fill(); }
+  else { ctx.moveTo(x - 5, y - 2); ctx.lineTo(x, y + 5); ctx.lineTo(x + 5, y - 2); ctx.stroke(); }
+}
+/* 처용 지원 기술(밤, 왼쪽 아래 단추) · 봉수 올리기 */
+function tdSkOn(k) { if (!TD1.on || !TD1.K.b2 || !G || !twOn()) return false; if (k === 'reinf') return (G.cfg.act | 0) >= 2 || !!G.nm || G.ch >= 6; return true; }
+function tdCallOk() { if (!TD1.on || !TD1.K.b2 || !G || !twOn() || G.tdRush || !isNight()) return false; const N = curN(); return !!N && !N.boss && N.kind !== 'boss' && G.time > 4 && G.time < N.dur - 10 && !G.bossOut; }
+function tdRushK() { return G && G.tdRush && G.time < curN().dur ? TD1.K.rush : 1; }
+function tdCall() { if (!tdCallOk()) return; const N = curN(), left = N.dur - G.time, g = Math.round(TD1.K.callB + TD1.K.callK * left); G.tdRush = { left, g }; G.gold += g; const p = G.player; FX.num(p.x, p.y - 110, '+' + g, false, '#ffd84a'); for (let i = 0; i < 8; i++) FX.p({ kind: 'glow', x: p.x + rnd(-20, 20), y: p.y - 60, vx: rnd(-90, 90), vy: -rnd(160, 260), grav: 520, life: 0.7, s: 8, s2: 3, c: '255,215,80' }); sfx('coin'); sfx('warn', 0.5); G.banner = { s: td('call'), t: 1.8, kind: 'elite' }; if (G.log) G.log.tdCall = (G.log.tdCall || 0) + 1; }
+function tdSkCast(k, x, y) { const p = G.player; if (!(G.tdCd && G.tdCd[k] <= 0)) return false; G.tdCd[k] = k === 'rain' ? TD1.K.rainCd : TD1.K.rfCd; G.tdAim = null;
+  if (k === 'rain') { const R = TD1.K.rainR, dm = TUR.arrow.dmg * 3.4 * tScale() * twBld() * (1 + 0.04 * Math.max(0, G.ch - 14)) * TD1.K.rainK; G.tele.push({ x, y, r: R, t: 0.55, life: 0.55, c: '255,200,90' }); sfx('shoot', 0.7);
+    for (let i = 0; i < 6; i++) G.queue.push({ t: 0.55 + i * 0.13, tdk: 1, fn: () => { for (let j = 0; j < 5; j++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R, ix = x + Math.cos(a) * r, iy = y + Math.sin(a) * r * 0.62; FX.p({ kind: 'glow', x: ix - 60, y: iy - 260, vx: 300, vy: 1300, life: 0.2, s: 9, s2: 3, c: '255,170,70', hard: 1 }); FX.spark(ix, iy, '255,200,120', 3, 160); } for (const o of G.enemies) if (!o.dead && Math.hypot(o.x - x, (o.y - y) / 0.62) < R) { const dd = hurtEnemy(o, dm, 'building', { acc: 1 }); if (dd > 0) { G.dmg.building -= dd; G.dmg.skill = (G.dmg.skill || 0) + dd; G.tdRainD = (G.tdRainD || 0) + dd; } } sfx('thud', 0.4); } });
+    G.queue.push({ t: 1.4, fn: () => { if (FX.scorch) FX.scorch(x, y, R * 0.7); } }); }
+  else { const lv = Math.min(5, 1 + Math.floor(((G.cfg.act | 0) >= 2 || G.nm ? 30 : 0) / 10 + G.ch / 8)), home = { lv, x, y: y + 20, tdF: 1 }, n0 = (G.allies || []).length;
+    for (const ty of ['s_spear', 's_sword', lv >= 2 ? 's_archer' : 's_spear']) spawnSoldier(home, ty);
+    (G.allies || []).slice(n0).forEach((a, i) => { a.t = a.life = TD1.K.rfLife; a.tdRf = 1; a.x = x + (i - 1) * 34; a.y = y - 30; a.outT = 0; a.rx = a.x; a.ry = y; }); FX.ring(x, y, 90, '255,230,160', 0.5, 8); FX.smoke(x, y, 10, '220,210,190', 22, 50); sfx('build'); sfx('warn', 0.4); }
+  return true; }
+function tdSkTick(dt) { if (!TD1.on || !TD1.K.b2 || !G) return; G.tdCd = G.tdCd || { rain: 8, reinf: 12 }; for (const k in G.tdCd) G.tdCd[k] = Math.max(0, G.tdCd[k] - dt);
+  if (G.auto && isNight()) { if (tdSkOn('rain') && G.tdCd.rain <= 0) { const e = densest(G.shrine.x, G.shrine.y - 300, 900); if (e) { let n = 0; for (const o of G.enemies) if (Math.hypot(o.x - e.x, o.y - e.y) < TD1.K.rainR) n++; if (n >= 5) tdSkCast('rain', e.x, e.y); } }
+    if (tdSkOn('reinf') && G.tdCd.reinf <= 0) { const sh = G.shrine; let n = 0, best = null, bd = 1e9; for (const o of G.enemies) { const dd = Math.hypot(o.x - sh.x, o.y - sh.y); if (dd < 520) { n++; if (dd < bd) { bd = dd; best = o; } } } if (n >= 4 && best) tdSkCast('reinf', best.x, best.y + 40); } } }
+const TD1UI = { rain: [22, 1092, 84, 84], reinf: [22, 992, 84, 84], call: [22, 892, 84, 84] };
+function td1Hud() { if (!TD1.on || !G || !isNight()) { UI.td1 = null; return; } UI.td1 = {}; const cd = G.tdCd || {};
+  const one = (k, ic, ready, frac, label) => { const [x, y, w, h] = TD1UI[k], cx = x + w / 2, cy = y + h / 2, r = w / 2; ctx.save(); circle(cx, cy + 4, r); ctx.fillStyle = 'rgba(8,12,16,.6)'; ctx.fill(); circle(cx, cy, r); ctx.fillStyle = '#1B2238'; ctx.fill(); ctx.save(); circle(cx, cy, r - 4); ctx.clip(); const im = TD1IC[ic]; if (im) ctx.drawImage(im, cx - r + 2, cy - r + 2, w - 4, h - 4); ctx.restore();
+    if (frac > 0) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r - 3, -Math.PI / 2, -Math.PI / 2 + TAU * frac); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill(); }
+    circle(cx, cy, r); ctx.strokeStyle = G.tdAim === k ? '#fff' : ready ? '#F5B731' : '#3A2418'; ctx.lineWidth = G.tdAim === k ? 6 : 4; ctx.stroke(); if (ready && G.tdAim !== k) { const a = 0.45 + 0.4 * Math.sin(G.t * 6); circle(cx, cy, r + 5); ctx.strokeStyle = 'rgba(245,183,49,' + a + ')'; ctx.lineWidth = 3; ctx.stroke(); }
+    if (label) txt(label, cx, y + h + 12, 15, '#F4E9D2', 'center', '#1B2238', 4); ctx.restore(); UI.td1[k] = TD1UI[k]; };
+  if (tdSkOn('rain')) one('rain', 'rain', cd.rain <= 0, Math.min(1, (cd.rain || 0) / TD1.K.rainCd), cd.rain > 0 ? String(Math.ceil(cd.rain)) : td('rain'));
+  if (tdSkOn('reinf')) one('reinf', 'reinf', cd.reinf <= 0, Math.min(1, (cd.reinf || 0) / TD1.K.rfCd), cd.reinf > 0 ? String(Math.ceil(cd.reinf)) : td('reinf'));
+  if (tdCallOk()) one('call', 'beacon', true, 0, '+' + Math.round(TD1.K.callB + TD1.K.callK * (curN().dur - G.time)));
+}
+function td1Ptr(q) { if (!TD1.on || !G) return false; if (!isNight()) { G.tdAim = null; return false; } const U = UI.td1 || {};
+  for (const k of ['rain', 'reinf']) if (U[k] && inR(q, U[k])) { if (G.tdCd && G.tdCd[k] <= 0) { G.tdAim = G.tdAim === k ? null : k; if (G.tdAim) G.bubble = { s: td('aim'), t: 2 }; sfx('card', 0.5); } return true; }
+  if (U.call && inR(q, U.call)) { tdCall(); return true; }
+  if (G.tdAim) { const wx = camX + q.x / zoom, wy = camY + q.y / zoom; tdSkCast(G.tdAim, wx, wy); return true; }
+  return false; }
+function td1AimDraw() { if (!TD1.on || !G || !G.tdAim || !isNight()) return; const p = G.player, R = G.tdAim === 'rain' ? TD1.K.rainR : 70; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, 0.62); ctx.setLineDash([10, 10]); circle(0, 0, R); ctx.strokeStyle = 'rgba(255,220,140,' + (0.5 + 0.3 * Math.sin(G.t * 8)) + ')'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
+TD1.dbg = () => ({ spr: Object.keys(SPR).filter(k => /barrel|rack|td1_|_head/.test(k)), meta: Object.keys(SMETA).filter(k => /barrel|rack/.test(k)), ic: Object.keys(TD1IC) });
+TD1.qa = { cast: (k, x, y) => { G.tdCd = G.tdCd || {}; G.tdCd[k] = 0; return tdSkCast(k, x, y); }, call: () => { const ok = tdCallOk(); tdCall(); return ok; }, pick: t => tdPick(t, TUR[t.type]) }; /* TD1-qa 시험 창구 */
+
 const JZB = window.JZB = {
   preComp: ids => { try { for (const id of ids || []) { const C = COMP[id]; if (!C) continue; need(C.spr); const sp = SPR[C.spr]; if (sp && sp.anims) ['idle', 'walk', 'atk'].forEach(a => needAnim(sp, a)); } } catch (e) {} return 1; },   /*SM1-pre 동료 그림 미리 불러오기 */
   buildWalls,
