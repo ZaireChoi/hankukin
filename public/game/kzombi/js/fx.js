@@ -157,7 +157,19 @@ FX.update = function (dt) {
 };
 
 /* 바닥 자국: 인물보다 먼저 그린다 */
-FX.drawDecals = function (ctx) {
+/* PERF2-dec 바닥 자국: 화면 밖 안 그림, 그을음은 미리 구운 그림 한 장(그라데이션 매번 만들기 없음), 점액은 경로 하나로 채우기, save/restore 대신 행렬 직접. 가볍게 1단계 그을음 최근 16개·2단계 6개·3단계 자국 안 그림 */
+let SCI = null; function scorchImg() { if (SCI) return SCI; const s = 64, cv = document.createElement('canvas'); cv.width = cv.height = s * 2; const g = cv.getContext('2d'), gr = g.createRadialGradient(s, s, 0, s, s, s); gr.addColorStop(0, 'rgba(20,14,10,0.55)'); gr.addColorStop(0.6, 'rgba(30,20,14,0.35)'); gr.addColorStop(1, 'rgba(30,20,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, s * 2, s * 2); SCI = cv; return cv; }
+function pf2Decals(ctx) { if (FX.lean >= 3) return; const T = ctx.getTransform(), V = FX.view, ga0 = ctx.globalAlpha; let skip = 0; if (FX.lean >= 1) { let ns = 0; for (const d of decals) if (d.kind === 'scorch') ns++; skip = Math.max(0, ns - (FX.lean >= 2 ? 6 : 16)); }
+  for (const d of decals) { if (d.kind === 'scorch' && skip > 0) { skip--; continue; } const R2 = d.r * 2; if (V && (d.x + R2 < V[0] || d.x - R2 > V[2] || d.y + R2 < V[1] || d.y - R2 > V[3])) continue;
+    const a = Math.min(1, d.t / 1.5), cs = Math.cos(d.rot || 0), sn = Math.sin(d.rot || 0), la = cs, lb = sn, lc = -sn * 0.62, ld = cs * 0.62;
+    ctx.setTransform(T.a * la + T.c * lb, T.b * la + T.d * lb, T.a * lc + T.c * ld, T.b * lc + T.d * ld, T.a * d.x + T.c * d.y + T.e, T.b * d.x + T.d * d.y + T.f);
+    if (d.kind === 'scorch') { ctx.globalAlpha = ga0 * a; ctx.drawImage(scorchImg(), -d.r, -d.r, d.r * 2, d.r * 2);
+      if (d.t > d.life - 1.2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (d.t - (d.life - 1.2)) / 1.2 * 0.5; ctx.drawImage(glowImg('255,100,30'), -d.r * 0.7, -d.r * 0.7, d.r * 1.4, d.r * 1.4); ctx.globalCompositeOperation = 'source-over'; } }
+    else if (d.kind === 'goo') { ctx.globalAlpha = ga0; ctx.fillStyle = 'rgba(' + d.c + ',' + 0.75 * a + ')'; let s = d.seed * 1000; const R = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      ctx.beginPath(); ctx.moveTo(d.r * 0.7, 0); ctx.arc(0, 0, d.r * 0.7, 0, TAU); for (let i = 0; i < 6; i++) { const an = R() * TAU, L = d.r * (0.7 + R() * 0.8), rr = d.r * (0.15 + R() * 0.22), px = Math.cos(an) * L, py = Math.sin(an) * L; ctx.moveTo(px + rr, py); ctx.arc(px, py, rr, 0, TAU); } ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + 0.25 * a + ')'; ctx.beginPath(); ctx.arc(-d.r * 0.25, -d.r * 0.25, d.r * 0.2, 0, TAU); ctx.fill(); } }
+  ctx.setTransform(T.a, T.b, T.c, T.d, T.e, T.f); ctx.globalAlpha = ga0; ctx.globalCompositeOperation = 'source-over'; }
+FX.drawDecals = function (ctx) { if (PF2('dec')) return pf2Decals(ctx); /* PERF2-dec2 */
   for (const d of decals) {
     const a = Math.min(1, d.t / 1.5);
     ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot || 0); ctx.scale(1, 0.62);
