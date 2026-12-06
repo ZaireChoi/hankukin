@@ -1053,6 +1053,18 @@ if (window.IS_EN) document.title = 'K Zombi';
   } catch (e) {} }
   { const st = document.createElement('style'); st.id = 'ft1Css0'; st.textContent = '#s-lobby .sidebtns.r .sb .rcb{right:auto!important;left:-30px!important}'; document.head.appendChild(st); }   /* FT1-rcb 오른쪽 줄 '스타트팩 N일' 표시가 화면 오른쪽 끝에서 잘리던 것 → 아이콘 왼쪽 위로 */
   setInterval(ft1Lob, 350);
+  /*QW1-x2 결과 '2배 받기': 광고 없이 하루 10번 무료(예전 '광고 보고 2배'는 광고가 없는데 광고 글자만 있었음) */
+  const QW_DBL_MAX = 10;
+  const qwDblLeft = () => { if (S.dblD !== today()) { S.dblD = today(); S.dblN = 0; } return Math.max(0, QW_DBL_MAX - (S.dblN | 0)); };
+  const qwDblBtn = () => { const L = qwDblLeft(); return L > 0 ? '<div class="btn p" data-act="adx2" id="adx2"><span>2배 받기</span><small>' + L + '/' + QW_DBL_MAX + '</small></div>' : '<div class="btn p dis" id="adx2"><span>오늘 2배 끝</span></div>'; };
+  /*QW1-rv 평점 요청(구글 인앱 리뷰). 앱 새 껍데기(시작 주소에 apprv=1)에서만. 좋은 순간(10·20·30…장 첫 승리, 5장 이후 첫 별 3) 결과에서 '확인'을 누를 때 한 번.
+    계정당 60일에 1번, 최근 3판 중 2판 이상 지면 안 함. 질문·평가 단추 없음(구글 정책). 웹·원스토어는 아무것도 안 함. 긴급 끔: ?norv=1 */
+  const QW_RV = { pend: '', gap: 60 * 864e5 };
+  try { if (/(^|[?&])apprv=1/.test(location.search)) sessionStorage.setItem('kz_apprv', '1'); if (/(^|[?&])norv=1/.test(location.search)) sessionStorage.setItem('kz_norv', '1'); } catch (e) {}
+  const qwRvApp = () => { try { return sessionStorage.getItem('kz_apprv') === '1' && sessionStorage.getItem('kz_norv') !== '1' && (typeof isApp === 'function' ? isApp() : true); } catch (e) { return false; } };
+  const qwRvMark = (win, first, first3, ch) => { const h = (S.rvH || []).concat(win ? 1 : 0).slice(-3); S.rvH = h; QW_RV.pend = ''; if (!win || !ch) return; if (first && ch >= 10 && ch % 10 === 0) QW_RV.pend = 'ch' + ch; else if (first3 && ch >= 5) QW_RV.pend = 'star3'; };
+  const qwRvFire = () => { try { const why = QW_RV.pend; QW_RV.pend = ''; if (!why || !qwRvApp()) return; const h = S.rvH || [], lose = h.filter(x => !x).length; let ls = 0; try { ls = +localStorage.getItem('kz_rvAt') || 0; } catch (e) {} const last = Math.max(+S.rvAt || 0, ls); if (lose >= 2 || Date.now() - last < QW_RV.gap) return; S.rvAt = Date.now(); S.rvN = (S.rvN | 0) + 1; save(); try { localStorage.setItem('kz_rvAt', String(S.rvAt)); } catch (e) {} try { window.kzStep && kzStep('rv_ask', 0, why); } catch (e) {} window.__qwRvLast = why; location.href = 'intent://review#Intent;scheme=kzreview;package=com.hankukin.kzombi;end'; } catch (e) { console.warn(e); } };
+  window.KZ_RV = { st: () => ({ pend: QW_RV.pend, app: qwRvApp(), at: S.rvAt || 0, h: S.rvH || [] }) };
   function onEnd(r) {
     if (S.ocFirst && !(r && r.mode && r.mode !== 'adventure')) { /* OC1-end 첫 판 뒤에 오프닝 */ S.ocFirst = 0; S.seenOp = 1; save(); const r1 = r; try { storyOpening(() => onEnd(r1)); } catch (e) { onEnd(r1); } return; }
     if (r && r.mdk) { try { mdEnd(r); } catch (e) { console.warn(e); meta.classList.remove('off'); } return; }   /* MD1-end */
@@ -1096,6 +1108,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (win && ((r.nemBox | 0) > 0 || (n === 30 && !NMr))) { ITEM_SRC = '숙적 보상 상자'; ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const capN = maxG(ITEM_CH); for (let k = 0; k < Math.max(1, r.nemBox | 0); k++) { const nb = mkItem(rnd(SLOTS).id, rareUp(rollGrade(Math.max(0, capN - 1), capN), ITEM_CH, 'nem')); S.inv.push(nb); rareShow(nb); rw.nemDrop = nb; } ITEM_CH = 0; ITEM_SRC = ''; }   /* 숙적(14·22장 퇴장, 30장 처치) 장비 상자: 가끔 확률 nem */
     const lvUp = addExp(exp); save();
     lastRw = rw;
+    try { qwRvMark(win, unlocked, !!(S3w && S3w.first3), A3r ? 30 * (RAN - 1) + n : NMr ? 0 : n); } catch (e) {} /*QW1-rvm*/
     const d = r.dmg || {}, tot = Math.max(1, (d.skill || 0) + (d.hero || 0) + (d.building || 0) + (d.player || 0));
     const rows = [['skill', '신력', 'tPower', '#9a4ef0', 'linear-gradient(90deg,#b070ff,#6a20c0)'], ['hero', '영웅', 'tComp', '#2b9520', 'linear-gradient(90deg,#9df27a,#2b9520)'], ['building', '건물', 'skGun', '#1d62c9', 'linear-gradient(90deg,#7fd0ff,#1d62c9)'], ['player', '처용', 'bow', '#c0301b', 'linear-gradient(90deg,#ffb02a,#e0401b)']];
     const el = $('#s-result'); el.className = 'm-scr ' + (win ? '' : 'lose');
@@ -1107,7 +1120,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       (!win && (!r.mode || r.mode === 'adventure') && S.loseSt && S.loseSt.n >= 3 && A3r && RAN >= 4 && window.JZD && JZD.isGate && JZD.isGate(RAN, n) ? '<div style="text-align:center;margin:6px 0"><b class="stroke-s" style="color:#ffd36b">' + TT("이렇게 강해지세요", "Get stronger like this") + '</b><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;justify-content:center"><div class="btn b" data-act="tab" data-v="comp" style="min-width:150px"><span>' + TT("영웅 키우기", "Train heroes") + '</span></div><div class="btn b" data-act="tab" data-v="equip" style="min-width:150px"><span>' + TT("장비 강화", "Upgrade gear") + '</span></div><div class="btn b" data-act="map" style="min-width:150px"><span>' + TT("지난 장 다시 하기", "Replay earlier stages") + '</span></div></div></div>' : '') + '<div class="dmg box"><h4 class="stroke-s">피해 비율</h4>' + rows.map(([k, nm, i, bg, grad]) => { const p = Math.round((d[k] || 0) / tot * 100); return '<div class="drow"><div class="ic2" style="background:' + bg + '">' + ic(i) + '</div><div class="nm stroke-s">' + nm + '</div><div class="bar"><i data-w="' + p + '" style="background:' + grad + '"></i></div><div class="pc stroke-s">' + p + '%</div></div>'; }).join('') +
       '<div style="text-align:center;font-size:var(--fs-tag);color:#cdd6ff;margin-top:6px">전체 피해 ' + fmt(tot) + '</div></div>' +
       '<div class="rew box"><h4 class="stroke-s">보상' + (lvUp ? ' · <span style="color:#7df06a">레벨 올라감! ' + S.lv + '</span>' : '') + '</h4><div class="rewl" id="rewl">' + rewHtml(rw) + '</div>' + (!win ? loseHintHtml(r.hint) : '') + (() => { if (win || (r.mode && r.mode !== 'adventure') || !S.loseSt) return ''; const L = S.loseSt.n, gt = A3r && RAN >= 4 && window.JZD && JZD.isGate && JZD.isGate(RAN, n); let h = ''; if (gt ? L >= 5 : L >= 3) h += '<div class="stroke-s" style="text-align:center;font-size:var(--fs-tag);color:#ffe27a;margin-top:6px">' + (!gt && L >= 7 ? TT("수호신의 가호 · 다음 도전 적 -35%", "Guardian's Blessing · next try enemies -35%") : !gt && L >= 5 ? TT("수호신의 가호 · 다음 도전 적 -20%", "Guardian's Blessing · next try enemies -20%") : TT("수호신의 가호 · 다음 도전 적 -10%", "Guardian's Blessing · next try enemies -10%")) + '</div>'; return h; })() + '</div>' +
-      '<div class="rbtns"><div class="btn p" data-act="adx2" id="adx2"><span>광고 보고 2배</span></div>' + (!win && (!r.mode || r.mode === 'adventure') ? '<div class="btn r" data-act="retryGo" data-v="' + n + '"><span>' + TT('다시 도전', 'Retry') + '</span></div>' : '') + '<div class="btn y" data-act="rok"><span>확인</span></div></div>';   /* RT3 다시 도전 */
+      '<div class="rbtns">' + qwDblBtn() /*QW1-x2*/ + (!win && (!r.mode || r.mode === 'adventure') ? '<div class="btn r" data-act="retryGo" data-v="' + n + '"><span>' + TT('다시 도전', 'Retry') + '</span></div>' : '') + '<div class="btn y" data-act="rok"><span>확인</span></div></div>';   /* RT3 다시 도전 */
     try { const r3 = el.querySelector('.rst3'); if (r3) { el.classList.add('has3'); const o3 = el.querySelector('.robj'); if (o3) { r3.appendChild(o3); el.classList.add('has3o'); } } } catch (e) {} /*SM1-r3 별 3줄은 제목 아래 칸으로(CSS)*/
     ui4Result(el, win); /* UI4-res */
     show('s-result'); music('bgm_lobby');
@@ -2959,9 +2972,9 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'prob': probModal(v); break;
       case 'gacha': doGacha(v); break;
       case 'gclose': { const g = $('#gacha', root); if (g) g.remove(); refresh(); break; }
-      case 'adx2': { if (!lastRw || lastRw.dbl) break; lastRw.dbl = true; S.gold += lastRw.gold; S.stone += lastRw.stone; save(); $('#rewl').innerHTML = rewHtml(lastRw); t.classList.add('dis'); toast('보상이 2배가 됐어요'); break; }
+      case 'adx2': { if (!lastRw || lastRw.dbl || qwDblLeft() <= 0) break; lastRw.dbl = true; S.dblN = (S.dblN | 0) + 1; /*QW1-x2b 하루 10번*/ S.gold += lastRw.gold; S.stone += lastRw.stone; save(); $('#rewl').innerHTML = rewHtml(lastRw); t.classList.add('dis'); toast('보상이 2배가 됐어요'); break; }
       case 'retryGo': tab = 'home'; renderLobby(); startBattle(+v); break;   /* RT3 */
-      case 'rok': tab = 'home'; renderLobby(); if (S.growPend || S.mbowPend) { S.growPend = 0; S.mbowPend = 0; setTimeout(() => kzWhenQuiet(() => { growModal(); }), 500); /*MD2-mbow*/ /*ECO2-rok*/ } break;   /* BF3 */
+      case 'rok': qwRvFire(); /*QW1-rvf*/ tab = 'home'; renderLobby(); if (S.growPend || S.mbowPend) { S.growPend = 0; S.mbowPend = 0; setTimeout(() => kzWhenQuiet(() => { growModal(); }), 500); /*MD2-mbow*/ /*ECO2-rok*/ } break;   /* BF3 */
     }
   }
 
