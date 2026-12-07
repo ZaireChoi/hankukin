@@ -14,7 +14,7 @@ Switch off: window.__crisisOff = true. Swallowed errors: window.__crisisErr. Tes
   var getC = function () { try { return (typeof SFX !== 'undefined' && SFX.ctx) || null; } catch (e) { return null; } };
   var BPM = 150, STEP = 60 / BPM / 2;              // eighth notes, 0.2 s
   var BASS = [73.42, 73.42, 73.42, 87.31, 73.42, 73.42, 77.78, 73.42]; // D2 D2 D2 F2 D2 D2 Eb2 D2
-  var DUCK = .55;                                   // battle track level while the layer plays
+  var DUCK = .7;                                   // battle track level while the layer plays
   var S = { on: false, c: null, out: null, an: null, pad: null, next: 0, step: 0, why: '', since: 0, forced: null, notes: 0, ducked: false };
 
   var build = function (c) {
@@ -65,9 +65,8 @@ Switch off: window.__crisisOff = true. Swallowed errors: window.__crisisErr. Tes
     if (S.next < c.currentTime) S.next = c.currentTime + .05;
     while (S.next < ahead) {
       var i = S.step % 8, t = S.next;
-      bass(c, t, BASS[i], i === 0 || i === 3);
-      if (i === 0) { thump(c, t, .55); thump(c, t + .17, .38); }   // heartbeat on every bar
-      if (i % 2 === 1) hat(c, t);
+      /* v5.55: 베이스 반복·하이햇·불협 화음은 전투곡과 빠르기가 달라 '음악 두 곡이 겹친다'로 들렸다(사용자 지적) -> 심장 박동만 남긴다 */
+      if (i === 0) { thump(c, t, .7); thump(c, t + .17, .48); }   // heartbeat on every bar
       S.step++; S.next += STEP;
     }
   };
@@ -97,7 +96,7 @@ Switch off: window.__crisisOff = true. Swallowed errors: window.__crisisErr. Tes
     var g = getG(), on = pref('sfx', true) && pref('mus', true) !== false && !window.__crisisOff;
     var menu = document.getElementById('menu'); var menuVis = menu && getComputedStyle(menu).display !== 'none';
     var why = S.forced != null ? S.forced : (on && !menuVis ? danger(g) : '');
-    if (why && !S.on) { build(c); S.on = true; S.why = why; S.since = c.currentTime; S.step = 0; S.next = c.currentTime + .05; padOn(c); duck(c, true); }
+    if (why && !S.on) { build(c); S.on = true; S.why = why; S.since = c.currentTime; S.step = 0; S.next = c.currentTime + .05; duck(c, true); }
     else if (!why && S.on) { S.on = false; S.why = ''; padOff(c); duck(c, false); }
     else if (why) S.why = why;
     if (S.on) schedule(c);

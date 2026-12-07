@@ -69,6 +69,8 @@
     var c = ctx(); if (!c || c.state !== 'running') return; buses(c);
     var on = pref('sfx', true) && pref('mus', true) !== false;
     window.__bgmBusy = false;
+    /* v5.55: 은하 원정 전투(라스트스탠드 화면)는 그 안에서 전투곡을 튼다. ASCEND 쪽 로비 곡·홈 테마·예전 음악이 함께 나와 두 곡이 겹쳤다(사용자 지적) -> 원정 중에는 모두 끈다 */
+    if (window.__lsOn) { if (S.cur) stop(c); window.__bgmBusy = true; return; }
     if (!on) { if (S.cur) stop(c); return; }
     // summon reveal: a new card row appeared
     var pr = document.getElementById('pullRes'); var n = pr ? pr.children.length : 0; if (n && n !== lastPull) { lastPull = n; S.pull = 1; } if (!n) lastPull = 0;
