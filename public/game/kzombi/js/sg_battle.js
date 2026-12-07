@@ -43,7 +43,9 @@ function calcBarrier() {
     if (comp.length <= 14) for (const i of comp) { BAR[i] = 1; n++; } }
   G.barN = n; G.st.barMax = Math.max(G.st.barMax, n); ui.layerDirty = 1;
 }
-function recalc() { FLOW = bfs(); calcBarrier(); ui.layerDirty = 1; ui.roadDirty = 1; }
+/* 무너진 터를 다시 쌓아도 길이 남는지 */
+function fixOK(i) { if (grid[i] !== 3) return false; grid[i] = 1; const ok0 = pathOK(bfs()); grid[i] = 3; return ok0; }
+function recalc() { FLOW = bfs(); calcBarrier(); ui.layerDirty = 1; ui.roadDirty = 1; G.fixC = null; }
 function nextCell(e, F) { F = F || FLOW; let best = null, bd = F[idx(e.c, e.r)]; if (bd < 0) bd = 9999;
   for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const nc = e.c + dx, nr = e.r + dy; if (!passable(nc, nr)) continue; const v = F[idx(nc, nr)]; if (v >= 0 && v < bd) { bd = v; best = [nc, nr]; } } return best; }
 
@@ -250,7 +252,7 @@ function spawn(k, ei, x0, y0) { const d = EN(k), hpK = d.boss ? 1 : (SG.K.hp[G.c
 function bossTwo(e) { e.ph2 = 1; e.k = 'boss2'; e.hp = Math.max(e.hp, e.max * .5); e.stun = 1.4; e.tgt = null; e.smash = null; e.chop = null; e.atShr = 0; if (e.held) { e.held.held = e.held.held.filter(q => q !== e); e.held = null; } e.sumT = 2;
   fx({ k: 'ring', x: e.x, y: e.y - 40, t: 0, life: 1.2, col: '190,90,255', R: 360 }); G.shake = .5; snd('boss'); if (ui.music) ui.music('kz2_nemesis'); hint(T('h_boss2'), 6, 3); log('boss2'); }
 function sendP(job, x, y) { G.p.job = job; G.p.jt = 0; G.p.tx = x; G.p.ty = y; }
-function sendFix(i) { if (G.gold < 10) { hint(T('h_noGold'), 2); return; } G.gold -= 10; sendP({ k: 'wall', i }, cx(i % COLS), cy((i / COLS) | 0) + 20); log('sendFix', i); }
+function sendFix(i) { if (!fixOK(i)) { hint(T('h_noPath'), 2); return; } if (G.gold < 10) { hint(T('h_noGold'), 2); return; } G.gold -= 10; sendP({ k: 'wall', i }, cx(i % COLS), cy((i / COLS) | 0) + 20); log('sendFix', i); }
 function sendRetie(r) { if (!G.sk[r.a] || !G.sk[r.b] || G.sk[r.a].down || G.sk[r.b].down) { hint(T('h_needWall'), 2); return; } const A = stakeXY(r.a), B = stakeXY(r.b); sendP({ k: 'rope', r }, (A.x + B.x) / 2, (A.y + B.y) / 2 + 10); log('sendRetie'); }
 const jobT = () => FEAT().snow ? 1.25 : .8;
 function pJob(dt) { const p = G.p, j = p.job; if (!j || Math.hypot(p.x - p.tx, p.y - p.ty) >= 30) return; p.jt += dt; if (p.jt <= jobT()) return; p.jt = 0; p.job = null;
@@ -427,6 +429,7 @@ function enemyTick(e, dt) {
       const rp = edgeRope(idx(e.c, e.r), ti); if (rp) { if (d.axe) { e.chop = rp; e.tgt = null; return; } SRC = 'building'; hurt(e, 18 + 4 * G.night, '#ff9a5a'); e.burn = 1.2; rp.glow = .2; } } }
   if (e.ramT > 0 && d.boss) e.ramT -= dt;
   if (e.burn > 0) { e.burn -= dt; SRC = 'building'; hurt(e, 8 * dt, '#ff8a3a'); }
+  if (!e.tgt || e.dead || e.k === 'boss2' && !EN('boss2').siege && e.ph2 && !groundEn(e)) return; /* 이 틀에 역신 2단계로 바뀐 경우 */
   const tx = cx(e.tgt[0]), ty = cy(e.tgt[1]), ex = tx - e.x, ey = ty - e.y, ed = Math.hypot(ex, ey);
   if (ed < sp * dt + 1) { e.x = tx; e.y = ty; e.c = e.tgt[0]; e.r = e.tgt[1]; e.tgt = null;
     if (EXIT.some(([c, r]) => c === e.c && r === e.r)) { if (d.boss) { e.atShr = 1; e.y = SHR.y - 70; G.shake = .4; snd('boss'); hint(T('h_bossShr'), 4, 3); } else { shrHit(d.sd * (SG.K.sd || 1), e.k); G.st.leak++; e.dead = 2; burst(SHR.x, SHR.y - 60, '#a060ff', 8); snd('crash'); G.shake = .25; fx({ k: 'shrHit', x: SHR.x, y: SHR.y - 90, t: 0, life: .7 }); } } }
@@ -720,7 +723,7 @@ function render() {
         ctx.fillStyle = 'rgba(27,34,56,.9)'; ctx.strokeStyle = d.boss ? '#E0482F' : d.ghost ? '#6ee0ff' : d.fly ? '#c08aff' : d.ram || d.shoot || d.summon || d.axe ? '#ff9a3a' : '#F5B731'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y0, 20, 0, 7); ctx.fill(); ctx.stroke();
         ctx.save(); ctx.beginPath(); ctx.arc(x, y0, 18, 0, 7); ctx.clip(); drawChar(sprOf(k, d), x, y0 + (d.boss ? 30 : 16), { t: 0, h: d.boss ? 56 : 34, alpha: d.ghost ? .8 : null, noGl: 1 }); ctx.restore(); if (k !== 'boss') txt('' + Math.round(n * (SG.K.n[G.ch] || 1) * (G.night ? 1.5 : 1.2)), x + 13, y0 + 22, '#fff', 14); x += 42; } }); }
   /* 무너진 터 깜빡임·성벽 체력 */
-  const pul = .5 + .5 * Math.sin(G.t * 7); ctx.strokeStyle = 'rgba(255,240,180,' + (.4 + .5 * pul) + ')'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); for (let i = 0; i < grid.length; i++) if (grid[i] === 3) ctx.strokeRect((i % COLS) * CS + 3, GY + ((i / COLS) | 0) * CS + 3, CS - 6, CS - 6); ctx.setLineDash([]);
+  const pul = .5 + .5 * Math.sin(G.t * 7); ctx.strokeStyle = 'rgba(255,240,180,' + (.4 + .5 * pul) + ')'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); if (!G.fixC) { G.fixC = []; for (let i = 0; i < grid.length; i++) if (grid[i] === 3 && fixOK(i)) G.fixC.push(i); } for (const i of G.fixC) ctx.strokeRect((i % COLS) * CS + 3, GY + ((i / COLS) | 0) * CS + 3, CS - 6, CS - 6); ctx.setLineDash([]);
   if (!day) for (let i = 0; i < grid.length; i++) if (grid[i] === 1 && G.whp[i] < G.wallMax * .7) { const x = (i % COLS) * CS, y = GY + ((i / COLS) | 0) * CS; ctx.strokeStyle = 'rgba(30,18,10,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 14, y + 4); ctx.lineTo(x + 26, y + 20); ctx.lineTo(x + 20, y + 34); if (G.whp[i] < G.wallMax * .35) { ctx.moveTo(x + 40, y); ctx.lineTo(x + 34, y + 18); ctx.lineTo(x + 46, y + 30); } ctx.stroke();
     ctx.fillStyle = '#3A2418'; ctx.fillRect(x + 8, y - 22, CS - 16, 6); ctx.fillStyle = G.whp[i] < G.wallMax * .35 ? '#E0482F' : '#F5B731'; ctx.fillRect(x + 9, y - 21, (CS - 18) * Math.max(0, G.whp[i] / G.wallMax), 4); }
   /* 낮: 탑 지을 수 있는 성벽 칸에 '+' (첫 탑 두 개 전이나 탑 카드를 끌 때) */
@@ -753,7 +756,7 @@ function render() {
   mk('ui'); drawProj(); drawFx(); mk('fx');
   /* 밤: 푸른 톤 + 따뜻한 불빛 / 안개 / 눈·불티 */
   if (!day) { if (ui.nightDirty || !NIGHTC) mkNight(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(NIGHTC, 0, 0, cv.width, cv.height); ctx.setTransform(sc, 0, 0, sc, 0, OY * sc);
-    if (FEAT().fog && ui.q > 0) { for (let k = 0; k < 4; k++) { const y = GY + 120 + k * 210 + Math.sin(G.t * .3 + k) * 30, x = ((G.t * 14 + k * 170) % 900) - 150; ctx.globalAlpha = .32; ctx.drawImage(glowImg('225,232,240', 64), x - 220, y - 70, 440, 140); } ctx.globalAlpha = 1; } }
+    if (FEAT().fog && ui.q > 0) { for (let k = 0; k < 6; k++) { const y = GY + 60 + k * 160 + Math.sin(G.t * .3 + k) * 30, x = ((G.t * 14 + k * 170) % 900) - 150; ctx.globalAlpha = .45; ctx.drawImage(glowImg('225,232,240', 64), x - 220, y - 70, 440, 140); } ctx.globalAlpha = 1; } }
   if (G.theme === 'burning' && ui.q > 0) for (let i = 0; i < grid.length; i += 1) if (grid[i] === 4 && (i + Math.floor(G.t * 2)) % 3 === 0) { const P = cellXY(i); ctx.globalAlpha = .35 + .25 * Math.sin(G.t * 6 + i); ctx.drawImage(glowImg('255,120,40', 32), P.x - 26, P.y - 26, 52, 52); ctx.globalAlpha = 1; }
   if ((FEAT().snow || G.theme === 'snow') && ui.q > 0) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (const f of SNOW) { const y = ((f[1] + G.t * 40 * f[2]) % (VH + 40)) - OY - 20, x = (f[0] + Math.sin(G.t + f[1]) * 12) % W; ctx.fillRect(x, y, 2.5 * f[2], 2.5 * f[2]); } }
   mk('night'); ctx.setTransform(1, 0, 0, 1, 0, 0); if (VIGC) ctx.drawImage(VIGC, 0, 0); ctx.setTransform(sc, 0, 0, sc, 0, OY * sc);
@@ -1041,7 +1044,7 @@ function botNight() { const dumb = DUMB(), live = G.en.filter(e => !e.dead);
     const eu = G.heroes.find(h => h.role === 'block'); if (eu && !(BOT() || {}).hrand && G.flagCd <= 0 && eu.cell != null && eu.dead <= 0 && !eu.held.length) { const nr = live.filter(e => groundEn(e) && e.r >= 9 && Math.hypot(e.x - eu.x, e.y - eu.y) > 150); if (nr.length >= 3) { const e = nr.sort((a, b) => b.r - a.r)[0], n2 = nextCell(e); if (n2 && heroOK(eu, idx(n2[0], n2[1]))) { putHero(eu, idx(n2[0], n2[1]), 'flag'); G.flagCd = 20; G.st.flag++; } } } }
   if (G.dance >= 1 && (grid.filter(v => v === 3).length >= 3 || G.ropes.filter(r => r.broken).length >= 2 || G.shr < 40)) { useDance(); return; }
   if (!dumb && !G.p.job) { const br = G.ropes.filter(r => r.broken && G.sk[r.a] && G.sk[r.b] && !G.sk[r.a].down && !G.sk[r.b].down); if (br.length) { sendRetie(br[0]); return; }
-    if (G.gold >= 10) { let bi = -1, bs = -1; for (let i = 0; i < grid.length; i++) if (grid[i] === 3) { const s = ((i / COLS) | 0) + (G.sk[i] ? 20 : 0) + (G.tw[i] ? 10 : 0); if (s > bs) { bs = s; bi = i; } } if (bi >= 0) sendFix(bi); } } }
+    if (G.gold >= 10) { let bi = -1, bs = -1; for (let i = 0; i < grid.length; i++) if (grid[i] === 3 && fixOK(i)) { const s = ((i / COLS) | 0) + (G.sk[i] ? 20 : 0) + (G.tw[i] ? 10 : 0); if (s > bs) { bs = s; bi = i; } } if (bi >= 0) sendFix(bi); } } }
 function botTick(dt) { botT -= dt; if (botT > 0) return; botT = .4; ui.botBusy = 1;
   if (G.phase === 'card') { if (G.offer) { let i = 0; if (!DUMB()) { let bl = -1; G.offer.forEach((o, j) => { const b = bestPlace(o.s); const L = b ? canPlace(b[0], b[1], b[2]) : 0; const bonus = o.b.evo ? 9 : /rope|sot/.test(o.b.id) && G.night >= G.stakeN ? 6 : /tw|hero/.test(o.b.id) ? 4 : 0; if (L + bonus > bl) { bl = L + bonus; i = j; } }); } pickCard(i); } return; }
   if (G.phase === 'day') { if (window.__sgHold) return; botDay(); return; } if (G.phase === 'night') botNight(); }
