@@ -316,10 +316,11 @@ SG.LIVE = 10; /* 1~10장 고침 먼저(부모 결정). 11~30장은 사람 같은
 
 /* FUN2 고침(1~10장, 표지 CV3-f2): 7장 무당은 2밤부터(1밤 끝 맛보기 1), 궁궐 바위 그림을 말뚝과 다르게. 사람 같은 봇 기준 장별 적 체력 곱은 SG.HP1(맞춘 뒤 채움) */
 (function () { const SG = window.SGD; if (!SG) return; SG.NIGHTS[7][0] = SG.NIGHTS[7][0].filter(s => s[1] !== 'zmonk'); if (SG.THEME.palace) SG.THEME.palace.rock = 'rock_a';
-  SG.HP1 = {"1":2.2,"2":2.54,"3":1.65,"4":5.3,"5":4.02,"6":3.45,"7":4.01,"8":4.95,"9":5.85,"10":3.2}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
+  SG.HP1 = {"1":3.16,"2":2.54,"3":1.97,"4":5.3,"5":4.02,"6":3.93,"7":6.9,"8":6.77,"9":9.09,"10":3.54}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
 
 
 /* FUN3: 1장 마지막 밤 우두머리전이 20초로 싱거움 → 체력 올리고 걸음 늦춰 40~60초 결전 */
 (function () { const SG = window.SGD; if (!SG) return; SG.K.boss[1] = 1650; SG.BOSSX = SG.BOSSX || {}; SG.BOSSX[1] = Object.assign({}, SG.BOSSX[1] || {}, { sp: 19 }); })();
 
 
+(function () { const SG = window.SGD; if (SG) SG.K.boss[3] = 1600; })();

@@ -349,9 +349,17 @@ Object.assign(X, {
 h_hold: ['사당 결계! 3초 동안 버텨라!', 'Shrine ward! Hold for 3 seconds!', '祠堂结界！撑住3秒！', '祠堂結界！撐住3秒！', '祠の結界！3秒耐えろ！', 'Kết giới miếu! Trụ 3 giây!', 'Garde du sanctuaire ! Tenez 3 s !', '¡Barrera del santuario! ¡Aguanta 3 s!', 'Barreira do santuário! Aguente 3 s!', 'Segel kuil! Bertahan 3 detik!', 'อาคมศาล! อดทน 3 วิ!', 'حاجز المزار! اصمد 3 ثوانٍ!'],
 h_ghostHere: ['원귀가 여기로 넘어왔어요', 'A spirit crossed here', '怨魂从这里越过', '怨魂從這裡越過', '霊がここを越えた', 'Hồn vượt qua đây', 'Un esprit est passé ici', 'Un espíritu cruzó aquí', 'Um espírito passou aqui', 'Arwah lewat sini', 'วิญญาณข้ามมาตรงนี้', 'عبرت روح من هنا'],
 ghostCut: ['원귀 길 막힘 {0}/{1}', 'Spirit paths blocked {0}/{1}', '怨魂路线已挡 {0}/{1}', '怨魂路線已擋 {0}/{1}', '霊の道 封鎖 {0}/{1}', 'Đường hồn đã chặn {0}/{1}', 'Chemins d’esprits bloqués {0}/{1}', 'Caminos bloqueados {0}/{1}', 'Caminhos bloqueados {0}/{1}', 'Jalur arwah tertutup {0}/{1}', 'ปิดทางวิญญาณ {0}/{1}', 'مسارات الأرواح المغلقة {0}/{1}'],
-b_risk: ['엽전 +100 · 다음 밤 적 +15%', '+100 coins · next night enemies +15%', '铜钱+100·下夜敌人+15%', '銅錢+100·下夜敵人+15%', '銭+100・次の夜 敵+15%', '+100 xu · đêm sau địch +15%', '+100 pièces · ennemis +15 %', '+100 monedas · enemigos +15%', '+100 moedas · inimigos +15%', '+100 koin · musuh +15%', '+100 เหรียญ · ศัตรู +15%', '+100 عملة · أعداء +15%']
+b_risk: ['엽전 +100 · 다음 밤 적 +25%', '+100 coins · next night enemies +25%', '铜钱+100·下夜敌人+25%', '銅錢+100·下夜敵人+25%', '銭+100・次の夜 敵+25%', '+100 xu · đêm sau địch +25%', '+100 pièces · ennemis +25 %', '+100 monedas · enemigos +25%', '+100 moedas · inimigos +25%', '+100 koin · musuh +25%', '+100 เหรียญ · ศัตรู +25%', '+100 عملة · أعداء +25%']
 });
 Object.assign(X, { undoJang: ['↶ 장승 되돌리기 (+{0})', '↶ Undo totem (+{0})', '↶ 撤销木偶 (+{0})', '↶ 撤銷木偶 (+{0})', '↶ 長栍を取り消す (+{0})', '↶ Hoàn tác cột (+{0})', '↶ Annuler le totem (+{0})', '↶ Deshacer tótem (+{0})', '↶ Desfazer totem (+{0})', '↶ Batalkan totem (+{0})', '↶ ยกเลิกเสา (+{0})', '↶ تراجع عن التمثال (+{0})'] });
+Object.assign(X, {
+undoTw: ['↶ {0} 되돌리기 (+{1})', '↶ Undo {0} (+{1})', '↶ 撤销{0} (+{1})', '↶ 撤銷{0} (+{1})', '↶ {0}を取り消す (+{1})', '↶ Hoàn tác {0} (+{1})', '↶ Annuler {0} (+{1})', '↶ Deshacer {0} (+{1})', '↶ Desfazer {0} (+{1})', '↶ Batalkan {0} (+{1})', '↶ ยกเลิก {0} (+{1})', '↶ تراجع عن {0} (+{1})'],
+h_risk: ['대가 카드: 이번 밤 적 +25%!', 'Price card: +25% enemies tonight!', '代价卡：今夜敌人+25%！', '代價卡：今夜敵人+25%！', '代償カード：今夜 敵+25%！', 'Thẻ cái giá: đêm nay địch +25%!', 'Carte du prix : +25 % d’ennemis ce soir !', 'Carta de precio: ¡+25% enemigos esta noche!', 'Carta de preço: +25% inimigos esta noite!', 'Kartu harga: musuh +25% malam ini!', 'การ์ดแลก: คืนนี้ศัตรู +25%!', 'بطاقة الثمن: +25% أعداء الليلة!']
+});
+Object.assign(X, {
+h_ropeTip: ['원귀는 성벽을 넘어요! 반짝이는 두 자리에 금줄을 치세요', 'Spirits fly over walls! Tie a rope between the glowing spots', '怨魂会越过城墙！在闪光的两处拉金绳', '怨魂會越過城牆！在閃光的兩處拉金繩', '霊は城壁を越える！光る2か所に金縄を', 'Hồn bay qua tường! Căng dây ở hai chỗ sáng', 'Les esprits passent les murs ! Tendez une corde entre les points brillants', '¡Los espíritus cruzan muros! Ata una cuerda entre los puntos brillantes', 'Espíritos passam muros! Amarre a corda entre os pontos brilhantes', 'Arwah melewati tembok! Pasang tali di dua titik bersinar', 'วิญญาณข้ามกำแพง! ขึงเชือกตรงสองจุดที่กะพริบ', 'الأرواح تعبر الأسوار! اربط حبلاً بين النقطتين المضيئتين'],
+h_ropeHere: ['금줄 추천', 'Rope here', '推荐金绳', '推薦金繩', '金縄おすすめ', 'Căng dây đây', 'Corde ici', 'Cuerda aquí', 'Corda aqui', 'Tali di sini', 'ขึงตรงนี้', 'الحبل هنا']
+});
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
