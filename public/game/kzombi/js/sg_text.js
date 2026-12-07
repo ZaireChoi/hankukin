@@ -344,6 +344,7 @@ cancel: ['취소', 'Cancel', '取消', '取消', 'やめる', 'Hủy', 'Annuler'
 fixAll: ['모두 다시 쌓기 {0}칸 · 엽전 {1}', 'Rebuild all {0} · {1} coins', '全部重建{0}格·{1}钱', '全部重建{0}格·{1}錢', '全部修理 {0}マス・{1}', 'Xây lại hết {0} ô · {1} xu', 'Tout reconstruire {0} · {1}', 'Reconstruir {0} · {1}', 'Reconstruir {0} · {1}', 'Bangun ulang {0} · {1}', 'ซ่อมทั้งหมด {0} ช่อง · {1}', 'إعادة بناء {0} · {1}'],
 h_fixAll: ['{0}칸 다시 쌓는 중', 'Rebuilding {0}', '正在重建{0}格', '正在重建{0}格', '{0}マス修理中', 'Đang xây lại {0}', 'Reconstruction de {0}', 'Reconstruyendo {0}', 'Reconstruindo {0}', 'Membangun {0}', 'กำลังซ่อม {0}', 'جارٍ بناء {0}']
 });
+Object.assign(X, { shrNow: ['지금 사당 {0}%', 'Shrine now {0}%', '现在祠堂{0}%', '現在祠堂{0}%', '今の祠 {0}%', 'Miếu hiện {0}%', 'Sanctuaire : {0} %', 'Santuario: {0}%', 'Santuário: {0}%', 'Kuil sekarang {0}%', 'ศาลตอนนี้ {0}%', 'المزار الآن {0}%'] });
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
