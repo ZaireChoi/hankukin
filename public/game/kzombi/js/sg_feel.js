@@ -140,6 +140,8 @@
     /* FUN5-2: 사당 30% 아래면 지금 사당을 때린 적에 붉은 고리(누가 때리는지) */
     shrineHit(d) { const G = GG(); if (!G || G.phase !== 'night' || !G.shrMax || G.shr / G.shrMax >= .3 || !d.by) return; const t = now(); if (t - (R.redT || 0) < 350) return; R.redT = t; const s = SG(), SX = 300, SY = (s.cam ? s.cam().GY : 106) + 15 * 60 + 90;
       let best = null, bd = 1e9; for (const e of G.en) { if (e.dead || (e.k !== d.by && !(d.by === 'boss' && /^boss/.test(e.k)))) continue; const q = Math.hypot(e.x - SX, e.y - SY); if (q < bd && q < 320) { bd = q; best = e; } } /* 닿은 적은 사라지므로(CV3) 같은 종류로 다음에 닿을 적을 표시 */ if (best && !fxs.some(f => f.k === 'redRing' && f.e === best)) add({ k: 'redRing', e: best, life: 1.2 }); add({ k: 'shrPulse', red: 1, x: 300, y: SY - 166, life: .5 }); },
+    /* FUN6-1: 결계가 적을 막은 순간(엔진 'shrineBlocked' {x,y}) 튕김 + '결계가 막았다!' */
+    shrineBlocked(d) { const s = SG(), GY = s.cam ? s.cam().GY : 106, x = d.x != null ? d.x : 300, y = d.y != null ? d.y : GY + 15 * 60 + 20; add({ k: 'block', x, y, life: .5 }); play('click'); const t = now(); if (t - (R.blkT || 0) > 1500) { R.blkT = t; add({ k: 'btxt', x: 300, y: GY + 15 * 60 - 30, life: 1.2 }); } },
     shrineHold(d) { HOLDEVT = 1; const G = GG(); if (G && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } },   /* CV3-f4 사건(있으면 이것이 먼저, 없으면 50% 상태 읽기) */
     win(d) { endGuard(true); praise(true); }, lose(d) { endGuard(false); praise(false); }
   };
@@ -181,7 +183,7 @@
     try { const root = (L && L.parentNode) || document.body;
       const bd = document.createElement('div'); bd.className = 'sgfHoldB'; root.appendChild(bd); setTimeout(() => bd.remove(), 3300);
       const d = document.createElement('div'); d.className = 'sgfHold'; d.innerHTML = '버텨라!<small>' + (HOLDEVT ? '사당 결계 4초 · 피해 없음' : '사당을 지켜라') + '</small>'; root.appendChild(d); setTimeout(() => d.remove(), 3200);
-      const GY = s.cam ? s.cam().GY : 106; add({ k: 'shrPulse', x: 300, y: GY + 15 * 60 + 90 - 166, life: 3 }); } catch (e) {} }  /* FUN3-3: 원귀가 금줄 없는 성벽을 넘는 순간 그 자리에 빨간 X + '여기로 넘어왔어요' 1초 */
+      const GY = s.cam ? s.cam().GY : 106; add({ k: 'shrPulse', x: 300, y: GY + 15 * 60 + 90 - 166, life: 3 }); if (HOLDEVT) add({ k: 'dome', x: 300, y: GY + 15 * 60 + 60, life: 4 }); /* FUN6-1: 결계 4초 동안 사당 위 금빛 둥근 막이 보이게 */ } catch (e) {} }  /* FUN3-3: 원귀가 금줄 없는 성벽을 넘는 순간 그 자리에 빨간 X + '여기로 넘어왔어요' 1초 */
   function ghostX(G, s) { const E = (window.SGD && SGD.EN) || {}, g = s.grid; if (!g) return; const t = now(); if (t - R.xT < 1500) return;
     for (const e of G.en) { if (e.dead || e.r < 0 || R.xSeen.has(e)) continue; const d = E[e.k]; if (!(d && d.ghost) && e.k !== 'boss2') continue; const i = e.r * s.COLS + e.c; if (g[i] !== 1) continue;
       R.xSeen.add(e); R.xT = t; add({ k: 'xmark', x: s.cx(e.c), y: s.cy(e.r), life: 1.2 }); if (!R.xTxt || t - R.xTxt > 6000) { R.xTxt = t; add({ k: 'xtxt', x: s.cx(e.c), y: s.cy(e.r) + 34, life: 1.2 }); } play('near'); break; } }  /* 오늘의 칭찬 — 판 기록에서 가장 돋보이는 한 줄 */
@@ -244,7 +246,7 @@
   /* ---------- 상태 읽기(훅에 없는 것) ---------- */
   let P0 = null, hookedOn = null;
   function hook() { const s = SG(); if (!s || typeof s.on !== 'function' || hookedOn === s) return; hookedOn = s;
-    ['kill', 'lastKill', 'barrierClosed', 'bossPhase', 'towerLv', 'towerBuilt', 'wallBuilt', 'ropeTied', 'nightStart', 'nightEnd', 'win', 'lose', 'shrineHold', 'shrineHit'].forEach(k => s.on(k, d => on(k, d))); }
+    ['kill', 'lastKill', 'barrierClosed', 'bossPhase', 'towerLv', 'towerBuilt', 'wallBuilt', 'ropeTied', 'nightStart', 'nightEnd', 'win', 'lose', 'shrineHold', 'shrineHit', 'shrineBlocked'].forEach(k => s.on(k, d => on(k, d))); }
   function poll(G) { const s = SG();
     if (!P0 || P0.G !== G) { R = fresh(); R.ch = G.ch; P0 = { G, dance: G.st.dance | 0, ruins: ruins(s), phase: G.phase, over: G.over }; if (chal) chal.innerHTML = ''; if (mk) mk.innerHTML = ''; return; }
     if ((G.st.dance | 0) > P0.dance) dance(); P0.dance = G.st.dance | 0;
@@ -274,6 +276,9 @@
           if (head && prog < 1) { X.fillStyle = 'rgba(255,255,230,' + a + ')'; X.beginPath(); X.arc(head.x, head.y, 6 * K, 0, 6.29); X.fill(); } }
         if (k > .55) { /* 다 돈 뒤 안쪽이 한 번 환하게 */ const g = Math.sin((k - .55) / .45 * Math.PI) * .22; X.fillStyle = 'rgba(255,220,120,' + g + ')'; for (const lp of f.L) { X.beginPath(); lp.w.forEach(([x, y], i) => { const p = P(x, y); i ? X.lineTo(p.x, p.y) : X.moveTo(p.x, p.y); }); X.fill(); } } }
       else if (f.k === 'shrPulse') { const p = P(f.x, f.y), on = (Math.floor(f.t * 5) % 2) === 0, a = k < .9 ? 1 : (1 - k) * 10, w = 250 * K, h = 34 * K; X.strokeStyle = (f.red ? 'rgba(255,50,40,' : 'rgba(255,215,80,') + (on ? a : a * .35) + ')'; X.lineWidth = (on ? 5 : 3) * K; X.shadowColor = f.red ? '#ff2010' : '#ffcc40'; X.shadowBlur = 16 * K; X.strokeRect(p.x - w / 2, p.y - h / 2, w, h); }
+      else if (f.k === 'dome') { const p = P(f.x, f.y), a = (k < .1 ? k / .1 : k > .85 ? (1 - k) / .15 : 1) * (.75 + .25 * Math.sin(f.t * 9)), rx = 170 * K, ry = 120 * K; const g = X.createRadialGradient(p.x, p.y, rx * .2, p.x, p.y, rx); g.addColorStop(0, 'rgba(255,230,140,0)'); g.addColorStop(.7, 'rgba(255,215,90,' + .26 * a + ')'); g.addColorStop(1, 'rgba(255,215,90,' + .6 * a + ')'); X.fillStyle = g; X.beginPath(); X.ellipse(p.x, p.y, rx, ry, 0, Math.PI, 0); X.closePath(); X.fill(); X.strokeStyle = 'rgba(255,240,160,' + a + ')'; X.lineWidth = 4.5 * K; X.shadowColor = '#ffd040'; X.shadowBlur = 14 * K; X.beginPath(); X.ellipse(p.x, p.y, rx, ry, 0, Math.PI, 0); X.stroke(); }
+      else if (f.k === 'block') { const p = P(f.x, f.y), r = (14 + 30 * k) * K, a = 1 - k; X.strokeStyle = 'rgba(255,240,170,' + a + ')'; X.lineWidth = 5 * K * (1 - k * .6); X.beginPath(); X.arc(p.x, p.y, r, Math.PI * 1.1, Math.PI * 1.9); X.stroke(); X.fillStyle = 'rgba(255,250,210,' + a + ')'; for (let i = 0; i < 5; i++) { const an = Math.PI * (1.15 + i * .17); X.beginPath(); X.arc(p.x + Math.cos(an) * r * 1.2, p.y + Math.sin(an) * r * 1.2, 2.2 * K, 0, 6.29); X.fill(); } }
+      else if (f.k === 'btxt') { const p = P(f.x, f.y - 20 * k), a = k < .8 ? 1 : (1 - k) / .2; X.font = '900 ' + Math.round(17 * K) + 'px sans-serif'; X.textAlign = 'center'; X.lineWidth = 4 * K; X.strokeStyle = 'rgba(60,30,0,' + a + ')'; X.strokeText('결계가 막았다!', p.x, p.y); X.fillStyle = 'rgba(255,236,150,' + a + ')'; X.fillText('결계가 막았다!', p.x, p.y); }
       else if (f.k === 'redRing') { const e = f.e; if (!e.dead) { const p = P(e.x, e.y - 22), a = k < .8 ? 1 : (1 - k) / .2; X.strokeStyle = 'rgba(255,40,30,' + a + ')'; X.lineWidth = 3.5 * K; X.shadowColor = '#ff0000'; X.shadowBlur = 10 * K; X.beginPath(); X.ellipse(p.x, p.y, 22 * K, 30 * K, 0, 0, 6.29); X.stroke(); } }
       else if (f.k === 'xmark') { const p = P(f.x, f.y), r = 16 * K * (k < .15 ? 1.6 - 4 * k : 1), a = k < .8 ? 1 : (1 - k) / .2; X.strokeStyle = 'rgba(255,40,30,' + a + ')'; X.lineWidth = 6 * K; X.lineCap = 'round'; X.beginPath(); X.moveTo(p.x - r, p.y - r); X.lineTo(p.x + r, p.y + r); X.moveTo(p.x + r, p.y - r); X.lineTo(p.x - r, p.y + r); X.stroke(); }
       else if (f.k === 'xtxt') { const p = P(f.x, f.y), a = k < .8 ? 1 : (1 - k) / .2; X.font = '800 ' + Math.round(13 * K) + 'px sans-serif'; X.textAlign = 'center'; X.lineWidth = 4 * K; X.strokeStyle = 'rgba(40,0,0,' + a + ')'; X.strokeText('여기로 넘어왔어요', p.x, p.y); X.fillStyle = 'rgba(255,210,200,' + a + ')'; X.fillText('여기로 넘어왔어요', p.x, p.y); }
@@ -292,13 +297,18 @@
       for (let i = 1; i <= 16; i++) { const u = i / 16, wob = Math.sin(u * Math.PI) * Math.sin(t / 70 + u * 9) * w; X.lineTo(A.x + dx * u + nx * wob, A.y + dy * u + ny * wob); } X.stroke();
       if (drag.snap) { X.strokeStyle = 'rgba(255,250,210,' + (.6 + .4 * Math.sin(t / 60)) + ')'; X.lineWidth = 3 * K; X.beginPath(); X.arc(B.x, B.y, 16 * K, 0, 6.29); X.stroke(); } X.restore(); } }
 
+  /* FUN6-3: '이걸로 할래요'(#sgCardGo)는 나타난 뒤 0.6초 못 누름, 결과 화면(#s-result)은 뜬 뒤 1.2초 손 입력 막기 */
+  let cgVis = false, resOn = false, lastOver = 0;
+  function uiGuards() { const cg = document.getElementById('sgCardGo'); const v = !!(cg && cg.style.display !== 'none' && cg.offsetParent); if (v && !cgVis) { cg.style.pointerEvents = 'none'; cg.style.opacity = '.45'; setTimeout(() => { cg.style.pointerEvents = ''; cg.style.opacity = ''; }, 600); } cgVis = v;
+    const rs = document.getElementById('s-result'), on = !!(rs && rs.classList.contains('on')); if (on && !resOn && now() - lastOver < 20000) inGuard(1200); resOn = on; }
   let busy = false, fr = 0, vis = false;
   function loop() { requestAnimationFrame(loop); if (busy) return; busy = true; const t = now(); fr++;
     try { const G = GG(); if (fr % 30 === 1) hook();
+      if (fr % 3 === 0) uiGuards(); if (G && G.over) lastOver = now();
       if (G && G.st && !SIM()) { if (fr % 15 === 1 || !L) vis = ensure(); poll(G); if (vis) { if (fr % 15 === 2) { rhythm(G, t); rushScan(G); rushDraw(G); chalDraw(G); } else if (R.rush && R.rush.length) rushBeat(G); const dg = ropeDrag(G); draw(t, dg); } }
       else if (X && drawn) { X.clearRect(0, 0, L.width, L.height); drawn = false; fxs = []; L.style.display = 'none'; }
       if (edge && edgeT && t > edgeT) { edge.style.opacity = '0'; edgeT = 0; } } catch (e) { if (window.__sgfDbg) console.warn('sgf', e); }
     busy = false; }
-  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-7' };
+  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-8' };
   requestAnimationFrame(loop);
 })();
