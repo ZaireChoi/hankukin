@@ -345,6 +345,13 @@ fixAll: ['모두 다시 쌓기 {0}칸 · 엽전 {1}', 'Rebuild all {0} · {1} co
 h_fixAll: ['{0}칸 다시 쌓는 중', 'Rebuilding {0}', '正在重建{0}格', '正在重建{0}格', '{0}マス修理中', 'Đang xây lại {0}', 'Reconstruction de {0}', 'Reconstruyendo {0}', 'Reconstruindo {0}', 'Membangun {0}', 'กำลังซ่อม {0}', 'جارٍ بناء {0}']
 });
 Object.assign(X, { shrNow: ['지금 사당 {0}%', 'Shrine now {0}%', '现在祠堂{0}%', '現在祠堂{0}%', '今の祠 {0}%', 'Miếu hiện {0}%', 'Sanctuaire : {0} %', 'Santuario: {0}%', 'Santuário: {0}%', 'Kuil sekarang {0}%', 'ศาลตอนนี้ {0}%', 'المزار الآن {0}%'] });
+Object.assign(X, {
+h_hold: ['사당 결계! 3초 동안 버텨라!', 'Shrine ward! Hold for 3 seconds!', '祠堂结界！撑住3秒！', '祠堂結界！撐住3秒！', '祠の結界！3秒耐えろ！', 'Kết giới miếu! Trụ 3 giây!', 'Garde du sanctuaire ! Tenez 3 s !', '¡Barrera del santuario! ¡Aguanta 3 s!', 'Barreira do santuário! Aguente 3 s!', 'Segel kuil! Bertahan 3 detik!', 'อาคมศาล! อดทน 3 วิ!', 'حاجز المزار! اصمد 3 ثوانٍ!'],
+h_ghostHere: ['원귀가 여기로 넘어왔어요', 'A spirit crossed here', '怨魂从这里越过', '怨魂從這裡越過', '霊がここを越えた', 'Hồn vượt qua đây', 'Un esprit est passé ici', 'Un espíritu cruzó aquí', 'Um espírito passou aqui', 'Arwah lewat sini', 'วิญญาณข้ามมาตรงนี้', 'عبرت روح من هنا'],
+ghostCut: ['원귀 길 막힘 {0}/{1}', 'Spirit paths blocked {0}/{1}', '怨魂路线已挡 {0}/{1}', '怨魂路線已擋 {0}/{1}', '霊の道 封鎖 {0}/{1}', 'Đường hồn đã chặn {0}/{1}', 'Chemins d’esprits bloqués {0}/{1}', 'Caminos bloqueados {0}/{1}', 'Caminhos bloqueados {0}/{1}', 'Jalur arwah tertutup {0}/{1}', 'ปิดทางวิญญาณ {0}/{1}', 'مسارات الأرواح المغلقة {0}/{1}'],
+b_risk: ['엽전 +100 · 다음 밤 적 +15%', '+100 coins · next night enemies +15%', '铜钱+100·下夜敌人+15%', '銅錢+100·下夜敵人+15%', '銭+100・次の夜 敵+15%', '+100 xu · đêm sau địch +15%', '+100 pièces · ennemis +15 %', '+100 monedas · enemigos +15%', '+100 moedas · inimigos +15%', '+100 koin · musuh +15%', '+100 เหรียญ · ศัตรู +15%', '+100 عملة · أعداء +15%']
+});
+Object.assign(X, { undoJang: ['↶ 장승 되돌리기 (+{0})', '↶ Undo totem (+{0})', '↶ 撤销木偶 (+{0})', '↶ 撤銷木偶 (+{0})', '↶ 長栍を取り消す (+{0})', '↶ Hoàn tác cột (+{0})', '↶ Annuler le totem (+{0})', '↶ Deshacer tótem (+{0})', '↶ Desfazer totem (+{0})', '↶ Batalkan totem (+{0})', '↶ ยกเลิกเสา (+{0})', '↶ تراجع عن التمثال (+{0})'] });
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
