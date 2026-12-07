@@ -139,7 +139,7 @@
       else if (R.nShrMin < .5 && G && G.shr > 0) { R.closeN++; setTimeout(() => { toast('간신히 막았다! 사당 ' + Math.round(G.shr / G.shrMax * 100) + '%', 2.4, 96); play('star'); }, 500); } },
     /* FUN5-2: 사당 30% 아래면 지금 사당을 때린 적에 붉은 고리(누가 때리는지) */
     shrineHit(d) { const G = GG(); if (!G || G.phase !== 'night' || !G.shrMax || G.shr / G.shrMax >= .3 || !d.by) return; const t = now(); if (t - (R.redT || 0) < 350) return; R.redT = t; const s = SG(), SX = 300, SY = (s.cam ? s.cam().GY : 106) + 15 * 60 + 90;
-      let best = null, bd = 1e9; for (const e of G.en) { if (e.dead || (e.k !== d.by && !(d.by === 'boss' && /^boss/.test(e.k)))) continue; const q = Math.hypot(e.x - SX, e.y - SY); if (q < bd) { bd = q; best = e; } } if (best && !fxs.some(f => f.k === 'redRing' && f.e === best)) add({ k: 'redRing', e: best, life: 1.2 }); },
+      let best = null, bd = 1e9; for (const e of G.en) { if (e.dead || (e.k !== d.by && !(d.by === 'boss' && /^boss/.test(e.k)))) continue; const q = Math.hypot(e.x - SX, e.y - SY); if (q < bd && q < 320) { bd = q; best = e; } } /* 닿은 적은 사라지므로(CV3) 같은 종류로 다음에 닿을 적을 표시 */ if (best && !fxs.some(f => f.k === 'redRing' && f.e === best)) add({ k: 'redRing', e: best, life: 1.2 }); add({ k: 'shrPulse', red: 1, x: 300, y: SY - 166, life: .5 }); },
     shrineHold(d) { HOLDEVT = 1; const G = GG(); if (G && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } },   /* CV3-f4 사건(있으면 이것이 먼저, 없으면 50% 상태 읽기) */
     win(d) { endGuard(true); praise(true); }, lose(d) { endGuard(false); praise(false); }
   };
@@ -180,7 +180,7 @@
     /* FUN4-2: 3초 동안 화면 전체 금빛 테두리(결계) + 사당 띠 둘레 깜빡임 + '버텨라!' 가운데 2.4초 뒤 사당 쪽으로 */
     try { const root = (L && L.parentNode) || document.body;
       const bd = document.createElement('div'); bd.className = 'sgfHoldB'; root.appendChild(bd); setTimeout(() => bd.remove(), 3300);
-      const d = document.createElement('div'); d.className = 'sgfHold'; d.innerHTML = '버텨라!<small>' + (HOLDEVT ? '사당 결계 3초 · 피해 줄어듦' : '사당을 지켜라') + '</small>'; root.appendChild(d); setTimeout(() => d.remove(), 3200);
+      const d = document.createElement('div'); d.className = 'sgfHold'; d.innerHTML = '버텨라!<small>' + (HOLDEVT ? '사당 결계 4초 · 피해 없음' : '사당을 지켜라') + '</small>'; root.appendChild(d); setTimeout(() => d.remove(), 3200);
       const GY = s.cam ? s.cam().GY : 106; add({ k: 'shrPulse', x: 300, y: GY + 15 * 60 + 90 - 166, life: 3 }); } catch (e) {} }  /* FUN3-3: 원귀가 금줄 없는 성벽을 넘는 순간 그 자리에 빨간 X + '여기로 넘어왔어요' 1초 */
   function ghostX(G, s) { const E = (window.SGD && SGD.EN) || {}, g = s.grid; if (!g) return; const t = now(); if (t - R.xT < 1500) return;
     for (const e of G.en) { if (e.dead || e.r < 0 || R.xSeen.has(e)) continue; const d = E[e.k]; if (!(d && d.ghost) && e.k !== 'boss2') continue; const i = e.r * s.COLS + e.c; if (g[i] !== 1) continue;
@@ -299,6 +299,6 @@
       else if (X && drawn) { X.clearRect(0, 0, L.width, L.height); drawn = false; fxs = []; L.style.display = 'none'; }
       if (edge && edgeT && t > edgeT) { edge.style.opacity = '0'; edgeT = 0; } } catch (e) { if (window.__sgfDbg) console.warn('sgf', e); }
     busy = false; }
-  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-6' };
+  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-7' };
   requestAnimationFrame(loop);
 })();
