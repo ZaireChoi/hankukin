@@ -1130,7 +1130,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     if (win && ((r.nemBox | 0) > 0 || (n === 30 && !NMr))) { ITEM_SRC = '숙적 보상 상자'; ITEM_CH = A3r ? 30 * (RAN - 1) + n : NMr ? 30 + n : n; const capN = maxG(ITEM_CH); for (let k = 0; k < Math.max(1, r.nemBox | 0); k++) { const nb = mkItem(rnd(SLOTS).id, rareUp(rollGrade(Math.max(0, capN - 1), capN), ITEM_CH, 'nem')); S.inv.push(nb); rareShow(nb); rw.nemDrop = nb; } ITEM_CH = 0; ITEM_SRC = ''; }   /* 숙적(14·22장 퇴장, 30장 처치) 장비 상자: 가끔 확률 nem */
     const lvUp = addExp(exp); save();
     lastRw = rw;
-    try { qwRvMark(win, unlocked, !!(S3w && S3w.first3), A3r ? 30 * (RAN - 1) + n : NMr ? 0 : n); } catch (e) {} /*QW1-rvm*/
+    try { qwRvMark(win, unlocked, !!(S3w && S3w.first3), A3r ? 30 * (RAN - 1) + n : NMr ? 0 : n); } catch (e) {} /*QW1-rvm*/ window.__kzWinR = win && (!r.mode || r.mode === 'adventure') ? 1 : 0; /* META2-win 별점 창은 이긴 모험 판 확인 뒤에만 */
     const d = r.dmg || {}, tot = Math.max(1, (d.skill || 0) + (d.hero || 0) + (d.building || 0) + (d.player || 0));
     const rows = [['skill', '신력', 'tPower', '#9a4ef0', 'linear-gradient(90deg,#b070ff,#6a20c0)'], ['hero', '영웅', 'tComp', '#2b9520', 'linear-gradient(90deg,#9df27a,#2b9520)'], ['building', '건물', 'skGun', '#1d62c9', 'linear-gradient(90deg,#7fd0ff,#1d62c9)'], ['player', '처용', 'bow', '#c0301b', 'linear-gradient(90deg,#ffb02a,#e0401b)']];
     const el = $('#s-result'); el.className = 'm-scr ' + (win ? '' : 'lose');
@@ -3000,7 +3000,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'gclose': { const g = $('#gacha', root); if (g) g.remove(); refresh(); break; }
       case 'adx2': { if (!lastRw || lastRw.dbl || qwDblLeft() <= 0) break; lastRw.dbl = true; S.dblN = (S.dblN | 0) + 1; /*QW1-x2b 하루 10번*/ S.gold += lastRw.gold; S.stone += lastRw.stone; save(); $('#rewl').innerHTML = rewHtml(lastRw); t.classList.add('dis'); try { const b2 = (t.closest && t.closest('#adx2')) || t, sm = b2.querySelector('small'); if (sm) sm.textContent = qwDblLeft() + '/' + QW_DBL_MAX; } catch (e) {} /* PERF2-qw 누른 그 화면에서 남은 횟수 바로 줄임 */ toast('보상이 2배가 됐어요'); break; }
       case 'retryGo': tab = 'home'; renderLobby(); startBattle(+v); break;   /* RT3 */
-      case 'rok': qwRvFire(); /*QW1-rvf*/ tab = 'home'; renderLobby(); S.growPend = 0; S.mbowPend = 0; /*MD2-mbow*/ /*ECO2-rok*/ /* META1-rok 결과 '확인' → 로비 그대로(예전: 0.5초 뒤 '이렇게 강해지세요' 창 + 그 바로 아래 '상점' 글자 → 이어 누르면 상점으로 감). 강해지는 방법은 결과 화면 안에 */ if (S.opPend) { S.opPend = 0; S.seenOp = 1; save(); try { storyOpening(() => { tab = 'home'; renderLobby(); }); } catch (e) {} } break;   /* BF3 */
+      case 'rok': { const rvA0 = S.rvAt; qwRvFire(); /*QW1-rvf*/ const wR = window.__kzWinR && S.rvAt === rvA0 && !S.opPend; window.__kzWinR = 0; if (wR) setTimeout(() => { try { window.KZASK && KZASK.after && KZASK.after(); } catch (e) {} }, 700); } /* META2-rok 별점 창(FB1): 이긴 판 확인 직후에만, 그 판에 앱 리뷰 요청(QW1)이 나갔거나 첫 판 이야기가 이어지면 안 띄움 */ tab = 'home'; renderLobby(); S.growPend = 0; S.mbowPend = 0; /*MD2-mbow*/ /*ECO2-rok*/ /* META1-rok 결과 '확인' → 로비 그대로(예전: 0.5초 뒤 '이렇게 강해지세요' 창 + 그 바로 아래 '상점' 글자 → 이어 누르면 상점으로 감). 강해지는 방법은 결과 화면 안에 */ if (S.opPend) { S.opPend = 0; S.seenOp = 1; save(); try { storyOpening(() => { tab = 'home'; renderLobby(); }); } catch (e) {} } break;   /* BF3 */
     }
   }
 
