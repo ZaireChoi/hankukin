@@ -643,7 +643,7 @@ function enName(k) { if (k === 'house' || k === 'beacon') return T('en_' + k); i
 function nightK() { if (G.ch > 10) return 1; return ([1, .7, .85][G.night] || 1) * (G.ch === 10 && G.night === 0 ? .6 : 1); }
 /* 체험 장수: 팀에 없는 역할(성벽 위·돕기)부터 */
 function trialOrder(cfg) { const have = new Set((cfg.team || []).concat(cfg.companions || [], cfg.owned || []).map(id => SG.roleOf(id))); return SG.TRIAL.slice().sort((a, b) => (have.has(SG.roleOf(a)) ? 1 : 0) - (have.has(SG.roleOf(b)) ? 1 : 0)); }
-function fun2Init() { G.brk = new Set(); G.builds = []; G.rub = {}; G.shrCat = {}; G.weak = null; if (!G.tut && !BOT()) G.cur = -1;
+function fun2Init() { G.brk = new Set(); G.builds = []; G.rub = {}; G.shrCat = {}; G.weak = null; if (!BOT()) G.cur = -1;
   const sv = loadSv(); if (G.ch <= 3 && !(sv.twSafe | 0) && !BOT()) G.q.push({ t: 4, fn: () => { hint(T('h_twSafe'), 7, 1); saveSv(o => o.twSafe = 1); } });
   if (sv.relay === G.ch && sv.lay && sv.lay[G.ch] && !BOT()) { layLoad(sv.lay[G.ch]); saveSv(o => { o.relay = 0; }); G.q.push({ t: .5, fn: () => hint(T('h_relay'), 6, 1) }); } }
 /* 지난 판 첫 밤 배치 저장·불러오기 */
@@ -683,7 +683,7 @@ function twRecCells(k) { if (G.twRecK === k + ':' + G.st.towers + ':' + G.st.pie
 /* 그리기: 약한 벽·뚫린 길·쌓는 중·잔해·맛보기 이름표·사당 띠·빨간 테두리·탑 추천 */
 function fun2Draw(day) {
   if (day) { const wk = weakCalc(); if (wk.length) { const a = .55 + .35 * Math.sin(G.t * 5); ctx.strokeStyle = 'rgba(224,72,47,' + a + ')'; ctx.lineWidth = 4; ctx.setLineDash([7, 5]); for (const i of wk) { const x = (i % COLS) * CS, y = GY + ((i / COLS) | 0) * CS; ctx.strokeRect(x + 3, y + 3, CS - 6, CS - 6); } ctx.setLineDash([]); for (const i of wk) txt('!', (i % COLS) * CS + CS - 10, GY + ((i / COLS) | 0) * CS + 18, '#ff6a50', 20); if (!G.weakHint && !BOT()) { G.weakHint = 1; hint(T('h_weak'), 6, 1); } } }
-  if (day && G.twSel) for (const i of twRecCells(G.twSel)) { const P = cellXY(i), rg = SG.TW[G.twSel].rng || 60; ctx.strokeStyle = 'rgba(124,255,154,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(P.x, P.y, rg, 0, 7); ctx.stroke(); ctx.setLineDash([]); txt(T('rec'), P.x, P.y - 22, '#7CFF9A', 15); }
+  if (day && G.twSel) for (const i of twRecCells(G.twSel)) { const P = cellXY(i), rg = SG.TW[G.twSel].rng || 60; ctx.fillStyle = 'rgba(124,255,154,.10)'; ctx.strokeStyle = 'rgba(124,255,154,.9)'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.arc(P.x, P.y, rg, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); txt(T('rec'), P.x, P.y - 22, '#7CFF9A', 15); }
   if (G.breach) { ctx.strokeStyle = 'rgba(255,60,40,' + Math.min(1, G.breach.t) + ')'; ctx.lineWidth = 6; ctx.setLineDash([14, 8]); ctx.lineDashOffset = -G.t * 60; for (const pts of G.breach.rt) { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); } ctx.setLineDash([]); }
   for (const i in G.rub) { const x = (+i % COLS) * CS, y = GY + ((+i / COLS) | 0) * CS; ctx.fillStyle = 'rgba(120,90,60,.45)'; ctx.fillRect(x + 4, y + 10, CS - 8, CS - 14); }
   for (const b of G.builds || []) { const P = cellXY(b.i), q = b.T ? 1 - b.t / b.T : 1; ctx.strokeStyle = '#fff3c0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(P.x, P.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q); ctx.stroke(); ctx.fillStyle = 'rgba(200,180,140,.5)'; ctx.fillRect(P.x - 26, P.y + 26 - 40 * q, 52, 40 * q); }
@@ -698,6 +698,7 @@ const EVL = {}; let TSC = 1; const NOFEEL = /[?&]nofeel=1/.test(location.search 
 function emit(n, d) { if (NOFEEL) return; const L = EVL[n]; if (!L || !L.length) return; for (const f of L) { try { f(d); } catch (e) {} } }
 function barEmit() { if (!EVL.barrierClosed || !BAR || !G) return; const cells = [], ins = []; for (let i = 0; i < BAR.length; i++) if (BAR[i]) cells.push([i % COLS, (i / COLS) | 0]); for (const e of G.en) if (!e.dead && e.r >= 0 && BAR[idx(e.c, e.r)]) ins.push(e); emit('barrierClosed', { cells, enemiesInside: ins }); }
 function sgState() { if (!G) return null; const left = G.phase === 'night' ? G.spawns.reduce((a, s) => a + s.n, 0) + G.en.filter(e => !e.dead).length : 0; return { phase: G.phase, night: G.night + (G.phase === 'night' ? 1 : 0), nights: NIGHTS.length, prog: G.phase === 'night' && G.nTot ? 1 - left / G.nTot : 0, shr: G.shr, shrMax: G.shrMax, ch: G.ch, t: G.t }; }
+
 
 
 
@@ -827,8 +828,8 @@ function mkLayer() { const sc = SC * DPR; if (!LAYER) LAYER = document.createEle
 const isW = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && grid[idx(c, r)] === 1;
 function wallG(g, i) { const c = i % COLS, r = (i / COLS) | 0, x = c * CS, y = GY + r * CS, H = 18, up = isW(c, r - 1), dn = isW(c, r + 1), lf = isW(c - 1, r), rt = isW(c + 1, r), top = y - 10, fy = y + CS - H, pal = G.theme === 'palace';
   if (!dn) { g.fillStyle = 'rgba(20,14,8,.28)'; g.fillRect(x + 5, y + CS - 3, CS, 9); } if (!rt) { g.fillStyle = 'rgba(20,14,8,.18)'; g.fillRect(x + CS, top + 8, 6, CS + 2); }
-  /* 윗면(돌판) */ g.fillStyle = pal ? '#c9b99a' : '#b2a183'; g.fillRect(x, up ? y : top, CS, (up ? CS - H : CS - H + 10)); g.strokeStyle = 'rgba(58,36,24,.35)'; g.lineWidth = 1.2;
-  for (let k = 0; k < 3; k++) { const yy = (up ? y : top) + 6 + k * 13; if (yy > fy - 3) break; g.beginPath(); g.moveTo(x + 3, yy); g.lineTo(x + CS - 3, yy); g.stroke(); const o = (k + c) % 2 ? 18 : 36; g.beginPath(); g.moveTo(x + o, yy); g.lineTo(x + o, Math.min(fy, yy + 13)); g.stroke(); }
+  /* 윗면(돌판) */ g.fillStyle = pal ? '#c9b99a' : '#b2a183'; g.fillRect(x, up ? y : top, CS, (dn ? CS : CS - H) + (up ? 0 : 10)); g.strokeStyle = 'rgba(58,36,24,.35)'; g.lineWidth = 1.2;
+  for (let k = 0; k < 3; k++) { const yy = (up ? y : top) + 6 + k * 13; if (yy > (dn ? y + CS : fy) - 3) break; g.beginPath(); g.moveTo(x + 3, yy); g.lineTo(x + CS - 3, yy); g.stroke(); const o = (k + c) % 2 ? 18 : 36; g.beginPath(); g.moveTo(x + o, yy); g.lineTo(x + o, Math.min(dn ? y + CS : fy, yy + 13)); g.stroke(); }
   g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 2, (up ? y : top) + 1, CS - 4, 3);
   /* 앞면(벽돌) */ if (!dn) { g.fillStyle = pal ? '#a0412e' : '#7a6850'; g.fillRect(x, fy, CS, H); g.strokeStyle = 'rgba(40,26,16,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, fy + H / 2); g.lineTo(x + CS, fy + H / 2); for (let b = 0; b < 4; b++) { const bx = x + 7 + b * 15 + (c % 2) * 7; g.moveTo(bx, fy); g.lineTo(bx, fy + H / 2); g.moveTo(bx + 7, fy + H / 2); g.lineTo(bx + 7, fy + H); } g.stroke(); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x, fy, CS, 3); }
   /* 바깥 테두리만 */ g.strokeStyle = '#3A2418'; g.lineWidth = 2.2; g.beginPath(); if (!up) { g.moveTo(x, top); g.lineTo(x + CS, top); } if (!lf) { g.moveTo(x + 1, up ? y : top); g.lineTo(x + 1, y + CS); } if (!rt) { g.moveTo(x + CS - 1, up ? y : top); g.lineTo(x + CS - 1, y + CS); } if (!dn) { g.moveTo(x, y + CS - 1); g.lineTo(x + CS, y + CS - 1); g.moveTo(x, fy); g.lineTo(x + CS, fy); } g.stroke();
@@ -991,7 +992,7 @@ function glFlush() {}
 /* ---------- 틀 돌리기 + 자동 품질(밤 중앙값 틀 시간으로 q 내리고 올림) ---------- */
 const QD = [1.1, 1.5, 2]; ui.q = 2; let lastT = 0, raf = 0; const perf = { n: 0, sum: 0, t0: 0, good: 0, fr: [] };
 function fit() { const r = ui.root; if (!r) return; const vw = r.clientWidth || innerWidth, vh = r.clientHeight || innerHeight; VH = Math.max(1240, Math.min(1480, Math.round(W * vh / vw))); OY = Math.round((VH - 1240) * .35); SC = Math.min(vw / W, vh / VH);
-  DPR = Math.min(window.devicePixelRatio || 1, QD[ui.q]); const cv = ui.cv; cv.style.width = Math.round(W * SC) + 'px'; cv.style.height = Math.round(VH * SC) + 'px'; cv.width = Math.round(W * SC * DPR); cv.height = Math.round(VH * SC * DPR); GROUND = null; VIGC = null; ui.layerDirty = 1; ui.nightDirty = 1; TXC.clear(); if (G) mkProps(); if (ui.gl) ui.gl.resize(cv.width, cv.height); }
+  DPR = Math.min(window.devicePixelRatio || 1, QD[ui.q]); const cv = ui.cv; cv.style.width = Math.round(W * SC) + 'px'; cv.style.height = Math.round(VH * SC) + 'px'; cv.width = Math.round(W * SC * DPR); cv.height = Math.round(VH * SC * DPR); sideFill(); GROUND = null; VIGC = null; ui.layerDirty = 1; ui.nightDirty = 1; TXC.clear(); if (G) mkProps(); if (ui.gl) ui.gl.resize(cv.width, cv.height); }
 
 function setQ(q) { if (q === ui.q) return; ui.q = q; fit(); if (G) preload(); }
 function loop(now) { if (!active.on) { raf = 0; return; } raf = requestAnimationFrame(loop); const real = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
@@ -1060,6 +1061,10 @@ function cv3Draw(day, nx) {
   if (G.storm && ui.q > 0) { ctx.fillStyle = 'rgba(230,240,255,.22)'; ctx.fillRect(0, GY - 40, W, ROWS * CS + 80); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 40; k++) { const x = ((k * 97 + G.t * 520) % (W + 100)) - 50, y = GY + ((k * 151 + G.t * 260) % (ROWS * CS)); ctx.fillRect(x, y, 10, 2); } }
   if (G.bossTL > 0) txt(T('bossTL', Math.ceil(G.bossTL)), W / 2, GY - 34, G.bossTL < 20 ? '#ff6a50' : '#ffe27a', 26);
   if (FEAT().lamp && day) for (const i in G.tw) if (!lampOK(cellXY(+i).x, cellXY(+i).y)) { const P = cellXY(+i); txt('✕', P.x, P.y - 40, '#ff8a7a', 22); } }
+/* CV3-hf2 넓은 화면(폴드 펼침 등): 판 양옆 검은 띠 대신 같은 지역 바닥 그림으로 채우고 판 가장자리를 부드럽게 */
+function sideFill() { try { if (!ui.root || !ui.cv) return; const vw = ui.root.clientWidth || innerWidth, cw = W * SC; const pad = vw - cw >= 8 ? Math.floor((vw - cw) / 2) + 'px' : ''; for (const id of ['sgBot', 'sgCtx']) { const el = document.getElementById(id); if (el) { el.style.left = pad; el.style.right = pad; } } if (vw - cw < 8 || !G) { ui.root.style.background = ''; ui.cv.style.boxShadow = ''; return; } const th = SG.THEME[G.theme] || SG.THEME.village;
+  ui.root.style.background = 'linear-gradient(rgba(10,8,6,.35),rgba(10,8,6,.35)),url(img/ground/ui5_' + G.theme + '.webp?v=1) center top/' + Math.round(th.ts * SC) + 'px repeat,#14100c'; ui.cv.style.boxShadow = '0 0 40px 22px rgba(0,0,0,.45)'; } catch (e) {} }
+
 
 
 /* ---------- 화면 틀(DOM): UI1 글꼴(KZTitle·KZBody)·색(먹남색·황금·단청 주홍)·단추·창 토큰, UI2 위 정보(알림 한 번에 하나) ---------- */
@@ -1202,7 +1207,7 @@ ui.loseTip = go => { const cat = topHit(G.shrCat || {}), k = topHit(G.shrAll), s
     '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px">' + (hasLay ? '<div class="sgB" id="sgRelay" style="min-width:220px">' + T('relayBtn') + '</div>' : '') + '<div class="sgB s" id="sgSeeRes" style="min-width:150px">' + T('seeRes') + '</div></div>');
   setTimeout(() => { const b = $('sgSeeRes'); if (b) b.onclick = () => { closeOv(); ui.root.classList.remove('on'); go(); }; const r = $('sgRelay'); if (r) r.onclick = () => { saveSv(o => { o.relay = G.ch; }); closeOv(); ui.root.classList.remove('on'); hint(T('relayNote'), 4); go(); }; }, 700); };
 /* 탑 카드 줄: 칸이 많으면 줄이고, 그래도 넘치면 오른쪽에 '›' */
-{ const upd1 = ui.upd; ui.upd = () => { upd1(); try { const t = $('sgTws'); if (!t || t.style.display === 'none') return; const L = [...t.children], n = L.length, w = t.clientWidth; if (!n || !w) return; const s = Math.max(46, Math.min(60, Math.floor((w - 5 * (n - 1)) / n))); for (const el of L) if (el.style.width !== s + 'px') { el.style.width = s + 'px'; el.style.height = Math.round(s * 1.2) + 'px'; }
+{ const upd1 = ui.upd; ui.upd = () => { upd1(); try { const t = $('sgTws'); { const a0 = $('sgTwArr'); if (a0 && (!t || t.style.display === 'none')) a0.style.opacity = '0'; } if (!t || t.style.display === 'none') return; const L = [...t.children], n = L.length, w = t.clientWidth; if (!n || !w) return; const s = Math.max(46, Math.min(60, Math.floor((w - 5 * (n - 1)) / n))); for (const el of L) if (el.style.width !== s + 'px') { el.style.width = s + 'px'; el.style.height = Math.round(s * 1.2) + 'px'; }
   let a = $('sgTwArr'); if (!a) { a = document.createElement('div'); a.id = 'sgTwArr'; a.style.cssText = 'position:absolute;right:2px;width:22px;height:40px;border-radius:8px;background:rgba(27,34,56,.85);color:#ffe27a;font:900 22px sans-serif;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3'; t.parentNode.appendChild(a); a.textContent = '›'; t.addEventListener('scroll', () => { a.style.opacity = t.scrollLeft + t.clientWidth >= t.scrollWidth - 4 ? '0' : '1'; }); }
   a.style.top = (t.offsetTop + 14) + 'px'; a.style.opacity = t.scrollWidth > t.clientWidth + 4 && t.scrollLeft + t.clientWidth < t.scrollWidth - 4 ? '1' : '0'; } catch (e) {} }; }
 /* 준비 창: 이 장 추천 역할(하늘 적 → 성벽 위, 원귀 → 돕기) */
@@ -1212,6 +1217,14 @@ function roleRec(ch) { const NN = SG.NIGHTS[ch] || [], ks = new Set(); NN.forEac
 
 /* 탑 카드 그림이 이름을 가리던 것·고른 새벽 카드 표시 */
 try { const st = document.createElement('style'); st.textContent = '.sgTw img{height:36px!important;top:3px!important}.sgCard.sel{outline:3px solid #7CFF9A;transform:translateY(-4px)}'; document.head.appendChild(st); } catch (e) {}
+
+/* CV3-hf2 새벽 카드: 한 번 누르면 그 카드가 커지고 아래 큰 '이걸로 할래요' 단추. 두 번째 누름은 같은 카드 아무 곳·단추 모두 확정(0.8초 오입력 막기 유지) */
+function cardsWire(bx) { const t0 = performance.now(), cards = [...bx.querySelectorAll('.sgCard')]; let pick = -1; const wrap = bx.querySelector('.sgCards');
+  const go = document.createElement('div'); go.className = 'sgB'; go.id = 'sgCardGo'; go.style.cssText = 'display:none;margin:12px auto 2px;min-width:220px;font-size:20px;padding:12px 0;line-height:1.2'; go.textContent = T('cardGo'); if (wrap) wrap.after(go); else bx.appendChild(go);
+  const sel = el => { pick = +el.dataset.i; cards.forEach(q => { q.classList.toggle('sel', q === el); const t = q.querySelector('.sgAgain'); if (t) t.remove(); }); const t = document.createElement('small'); t.className = 'sgAgain'; t.style.cssText = 'display:block;color:#7CFF9A;font-weight:900;margin-top:4px'; t.textContent = T('cardAgain'); el.appendChild(t); go.style.display = 'block'; snd('card'); };
+  cards.forEach(el => el.onclick = () => { if (performance.now() - t0 < 800) return; if (pick === +el.dataset.i) { pickCard(pick); return; } sel(el); });
+  go.onclick = () => { if (pick >= 0) pickCard(pick); }; }
+try { const st2 = document.createElement('style'); st2.textContent = '.sgCard.sel{outline:4px solid #7CFF9A!important;transform:scale(1.08)!important;z-index:2;position:relative}'; document.head.appendChild(st2); } catch (e) {}
 
 
 
@@ -1293,10 +1306,10 @@ function prep(cfg, go, old) { const owned = ownedOf(cfg), sv = loadSv(), ch = cf
 /* ---------- 새벽 카드 ---------- */
 ui.cards = offer => { const gift = G.ghostGift ? '<br><b style="color:#F5B731">' + T('cardGhost', SG.rope0(G.ch), SG.sot0(G.ch)) + '</b>' : '';
   let mineInc = 0; for (const i in G.tw) if (G.tw[i].k === 'mine') mineInc += SG.TW.mine.inc * G.tw[i].lv;
-  const by = Object.entries(G.shrBy || {}).sort((a, b) => b[1] - a[1]), tot = Math.round(by.reduce((a, b) => a + b[1], 0)), enN = k => NM(((window.JZD && JZD.EN[k === 'boarR' ? 'zboar' : k]) || {}).n || k);
+  const by = Object.entries(G.shrBy || {}).sort((a, b) => b[1] - a[1]), tot = Math.round(by.reduce((a, b) => a + b[1], 0)), enN = k => enName(k);
   const sum = tot ? '<p style="color:#ff9a7a;font-weight:800">' + T('shrLoss', tot, by.slice(0, 3).map(([k, v]) => enN(k) + ' ' + Math.round(v)).join(' · ')) + '</p>' : '<p style="color:#7CFF9A;font-weight:800">' + T('shrSafe') + '</p>';
   openOv('<h2>' + T('cardT', G.night) + '</h2>' + sum + (G.shrHeal ? '<p style="color:#7CFF9A">' + T('shrHeal', Math.round(G.shrHeal / G.shrMax * 100)) + '</p>' : '') + '<p>' + T('cardP', 55 + G.night * 15 + mineInc) + gift + '</p><div class="sgCards">' + offer.map((o, i) => '<div class="sgCard' + (o.b.evo ? ' evo' : '') + '" data-i="' + i + '">' + shapeSvg(o.s) + '<b>' + T('sh_' + o.s) + '</b><small>+ ' + o.b.n + '</small></div>').join('') + '</div>');
-  const bx = $('sgBox'); if (bx) { const t0 = performance.now(); let pick = -1; bx.querySelectorAll('.sgCard').forEach(el => el.onclick = () => { if (performance.now() - t0 < 800) return; const i = +el.dataset.i; if (pick === i) { pickCard(i); return; } pick = i; bx.querySelectorAll('.sgCard').forEach(q => q.classList.toggle('sel', q === el)); snd('card'); hint(T('cardAgain'), 2.5); }); } };
+  const bx = $('sgBox'); if (bx) cardsWire(bx); };
 ui.cardsClose = () => closeOv();
 
 

@@ -336,6 +336,7 @@ tip_lane2: ['성벽 조각으로 {0} 길을 가운데로 모으면 탑 몇 개�
 tip_air2: ['하늘 적은 성벽을 무시해요. {0}을 사당 가까이에', 'Flyers ignore walls. Put {0} near the shrine', '空中敌人无视城墙，把{0}放在祠堂附近', '空中敵人無視城牆，把{0}放在祠堂附近', '飛ぶ敵は壁を無視。{0}を祠の近くに', 'Địch bay bỏ qua tường. Đặt {0} gần miếu', 'Les volants ignorent les murs : {0} près du sanctuaire', 'Los voladores ignoran muros: {0} junto al santuario', 'Voadores ignoram muros: {0} perto do santuário', 'Musuh terbang abaikan tembok: {0} dekat kuil', 'ศัตรูบินข้ามกำแพง วาง {0} ใกล้ศาล', 'الطائرون يتجاهلون الأسوار: {0} قرب المزار'],
 tip_rope2: ['원귀 점선을 끊는 금줄을 두 줄로 — 한 줄이 끊겨도 버텨요', 'Use two ropes across the spirit line — one can break', '在怨魂虚线上拉两道禁绳', '在怨魂虛線上拉兩道禁繩', '霊の線にしめ縄を二重に', 'Hai dây cắt đường hồn', 'Deux cordes sur la ligne', 'Dos cuerdas en la línea', 'Duas cordas na linha', 'Dua tali di jalur arwah', 'ขึงเชือกสองเส้น', 'حبلان عبر خط الأرواح']
 });
+Object.assign(X, { cardGo: ['이걸로 할래요', 'Choose this', '就选这个', '就選這個', 'これにする', 'Chọn cái này', 'Je prends celle-ci', 'Elijo esta', 'Escolho esta', 'Pilih ini', 'เอาอันนี้', 'اختر هذه'] });
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
