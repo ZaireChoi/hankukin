@@ -338,6 +338,12 @@ tip_rope2: ['원귀 점선을 끊는 금줄을 두 줄로 — 한 줄이 끊겨�
 });
 Object.assign(X, { cardGo: ['이걸로 할래요', 'Choose this', '就选这个', '就選這個', 'これにする', 'Chọn cái này', 'Je prends celle-ci', 'Elijo esta', 'Escolho esta', 'Pilih ini', 'เอาอันนี้', 'اختر هذه'] });
 Object.assign(X, { leftKeep: ['남은 조각은 다음 낮에 그대로 쓸 수 있어요', 'Leftover pieces carry over to the next day', '剩下的墙块留到下一个白天', '剩下的牆塊留到下一個白天', '残りのピースは次の昼に使える', 'Mảnh còn lại dùng ở ngày sau', 'Les pièces restantes passent au jour suivant', 'Las piezas sobrantes pasan al día siguiente', 'As peças restantes passam para o próximo dia', 'Keping sisa dipakai besok siang', 'ชิ้นที่เหลือใช้ได้ในวันถัดไป', 'القطع المتبقية تنتقل لليوم التالي'] });
+Object.assign(X, {
+h_bossWarn: ['5초 뒤 우두머리가 {0}에서 온다! 보라 점선이 그 길', 'Boss in 5s from {0}! The purple dashes show its path', '5秒后首领从{0}来！紫色虚线是它的路', '5秒後首領從{0}來！紫色虛線是它的路', '5秒後にボスが{0}から！紫の点線がその道', 'Trùm tới sau 5 giây từ {0}! Đường tím là lối đi', 'Boss dans 5 s par {0} ! Pointillés violets = son chemin', '¡Jefe en 5 s por {0}! Línea morada = su camino', 'Chefe em 5 s por {0}! Linha roxa = caminho', 'Bos 5 detik lagi dari {0}! Garis ungu = jalurnya', 'บอสมาใน 5 วิจาก{0}! เส้นม่วงคือทางของมัน', 'الزعيم بعد 5 ث من {0}! الخط البنفسجي طريقه'],
+cancel: ['취소', 'Cancel', '取消', '取消', 'やめる', 'Hủy', 'Annuler', 'Cancelar', 'Cancelar', 'Batal', 'ยกเลิก', 'إلغاء'],
+fixAll: ['모두 다시 쌓기 {0}칸 · 엽전 {1}', 'Rebuild all {0} · {1} coins', '全部重建{0}格·{1}钱', '全部重建{0}格·{1}錢', '全部修理 {0}マス・{1}', 'Xây lại hết {0} ô · {1} xu', 'Tout reconstruire {0} · {1}', 'Reconstruir {0} · {1}', 'Reconstruir {0} · {1}', 'Bangun ulang {0} · {1}', 'ซ่อมทั้งหมด {0} ช่อง · {1}', 'إعادة بناء {0} · {1}'],
+h_fixAll: ['{0}칸 다시 쌓는 중', 'Rebuilding {0}', '正在重建{0}格', '正在重建{0}格', '{0}マス修理中', 'Đang xây lại {0}', 'Reconstruction de {0}', 'Reconstruyendo {0}', 'Reconstruindo {0}', 'Membangun {0}', 'กำลังซ่อม {0}', 'جارٍ بناء {0}']
+});
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
