@@ -1751,6 +1751,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     /* 소리 */
     h += '<div class="xs-h">' + t('sound') + '</div>' +
       row(t('music'), rng('kz_bgmv', 'KZVOLM', !S.music) + sw(S.music, 'toggleMusic')) +
+      /*MUS1-set 옛 음악(예전 전투곡) 비교용*/ row((window.IS_EN ? 'Classic battle music' : '옛 음악(예전 전투곡)'), sw((() => { try { return localStorage.getItem('kz_musold') === '1'; } catch (e) { return false; } })(), 'toggleMusOld')) +
       row(t('sfx'), rng('kz_sfxv', 'KZVOLS') + '<span class="xs-sp"></span>') +
       row(t('vib'), sw(!vibOff, 'toggleVib'));
     /* 화면·조작 */
@@ -1772,6 +1773,7 @@ if (window.IS_EN) document.title = 'K Zombi';
       '<div class="xs-b" data-act="coupon">' + t('coupon') + '</div>' +
       (window.KZFB ? '<div class="xs-b" onclick="KZFB()">' + t('fb') + '</div>' : '') +
       '<div class="xs-b" data-act="runlog">' + t('runlog') + '</div>' +
+      '<div class="xs-b" data-act="musCred">' + (window.IS_EN ? 'Music credits' : '음악 크레딧') + '</div>' + /*MUS1-cred*/
       '<div class="xs-b" data-act="opening">' + t('opening') + '</div>' + '<div class="xs-b" data-act="lvGet" data-v="nb">' + lvT('noticeBox') + '</div><div class="xs-b" data-act="lvGet" data-v="faq">' + lvT('faq') + '</div></div>' + /* LIVE1-set 공지함·FAQ */
       '<div class="xs-lk"><a href="pay/terms.html" target="_blank" rel="noopener">' + t('terms') + '</a><a href="privacy.html" target="_blank" rel="noopener">' + t('privacy') + '</a></div>' +
       '<div class="xs-dz"><div class="xs-b dg" data-act="reset">' + t('reset') + '</div>' + (kzAppMode() ? '<div class="xs-b dg" data-act="exitApp">' + t('exit') + '</div>' : '') + '</div>';
@@ -2924,6 +2926,8 @@ if (window.IS_EN) document.title = 'K Zombi';
       case 'toggleVib': { const off = localStorage.getItem('kz_vib') === '0'; localStorage.setItem('kz_vib', off ? '1' : '0'); if (off && navigator.vibrate) navigator.vibrate(40); settingsModal(); break; }
       case 'toggleCutin': try { localStorage.setItem('kz_cutin_off', localStorage.getItem('kz_cutin_off') === '1' ? '0' : '1'); } catch (e) {} settingsModal(); break;
       case 'toggleMusic': S.music = !S.music; save(); if (S.music) music('bgm_lobby'); else stopMusic(); settingsModal(); break;
+      /*MUS1-act 옛 음악 켜기/끄기 · 음악 크레딧 창*/ case 'toggleMusOld': { try { localStorage.setItem('kz_musold', localStorage.getItem('kz_musold') === '1' ? '0' : '1'); } catch (e) {} try { if (window.KZMUSRE) KZMUSRE(); } catch (e) {} settingsModal(); break; }
+      case 'musCred': { const E = !!window.IS_EN; xsOpen('<div class="xs-hd"><div class="xs-bk" data-act="settings">' + XS_CHK + '</div><h3>' + (E ? 'Music credits' : '음악 크레딧') + '</h3></div><div class="xs-bd"><div class="xs-h">' + (E ? 'Battle music' : '전투 음악') + '</div>' + '<div class="xs-r"><div class="xs-l">' + (E ? 'Day' : '낮') + '<small style="white-space:normal">Atlas • North Korea</small></div><div class="xs-v"><small>Vadim_Makes_Sound · Pixabay</small></div></div>' + '<div class="xs-r"><div class="xs-l">' + (E ? 'Night' : '밤') + '<small style="white-space:normal">Atlas • South Korea</small></div><div class="xs-v"><small>Vadim_Makes_Sound · Pixabay</small></div></div>' + '<div class="xs-r"><div class="xs-l">' + (E ? 'Night (ch.6+)' : '밤(6장~)') + '<small style="white-space:normal">Korean-inspired cinematic action</small></div><div class="xs-v"><small>RibhavAgrawal · Pixabay</small></div></div>' + '<div class="xs-r"><div class="xs-l">' + (E ? 'Boss' : '우두머리') + '<small style="white-space:normal">Primitive battle groove with rhythmic Taiko drums, handclaps</small></div><div class="xs-v"><small>DesiFreeMusic · Pixabay</small></div></div>' + '<div class="xs-r"><div class="xs-l">' + (E ? 'Nemesis' : '역신') + '<small style="white-space:normal">Dramatic Asian Cinematic Trailer</small></div><div class="xs-v"><small>alexrockbeat · Pixabay</small></div></div>' + '<div class="xs-ft">' + (E ? 'Pixabay Content License' : 'Pixabay 콘텐츠 라이선스') + ' · <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">pixabay.com</a><br>' + (E ? 'Classic music, title and lobby: original (Suno)' : '옛 음악·첫 화면·로비 음악: 자체 제작(Suno)') + '</div></div>'); break; }
       case 'reset': if (confirm('저장을 모두 지우고 처음부터 할까요?')) { localStorage.removeItem(KEY); load(); closeModal(); tab = 'home'; renderLobby(); } break;
       case 'profile': { const st = stats(); modal('<h3 class="stroke">처용</h3>' + (S.title ? '<p style="text-align:center;color:#ff7a6a;font-size:var(--fs-sub)">〈' + S.title + '〉</p>' : '') + '<p>레벨 ' + S.lv + ' (경험 ' + S.exp + '/' + needExp(S.lv) + ')</p><p>공격력 ' + fmt(st.atk) + ' · 체력 ' + fmt(st.hp) + ' · 전투력 ' + fmt(st.power) + '</p><p>깬 챕터 ' + (S.chap - 1) + ' · 도전 ' + S.plays + '번</p>' +
         '<div class="row"><div class="btn b" data-act="settings">설정</div><div class="btn p" data-act="coupon">쿠폰 입력</div></div>'); break; }
