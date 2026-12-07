@@ -61,7 +61,8 @@
     var tf = document.getElementById('skTFs'); if (tf) { var t2 = tj ? L2('로봇 복귀', 'Robot') : L2('변신', 'Transform'); if (tf.textContent !== t2) tf.textContent = t2; }
     var tfc = document.getElementById('skTF'); if (tfc) tfc.title = L2('변신 / 로봇 복귀 [Y]', 'Transform / Robot [Y]');
     // touch: the flight button doubles as "robot mode"
-    var tb = document.getElementById('tFly'); if (tb) { var tt = fl ? L2('로봇', 'ROBOT') : (tb.dataset.o || (tb.dataset.o = tb.textContent)); if (tb.textContent !== tt) tb.textContent = tt; }
+    var tb = document.getElementById('tFly'); if (tb) { /* v5.52: 예전엔 dataset.o 에 원래 글자를 저장했는데 fitTouchUI 가 같은 칸에 위치(JSON)를 저장해 버튼에 JSON 글자가 들어갔다 -> 글자를 바로 정함 */
+    var tt = fl ? L2('로봇', 'ROBOT') : L2('날기', 'FLY'); if (tb.textContent !== tt) tb.textContent = tt; }
   };
   setInterval(function () { try { hookInput(); tick(); } catch (e) {} }, 50);
   setInterval(function () { try { paint(); } catch (e) {} }, 200);
