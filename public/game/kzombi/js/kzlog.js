@@ -270,13 +270,15 @@
     var G = W.JZB && W.JZB.G; if (G && meta.classList.contains('off')) return false;
     return !document.hidden;
   }
+  function day() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function due(s) {
     var a = s.fbAsk || {}, p = s.plays | 0; if (a.done) return false;
+    /* META2-due 하루 1번(a.day), 최근 3판 중 2판 이상 졌으면 안 띄움(QW1 앱 평점 요청과 같은 규칙, s.rvH = 최근 3판 승1/패0) */ if (a.day === day()) return false; if ((s.rvH || []).filter(function (x) { return !x; }).length >= 2) return false;
     if (!(a.n | 0)) return p >= 3;
     return (a.n | 0) === 1 && p >= (a.at | 0) + 7;
   }
   function show(s) {
-    open = true; var L = W.JZL || (W.IS_EN ? 'en' : 'ko'), t = T[L] || T.en, star = 0, a = s.fbAsk = s.fbAsk || {}; a.n = (a.n | 0) + 1; if (a.n >= 2) a.done = 1; keep(s);
+    open = true; var L = W.JZL || (W.IS_EN ? 'en' : 'ko'), t = T[L] || T.en, star = 0, a = s.fbAsk = s.fbAsk || {}; a.n = (a.n | 0) + 1; if (a.n >= 2) a.done = 1; a.day = day(); /* META2-day */ keep(s);
     var d = document.createElement('div'); d.id = 'kzAsk'; d.setAttribute('translate', 'no'); d.className = 'notranslate';
     d.style.cssText = 'position:fixed;inset:0;z-index:99991;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
     var box = '<div ' + (L === 'ar' ? 'dir="rtl" ' : '') + 'style="width:84%;max-width:380px;background:#1d2236;border:3px solid #f3c552;border-radius:18px;padding:16px 16px 14px;color:#fff;font-family:sans-serif;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.5)">' +
@@ -303,12 +305,10 @@
       setTimeout(function () { if (d.parentNode && !rv) close(); }, 1800);
     };
   }
-  setInterval(function () {
-    if (open) return; var s = S(); if (!s || !due(s)) { calm = 0; return; }
-    if (!lobbyQuiet()) { calm = 0; return; }
-    calm += 1; if (calm >= 5) { calm = 0; show(s); }
-  }, 1000);
-  W.KZASK = { show: function () { var s = S(); if (s) show(s); }, due: function () { var s = S(); return !!(s && due(s)); } };   /* 시험용 */
+  /* META2-after 예전: 조용한 로비 5초면 저절로 뜸(로비 첫 진입·앱 복귀 때마다 먼저 떠서 거슬림) → 이제 저절로는 안 뜸.
+     meta 가 '이긴 판 결과 화면에서 확인을 누른 직후'에만 KZASK.after() 를 부름(그 판에 앱 리뷰 요청(QW1)이 나갔으면 안 부름). 로비가 6초 안에 조용해지지 않으면 이번엔 건너뜀 */
+  function after() { var s = S(); if (open || !s || !due(s)) return false; var k = 0; (function w() { if (open) return; if (lobbyQuiet()) { var s2 = S(); if (s2 && due(s2)) show(s2); return; } if (++k < 20) setTimeout(w, 300); })(); return true; }
+  W.KZASK = { show: function () { var s = S(); if (s) show(s); }, due: function () { var s = S(); return !!(s && due(s)); }, after: after };   /* META2-api after = 이긴 판 확인 직후 */   /* 시험용 */
 })();
 
 /* EXT1 */ (function () {
