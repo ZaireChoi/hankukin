@@ -116,7 +116,7 @@
     return out; }
 
   /* ---------- 사건 처리 ---------- */
-  let barQ = null, lastBar = -9e9, wallQ = null;
+  let barQ = null, lastBar = -9e9, wallQ = null, HOLDEVT = 0;
   const H = {
     barrierClosed(d) { barQ = d; },
     kill(d) { R.kills++; const G = GG(); if (d.src === 'building') { R.towerKills++; const t = now(); R.chainT.push(t); while (R.chainT.length && t - R.chainT[0] > 2000) R.chainT.shift(); const n = R.chainT.length;
@@ -134,7 +134,7 @@
     nightEnd(d) { const G = GG(); if (!d.shrineDmg) { R.noDmgN++; R.noDmgRun++; } else R.noDmgRun = 0;
       if (G && G.over) return; if (R.noDmgRun === 3) { R.wallRun++; setTimeout(() => { toast('철벽! 사당 무피해 밤 3번 연속', 2.4, 96); play('rec'); }, 500); }
       else if (R.nShrMin < .5 && G && G.shr > 0) { R.closeN++; setTimeout(() => { toast('간신히 막았다! 사당 ' + Math.round(G.shr / G.shrMax * 100) + '%', 2.4, 96); play('star'); }, 500); } },
-    shrineHold(d) { const G = GG(); if (G && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } },   /* CV3-f4 사건(있으면 이것이 먼저, 없으면 50% 상태 읽기) */
+    shrineHold(d) { HOLDEVT = 1; const G = GG(); if (G && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } },   /* CV3-f4 사건(있으면 이것이 먼저, 없으면 50% 상태 읽기) */
     win(d) { endGuard(true); praise(true); }, lose(d) { endGuard(false); praise(false); }
   };
   function on(k, d) { if (SIM() || !R) return; try { if (H[k]) H[k](d || {}); } catch (e) { if (window.__sgfDbg) console.warn('sgf', k, e); } }
@@ -240,7 +240,7 @@
     else if (G.phase !== P0.phase) P0.ruins = ruins(s);
     if (!hookedOn && G.over && !P0.over) praise(G.over === 'win');
     P0.phase = G.phase; P0.over = G.over;
-    if (G.shrMax) { const k = Math.max(0, G.shr) / G.shrMax; R.shrMin = Math.min(R.shrMin, k); if (G.phase === 'night') { R.nShrMin = Math.min(R.nShrMin, k); if (k < .5 && k > 0 && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } } }
+    if (G.shrMax) { const k = Math.max(0, G.shr) / G.shrMax; R.shrMin = Math.min(R.shrMin, k); if (G.phase === 'night') { R.nShrMin = Math.min(R.nShrMin, k); if (!HOLDEVT && k < .5 && k > 0 && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); }   /* 엔진이 shrineHold(피해 x0.3)를 보내면 그것만 따름(연출과 규칙을 같은 때에) */ } }
     if (G.phase === 'night') ghostX(G, s);
     const pl = G.st.path || G.st.pathMax || G.pathLen || G.plen || 0; if (pl > R.maxPath) R.maxPath = pl;
     if (barQ) { const d = barQ; barQ = null; barrierFx(d); }
@@ -282,6 +282,6 @@
       else if (X && drawn) { X.clearRect(0, 0, L.width, L.height); drawn = false; fxs = []; L.style.display = 'none'; }
       if (edge && edgeT && t > edgeT) { edge.style.opacity = '0'; edgeT = 0; } } catch (e) { if (window.__sgfDbg) console.warn('sgf', e); }
     busy = false; }
-  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-3' };
+  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-4' };
   requestAnimationFrame(loop);
 })();
