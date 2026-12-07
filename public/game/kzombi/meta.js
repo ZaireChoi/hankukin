@@ -250,6 +250,8 @@ if (window.IS_EN) document.title = 'K Zombi';
   const AUD = new Set(); let pendBgm = null, lastBgm = null, hidOn = false, stingWait = null;
   let bgm2Yield = false, bgm2Watch = null, bgm2Skip = null;   /*BGM2-vars*/
   const isBgm = a => /audio\/(bgm_|kz\d*_)/.test(a.src || ''), isSting = a => /audio\/sting_/.test(a.src || '');
+  /*MUS1b-mute 기기 쪽 자동 재개(JS play 없이)로 멈춘 곡이 되살아나면 'play' 신호가 오기 전 잠깐 두 곡이 겹침(u1 실패 12-07 20:08) → 관리자가 멈춘 배경음악은 소리를 0.0001 로 두고, 페이지가 정식으로 play() 할 때만 되돌림(곡 이름과 무관: 옛 음악 선택도 같음)*/ const kzMute = a => { try { if (!isBgm(a) || a._kzMV != null) return; a._kzV = a.volume; a.volume = 0.0001; a._kzMV = a.volume; } catch (e) {} }, kzUnmute = a => { try { if (a._kzMV == null) return; if (Math.abs(a.volume - a._kzMV) < 1e-6) a.volume = a._kzV; a._kzMV = null; } catch (e) {} };
+  const isLobbyM = a => a._kzScene === 'lobby' || /audio\/(bgm_|kz2_lobby)/.test(a.src || '');   /*MUS1b-scene 로비·첫 화면 곡은 장면 종류 표시(_kzScene)로 판정*/
   const stingOn = () => { if (stingWait) return stingWait; for (const a of AUD) if (isSting(a) && !a.paused && !a.ended) return a; return null; };
   const BGM2 = !/[?&]nobgm2=1/.test(location.search), MSH = {};   /*BGM2-ms 음악 겹침 재발(사용자 12-07) 고침. 긴급 해제 ?nobgm2=1 */
   const msOff = () => { try { const m = navigator.mediaSession; if (!m) return; m.metadata = null; m.playbackState = 'none'; ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack', 'seekto'].forEach(k => { try { m.setActionHandler(k, (BGM2 && MSH[k]) || null); } catch (e) {} }); } catch (e) {} };
@@ -257,12 +259,12 @@ if (window.IS_EN) document.title = 'K Zombi';
     const P = HTMLMediaElement.prototype; if (P.__kzGuard) return; P.__kzGuard = 1;
     const oPlay = P.play, oPause = P.pause;
     const others = t => { const o = []; for (const a of AUD) if (a !== t && !a.paused) o.push(a); return o; };
-    const fadeOut = a => { if (a.paused || a._kzFo) return; a._kzFo = 1; clearInterval(a._kzFd); const v0 = a.volume, t0 = performance.now(); a._kzFd = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 400); try { a.volume = Math.max(0, v0 * (1 - k)); } catch (e) {} if (k >= 1) { clearInterval(a._kzFd); a._kzFo = 0; oPause.call(a); try { a.volume = v0; } catch (e) {} } }, 40); };
-    const runAfter = (t, fn) => { const o = others(t), tok = t._kzTok = (t._kzTok || 0) + 1; if (!o.length) return fn(); o.forEach(fadeOut); return new Promise(res => setTimeout(() => { if (t._kzTok !== tok || hidOn || document.hidden) return res(); for (const a of others(t)) { clearInterval(a._kzFd); a._kzFo = 0; oPause.call(a); } res(fn()); }, 420)); };
+    const fadeOut = a => { if (a.paused || a._kzFo) return; a._kzFo = 1; clearInterval(a._kzFd); const v0 = a.volume, t0 = performance.now(); a._kzFd = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 400); try { a.volume = Math.max(0, v0 * (1 - k)); } catch (e) {} if (k >= 1) { clearInterval(a._kzFd); a._kzFo = 0; oPause.call(a); try { a.volume = v0; } catch (e) {} kzMute(a); /*MUS1b-fo*/ } }, 40); };
+    const runAfter = (t, fn) => { const o = others(t), tok = t._kzTok = (t._kzTok || 0) + 1; if (!o.length) return fn(); o.forEach(fadeOut); return new Promise(res => setTimeout(() => { if (t._kzTok !== tok || hidOn || document.hidden) return res(); for (const a of others(t)) { clearInterval(a._kzFd); a._kzFo = 0; oPause.call(a); kzMute(a); /*MUS1b-ra*/ } res(fn()); }, 420)); };
     P.play = function () {
       if (!isBgm(this) && !isSting(this)) return oPlay.call(this);
       AUD.add(this);
-      if (BGM2) { this._kzWant = true; bgm2Yield = false; if (bgm2Watch) bgm2Watch(this); if (isBgm(this) && bgm2Skip && bgm2Skip(this)) { this._kzWant = false; return Promise.resolve(); } }   /*BGM2-want 페이지가 부른 곡 표시·감시. 전투 화면 중 로비·첫 화면 곡 요청은 무시 */
+      if (BGM2) { this._kzWant = true; bgm2Yield = false; if (bgm2Watch) bgm2Watch(this); if (isBgm(this) && bgm2Skip && bgm2Skip(this)) { this._kzWant = false; return Promise.resolve(); } } kzUnmute(this); /*MUS1b-un*/   /*BGM2-want 페이지가 부른 곡 표시·감시. 전투 화면 중 로비·첫 화면 곡 요청은 무시 */
       if (isSting(this)) {
         if (hidOn || document.hidden || (S && S.music === false)) return Promise.resolve();
         stingWait = this; return runAfter(this, () => { if (stingWait === this) stingWait = null; msOff(); return oPlay.call(this); });
@@ -275,8 +277,8 @@ if (window.IS_EN) document.title = 'K Zombi';
       if (!this.paused && !others(this).length) return Promise.resolve();
       return runAfter(this, () => { if (lastBgm !== this || stingOn()) return; msOff(); return oPlay.call(this); });
     };
-    P.pause = function () { if (BGM2) this._kzWant = false; /*BGM2-pause*/ if (this === pendBgm) pendBgm = null; if (this === stingWait) stingWait = null; this._kzTok = (this._kzTok || 0) + 1; if (isBgm(this) && this === lastBgm && !hidOn) lastBgm = null; return oPause.call(this); };
-    const kzHide = why => { if (hidOn) return; hidOn = true; pendBgm = null; stingWait = null; for (const a of AUD) { a._kzTok = (a._kzTok || 0) + 1; clearInterval(a._kzFd); if (a._kzFo) { a._kzFo = 0; } if (!a.paused) oPause.call(a); } msOff(); try { dispatchEvent(new CustomEvent('kz:hide', { detail: why })); } catch (e) {} };
+    P.pause = function () { if (BGM2) this._kzWant = false; /*BGM2-pause*/ if (this === pendBgm) pendBgm = null; if (this === stingWait) stingWait = null; this._kzTok = (this._kzTok || 0) + 1; if (isBgm(this) && this === lastBgm && !hidOn) lastBgm = null; const r = oPause.call(this); kzMute(this); /*MUS1b-p*/ return r; };
+    const kzHide = why => { if (hidOn) return; hidOn = true; pendBgm = null; stingWait = null; for (const a of AUD) { a._kzTok = (a._kzTok || 0) + 1; clearInterval(a._kzFd); if (a._kzFo) { a._kzFo = 0; } if (!a.paused) oPause.call(a); kzMute(a); /*MUS1b-hide*/ } msOff(); try { dispatchEvent(new CustomEvent('kz:hide', { detail: why })); } catch (e) {} };
     const kzShow = () => { if (!hidOn || document.hidden) return; hidOn = false; msOff(); try { dispatchEvent(new CustomEvent('kz:show')); } catch (e) {} if (lastBgm && !(S && S.music === false) && window.__kzBgmOff !== true && !(BGM2 && lastBgm._kzWant === false)) { /*BGM2-show*/ const p = P.play.call(lastBgm); if (p && p.catch) p.catch(() => {}); } };
     window.KZMUS = { hide: kzHide, show: kzShow, get hidden() { return hidOn; }, playing: () => [...AUD].filter(a => !a.paused).map(a => (a.src || '').split('/').pop()) };
     /*BGM2-one 음악 관리자 강제(사용자 12-07 '전투 중 음악 2가지'): 배경음악은 언제나 1곡.
@@ -285,11 +287,11 @@ if (window.IS_EN) document.title = 'K Zombi';
        → 곡마다 'play' 신호를 지켜 '지금 틀어도 되는 곡'(짧은 곡 > 마지막 요청 곡) 말고는 바로 멈춤 + 1초마다 한 번 더 확인 + 다른 탭이 틀면 이 탭은 양보 */
     if (BGM2) {
       const okNow = () => { if (hidOn || document.hidden || bgm2Yield || (S && S.music === false) || window.__kzBgmOff === true) return null; if (stingWait) return stingWait; for (const a of AUD) if (isSting(a) && !a.paused && !a.ended && a._kzWant !== false) return a; return lastBgm && lastBgm._kzWant !== false ? lastBgm : null; };
-      const one = why => { const ok = okNow(); let n = 0; for (const a of AUD) { if (a.paused || a.ended || a === ok || a._kzFo) continue; clearInterval(a._kzFd); oPause.call(a); n++; } if (n) { KZMUS.fixed = (KZMUS.fixed || 0) + n; KZMUS.lastFix = why + ' ' + new Date().toTimeString().slice(0, 8); } return n; };
+      const one = why => { let ok = okNow(); if (ok && !isSting(ok) && isLobbyM(ok) && bgm2Skip && bgm2Skip(ok)) ok = null; /*MUS1b-one 전투 화면에선 로비 곡은 '틀어도 되는 곡'이 아님*/ let n = 0; for (const a of AUD) { if (a.paused || a.ended || a === ok || a._kzFo) { if (a.paused && a !== ok) kzMute(a); continue; } clearInterval(a._kzFd); oPause.call(a); kzMute(a); n++; } if (n) { KZMUS.fixed = (KZMUS.fixed || 0) + n; KZMUS.lastFix = why + ' ' + new Date().toTimeString().slice(0, 8); } return n; };
       const PID = Math.random().toString(36).slice(2); let bc = null; try { bc = new BroadcastChannel('kz_bgm'); bc.onmessage = e => { const d = e.data || {}; if (d.id && d.id !== PID && d.k === 'play') { bgm2Yield = true; one('tab'); } }; } catch (e) {}
       bgm2Watch = a => { if (a._kzW2) return; a._kzW2 = 1; a.addEventListener('play', () => { if (!one('play') && a === okNow() && bc && !document.hidden) try { bc.postMessage({ k: 'play', id: PID }); } catch (e) {} }); };
       for (const a of AUD) bgm2Watch(a);
-      bgm2Skip = a => { try { const m = document.getElementById('meta'), sg = document.getElementById('sgRoot'); return /audio\/(bgm_|kz2_lobby)/.test(a.src || '') && !!((m && m.classList.contains('off')) || (sg && sg.classList.contains('on'))); } catch (e) { return false; } };
+      bgm2Skip = a => { try { const m = document.getElementById('meta'), sg = document.getElementById('sgRoot'); return isLobbyM(a) && !!((m && m.classList.contains('off')) || (sg && sg.classList.contains('on'))); /*MUS1b-skip*/ } catch (e) { return false; } };
       setInterval(() => one('tick'), 1000);
       addEventListener('pointerdown', () => { if (bgm2Yield) { bgm2Yield = false; if (lastBgm && lastBgm._kzWant !== false && !hidOn && !document.hidden) { const p = P.play.call(lastBgm); if (p && p.catch) p.catch(() => {}); } } }, true);
       MSH.play = () => { if (!hidOn && !document.hidden && lastBgm && lastBgm._kzWant !== false) { const p = P.play.call(lastBgm); if (p && p.catch) p.catch(() => {}); } }; MSH.pause = MSH.stop = () => { for (const a of AUD) if (!a.paused) oPause.call(a); };
@@ -317,7 +319,7 @@ if (window.IS_EN) document.title = 'K Zombi';
     curBgm = f;
     if (!f || !S.music) return;
     try {
-      if (!BGM[f]) { const a = new Audio(); a.src = 'audio/' + f + (f === 'bgm_arirang' ? '.wav' : '.mp3'); a.loop = true; a.volume = 0.5 * (function () { const v = parseFloat(localStorage.getItem('kz_bgmv')); return isNaN(v) ? 1 : v; })(); BGM[f] = a; }
+      if (!BGM[f]) { const a = new Audio(); a.src = 'audio/' + f + (f === 'bgm_arirang' ? '.wav' : '.mp3'); a.loop = true; a.volume = 0.5 * (function () { const v = parseFloat(localStorage.getItem('kz_bgmv')); return isNaN(v) ? 1 : v; })(); a._kzScene = 'lobby'; /*MUS1b-tag*/ BGM[f] = a; }
       const p = BGM[f].play(); if (p && p.catch) p.catch(() => {});
     } catch (e) {}
   }
