@@ -2445,7 +2445,7 @@ function tfInit() {
   window.__AX = {
     motBones: (m) => { if (m._bones) return m._bones; const b = {}; m.obj && m.obj.traverse((o) => { if (o.isBone) b[o.name] = o; }); return (m._bones = b); },
     rotW, myMechKey: () => save.mech, unitH: () => 0, mdlGet: () => { },
-    mc: (k) => (JETG[k] ? { st: 'ok', g: JETG[k] } : null),
+    mc: (k) => { const g = JETG[k] || JETG[JET_OF[save.mech] || ''] || null; return g ? { st: 'ok', g } : null; },   /* v86 (사용자: 가디언이 변신 안 된 채 날아다닌다): 변신 엔진(lib/transform.js)의 옛 표가 가디언·세라핌 프라임·아스트라에 이 게임이 불러오지 않은 전투기 이름을 물어 껍데기가 없었다 -> 못 찾으면 이 기체가 실제로 불러온 전투기(JET_OF)를 준다 */
     part: (x, z, vx, vz, life, col, size, y) => burst(x * 1, (y || 10), z * 1, 1, col || '#ffe2c0', Math.hypot(vx || 0, vz || 0) * MK, life || .3, (size || 3) * 2.2, .4),
     SFX2: { hatch: () => noise(.08, .1, 700), clang: () => gate('tfc', 70) && tone(1700 + Math.random() * 400, 1100, .08, 'triangle', .025), launch: () => noise(.3, .1, 2600), thump: () => tone(80, 40, .25, 'sine', .12) },
   };
