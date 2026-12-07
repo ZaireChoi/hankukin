@@ -360,6 +360,15 @@ Object.assign(X, {
 h_ropeTip: ['원귀는 성벽을 넘어요! 반짝이는 두 자리에 금줄을 치세요', 'Spirits fly over walls! Tie a rope between the glowing spots', '怨魂会越过城墙！在闪光的两处拉金绳', '怨魂會越過城牆！在閃光的兩處拉金繩', '霊は城壁を越える！光る2か所に金縄を', 'Hồn bay qua tường! Căng dây ở hai chỗ sáng', 'Les esprits passent les murs ! Tendez une corde entre les points brillants', '¡Los espíritus cruzan muros! Ata una cuerda entre los puntos brillantes', 'Espíritos passam muros! Amarre a corda entre os pontos brilhantes', 'Arwah melewati tembok! Pasang tali di dua titik bersinar', 'วิญญาณข้ามกำแพง! ขึงเชือกตรงสองจุดที่กะพริบ', 'الأرواح تعبر الأسوار! اربط حبلاً بين النقطتين المضيئتين'],
 h_ropeHere: ['금줄 추천', 'Rope here', '推荐金绳', '推薦金繩', '金縄おすすめ', 'Căng dây đây', 'Corde ici', 'Cuerda aquí', 'Corda aqui', 'Tali di sini', 'ขึงตรงนี้', 'الحبل هنا']
 });
+Object.assign(X, {
+leakSum: ['새어 들어온 적 {0} ({1})', 'Enemies that got through: {0} ({1})', '漏进的敌人 {0}（{1}）', '漏進的敵人 {0}（{1}）', '抜けた敵 {0}（{1}）', 'Địch lọt vào {0} ({1})', 'Ennemis passés : {0} ({1})', 'Enemigos que pasaron: {0} ({1})', 'Inimigos que passaram: {0} ({1})', 'Musuh lolos {0} ({1})', 'ศัตรูที่เล็ดลอด {0} ({1})', 'أعداء تسللوا {0} ({1})'],
+leak0: ['새어 들어온 적 0 — 완벽한 밤!', 'No enemies got through — perfect night!', '无敌人漏进——完美之夜！', '無敵人漏進——完美之夜！', '抜けた敵 0 — 完璧な夜！', 'Không địch nào lọt — đêm hoàn hảo!', 'Aucun ennemi passé — nuit parfaite !', '¡Ningún enemigo pasó — noche perfecta!', 'Nenhum inimigo passou — noite perfeita!', 'Tak ada musuh lolos — malam sempurna!', 'ไม่มีศัตรูเล็ดลอด — คืนที่สมบูรณ์!', 'لم يتسلل أي عدو — ليلة مثالية!']
+});
+Object.assign(X, {
+cardAgain: ["아래 '이걸로 할래요'를 누르세요", "Press 'Choose this' below", '点下方的"就选这个"', '點下方的「就選這個」', '下の「これにする」を押して', "Nhấn 'Chọn cái này' bên dưới", "Touchez « Je prends » en bas", "Pulsa 'Elegir' abajo", "Toque 'Escolher' abaixo", "Tekan 'Pilih ini' di bawah", "กด 'เลือกอันนี้' ด้านล่าง", "اضغط 'اختر هذا' بالأسفل"],
+cardPicked: ['고른 카드: {0}', 'Chosen: {0}', '已选：{0}', '已選：{0}', '選んだカード：{0}', 'Đã chọn: {0}', 'Choisi : {0}', 'Elegida: {0}', 'Escolhida: {0}', 'Dipilih: {0}', 'เลือกแล้ว: {0}', 'تم الاختيار: {0}'],
+h_noStake: ['여기엔 장승을 못 세워요(장수·탑·성문 자리)', "Can't place a totem here (hero, tower or gate)", '这里不能立木偶（英雄·塔·城门）', '這裡不能立木偶（英雄·塔·城門）', 'ここには立てられない（英雄・塔・門）', 'Không đặt cột ở đây (anh hùng/tháp/cổng)', 'Impossible ici (héros, tour ou porte)', 'No se puede aquí (héroe, torre o puerta)', 'Não dá aqui (herói, torre ou portão)', 'Tak bisa di sini (pahlawan/menara/gerbang)', 'วางไม่ได้ (ฮีโร่/หอ/ประตู)', 'لا يمكن هنا (بطل/برج/بوابة)']
+});
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };

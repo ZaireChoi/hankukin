@@ -277,6 +277,11 @@ Object.assign(SG.NIGHTS, {
   29: [[[0, 'zsword', 4, 4], [1, 'yangban', 8, 2.2], [2, 'shadow_samurai', 1, 1]], [[1, 'ghost_yangban', 2, 8], [0, 'red_sword', 3, 5], [2, 'shadow_samurai', 2, 7], [1, 'yangban', 10, 2]], [[2, 'plague_rider', 2, 8], [0, 'ghost_yangban', 3, 6], [1, 'shadow_samurai', 3, 6], [2, 'skull_monk', 2, 8]], [[0, 'shadow_samurai', 4, 5], [1, 'ghost_yangban', 3, 6], [2, 'giant_bear', 1, 1], [0, 'red_sword', 5, 3.5], [1, 'yangban', 12, 1.8]], [[1, 'boss', 1, 1], [0, 'shadow_samurai', 4, 5], [2, 'ghost_yangban', 3, 6], [1, 'plague_rider', 3, 6], [0, 'giant_bear', 1, 1]]],
   30: [[[0, 'spear', 14, 1.3], [1, 'iron_spear', 3, 5], [2, 'yangban', 8, 2.2], [3, 'zbomb', 4, 3]], [[1, 'red_sword', 4, 4], [2, 'shadow_samurai', 2, 7], [0, 'black_archer', 4, 4], [3, 'climber', 8, 1.6]], [[3, 'war_ox', 1, 1], [0, 'ghost_yangban', 3, 6], [1, 'blood_dog', 12, 1.2], [2, 'skull_monk', 2, 8]], [[0, 'plague_rider', 2, 8], [2, 'iron_spear', 5, 3.5], [1, 'shadow_samurai', 3, 6], [3, 'climber', 12, 1.4], [2, 'mob_kkachi_a1', 12, 1.1]], [[1, 'boss', 1, 1], [0, 'shadow_samurai', 4, 5], [3, 'plague_rider', 3, 6], [2, 'ghost_yangban', 3, 6], [1, 'iron_spear', 6, 3], [0, 'climber', 12, 1.4]]]
 });
+/* CV3-p3 AIR: 11·13·20장은 길이 한데 모여 탑 자리·종류가 상관없었음 → 곧장 날아오는 적(사당까지 곧은 선)과 방패 적을 섞어 탑 종류·자리를 고르게 */
+{ const N = SG.NIGHTS, add = (c, n, g) => N[c] && N[c][n] && N[c][n].push(g);
+  add(11, 1, [2, 'zbat', 10, .9]); add(11, 2, [0, 'mob_kkachi_a1', 10, 1.2]); add(11, 2, [1, 'zshield', 4, 2.4]); add(11, 3, [2, 'zbat', 14, .8]); add(11, 4, [2, 'mob_kkachi_a1', 12, 1.1]);
+  add(13, 1, [0, 'zcrow', 10, 1]); add(13, 3, [1, 'zbat', 12, .9]); add(13, 4, [2, 'zcrow', 12, 1]);
+  add(20, 0, [0, 'zcrow', 8, 1.2]); if (SG.P3B !== 0) { add(11, 1, [0, 'yangban', 6, 2.2]); add(11, 2, [1, 'zox', 2, 7]); add(11, 3, [2, 'yangban', 8, 2]); add(11, 4, [1, 'zox', 2, 8]); } add(20, 2, [1, 'zbat', 12, .9]); add(20, 4, [2, 'zbat', 14, .8]); add(20, 4, [0, 'zshield', 8, 2]); }
 /* 난이도(봇으로 맞춤) */
 for (let c = 11; c <= 30; c++) { SG.K.hp[c] = 2.4 + (c - 11) * .05; SG.K.n[c] = 1; SG.K.boss[c] = 4600 + (c - 11) * 260; }
 Object.assign(SG.GOLD0, { 11: 220, 12: 220, 13: 220, 14: 230, 15: 230, 16: 240, 17: 240, 18: 240, 19: 250, 20: 250, 21: 260, 22: 260, 23: 260, 24: 270, 25: 270, 26: 280, 27: 280, 28: 300, 29: 280, 30: 300 });
@@ -294,9 +299,10 @@ SG.BR = {
 SG.CH3 = { 11: ['gate', 0], 12: ['landLeak', 0], 13: ['digLeak', 2], 14: ['bamboo', 4], 15: ['bossT', 45], 16: ['twLost', 1], 17: ['spread', 6], 18: ['risen', 10], 19: ['house', 0], 20: ['bossShr', 0], 21: ['leak', 5], 22: ['down', 0], 23: ['down', 0], 24: ['leak', 5], 25: ['cut', 5], 26: ['towers', 8], 27: ['bossTime', 0], 28: ['leak', 3], 29: ['lampOut', 6], 30: ['beacon', 0] };
 /* 밤 사건(11장부터, SUR1 그림): 보부상(낮)·운명의 부적(낮)·보물 도깨비(밤) */
 SG.EVT = { from: 11, pics: { shop: 'img/sur/sur_merchant.webp', gob: 'img/sur/sur_gob.webp', horde: 'img/sur/sur_c_horde.webp', glass: 'img/sur/sur_c_glass.webp', swift: 'img/sur/sur_c_swift.webp', calm: 'img/sur/sur_c_calm.webp' } };
-/* 장별 적 체력 곱(tune.js 로 맞춤) */ SG.HP3 = {"11":2.17,"12":9.6,"13":7.2,"14":5.79,"15":9.44,"16":1.4,"17":8.3,"18":3.17,"19":5.11,"20":2.94,"21":0.69,"22":1.05,"23":1,"24":0.96,"25":1.62,"26":0.64,"27":1.03,"28":1.33,"29":0.79,"30":1.16}; for (const c in SG.HP3) SG.K.hp[c] = SG.HP3[c];
+/* 장별 적 체력 곱(tune.js 로 맞춤) */ SG.HP3 = {"11":3.3,"12":3.5,"13":3.5,"14":3.5,"15":3.5,"16":3.2,"17":3.5,"18":3.5,"19":3.5,"20":3.5,"21":0.69,"22":1.05,"23":1,"24":0.96,"25":1.62,"26":0.64,"27":1.03,"28":1.33,"29":0.79,"30":1.16}; for (const c in SG.HP3) SG.K.hp[c] = SG.HP3[c];
 /* 11장~ 자리 효과(장수 자리가 더 중요하게) */ SG.SYN3 = { tw: 3.5, held: 3.8, bar: 2.6, bond: 1.4, sup: .5 };
 SG.K.boss[20] = 4200; SG.K.boss[30] = 5400; /* 3단계 우두머리는 몸을 작게 */
+SG.N3 = {"12":3.08,"13":1.79,"14":2.08,"15":3,"17":2.64,"18":1.08,"19":1.41,"20":1.2}; for (const c in SG.N3) SG.K.n[c] = SG.N3[c]; /* CV3-p2 적 수 곱(체력 곱 상한 3.5) */
 SG.LIVE = 20; /* CV3: 1~10장 FUN4 통과(50/70) 뒤 11~20장 열기. 21~30장은 11~20장 실측 뒤 */
 })();
 
@@ -314,9 +320,12 @@ SG.LIVE = 20; /* CV3: 1~10장 FUN4 통과(50/70) 뒤 11~20장 열기. 21~30장�
 
 
 
+
+
+
 /* FUN2 고침(1~10장, 표지 CV3-f2): 7장 무당은 2밤부터(1밤 끝 맛보기 1), 궁궐 바위 그림을 말뚝과 다르게. 사람 같은 봇 기준 장별 적 체력 곱은 SG.HP1(맞춘 뒤 채움) */
 (function () { const SG = window.SGD; if (!SG) return; SG.NIGHTS[7][0] = SG.NIGHTS[7][0].filter(s => s[1] !== 'zmonk'); if (SG.THEME.palace) SG.THEME.palace.rock = 'rock_a';
-  SG.HP1 = {"1":3.16,"2":2.54,"3":1.97,"4":5.3,"5":4.02,"6":3.93,"7":6.9,"8":6.77,"9":9.09,"10":3.54}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
+  SG.HP1 = {"1":3.5,"2":2.85,"3":3.11,"4":3.5,"5":3.5,"6":3.5,"7":3.5,"8":3.5,"9":3.5,"10":3.5}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
 
 
 /* FUN3: 1장 마지막 밤 우두머리전이 20초로 싱거움 → 체력 올리고 걸음 늦춰 40~60초 결전 */
@@ -324,3 +333,4 @@ SG.LIVE = 20; /* CV3: 1~10장 FUN4 통과(50/70) 뒤 11~20장 열기. 21~30장�
 
 
 (function () { const SG = window.SGD; if (SG) SG.K.boss[3] = 1600; })();
+(function () { const SG = window.SGD; if (!SG) return; /* CV3-p2 체력 곱 상한 3.5: 넘는 난이도는 적 수 곱 SG.N1 */ SG.N1 = {"1":1.14,"4":1.84,"5":1.76,"6":1.34,"7":1.22,"8":1.21,"9":1.61,"10":1.38}; for (const c in SG.N1) SG.K.n[c] = SG.N1[c]; })();
