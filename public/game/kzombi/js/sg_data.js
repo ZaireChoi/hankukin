@@ -197,7 +197,7 @@ function mp(rows, pieces, o) { const M = { entr: [], rocks: [], walls: [], water
     if (ch === 'E') M.entr.push(P); else if (ch === '#') M.walls.push(P); else if (ch === 'o') M.rocks.push(P); else if (ch === '~') M.water.push(P); else if (ch === '=') M.ford.push(P); else if (ch === 'x') M.broken.push(P);
     else if (ch === 'G') M.gate.push(P); else if (ch === 'g') M.gopen.push(P); else if (ch === 'b') M.bamboo.push(P); else if (ch === 'i') M.ice.push(P); else if (ch === 's') M.swamp.push(P); else if (ch === 'p') M.poison.push(P); else if (ch === 'L') M.land.push(P);
     else if (ch === 'h') M.posts.push([c, r, 'house']); else if (ch === 'B') M.posts.push([c, r, 'beacon']); else if (ch === 'l') M.posts.push([c, r, 'lamp']); else if (ch === 'P') M.pit.push(P); else if (ch === 'H') M.exit2.push(P);
-    else if (ch >= '1' && ch <= '5') (M.tide[+ch] = M.tide[+ch] || []).push(P); } });
+    else if (ch >= '1' && ch <= '5') (M.tide[+ch] = M.tide[+ch] || []).push(P); else if (ch !== '.' && SG.GLYPH && SG.GLYPH[ch]) SG.GLYPH[ch](M, c, r); } });
   M.rows = rows; return Object.assign(M, o || {}); }
 SG.mp = mp;
 const MP = {
@@ -296,14 +296,14 @@ SG.BR = {
   talisman: { a: { n: 'br_ta_a', pic: 'td1_talisman_a', d: 1.3, j: 4 }, b: { n: 'br_ta_b', pic: 'td1_talisman_b', d: 1.1, g: 1.6, st: .7 } }
 };
 /* 별 3 조건(11~30장): 별1 승리 · 별2 사당 체력 80% 이상(작은 사당도) · 별3 장 도전 과제 [종류, 값] */
-SG.CH3 = { 11: ['gate', 0], 12: ['landLeak', 0], 13: ['digLeak', 2], 14: ['bamboo', 4], 15: ['bossT', 45], 16: ['twLost', 1], 17: ['spread', 6], 18: ['risen', 10], 19: ['house', 0], 20: ['bossShr', 0], 21: ['leak', 5], 22: ['down', 0], 23: ['down', 0], 24: ['leak', 5], 25: ['cut', 5], 26: ['towers', 8], 27: ['bossTime', 0], 28: ['leak', 3], 29: ['lampOut', 6], 30: ['beacon', 0] };
+SG.CH3 = { 11: ['bossT', 35], 12: ['landLeak', 0], 13: ['digLeak', 2], 14: ['bamboo', 4], 15: ['bossT', 45], 16: ['twLost', 1], 17: ['spread', 6], 18: ['risen', 10], 19: ['house', 0], 20: ['bossT', 50], 21: ['leak', 5], 22: ['down', 0], 23: ['down', 0], 24: ['leak', 5], 25: ['cut', 5], 26: ['towers', 8], 27: ['bossTime', 0], 28: ['leak', 3], 29: ['lampOut', 6], 30: ['beacon', 0] };
 /* 밤 사건(11장부터, SUR1 그림): 보부상(낮)·운명의 부적(낮)·보물 도깨비(밤) */
 SG.EVT = { from: 11, pics: { shop: 'img/sur/sur_merchant.webp', gob: 'img/sur/sur_gob.webp', horde: 'img/sur/sur_c_horde.webp', glass: 'img/sur/sur_c_glass.webp', swift: 'img/sur/sur_c_swift.webp', calm: 'img/sur/sur_c_calm.webp' } };
-/* 장별 적 체력 곱(tune.js 로 맞춤) */ SG.HP3 = {"11":3.5,"12":3.5,"13":3.5,"14":3.5,"15":3.5,"16":3.2,"17":3.5,"18":3.5,"19":3.5,"20":3.5,"21":3.5,"22":3.5,"23":3.5,"24":3,"25":3.5,"26":3.5,"27":3.5,"28":3.5,"29":3.5,"30":2.1}; for (const c in SG.HP3) SG.K.hp[c] = SG.HP3[c];
+/* 장별 적 체력 곱(tune.js 로 맞춤) */ SG.HP3 = {"11":3.5,"12":3.5,"13":3.5,"14":3.5,"15":3.5,"16":3.2,"17":3.5,"18":3.5,"19":3.5,"20":3.5,"21":3.5,"22":3.9,"23":3.5,"24":3,"25":3.5,"26":3.5,"27":3.5,"28":3.5,"29":3.5,"30":2.5}; for (const c in SG.HP3) SG.K.hp[c] = SG.HP3[c];
 /* CV3-q 12·13·20장: 아무 데나 놓아도 비슷했던 장 — 원거리 장수 옆 탑·막힌 적 곱을 키워 자리가 결과를 가르게 */ SG.SYNCH = { 12: { tw: 5, held: 5, bar: 2.6, bond: 1.4, sup: .5 }, 13: { tw: 5, held: 5, bar: 2.6, bond: 1.4, sup: .5 }, 20: { tw: 5, held: 5, bar: 2.6, bond: 1.4, sup: .5 } };
 /* 11장~ 자리 효과(장수 자리가 더 중요하게) */ SG.SYN3 = { tw: 3.5, held: 3.8, bar: 2.6, bond: 1.4, sup: .5 };
 SG.K.boss[20] = 4200; SG.K.boss[30] = 5400; /* 3단계 우두머리는 몸을 작게 */
-SG.N3 = {"11":1.02,"12":3.08,"13":1.82,"14":2.08,"15":3,"17":2.64,"18":1.08,"19":1.41,"20":1.29,"21":1.12,"22":1.56,"23":2.16,"25":2,"26":1.21,"27":1.23,"28":1.24,"29":1.63}; for (const c in SG.N3) SG.K.n[c] = SG.N3[c]; /* CV3-p2 적 수 곱(체력 곱 상한 3.5) */
+SG.N3 = {"11":1.02,"12":3.08,"13":1.82,"14":2.08,"15":3,"17":2.64,"18":1.08,"19":1.41,"20":1.29,"21":1.12,"22":1.65,"23":2.16,"25":2,"26":1.21,"27":1.23,"28":1.04,"29":1.68}; for (const c in SG.N3) SG.K.n[c] = SG.N3[c]; /* CV3-p2 적 수 곱(체력 곱 상한 3.5) */
 SG.LIVE = 30; /* CV3: 1막 1~30장 모두 새 전투(관문 22·30장) */
 })();
 
@@ -325,9 +325,10 @@ SG.LIVE = 30; /* CV3: 1막 1~30장 모두 새 전투(관문 22·30장) */
 
 
 
+
 /* FUN2 고침(1~10장, 표지 CV3-f2): 7장 무당은 2밤부터(1밤 끝 맛보기 1), 궁궐 바위 그림을 말뚝과 다르게. 사람 같은 봇 기준 장별 적 체력 곱은 SG.HP1(맞춘 뒤 채움) */
 (function () { const SG = window.SGD; if (!SG) return; SG.NIGHTS[7][0] = SG.NIGHTS[7][0].filter(s => s[1] !== 'zmonk'); if (SG.THEME.palace) SG.THEME.palace.rock = 'rock_a';
-  SG.HP1 = {"1":3.5,"2":2.85,"3":3.11,"4":3.5,"5":3.5,"6":3.5,"7":3.5,"8":3.5,"9":3.5,"10":3.5}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
+  SG.HP1 = {"1":3.5,"2":3.19,"3":3.11,"4":3.5,"5":3.5,"6":3.5,"7":3.5,"8":3.95,"9":3.5,"10":3.5}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
 
 
 /* FUN3: 1장 마지막 밤 우두머리전이 20초로 싱거움 → 체력 올리고 걸음 늦춰 40~60초 결전 */
@@ -335,5 +336,5 @@ SG.LIVE = 30; /* CV3: 1막 1~30장 모두 새 전투(관문 22·30장) */
 
 
 (function () { const SG = window.SGD; if (SG) SG.K.boss[3] = 1600; })();
-(function () { const SG = window.SGD; if (!SG) return; /* CV3-p2 체력 곱 상한 3.5: 넘는 난이도는 적 수 곱 SG.N1 */ SG.N1 = {"1":1.14,"4":1.84,"5":1.76,"6":1.34,"7":1.22,"8":1.21,"9":1.61,"10":1.38}; for (const c in SG.N1) SG.K.n[c] = SG.N1[c]; })();
+(function () { const SG = window.SGD; if (!SG) return; /* CV3-p2 체력 곱 상한 3.5: 넘는 난이도는 적 수 곱 SG.N1 */ SG.N1 = {"1":1.14,"4":1.84,"5":1.76,"6":1.34,"7":1.22,"8":1.37,"9":1.61,"10":1.38}; for (const c in SG.N1) SG.K.n[c] = SG.N1[c]; })();
 (function () { const SG = window.SGD; if (!SG || !SG.NIGHTS) return; /* CV3-r FUN6: 10장 3밤 황소 2→1, 1장 2밤 백성·들개 약 -25% */ const n10 = SG.NIGHTS[10] && SG.NIGHTS[10][2]; if (n10) n10.forEach(s => { if (s[1] === 'zox') s[2] = 1; }); const n1 = SG.NIGHTS[1] && SG.NIGHTS[1][1]; if (n1) n1.forEach(s => { if (s[1] === 'peasant' || s[1] === 'zdog') s[2] = Math.max(1, Math.round(s[2] * .75)); }); })();

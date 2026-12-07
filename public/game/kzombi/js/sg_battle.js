@@ -19,7 +19,7 @@ const FEAT = () => (G && SG.FEAT[G.ch]) || {};
 
 /* ---------- 적 ---------- */
 function EN(k) { return k === 'boss' ? G.bossDef : k === 'boss2' ? G.boss2Def : k === 'boss3' ? G.boss3Def : (SG.EN[k] || SG.EN.peasant); }
-const sprOf = (k, d) => (k === 'boss' || k === 'boss2' || k === 'boss3' ? G.bossKey : ((d && d.spr) || k) + (d && d.tint ? '#' + d.tint : ''));
+const sprOf = (k, d) => (k === 'boss' || k === 'boss2' || k === 'boss3' ? bossSpr() : ((d && d.spr) || k) + (d && d.tint ? '#' + d.tint : ''));
 
 /* ---------- 격자·길. 0 빈 땅 1 성벽 2 바위 3 무너진 터 4 못 지나는 땅(물·잔해·얼음) 5 지나가지만 못 짓는 땅(여울·다리) ---------- */
 function passable(c, r) { if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false; return PASS[grid[idx(c, r)]] === 1; }
@@ -76,13 +76,13 @@ function snd(type) { if (!sfxOn()) return; const now = performance.now(); if (no
   o.type = P[3]; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); g.gain.setValueAtTime(P[4], t); g.gain.exponentialRampToValueAtTime(.001, t + P[2]); o.start(t); o.stop(t + P[2] + .02); }
 function log(k, v) { if (G.dec.length < 600) G.dec.push([Math.round(G.t * 10) / 10, k, v == null ? '' : v]); }
 let SRC = 'etc', HC = null;
-function hurt(e, v, col) { if (e.dead) return; v *= e.vuln || 1; if (e.charm > 0) v *= 1.3; if (e.prot > 0) v *= .7; { const a0 = EN(e.k).arm; if (a0 && SRC === 'building') v *= a0; } { const dv = Math.min(v, Math.max(0, e.hp)); G.dmg[SRC] = (G.dmg[SRC] || 0) + dv; if (SRC === 'hero' && HC) HC.dd = (HC.dd || 0) + dv; } e.hp -= v; e.hitT = .1;
+function hurt(e, v, col) { if (e.dead) return; if (SRC === 'building' && SGACT.hasRules) v *= rulesMul('towerHit', SGACT.curTw, e); v *= e.vuln || 1; if (e.charm > 0) v *= 1.3; if (e.prot > 0) v *= .7; { const a0 = EN(e.k).arm; if (a0 && SRC === 'building') v *= a0; } { const dv = Math.min(v, Math.max(0, e.hp)); G.dmg[SRC] = (G.dmg[SRC] || 0) + dv; if (SRC === 'hero' && HC) HC.dd = (HC.dd || 0) + dv; } e.hp -= v; e.hitT = .1;
   const d = EN(e.k); if (d.two && e.hp <= e.max * .5 && !e.ph2) { bossTwo(e); return; } if (d.three && e.ph2 && !e.ph3 && e.hp <= e.max * .2) { bossThree(e); return; }
-  if (e.hp <= 0) { e.dead = 1; G.st.kills++; G.gold += d.g * (G.charm === 'horde' ? 2 : 1) / (SG.K.n[G.ch] || 1); G.dance = Math.min(1, G.dance + .025); if (SRC === 'hero' && e.lastH) e.lastH.ult = Math.min(1, e.lastH.ult + .03);
+  if (e.hp <= 0) { e.dead = 1; G.st.kills++; if (SGACT.hasRules) rulesCall('onKill', e); G.gold += d.g * (G.charm === 'horde' ? 2 : 1) / (SG.K.n[G.ch] || 1); G.dance = Math.min(1, G.dance + .025); if (SRC === 'hero' && e.lastH) e.lastH.ult = Math.min(1, e.lastH.ult + .03);
     burst(e.x, e.y - 20, col || '#e8e0c8', 6); if (d.g) fx({ k: 'coin', x: e.x, y: e.y - 30, t: 0 }); if (!BOT()) G.corpse.push({ k: sprOf(e.k, d), x: e.x, y: e.y, t: 0, ang: e.ang, h: d.boss ? d.h : null }); if (d.boss) { G.over = 'win'; G.overT = 1.6; if (G.bossSpT != null) G.cv3.bossKillT = G.t - G.bossSpT; } else cv3Death(e, d); G.lastK = { x: e.x, y: e.y }; emit('kill', { x: e.x, y: e.y, type: e.k, byTower: SRC === 'building' ? 1 : null, src: SRC, boss: !!d.boss }); } }
 
 /* ---------- 말뚝·금줄 ---------- */
-const stakesOn = () => G.night >= G.stakeN;
+const stakesOn = () => G.night >= G.stakeN && !banOf('rope');
 const ROPE_MAX = 280;
 function buildStake(i, k, free) { if (isGate(i)) return false; if (G.tw[i] || G.sk[i] || grid[i] === 3 || G.heroes.some(h => h.cell === i)) return false; if (grid[i] !== 1 && grid[i] !== 2) return false;
   const c = free ? 0 : SG.STK[k].cost; if (G.gold < c) { hint(T('h_noGold'), 2); return false; } snap(); G.gold -= c; G.sk[i] = { k, cd: 0, rise: .3, day: G.night, paid: c, free: !!free }; G.st.stakes++; log('stake', k); snd('place'); const p = stakeXY(i); burst(p.x, p.y - 30, '#ffe7a0', 8); ui.layerDirty = 1;
@@ -104,11 +104,11 @@ function doUndo() { if (!G.undo || G.undoLeft <= 0 || G.phase !== 'day') return;
 
 /* ---------- 탑(화차는 4장부터: 부채꼴로 불화살 일곱) ---------- */
 const twOpen = k => SG.TW[k] && (SG.TW[k].ch || 1) <= (G.twMax || G.ch);
-function buildTw(i, k) { if (isGate(i)) { hint(T('h_gateTw'), 2); return false; } if (!twOpen(k) || G.tw[i] || G.sk[i] || grid[i] !== 1 || G.heroes.some(h => h.cell === i)) return false; const cost0 = twCost(k); if (G.gold < cost0) { hint(T('h_noGold'), 2); return false; }
+function buildTw(i, k) { if (isGate(i)) { hint(T('h_gateTw'), 2); return false; } if (banOf('tower') && Object.keys(G.tw).length >= 3) { hint(T('h_banTw'), 2); return false; } if (!twOpen(k) || G.tw[i] || G.sk[i] || grid[i] !== 1 || G.heroes.some(h => h.cell === i)) return false; const cost0 = twCost(k); if (G.gold < cost0) { hint(T('h_noGold'), 2); return false; }
   snap(); G.gold -= cost0; if (G.halfTw > 0) { G.halfTw--; G.lastHalf = i; } else G.lastHalf = -1; G.tw[i] = { k, lv: 1, cd: 0, ang: Math.PI / 2 }; G.st.towers++; emit('towerBuilt', { id: i, c: i % COLS, r: (i / COLS) | 0, type: k }); log('tw', k); snd('place'); burst(cx(i % COLS), cy((i / COLS) | 0) - 30, '#ffe7a0', 8); ui.layerDirty = 1;
   if (G.tut === 1 || G.tut === 2) { G.tut = 2; } if (G.rec) calcRec(); return true; }
 const upCost = T0 => Math.round(SG.TW[T0.k].cost * (.7 + T0.lv * .5));
-function upTw(i) { const T0 = G.tw[i]; if (!T0 || T0.lv >= 3) return false; const c = upCost(T0); if (G.gold < c) { hint(T('h_noGold'), 2); return false; } snap(); G.gold -= c; T0.lv++; G.st.ups++; emit('towerLv', { id: i, c: i % COLS, r: (i / COLS) | 0, lv: T0.lv }); log('up', T0.k + T0.lv); snd('fix'); fx({ k: 'pillar', x: cx(i % COLS), y: cy((i / COLS) | 0), t: 0, life: .5 }); return true; }
+function upTw(i) { const T0 = G.tw[i]; if (!T0 || T0.lv >= 3) return false; if (banOf('upg')) { hint(T('h_banUp'), 2); return false; } const c = upCost(T0); if (G.gold < c) { hint(T('h_noGold'), 2); return false; } snap(); G.gold -= c; T0.lv++; G.st.ups++; emit('towerLv', { id: i, c: i % COLS, r: (i / COLS) | 0, lv: T0.lv }); log('up', T0.k + T0.lv); snd('fix'); fx({ k: 'pillar', x: cx(i % COLS), y: cy((i / COLS) | 0), t: 0, life: .5 }); return true; }
 function breakWall(i) { if (grid[i] !== 1) return; grid[i] = 3; G.whp[i] = 0; G.st.broken++; const c = i % COLS, r = (i / COLS) | 0; if (G.tw[i] && G.cv3) G.cv3.twLost++; delete G.tw[i]; if (isGate(i) && G.cv3) { G.cv3.gate++; if (!G.gateHint) { G.gateHint = 1; hint(T('h_gateBroken'), 4, 2); } } breachFx(i); emit('wallBreak', { c, r });
   if (G.sk[i]) { G.sk[i].down = 1; G.ropes.forEach(rp => { if (rp.a === i || rp.b === i) breakRope(rp); }); }
   G.heroes.forEach(h => { if (h.cell === i && h.role === 'range') { h.cell = null; h.off = 1; } });
@@ -201,7 +201,7 @@ function ownedOf(cfg) { const all = SG.ownedSkills(Math.max(cfg.chapter | 0, 3),
 function openEntr(n) { if (!FEAT().gates) return ENTR; const nx = NIGHTS[n == null ? G.night : n] || []; const S0 = new Set(nx.map(s => s[0])); return ENTR.filter((e, i) => S0.has(i)); }
 const entrOpen = (ei, n) => !FEAT().gates || (NIGHTS[n == null ? G.night : n] || []).some(s => s[0] === ei);
 function newGame(cfg) {
-  const ch = cfg.chapter | 0, M = SG.MAPS[ch]; ENTR = M.entr; NIGHTS = SG.NIGHTS[ch]; seed = (cfg.seed || (Date.now() % 99991)) + 1;
+  const ch = sgKey(cfg), M = SG.MAPS[ch]; ENTR = M.entr; NIGHTS = SG.NIGHTS[ch]; seed = (cfg.seed || (Date.now() % 99991)) + 1;
   grid = new Uint8Array(COLS * ROWS); (M.rocks || []).forEach(([c, r]) => grid[idx(c, r)] = 2); (M.water || []).forEach(([c, r]) => grid[idx(c, r)] = 4); (M.ford || []).forEach(([c, r]) => grid[idx(c, r)] = 5); (M.broken || []).forEach(([c, r]) => grid[idx(c, r)] = 3);
   const C = (window.JZD && JZD.CHAPTERS && JZD.CHAPTERS[ch - 1]) || {}, bk = SG.BOSSOF[ch] || C.boss || 'mujang', BB = SG.BOSS[bk] || { sp: 26, h: 150 }, guard = [1, .9, .8, .65][cfg.guardLv | 0] || 1;
   const sv = loadSv(), owned = ownedOf(cfg);
@@ -239,7 +239,7 @@ function newGame(cfg) {
 
 /* ---------- 밤 ---------- */
 function startNight() { if (G.phase !== 'day') return false; if (G.pieces.length && !BOT()) { leftAsk(); return false; } const t0 = performance.now(), TT = []; try { console.timeStamp('sgNight'); } catch (e) {}
-  G.twSel = null; G.pieces = []; G.leakN = {}; G.phase = 'night'; G.undo = null; G.ghost = null; G.sel = null; G.rec = null; log('night', G.night + 1); G.pf['d' + (G.night + 1)] = Math.round((performance.now() - (G.dayT0 || G.startT)) / 1000); G.nightT0 = G.t; G.lastIn = performance.now(); G.shrBy = {}; G.shr0N = G.shr; G.blockN = 0; G.leakLane = {}; G.gobDone = 0; militiaSpawn();
+  G.twSel = null; G.pieces = []; G.leakN = {}; G.phase = 'night'; G.undo = null; G.ghost = null; G.sel = null; G.rec = null; log('night', G.night + 1); G.pf['d' + (G.night + 1)] = Math.round((performance.now() - (G.dayT0 || G.startT)) / 1000); G.nightT0 = G.t; G.lastIn = performance.now(); G.shrBy = {}; if (SGACT.hasRules) rulesCall('nightStart', G.night); G.shr0N = G.shr; G.blockN = 0; G.leakLane = {}; G.gobDone = 0; militiaSpawn();
   const nK = SG.K.n[G.ch] || 1;
   G.spawns = NIGHTS[G.night].map(([ei, k, n, gap, b]) => ({ ei, k, b: b || 1, n: k === 'boss' ? 1 : Math.max(1, Math.round(n * nK * (G.night ? 1.5 : 1.2) * (G.charm === 'horde' ? 1.3 : 1) * nightK() * (G.riskN || 1) * (G.night === 0 && G.ch >= 7 && G.ch <= 10 && EN(k).ghost ? .5 : 1))), gap: gap * 1.3 / Math.sqrt(Math.max(1, nK)), t: k === 'boss' ? bossT0() : rr(0, 1.5) }));
   tasteAdd(); laySave(); emit('nightStart', { night: G.night + 1, total: NIGHTS.length, bigWaves: G.spawns.filter(q => q.rush).map(q => Math.round(q.t)) }); TT.push('sp' + Math.round(performance.now() - t0)); const hasBoss = NIGHTS[G.night].some(s => s[1] === 'boss'); snd(hasBoss ? 'boss' : 'place'); TT.push('snd' + Math.round(performance.now() - t0)); if (ui.music) ui.music(hasBoss ? 'kz3_boss' : G.ch >= 6 ? 'kz3_night2' : 'kz3_night'); if (ui.nightBand) ui.nightBand(G.night + 1, hasBoss); hint(hasBoss ? T('h_boss') : '', hasBoss ? 5 : .1, hasBoss ? 3 : 0);
@@ -274,7 +274,7 @@ function useDance() { if (G.dance < 1 || G.phase !== 'night') return false; G.da
   for (const e of G.en) if (!e.dead && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 340) { hurt(e, EN(e.k).boss ? 150 : 60, '#ffe27a'); e.stun = 1.5; } fx({ k: 'ring', x: G.p.x, y: G.p.y - 30, t: 0, life: .9 }); G.shake = .3; return true; }
 
 /* ---------- 처용 기술(누르는 기술 2칸). 진화하면 틀마다 다르게 ---------- */
-function castSkill(si, x, y) { const s = G.skl[si]; if (!s || s.cd > 0 || G.phase !== 'night') return false; const A = SG.ARCH[s.arch], k = s.k * G.pas, ev = s.evo; s.cd = s.max; G.st.skill++; emit('skill', { id: s.id, x, y }); log('skill', s.id); SRC = 'skill';
+function castSkill(si, x, y) { const s = G.skl[si]; if (!s || s.cd > 0 || G.phase !== 'night') return false; if (banOf('skill')) { hint(T('h_banSk'), 2); return false; } const A = SG.ARCH[s.arch], k = s.k * G.pas, ev = s.evo; s.cd = s.max; G.st.skill++; emit('skill', { id: s.id, x, y }); log('skill', s.id); SRC = 'skill';
   const live = (r0, X, Y) => G.en.filter(e => !e.dead && Math.hypot(e.x - (X == null ? x : X), e.y - (Y == null ? y : Y)) < r0); const gh = (e, m) => (EN(e.k).ghost ? m : 1);
   switch (s.arch) {
     case 'zone': G.zones.push({ x, y, r: A.r, t: A.t, dps: A.dps * k, col: '255,110,40' }); if (ev) { const C2 = crowd(140, e => Math.hypot(e.x - x, e.y - y) > A.r * 1.5); if (C2.n) G.zones.push({ x: C2.x, y: C2.y, r: A.r, t: A.t, dps: A.dps * k, col: '255,110,40' }); } snd('boom'); break;
@@ -303,7 +303,7 @@ function showCards() { const keys = Object.keys(SHAPES), pool = bonusList(), off
   while (offer.length < 3 && g++ < 50) { const k = keys[(R() * keys.length) | 0]; if (offer.some(o => o.s === k)) continue; let b; if (evo && !offer.some(o => o.b === evo)) b = evo; else do { b = pool[(R() * pool.length) | 0]; } while (offer.some(o => o.b.id === b.id) && pool.length > 3 && g++ < 60); offer.push({ s: k, b }); }
   comebackOffer(offer); G.offer = offer; if (ui.cards) ui.cards(offer); }
 function pickCard(i) { if (G.phase !== 'card' || !G.offer) return; G.dayT0 = performance.now(); const o = G.offer[i] || G.offer[0]; o.b.f(); G.pieces = [o.s, ['I2', 'I3'][(R() * 2) | 0]].concat(G.keepP || []).slice(0, 3); G.keepP = null; G.cur = BOT() ? 0 : -1; G.rotN = 0; G.st.cards++; G.undoLeft = 1; G.undo = null; log('card', o.s + '+' + o.b.id); snd('card');
-  G.phase = 'day'; G.offer = null; G.heroes.forEach(h => { if (h.cell != null && !heroOK(h, h.cell)) { const c0 = h.cell; h.cell = null; if (heroOK(h, c0)) h.cell = c0; } }); calcRec();
+  G.phase = 'day'; G.offer = null; if (SGACT.hasRules) rulesCall('dayStart', G.night); G.heroes.forEach(h => { if (h.cell != null && !heroOK(h, h.cell)) { const c0 = h.cell; h.cell = null; if (heroOK(h, c0)) h.cell = c0; } }); calcRec();
   if (G.night === G.stakeN) { G.tut = G.tut ? 3 : 0; hint(T('h_ghost'), 9); } else prevHint(); if (ui.upd) ui.upd(); if (ui.cardsClose) ui.cardsClose(); ui.roadDirty = 1; cv3Day(); }
 function entrName(ei) { if (ei >= 10) return T('boatN'); if (ENTR.length > 4) return T('gateN', ei + 1); const n = ENTR.length; return T(n === 2 ? ['left', 'right'][ei] : n === 3 ? ['left', 'mid', 'right'][ei] : ['left', 'midL', 'midR', 'right'][ei]); }
 function prevHint() { const nx = NIGHTS[G.night]; if (!nx) return; const s = {};
@@ -312,7 +312,7 @@ function prevHint() { const nx = NIGHTS[G.night]; if (!nx) return; const s = {};
 
 
 /* ---------- 한 틀 진행 ---------- */
-function update(dt) {
+function update(dt) { if (G && !G.rI) { G.rI = 1; rulesStart(SG.MAPS[G.ch]); } if (G && SGACT.hasRules) rulesCall('tick', dt);
   if (!G) return;
   if (G.over) { G.overT -= dt; if (G.overT <= 0 && !G.shown) { G.shown = 1; finish(); } return; }
   if (G.paused) return; if (G.phase === 'card' || G.phase === 'prep') { if (window.__sgBot) botTick(dt); return; }
@@ -323,7 +323,7 @@ function update(dt) {
   const p = G.p, dx = p.tx - p.x, dy = p.ty - p.y, dd = Math.hypot(dx, dy); p.moving = dd > 4; if (p.moving) { const s = Math.min(dd, 250 * (FEAT().snow ? .6 : 1) * pSpK() * dt); p.x += dx / dd * s; p.y += dy / dd * s; p.ang = Math.atan2(dy, dx); m4Face(p, p.ang, 0, 1); } /* MOT4-pmv */
   pJob(dt);
   if (G.phase === 'night') nightTick(dt);
-  for (const q of G.pr) { SRC = q.src || (q.k === 'fan' ? 'player' : 'building'); const t = q.tg, tx = t.x, ty = t.y - 25, a = Math.atan2(ty - q.y, tx - q.x), s = q.sp * dt; q.r = a;
+  for (const q of G.pr) { SRC = q.src || (q.k === 'fan' ? 'player' : 'building'); SGACT.curTw = q.tw || null; const t = q.tg, tx = t.x, ty = t.y - 25, a = Math.atan2(ty - q.y, tx - q.x), s = q.sp * dt; q.r = a;
     if (Math.hypot(tx - q.x, ty - q.y) < s + 8 || t.dead) { if (!t.dead || q.splash) { if (q.splash) { for (const e of G.en) if (!e.dead && (q.air || groundEn(e)) && Math.hypot(e.x - tx, e.y - ty) < q.splash) { hurt(e, q.dmg * (e.held ? SYN().held : 1), '#ffb070'); if (q.st && !e.dead) e.stun = Math.max(e.stun, EN(e.k).boss ? .3 : q.st); } fx({ k: 'boom', x: tx, y: ty, t: 0, s: q.splash > 50 ? 1 : .6 }); if (q.k === 'cannon') snd('boom'); } else { if (q.h) t.lastH = q.h; HC = q.h || null; hurt(t, q.dmg); HC = null; fx({ k: 'hit', x: tx, y: ty, t: 0 }); } } q.done = 1; }
     else { q.x += Math.cos(a) * s; q.y += Math.sin(a) * s; } }
   if (G.pr.length) G.pr = G.pr.filter(q => !q.done);
@@ -343,7 +343,7 @@ function twDmgK(T0, c0, r0, tx, ty, sups) { const lvK = 1 + .6 * (T0.lv - 1);
 function drumK(c0, r0) { let k = 1; for (const j in G.tw) { const D = G.tw[j]; if (D.k !== 'drum') continue; const P = cellXY(+j); if (Math.hypot(P.x - cx(c0), P.y - cy(r0)) < SG.TW.drum.rng) k = Math.max(k, 1 + SG.TW.drum.buff * D.lv); } return k; }
 function pathCellNear(x, y, R0) { let b = null, bd = R0; for (let i = 0; i < grid.length; i++) { const c = i % COLS, r = (i / COLS) | 0; if (!passable(c, r) || r < 1 || r >= ROWS - 1 || !(FLOW[i] >= 0)) continue; if (G.allies.some(a => a.cell === i) || G.heroes.some(h => h.cell === i)) continue; const d = Math.hypot(cx(c) - x, cy(r) - y); if (d < bd) { bd = d; b = i; } } return b; }
 function towerTick(i, T0, dt, sups) { const D = SG.TW[T0.k], c0 = i % COLS, r0 = (i / COLS) | 0, tx = cx(c0), ty = cy(r0); T0.cd -= dt; if (T0.cd > 0) return;
-  const B = brOf(T0) || {}, rg = D.rng * (1 + .1 * (Math.min(T0.lv, 3) - 1)) * fogK(tx, ty) * (B.r || 1), K = () => twDmgK(T0, c0, r0, tx, ty, sups) * (B.d || 1) * beaconK(), rate = D.rate / G.pas / drumK(c0, r0) / (G.twBuff > 0 ? 1.3 : 1) * (B.t || 1) * stormSlow(tx, ty) * plagueSlow(tx, ty);
+  SGACT.curTw = T0; const B = brOf(T0) || {}, rg = D.rng * (1 + .1 * (Math.min(T0.lv, 3) - 1)) * fogK(tx, ty) * (B.r || 1) * (SGACT.hasRules ? rulesMul('towerRange', T0) : 1), K = () => twDmgK(T0, c0, r0, tx, ty, sups) * (B.d || 1) * beaconK() * (SGACT.hasRules ? rulesMul('towerDmg', T0) : 1), rate = D.rate / G.pas / drumK(c0, r0) / (G.twBuff > 0 ? 1.3 : 1) * (B.t || 1) * stormSlow(tx, ty) * plagueSlow(tx, ty);
   if (D.kind === 'mine' || D.kind === 'drum') { T0.cd = 1; return; } T0.dark = !lampOK(tx, ty); if (T0.dark && D.kind !== 'heal') { T0.cd = .5; return; }
   if (D.kind === 'heal') { T0.cd = 1; const hk = D.heal * (1 + .5 * (T0.lv - 1)); for (let j = 0; j < grid.length; j++) if (grid[j] === 1 && G.whp[j] < G.wallMax) { const P = cellXY(j); if (Math.hypot(P.x - tx, P.y - ty) < rg) G.whp[j] = Math.min(G.wallMax, G.whp[j] + hk * 2 * (G.smashC && G.smashC[j] ? .25 : 1)); }
     for (const r of G.ropes) if (!r.broken && r.hp < r.max) { const A = stakeXY(r.a), B = stakeXY(r.b); if (Math.hypot((A.x + B.x) / 2 - tx, (A.y + B.y) / 2 - ty) < rg) r.hp = Math.min(r.max, r.hp + hk * 2); }
@@ -357,11 +357,11 @@ function towerTick(i, T0, dt, sups) { const D = SG.TW[T0.k], c0 = i % COLS, r0 =
   let tg = null, bd = 1e9; for (const e of G.en) { if (e.dead) continue; const d = EN(e.k); if ((d.fly || d.ghost) && !D.air) continue; if (twHidden(e, d)) continue; if (Math.abs(e.x - tx) > rg || Math.abs(e.y - ty) > rg) continue; if (Math.hypot(e.x - tx, e.y - ty) > rg) continue; const prog = B.strong ? -e.hp : (d.fly || d.ghost || d.climb) ? 1000 - e.y : (FLOW[idx(e.c, Math.max(0, e.r))] || 0); if (prog < bd) { bd = prog; tg = e; } }
   if (!tg) return; const k = K(); T0.cd = rate; T0.ang = Math.atan2(tg.y - ty, tg.x - tx); T0.fire = .35; SRC = 'building'; G.st.shot++;
   const held = e => (e.held ? SYN().held : 1), gk = e => (EN(e.k).ghost ? (D.ghost || .5) * (B.g || 1) : 1);
-  if (D.kind === 'shot') { G.pr.push({ x: tx, y: ty - D.h * .8, tg, sp: 760, dmg: D.dmg * k * gk(tg) * held(tg), k: 'arrow', r: 0 }); if (B.m) { const t2 = G.en.find(e => !e.dead && e !== tg && !twHidden(e, EN(e.k)) && Math.hypot(e.x - tx, e.y - ty) < rg); if (t2) G.pr.push({ x: tx, y: ty - D.h * .8, tg: t2, sp: 760, dmg: D.dmg * k * gk(t2) * held(t2), k: 'arrow', r: 0 }); } }
-  else if (D.kind === 'shell') G.pr.push({ x: tx, y: ty - 44, tg, sp: 430, dmg: D.dmg * k, k: 'cannon', splash: D.splash * (B.s || 1), st: B.st, r: 0 });
+  if (D.kind === 'shot') { G.pr.push({ x: tx, y: ty - D.h * .8, tg, sp: 760, dmg: D.dmg * k * gk(tg) * held(tg), k: 'arrow', r: 0, tw: T0 }); if (B.m) { const t2 = G.en.find(e => !e.dead && e !== tg && !twHidden(e, EN(e.k)) && Math.hypot(e.x - tx, e.y - ty) < rg); if (t2) G.pr.push({ x: tx, y: ty - D.h * .8, tg: t2, sp: 760, dmg: D.dmg * k * gk(t2) * held(t2), k: 'arrow', r: 0, tw: T0 }); } }
+  else if (D.kind === 'shell') G.pr.push({ x: tx, y: ty - 44, tg, sp: 430, dmg: D.dmg * k, k: 'cannon', splash: D.splash * (B.s || 1), st: B.st, r: 0, tw: T0 });
   else if (D.kind === 'chain') { let cur = tg, dm = D.dmg * k; const hit = [tg]; fx({ k: 'zapL', x: tx, y: ty - D.h * .85, x2: tg.x, y2: tg.y - 30, t: 0, life: .22 }); hurt(tg, dm * gk(tg) * held(tg), '#bfe0ff'); if (B.st && !tg.dead) tg.stun = Math.max(tg.stun, EN(tg.k).boss ? .2 : B.st);
     for (let j = 0; j < D.jumps + Math.min(T0.lv, 3) - 1 + (B.j || 0); j++) { let nx = null, nd = 95; for (const e of G.en) { if (e.dead || hit.includes(e)) continue; const q = Math.hypot(e.x - cur.x, e.y - cur.y); if (q < nd) { nd = q; nx = e; } } if (!nx) break; dm *= .8; hit.push(nx); fx({ k: 'zapL', x: cur.x, y: cur.y - 30, x2: nx.x, y2: nx.y - 30, t: 0, life: .22 }); hurt(nx, dm * gk(nx) * held(nx), '#bfe0ff'); cur = nx; } }
-  else if (D.kind === 'rocket') { const a0 = T0.ang, n = Math.max(3, D.n + (Math.min(T0.lv, 3) - 1) * 2 + (B.n0 || 0)); for (let j = 0; j < n; j++) { const a = a0 + (j / (n - 1) - .5) * D.cone * 2; let t2 = null, b2 = 1e9; for (const e of G.en) { if (e.dead) continue; const q = Math.hypot(e.x - tx, e.y - ty); if (q > rg) continue; const da = Math.abs(((Math.atan2(e.y - ty, e.x - tx) - a + 9.42) % 6.28) - 3.14); if (da < D.cone / 2 && q < b2) { b2 = q; t2 = e; } } if (t2) G.pr.push({ x: tx, y: ty - 40, tg: t2, sp: 520 + j * 20, dmg: D.dmg * k * held(t2), k: 'rocket', splash: 28 * (B.s || 1), air: 1, r: 0 }); } }
+  else if (D.kind === 'rocket') { const a0 = T0.ang, n = Math.max(3, D.n + (Math.min(T0.lv, 3) - 1) * 2 + (B.n0 || 0)); for (let j = 0; j < n; j++) { const a = a0 + (j / (n - 1) - .5) * D.cone * 2; let t2 = null, b2 = 1e9; for (const e of G.en) { if (e.dead) continue; const q = Math.hypot(e.x - tx, e.y - ty); if (q > rg) continue; const da = Math.abs(((Math.atan2(e.y - ty, e.x - tx) - a + 9.42) % 6.28) - 3.14); if (da < D.cone / 2 && q < b2) { b2 = q; t2 = e; } } if (t2) G.pr.push({ x: tx, y: ty - 40, tg: t2, sp: 520 + j * 20, dmg: D.dmg * k * held(t2), k: 'rocket', splash: 28 * (B.s || 1), air: 1, r: 0, tw: T0 }); } }
   else if (D.kind === 'beam') { const ex = tx + Math.cos(T0.ang) * rg, ey = ty - 70 + Math.sin(Math.atan2(tg.y - 25 - (ty - 70), tg.x - tx)) * rg; for (const e of G.en) if (!e.dead && distSeg(e.x, e.y - 25, tx, ty - 70, ex, ey) < 24) hurt(e, D.dmg * k * gk(e) * held(e), '#ff9a7a'); fx({ k: 'beam', x: tx, y: ty - 70, x2: ex, y2: ey, t: 0, life: .2, col: '255,90,60', w: 7 }); } }
 function nightTick(dt) {
   for (const s of G.spawns) { if (s.n <= 0) continue; s.t -= dt; if (s.t <= 0) { for (let b = 0; b < s.b && s.n > 0; b++) { const e = spawn(s.k, s.ei); if (s.taste && e) { e.hp *= .6; e.max = e.hp; e.taste = 1; } if (b) e.x += (b % 2 ? 1 : -1) * 14; s.n--; } s.t = s.gap; } }
@@ -398,7 +398,7 @@ function nightTick(dt) {
 }
 const shrHit = (v, k) => { if (G.holdUntil > G.t && v > 0) { G.blockN = (G.blockN || 0) + v; emit('shrineBlocked', { x: SHR.x, y: SHR.y - 60, by: k }); } v *= (G.holdUntil > G.t ? 0 : G.dmgRed > 0 ? .5 : 1);  G.shr -= v; emit('shrineHit', { hp: G.shr, max: G.shrMax, by: k }); if (k) { const n = k === 'boss' || k === 'boss2' ? G.bossKey : k; G.shrBy[n] = (G.shrBy[n] || 0) + v; G.shrAll[n] = (G.shrAll[n] || 0) + v; } };
 function wallHit(i, v) { if (G.wallInv > 0) return; G.whp[i] -= v; if (G.whp[i] <= 0) { if (G.tw[i] && !G.huntHit) { G.whp[i] = 1; return; } breakWall(i); } }
-function enemyTick(e, dt) {
+function enemyTick(e, dt) { if (SGACT.hasRules) { rulesCall('enemyTick', e, dt); const ab = EN(e.k).abil; if (ab && SG.ABIL && SG.ABIL[ab] && SG.ABIL[ab].tick) try { SG.ABIL[ab].tick(G, e, dt); } catch (x) {} }
   if (e.dead) return; const d = EN(e.k); e.t += dt; if (e.prot > 0) e.prot -= dt; G.huntHit = !!d.hunt; if (e.hitT > 0) e.hitT -= dt; e.slow -= dt; if (e.charm > 0) e.charm -= dt;
   SRC = 'building'; const inBar = BAR && !d.fly && !d.ghost && e.r >= 0 && BAR[idx(e.c, e.r)]; if (inBar) { hurt(e, 16 * dt, '#ffe27a'); e.slow = Math.max(e.slow, .2); }
   if (e.dead) return;
@@ -439,7 +439,7 @@ function enemyTick(e, dt) {
     const ex2 = EXIT2.some(([c, r]) => c === e.c && r === e.r); if (ex2 || EXIT.some(([c, r]) => c === e.c && r === e.r)) { if (d.boss) { G.cv3.bossShr++; arriveHit(e, d, ex2); G.st.leak++; e.dead = 2; G.shake = .5; snd('boss'); hint(T('h_bossShr'), 4, 3); } else { arriveHit(e, d, ex2); G.st.leak++; e.dead = 2; burst(SHR.x, SHR.y - 60, '#a060ff', 8); snd('crash'); G.shake = .25; fx({ k: 'shrHit', x: SHR.x, y: SHR.y - 90, t: 0, life: .7 }); } } }
   else { e.x += ex / ed * sp * dt; e.y += ey / ed * sp * dt; e.ang = Math.atan2(ey, ex); }
 }
-function heroTick(h, dt) {
+function heroTick(h, dt) { if (SGACT.hasRules) rulesCall('heroTick', h, dt);
   if (h.dead > 0) { if (h.ally) return; h.dead -= dt; if (h.dead <= 0) { h.dead = 0; h.hp = h.max; burst(h.x, h.y - 30, '#fff3c0', 10); } return; }
   if (!h.ally) h.ult = Math.min(1, h.ult + dt / 40); if (h.stun > 0) { h.stun -= dt; return; } if (!h.ally && h.cell != null && grid[h.cell] === 10) { h.hp -= h.max * .03 * dt; if (h.hp <= 0 && h.role !== 'block') { h.hp = 0; h.dead = 20; G.cv3.down++; hint(T('h_down', h.n), 4, 2); return; } }
   if (h.cell == null && h.role !== 'support') return; if (h.role === 'range' && grid[h.cell] !== 1) return;
@@ -459,7 +459,7 @@ function heroTick(h, dt) {
 
 /* ---------- 끝: 옛 결과 화면으로 ---------- */
 function finish() { const w = G.over === 'win', sec = Math.round((performance.now() - G.startT) / 1000); const sb = starBits(w); G.sb = sb;
-  const res = { win: w, chapter: G.ch, wave: Math.min(G.night + 1, NIGHTS.length), waves: NIGHTS.length, dmg: { skill: Math.round(G.dmg.skill || 0), hero: Math.round(G.dmg.hero || 0), building: Math.round(G.dmg.building || 0), player: Math.round(G.dmg.player || 0) },
+  const res = { win: w, chapter: (G.cfg.chapter | 0) || G.ch, wave: Math.min(G.night + 1, NIGHTS.length), waves: NIGHTS.length, dmg: { skill: Math.round(G.dmg.skill || 0), hero: Math.round(G.dmg.hero || 0), building: Math.round(G.dmg.building || 0), player: Math.round(G.dmg.player || 0) },
     hint: null, mode: 'adventure', php: 1, stars: null, bossDmg: 0, kills: G.st.kills, gold: Math.round(G.gold), time: sec, objective: null, tierK: 1, nightmare: false, act: 0, pairs: [], nemBox: 0, sg: { st: G.st, shr: Math.round(G.shr), night: G.night }, st3: { pMin: 1, sMin: +(Math.max(0, G.shr) / G.shrMax).toFixed(3) } }; if (sb != null && w) res.wave = sb === 7 ? res.waves : Math.max(1, res.waves - 1); res.sg.st3 = sb;
   window.SG_RESULT = { win: w, ch: G.ch, dmg: G.dmg, hd: G.heroes.map(h => [h.role, Math.round(h.dd || 0), h.cell]), leak: G.st.leak, night: G.night, sec, st: G.st, shr: G.shr, shrK: Math.max(0, G.shr) / G.shrMax, dec: G.dec, t: G.t, nh: G.heroes.length, sb, cv3: G.cv3, evt: G.evt, nTot: G.t, shrAll: G.shrAll, shr2: G.shr2, pf: G.pf };
   saveSv(o => { o.plays = (o.plays | 0) + 1; if (w) o.wins = (o.wins | 0) + 1; o.best = o.best || {}; o.best[G.ch] = Math.max(o.best[G.ch] | 0, w ? 99 : G.night); if (G.night >= 4 || w) o.tut = Math.max(o.tut | 0, 9); o.slots = G.slots; o.hn = Math.max(o.hn | 0, G.heroes.length); if (sb != null) { o.st3 = o.st3 || {}; o.st3[G.ch] = (o.st3[G.ch] | 0) | sb; } });
@@ -629,7 +629,7 @@ function arriveHit(e, d, two) { const v = leakOf(e, d) * (G.charm === 'glass' ? 
 /* 혼·하늘 적이 켜진 등불 곁을 지나면 꺼짐 */
 function lampNear(e) { for (const i in G.posts) { const o = G.posts[i]; if (o.k !== 'lamp' || !o.lit) continue; const P = cellXY(+i); if (Math.hypot(P.x - e.x, P.y - 40 - e.y) < 40) lampOut(+i); } }
 /* 적 이름(새 적은 자기 문구) */
-function enName(k) { if (k === 'house' || k === 'beacon') return T('en_' + k); if (k === 'boss') return NM(((window.JZD && JZD.EN[G.bossKey]) || {}).n || ''); const D0 = SG.EN[k]; if (D0 && D0.n) return T(D0.n); const d = window.JZD && (JZD.EN[k === 'boarR' ? 'zboar' : k] || (D0 && D0.spr && JZD.EN[D0.spr])); return NM((d && d.n) || k); }
+function enName(k) { if (k === 'house' || k === 'beacon') return T('en_' + k); if (k === 'boss') { const B0 = SG.BOSS[G.bossKey]; if (B0 && B0.n) return T(B0.n); return NM(((window.JZD && JZD.EN[G.bossKey]) || {}).n || ''); } const D0 = SG.EN[k]; if (D0 && D0.n) return T(D0.n); const d = window.JZD && (JZD.EN[k === 'boarR' ? 'zboar' : k] || (D0 && D0.spr && JZD.EN[D0.spr])); return NM((d && d.n) || k); }
 
 
 
@@ -690,7 +690,7 @@ function pieceTapCancel(p) { return; /* FUN3: 조각을 든 동안엔 성벽 메
 /* 탑 카드 고르면 추천 자리 셋(사거리 원) */
 function twRecCells(k) { if (G.twRecK === k + ':' + G.st.towers + ':' + G.st.pieces) return G.twRec; G.twRecK = k + ':' + G.st.towers + ':' + G.st.pieces; const vis = pathVis(), L = []; for (let i = 0; i < grid.length; i++) if (twFree(i)) L.push([twScore(i, k, vis), i]); L.sort((a, b) => b[0] - a[0]); G.twRec = L.slice(0, 3).map(q => q[1]); return G.twRec; }
 /* 그리기: 약한 벽·뚫린 길·쌓는 중·잔해·맛보기 이름표·사당 띠·빨간 테두리·탑 추천 */
-function fun2Draw(day) { bossWarnDraw(); ghostDraw(day); riskShow(); domeDraw(); leakDraw(); if (day) ropeHint();
+function fun2Draw(day) { bossWarnDraw(); ghostDraw(day); riskShow(); domeDraw(); leakDraw(); if (SGACT.hasRules) rulesCall('draw', day); if (day) ropeHint();
   if (day) { const wk = weakCalc(); if (wk.length) { const a = .55 + .35 * Math.sin(G.t * 5); ctx.strokeStyle = 'rgba(224,72,47,' + a + ')'; ctx.lineWidth = 4; ctx.setLineDash([7, 5]); for (const i of wk) { const x = (i % COLS) * CS, y = GY + ((i / COLS) | 0) * CS; ctx.strokeRect(x + 3, y + 3, CS - 6, CS - 6); } ctx.setLineDash([]); for (const i of wk) txt('!', (i % COLS) * CS + CS - 10, GY + ((i / COLS) | 0) * CS + 18, '#ff6a50', 20); if (!G.weakHint && !BOT()) { G.weakHint = 1; hint(T('h_weak'), 6, 1); } } }
   if (day && G.twSel) for (const i of twRecCells(G.twSel)) { const P = cellXY(i), rg = SG.TW[G.twSel].rng || 60; ctx.fillStyle = 'rgba(124,255,154,.10)'; ctx.strokeStyle = 'rgba(124,255,154,.9)'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.arc(P.x, P.y, rg, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); txt(T('rec'), P.x, P.y - 22, '#7CFF9A', 15); }
   if (G.breach) { ctx.strokeStyle = 'rgba(255,60,40,' + Math.min(1, G.breach.t) + ')'; ctx.lineWidth = 6; ctx.setLineDash([14, 8]); ctx.lineDashOffset = -G.t * 60; for (const pts of G.breach.rt) { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); } ctx.setLineDash([]); }
@@ -768,7 +768,7 @@ function ropeHint() { if (BOT() || !stakesOn()) return; const nx = NIGHTS[G.nigh
 /* CV3-p2 부모 결정: 사당 피해 '닿으면 한 번'(목숨 방식). 사당 100 기준 종류별 고정 피해, 닿은 적은 사라짐. 우두머리 20(3단계 25) */
 const LEAK = { peasant: 1, zdog: 2, zrat: 1, spear: 2, archer: 2, zboar: 4, boarR: 4, zsiege: 5, zox: 8, mujang: 6, mujangS: 4, zcrow: 1, zbat: 1, mob_kkachi_a1: 1, yangban: 3, zmonk: 4, zsword: 3, rider: 3, zbear: 8, ztiger: 6, zsamurai: 2, znest: 3, munsin: 2, zshield: 3, zwaegun: 2, harcher: 2, zplague: 3, zbomb: 3, mole: 2, iron_spear: 4, red_sword: 4, black_archer: 3, blood_dog: 4, skull_monk: 4, plague_rider: 6, ghost_yangban: 5, shadow_samurai: 4, war_ox: 8, giant_bear: 10, climber: 3 };
 function leakOf(e, d) { if (d.boss) return (SG.LEAKB || 20) * ((e.k === 'boss3' || (SG.BOSSX[G.ch] || {}).three) ? 1.25 : 1); return (LEAK[e.k] != null ? LEAK[e.k] : Math.max(1, Math.round((d.sd || 5) / 2.5))) * (SG.LEAKK || 1); }
-function leakNote(e, d, v) { const n = d.boss ? G.bossKey || e.k : e.k; (G.leakN = G.leakN || {})[n] = (G.leakN[n] || 0) + 1; leakLaneAdd(e); if (BOT()) return; (G.leakFx = G.leakFx || []).push({ s: '-' + Math.round(v) + ' ' + enName(n), t: 0 }); if (G.leakFx.length > 4) G.leakFx.shift(); }
+function leakNote(e, d, v) { if (SGACT.hasRules) rulesCall('leak', e, d); const n = d.boss ? G.bossKey || e.k : e.k; (G.leakN = G.leakN || {})[n] = (G.leakN[n] || 0) + 1; leakLaneAdd(e); if (BOT()) return; (G.leakFx = G.leakFx || []).push({ s: '-' + Math.round(v) + ' ' + enName(n), t: 0 }); if (G.leakFx.length > 4) G.leakFx.shift(); }
 function leakDraw() { const L = G.leakFx; if (!L || !L.length) return; for (let i = 0; i < L.length; i++) { const f = L[i]; f.t += 1 / 60; const a = Math.max(0, 1 - f.t / 2.2), yy = SHR.y - 190 - i * 26 - f.t * 12; ctx.font = '900 17px sans-serif'; const w0 = ctx.measureText(f.s).width + 16; ctx.fillStyle = 'rgba(30,10,10,' + (.7 * a) + ')'; ctx.fillRect(SHR.x + 140 - w0 / 2, yy - 19, w0, 25); txt(f.s, SHR.x + 140, yy, 'rgba(255,150,140,' + a + ')', 17); } G.leakFx = L.filter(f => f.t < 2.2); }
 function leakSum() { const gross = Math.round(Object.values(G.shrBy || {}).reduce((a, b) => a + b, 0)), net = Math.max(0, Math.round((G.shr0N != null ? G.shr0N : G.shrMax) - Math.max(0, G.shrEnd != null ? G.shrEnd : G.shr))); const extra = (gross - net >= 2 ? '<p style="font-size:12px;color:#bfe8ff">' + T('shrMend', gross - net) + '</p>' : '') + (G.blockN ? '<p style="font-size:12px;color:#ffe9a0">' + T('shrBlocked', Math.round(G.blockN)) + '</p>' : ''); const o = G.leakN || {}, ks = Object.keys(o).sort((a, b) => o[b] - o[a]); const n = ks.reduce((s, k) => s + o[k], 0); if (!n) return extra + '<p style="font-size:13px;color:#7CFF9A">' + T('leak0') + '</p>'; return extra + '<p style="font-size:13px;color:#ffb4a8">' + T('leakSum', n, ks.slice(0, 3).map(k => enName(k) + ' ' + o[k]).join('·')) + '</p>' + leakLaneHtml(); }
 
@@ -784,7 +784,57 @@ function laneName(ei) { if (ei >= 10) return T('ln_boat'); const E = ENTR[ei]; i
 function leakLaneAdd(e) { const ei = e.ei == null ? -1 : e.ei; const nm = ei < 0 ? '?' : laneName(ei); (G.leakLane = G.leakLane || {})[nm] = (G.leakLane[nm] || 0) + 1; }
 function leakLaneHtml() { const o = G.leakLane || {}, ks = Object.keys(o).sort((a, b) => o[b] - o[a]); if (!ks.length) return ''; return '<p style="font-size:12px;color:#ffd2c8">' + T('leakLane', ks.map(k => k + ' ' + o[k]).join(' · ')) + '</p>'; }
 function ghostWhy(e) { const ei = e.ei; if (ei == null || ei >= 10 || !ENTR[ei]) return ''; const S0 = shrTgtOf(ei), A = { x: cx(ENTR[ei][0]), y: GY - 10 }, B = { x: S0.x, y: S0.y - 60 }; const hit = G.ropes.filter(r => segX(A, B, stakeXY(r.a), stakeXY(r.b))); if (hit.some(r => r.broken)) return 'h_whyBroken'; if (hit.length) return 'h_whySide'; return G.ropes.length ? 'h_whyNone' : ''; }
-function ramWarn(e, d) { if (BOT() || G.ch > 10 || !(d.ram || d.siege) || !d.elite) return; if (G.ramWarnN === G.night) return; G.ramWarnN = G.night; G.bigT = { s: T('h_ram'), t: 3 }; snd('boss'); }
+function ramWarn(e, d) { if (SGACT.hasRules) rulesCall('spawn', e, d); if (BOT() || G.ch > 10 || !(d.ram || d.siege) || !d.elite) return; if (G.ramWarnN === G.night) return; G.ramWarnN = G.night; G.bigT = { s: T('h_ram'), t: 3 }; snd('boss'); }
+
+
+/* CV3-y 탑 자리 고르기: 지금 탑들이 사거리로 덮는 길 칸 수(배·두더지 지도에서 고르게 퍼뜨리기용) */
+function twCov() { const cov = new Uint8Array(COLS * ROWS); for (const i in G.tw) { const T0 = G.tw[i], D = SG.TW[T0.k], rg = (D && D.rng) || 60, P = cellXY(+i); for (let j = 0; j < cov.length; j++) { const Q = cellXY(j); if (Math.hypot(Q.x - P.x, Q.y - P.y) < rg) cov[j]++; } } return cov; }
+
+
+/* ---------- CV3-ACT 막 데이터 등록(2~10막·악몽·모드 갈래용). 형식: 70_구조전환\막데이터_형식.md ----------
+   막 파일(js/sg_act2.js …)은 (window.SGACTQ = window.SGACTQ || []).push({ act, chapters: { 1: {...}, … } }) 만 함.
+   엔진이 받아 내부 표(SG.MAPS·NIGHTS·BOSSOF·BOSSX·K.hp·K.n·K.boss·GOLD0·HN·CH3·THEMEOF·RULEOF·글)로 옮김.
+   장 열쇠 K: 1막 1~30, 2막(악몽의 조선, cfg.nightmare) 31~60, 3~10막 30×(막−1)+장. 결과 창에는 원래 cfg.chapter 그대로 돌려줌. */
+function sgKey(cfg) { if (!cfg) return 0; if (cfg.key) return cfg.key | 0; const n = cfg.chapter | 0, a = cfg.act | 0; if (a >= 3) return 30 * (a - 1) + n; if (cfg.nightmare) return 30 + n; return n; }
+const SGACT = window.SGACT = window.SGACT || {};
+SGACT.ver = 1; SGACT.on = SGACT.on || {}; SGACT.rules = SGACT.rules || {}; SGACT.acts = SGACT.acts || {}; SGACT.errs = SGACT.errs || [];
+SGACT.key = (act, n) => (act | 0) >= 3 ? 30 * ((act | 0) - 1) + (n | 0) : (act | 0) === 2 ? 30 + (n | 0) : (n | 0);
+SGACT.live = K => (K | 0) <= 30 || !!SGACT.on[K];
+SGACT.reg = function (A) { try { const act = A.act | 0; if (act < 2) { SGACT.errs.push('act<2'); return; } SGACT.acts[act] = A;
+    if (A.enemies) for (const k in A.enemies) if (!SG.EN[k]) SG.EN[k] = A.enemies[k];
+    if (A.bosses) for (const k in A.bosses) if (!SG.BOSS[k]) SG.BOSS[k] = A.bosses[k];
+    const X = window.SGTX; if (X && A.text) for (const k in A.text) X[k] = A.text[k];
+    for (const ns in (A.chapters || {})) { const n = +ns, C = A.chapters[ns], K = SGACT.key(act, n); if (C && !C.map && C.base && SG.MAPS[C.base]) { let rows = mapRows(SG.MAPS[C.base]); if (C.mirror) rows = rows.map(s => s.split('').reverse().join('')); for (const [c, r, g] of (C.edit || [])) { const s = rows[r] || '..........'; rows[r] = s.slice(0, c) + g + s.slice(c + 1); } C.map = rows; if (!C.pieces) C.pieces = SG.MAPS[C.base].pieces; if (!C.nights && C.baseNights !== false && SG.NIGHTS[C.base]) C.nights = JSON.parse(JSON.stringify(SG.NIGHTS[C.base])); } if (!C || !C.map || !C.nights) { SGACT.errs.push(act + '막 ' + n + '장: map·nights 없음'); continue; }
+      SG.MAPS[K] = SG.mp(C.map, C.pieces || ['I4', 'T'], C.mapX || {}); SG.NIGHTS[K] = C.nights;
+      if (C.boss) SG.BOSSOF[K] = C.boss; if (C.bossX) SG.BOSSX[K] = C.bossX; SG.K.boss[K] = C.bossHp || SG.K.boss[K] || 4600 + K * 30;
+      SG.K.hp[K] = Math.min(4, C.hp || 3); SG.K.n[K] = C.n || 1; SG.GOLD0[K] = C.gold0 || 260; SG.HN[K] = C.heroN || 5;
+      if (C.star3) SG.CH3[K] = C.star3; if (C.ban) { (SG.BAN = SG.BAN || {})[K] = C.ban; if (C.ban.includes('hero')) SG.HN[K] = 0; } (SG.THEMEOF = SG.THEMEOF || {})[K] = C.theme || A.theme || 'village'; if (C.rules) (SG.RULEOF = SG.RULEOF || {})[K] = C.rules;
+      if (X) { if (C.title) X['ttl_' + K] = C.title; if (C.newRule) X['new_' + K] = C.newRule; if (C.story) X['story_' + K] = C.story; }
+      SGACT.on[K] = A.live !== false && C.live !== false; }
+  } catch (e) { SGACT.errs.push(String(e)); } };
+/* 지도 → 글자판(1막 1~10장은 글자판 없이 칸 목록이라 되살림). 2막(악몽)은 1막 지도 변이(base·mirror·edit)로 씀 */
+function mapRows(M) { if (M.rows) return M.rows.slice(); const g = []; for (let r = 0; r < 15; r++) g.push('..........'.split('')); const put = (L, ch) => (L || []).forEach(p => { if (g[p[1]]) g[p[1]][p[0]] = ch; }); put(M.walls, '#'); put(M.rocks, 'o'); put(M.water, '~'); put(M.ford, '='); put(M.broken, 'x'); put(M.gate, 'G'); put(M.gopen, 'g'); put(M.bamboo, 'b'); put(M.ice, 'i'); put(M.swamp, 's'); put(M.poison, 'p'); put(M.land, 'L'); put(M.pit, 'P'); put(M.exit2, 'H'); (M.posts || []).forEach(([c, r, k]) => { if (g[r]) g[r][c] = k === 'house' ? 'h' : k === 'beacon' ? 'B' : 'l'; }); put(M.entr, 'E'); return g.map(a => a.join('')); }
+SGACT.rows = k => SG.MAPS[k] ? mapRows(SG.MAPS[k]) : null;
+/* 새 규칙 등록표: SGACT.rules[이름] = { start(G), night(G, n), tick(G, dt), draw(G, day), spawn(G, e, d), leak(G, e, d) } — 엔진 갈래(CV3)만 추가 */
+function rulesOf() { return (G && SG.RULEOF && SG.RULEOF[G.ch]) || []; }
+function rulesCall(fn, a, b, c) { for (const nm of rulesOf()) { const R0 = SGACT.rules[nm]; if (R0 && R0[fn]) try { if (fn === 'draw') R0.draw(ctx, G, a); else R0[fn](G, a, b, c); } catch (e) { if (!G.ruleErr) { G.ruleErr = 1; console.warn('SG rule', nm, fn, e); } } } }
+{ const th0 = SG.themeOf; SG.themeOf = k => (SG.THEMEOF && SG.THEMEOF[k]) || th0(k); }
+{ const Q = window.SGACTQ = window.SGACTQ || []; Q.forEach(A => SGACT.reg(A)); Q.push = function (...A) { A.forEach(x => SGACT.reg(x)); return Array.prototype.push.apply(this, A); }; }
+/* 예시 규칙 1개(형식 확인용): 'fog' — 밤마다 지도 위쪽 3줄이 어두워 탑 사거리 −20%(그림은 반투명 띠) */
+SGACT.rules.fog = { init(G) { G.fogTop = 3; }, towerRange(G, t) { return .8; }, draw(ctx, G, day) { if (day) return; ctx.fillStyle = 'rgba(200,210,220,.28)'; ctx.fillRect(0, SGACT.api.GY(), SGACT.api.W(), SGACT.api.CS() * 3); } };
+/* 막 파일 규칙이 쓰는 엔진 도구(읽기 위주): 좌표·칸·적·피해·글·소리 */
+SGACT.api = { CS: () => CS, GY: () => GY, W: () => W, COLS: () => COLS, ROWS: () => ROWS, cx: c => cx(c), cy: r => cy(r), cellAt: (x, y) => cellAt(x, y), idx: (c, r) => idx(c, r), grid: () => grid, en: () => G.en, EN: k => EN(k), hurt: (e, v) => hurt(e, v, '#fff'), spawn: (k, ei, x, y) => spawn(k, ei, x, y), breakWall: i => { breakWall(i); recalc(); }, hint: (s, t) => hint(s, t || 3), T: (k, a, b) => T(k, a, b), txt: (s, x, y, c, z) => txt(s, x, y, c, z), fx: o => fx(o), snd: k => snd(k), recalc: () => recalc(), shr: () => ({ hp: G.shr, max: G.shrMax, x: SHR.x, y: SHR.y }), hitShrine: (v, k) => shrHit(v, k), heroes: () => G.heroes, towers: () => G.tw };
+SG.ABIL = SG.ABIL || {}; SG.GLYPH = SG.GLYPH || {};
+/* 꽂기 자리 도우미: 곱(towerDmg·towerRange — 막 파일 이름 towerFire 도 받음), 누름(tap → true 면 엔진이 처리 안 함) */
+function rulesMul(fn, a, b) { let k = 1; for (const nm of rulesOf()) { const R0 = SGACT.rules[nm]; const f = R0 && (R0[fn] || (fn === 'towerDmg' && R0.towerFire)); if (f) try { const v = f(G, a, b); if (typeof v === 'number' && isFinite(v)) k *= v; } catch (e) {} } return k; }
+function rulesTap(p) { for (const nm of rulesOf()) { const R0 = SGACT.rules[nm]; if (R0 && R0.tap) try { if (R0.tap(G, p.x, p.y)) return true; } catch (e) {} } return false; }
+function rulesStart(M) { SGACT.hasRules = rulesOf().length > 0 || false; if (SGACT.hasRules) { rulesCall('init', M); rulesCall('start', M); } }
+
+
+
+/* ACT-B 요청: 우두머리 그림·이름 덮기(bosses:{k:{spr, tint, n}}) · 장 판결 ban:['skill','hero','tower','rope','upg'] */
+function bossSpr(bk) { bk = bk || (G && G.bossKey); const B = SG.BOSS[bk]; return B && B.spr ? B.spr + (B.tint ? '#' + B.tint : '') : bk; }
+const banOf = k => !!(G && SG.BAN && SG.BAN[G.ch] && SG.BAN[G.ch].includes(k));
 
 
 
@@ -805,7 +855,7 @@ function preload(ch, heroSprs) { ch = ch || (G && G.ch) || 1; const th = SG.THEM
   if (!ui.manOk) return; for (const k of SG.TWO) if ((SG.TW[k].ch || 1) <= Math.max(ch, (G && G.twMax) || 0)) { im(twPic(k)); if (SG.TW[k].barrel) im('sprites/' + SG.TW[k].barrel + '.png'); }
   const NN = SG.NIGHTS[ch] || [], ks = new Set(); NN.forEach(n => n.forEach(s => { if (s[1] !== 'boss') { const E0 = SG.EN[s[1]]; ks.add(((E0 && E0.spr) || s[1]) + (E0 && E0.tint ? '#' + E0.tint : '')); if (E0 && E0.nest) ks.add(E0.nest[0]); } })); ['yangban'].forEach(k => ks.add(k)); { const BS = SG.BOSS[SG.BOSSOF[ch]]; if (BS && BS.summon) ks.add(BS.summon[0]); if ((SG.BOSSX[ch] || {}).three) ks.add('zplague'); }
   const C = (window.JZD && JZD.CHAPTERS && JZD.CHAPTERS[ch - 1]) || {}; const keys = ['player', SG.BOSSOF[ch] || C.boss || 'mujang', 's_archer', 's_spear'].concat([...ks], heroSprs || (G ? G.heroes.map(h => h.spr) : []));
-  const bigK = new Set(['player', SG.BOSSOF[ch] || C.boss || 'mujang'].concat(heroSprs || (G ? G.heroes.map(h => h.spr) : []))); for (const k of keys) needChar(k, bigK.has(k), /^s_/.test(k) ? ['idle', 'atk', 'walk'] : bigK.has(k) && k !== 'player' && !(SG.BOSS[k]) ? ['idle', 'atk', 'walk'] : ANIMS); }
+  const bigK = new Set(['player', bossSpr(SG.BOSSOF[ch] || C.boss || 'mujang')].concat(heroSprs || (G ? G.heroes.map(h => h.spr) : []))); for (const k of keys) needChar(k, bigK.has(k), /^s_/.test(k) ? ['idle', 'atk', 'walk'] : bigK.has(k) && k !== 'player' && !(SG.BOSS[k]) ? ['idle', 'atk', 'walk'] : ANIMS); }
 /* 판 시작 뒤 3초부터 큰 그림(원본) 차례로 받기: 처용·장수·우두머리 먼저(메모리 적은 폰·낮은 품질은 안 함) */
 function bigLoad() { return; /* CV2: 큰 원본 그림은 안 씀(모음 그림으로 대신) */ if (!ui.manOk || !G || ui.q < 2 || (navigator.deviceMemory && navigator.deviceMemory < 4) || BOT()) return; const keys = ['player', G.bossKey].concat(G.heroes.map(h => h.spr)); const L = [];
   for (const k of keys) { const s = MAN[k]; if (!s || !s.anims) continue; for (const a of ['idle', 'walk', 'atk']) if (s.anims[a] && s.anims[a].s) L.push('sprites/' + s.anims[a].src); }
@@ -1383,7 +1433,7 @@ function bindInput() { const cv = ui.cv;
 function twDown(ev, k) { ev.preventDefault(); if (!G || G.phase !== 'day') return; ui.dragTw = { k, cx0: ev.clientX, cy0: ev.clientY, moved: false, cell: null }; }
 function heroDown(ev, h) { ev.preventDefault(); if (!G || G.phase === 'card' || h.dead > 0) return; ui.drag = { hero: h, cx0: ev.clientX, cy0: ev.clientY, moved: false, cell: null, t0: performance.now() }; }
 function heroTo(h, i) { if (G.phase === 'night') { if (G.flagCd > 0) { hint(T('h_flag'), 1.5); return false; } if (putHero(h, i, 'flag')) { G.flagCd = 20; G.st.flag++; snd('tie'); return true; } return false; } snap(); const ok2 = putHero(h, i); if (!ok2) G.undo = null; return ok2; }
-function tap(p, d, moved) { if (ui.inBlock && performance.now() < ui.inBlock) return;
+function tap(p, d, moved) { if (ui.inBlock && performance.now() < ui.inBlock) return; if (SGACT.hasRules && !moved && rulesTap(p)) return;
   if (G.aim != null && !moved) { const k = G.aim; G.aim = null; castSkill(k, p.x, p.y); ui.upd(); return; }
   if (G.pickHero && !moved) { const h = G.pickHero; G.pickHero = null; const i = heroCellNear(h, p.x, p.y + 10); if (i != null) heroTo(h, i); ui.upd(); return; }
   if (G.twSel && !moved && G.phase === 'day') { const i = twCellNear(p.x, p.y + 10); if (i != null) { if (buildTw(i, G.twSel)) { G.twSel = null; closeCtx(); twUndo(i); ui.upd(); } } else hint(T('h_twWall'), 2); return; }
@@ -1423,7 +1473,7 @@ function prep(cfg, go, old) { try { $('sgOv').classList.add('prep'); } catch (e)
       [0, 1].map(i => { const s = slots[i] ? so(slots[i]) : null; return '<div class="sgSlot' + (sel === i && hsel < 0 ? ' sel' : '') + '" data-slot="' + i + '">' + (s ? '<img src="' + skIcon(s.id) + '" onerror="this.style.visibility=\'hidden\'"><b>' + NM(s.n) + '</b><br><small>' + T('lv', s.star) + '</small>' : '+') + '</div>'; }).join('') + '</div>' +
       (slots[sel] ? '<p style="font-size:12px;color:#cfe8ff">' + T('a_' + SG.archOf(slots[sel])) + ' · ' + T('cd', SG.ARCH[SG.archOf(slots[sel])].cd) + '</p>' : '') +
       '<div class="sgSk">' + owned.map(o => '<div class="sgSkI' + (slots.indexOf(o.id) >= 0 ? ' on' : '') + '" data-sk="' + o.id + '"><img src="' + skIcon(o.id) + '" onerror="this.style.visibility=\'hidden\'">' + NM(o.n) + ' ' + T('lv', o.star) + '</div>').join('') + '</div><p style="font-size:12px">' + T('passive') + '</p>' +
-      '<div style="display:flex;gap:8px;justify-content:center;margin-top:10px;position:sticky;bottom:-14px;background:#1B2238;padding:8px 0;z-index:2"><div class="sgB" id="sgPrepGo" style="min-width:140px">' + T('go') + '</div><div class="sgB s" id="sgPrepOld">' + T('oldWay') + '</div></div>');
+      '<div style="display:flex;gap:8px;justify-content:center;margin-top:10px;position:sticky;bottom:-14px;background:#1B2238;padding:8px 0;z-index:2"><div class="sgB" id="sgPrepGo" style="min-width:140px">' + T('go') + '</div><div class="sgB s" id="sgPrepOld" style="display:none">' + T('oldWay') + '</div></div>');
     const B = $('sgBox'); B.querySelectorAll('[data-hs]').forEach(el => el.onclick = () => { hsel = hsel === +el.dataset.hs ? -1 : +el.dataset.hs; draw(); });
     B.querySelectorAll('[data-hp]').forEach(el => el.onclick = () => { const id = el.dataset.hp, j = team.indexOf(id); if (j >= 0) { if (j !== hsel) { team[j] = team[hsel]; team[hsel] = id; } } else team[hsel] = id; hsel = -1; draw(); });
     B.querySelectorAll('[data-slot]').forEach(el => el.onclick = () => { sel = +el.dataset.slot; hsel = -1; draw(); });
@@ -1454,7 +1504,7 @@ function botHeroes() { const B = BOT() || {}; if (B.nohero) return; const vis = 
 function twScore(i, k, vis) { const c = i % COLS, r = (i / COLS) | 0, D = SG.TW[k], rg = D.rng || 60, P = cellXY(i); let n = 0;
   if (D.kind === 'drum') { for (const j in G.tw) if (Math.hypot(cellXY(+j).x - P.x, cellXY(+j).y - P.y) < rg) n += 3; return n; }
   if (D.kind === 'mine') return 10 - r * .1;
-  for (let j = 0; j < grid.length; j++) if (vis[j]) { const Q = cellXY(j), q = Math.hypot(Q.x - P.x, Q.y - P.y); if (q < rg) n += vis[j] * (D.kind === 'flame' ? 2 : 1); }
+  const spr = (LAND.length || FEAT().dig) ? twCov() : null; for (let j = 0; j < grid.length; j++) if (vis[j]) { const Q = cellXY(j), q = Math.hypot(Q.x - P.x, Q.y - P.y); if (q < rg) n += (spr ? Math.min(vis[j], 2) / (1 + spr[j] * 1.5) : vis[j]) * (D.kind === 'flame' ? 2 : 1); }
   if (!(BOT() || {}).hrand && G.heroes.some(h => h.role === 'range' && h.cell != null && Math.abs((h.cell % COLS) - c) <= 1 && Math.abs(((h.cell / COLS) | 0) - r) <= 1)) n += 4;
   if (BAR && D4.some(([a, b]) => { const q = c + a, s = r + b; return q >= 0 && s >= 0 && q < COLS && s < ROWS && BAR[idx(q, s)]; })) n += 3; return lampOK(P.x, P.y) ? n : n * .1; }
 function botTowers() { const dumb = DUMB(), nx = NIGHTS[G.night] || [], vis = pathVis(), open = SG.TWO.filter(twOpen), has = k => Object.values(G.tw).filter(t => t.k === k).length;
@@ -1474,7 +1524,7 @@ function botTowers() { const dumb = DUMB(), nx = NIGHTS[G.night] || [], vis = pa
       const up = tw.length >= 4 ? Object.keys(G.tw).filter(i => G.tw[i].lv < twMaxLv(G.tw[i]) && !/mine|drum|well/.test(G.tw[i].k)).sort((a, b) => twScore(+b, G.tw[b].k, vis) - twScore(+a, G.tw[a].k, vis))[0] : null;
       if (up && G.gold >= upCost(G.tw[up]) + reserve && R() < .45) { if (!(G.tw[up].lv === 3 ? upBr(+up, R() < .5 ? 'a' : 'b') : upTw(+up))) break; continue; } }
     if (!want || G.gold < SG.TW[want].cost + reserve) break;
-    let bi = -1, bs = -1e9; for (let i = 0; i < grid.length; i++) { if (!twFree(i)) continue; const s = dumb ? R() * 10 + twScore(i, want, vis) * .2 : twScore(i, want, vis); if (s > bs) { bs = s; bi = i; } } if (bi < 0) break; if (!buildTw(bi, want)) break; } }
+    let bi = -1, bs = -1e9; for (let i = 0; i < grid.length; i++) { if (!twFree(i)) continue; const s = (dumb || (BOT() || {}).hrand) ? R() * 10 + twScore(i, want, vis) * .2 : twScore(i, want, vis); if (s > bs) { bs = s; bi = i; } } if (bi < 0) break; if (!buildTw(bi, want)) break; } }
 function botDay() { botDay3(); const dumb = DUMB(), keep = G.heroes.map(h => h.cell); if (!dumb) G.heroes.forEach(h => { if (h.role !== 'range') h.cell = null; });
   while (G.pieces.length) { const b = bestPlace(G.pieces[0]); if (b) place(b[0], b[1], b[2]); G.pieces.shift(); }
   G.heroes.forEach((h, i) => { if (h.cell == null && keep[i] != null && heroOK(h, keep[i])) h.cell = keep[i]; });
@@ -1515,8 +1565,8 @@ function humanTowers(maxN) { const vis = pathVis(), open = SG.TWO.filter(twOpen)
     if (air && !tw.some(t => SG.TW[t.k].air && SG.TW[t.k].kind !== 'aura') && open.includes('arrow')) want = 'arrow'; else if (gh && open.includes('talisman') && !tw.some(t => t.k === 'talisman') && R() < .6) want = 'talisman';
     else { const ok = open.filter(k => !/mine|drum|well|lady/.test(k) || R() < .3); want = ok[(R() * ok.length) | 0]; }
     if (tw.length >= 3 && R() < .3) { const up = Object.keys(G.tw).filter(i => G.tw[i].lv < 3 && G.gold >= upCost(G.tw[i])); if (up.length) { upTw(+up[(R() * up.length) | 0]); n++; continue; } }
-    if (!want || G.gold < SG.TW[want].cost) break; const L = []; for (let i = 0; i < grid.length; i++) if (twFree(i)) L.push([twScore(i, want, vis) + R() * 2, i]); const i = (BOT() || {}).hrand ? (L.length ? L[(R() * L.length) | 0][1] : null) : pickTop(L, 5); if (i == null || !buildTw(i, want)) break; n++; } }
-function humanHeroes() { const vis = pathVis(); for (const h of G.heroes) { if (h.cell != null && R() < .7) continue; const keep = h.cell; h.cell = null; const L = []; for (let i = 0; i < grid.length; i++) if (heroOK(h, i)) L.push([heroScore(h, i, vis) + R() * 3, i]); h.cell = keep; const i = (BOT() || {}).hrand ? (L.length ? L[(R() * L.length) | 0][1] : null) : pickTop(L, 5); if (i != null) putHero(h, i); } }
+    if (!want || G.gold < SG.TW[want].cost) break; const L = []; for (let i = 0; i < grid.length; i++) if (twFree(i)) L.push([twScore(i, want, vis) + R() * 2, i]); const i = ((BOT() || {}).hrand && (BOT() || {}).hrand !== 'h') ? (L.length ? L[(R() * L.length) | 0][1] : null) : pickTop(L, 5); if (i == null || !buildTw(i, want)) break; n++; } }
+function humanHeroes() { const vis = pathVis(); for (const h of G.heroes) { if (h.cell != null && R() < .7) continue; const keep = h.cell; h.cell = null; const L = []; for (let i = 0; i < grid.length; i++) if (heroOK(h, i)) L.push([heroScore(h, i, vis) + R() * 3, i]); h.cell = keep; const i = ((BOT() || {}).hrand && (BOT() || {}).hrand !== 't') ? (L.length ? L[(R() * L.length) | 0][1] : null) : pickTop(L, 5); if (i != null) putHero(h, i); } }
 function humanRopes() { if (!stakesOn()) return; const nx = NIGHTS[G.night] || []; const lanes = [...new Set(nx.filter(s => s[0] < 10 && (EN(s[1]).ghost || EN(s[1]).climb || EN(s[1]).summon || s[1] === 'boss')).map(s => s[0]))];
   for (const ei of lanes) { if (R() < .25) continue; const L0 = ghostLine(ei); if (G.ropes.some(r => !r.broken && segX(L0[0], L0[1], stakeXY(r.a), stakeXY(r.b)))) continue; const pr = bestRopeFor(ei, 650 + rr(-150, 150)); if (!pr) continue;
     for (const i of pr) if (!G.sk[i]) { if (G.freeSot) { if (buildStake(i, 'sot', true)) G.freeSot--; } else buildStake(i, 'jang'); } if (G.sk[pr[0]] && G.sk[pr[1]]) addRope(pr[0], pr[1]); } }
@@ -1537,18 +1587,19 @@ function humanTick(dt) { ui.botBusy = 1; if (G.phase === 'card') { if (G.offer) 
 
 
 
+
 /* ---------- 시작·감싸기 ---------- */
-const sgOn = () => { try { return localStorage.getItem('sg_on') === '1'; } catch (e) { return false; } };
+const sgOn = () => { try { if (/[?&]sgoff=1/.test(location.search)) localStorage.setItem('sg_off', '1'); else if (/[?&]sgoff=0/.test(location.search)) localStorage.removeItem('sg_off'); return localStorage.getItem('sg_off') !== '1'; } catch (e) { return true; } }; /* CV3-z: 1막은 기본 새 전투, 긴급 되돌리기는 숨은 주소 ?sgoff=1 */
 /* CV2-hf 진행한 계정은 1막도 act 1 이 올 수 있음 → act 0·1 은 1막. 지도(SG.MAPS)가 있는 장만 새 전투. 옛 전투로 간 까닭은 기기에 sg_last 로 남김(SGB.why) */
-function sgWhy(cfg) { if (!sgOn()) return 'off'; if (!cfg) return 'nocfg'; if (cfg.__old) return 'old'; if ((cfg.mode || 'adventure') !== 'adventure') return 'mode:' + cfg.mode; if ((cfg.act | 0) > 1) return 'act:' + cfg.act; if (cfg.nightmare) return 'nightmare'; if (cfg.wbBoss || cfg.arena || cfg.mdk || cfg.dgKind) return 'special'; if (!SG.MAPS[cfg.chapter | 0] || (cfg.chapter | 0) > liveMax()) return 'ch:' + cfg.chapter; return ''; }
+function sgWhy(cfg) { if (!sgOn()) return 'off'; if (!cfg) return 'nocfg'; if (cfg.__old) return 'old'; if ((cfg.mode || 'adventure') !== 'adventure') return 'mode:' + cfg.mode; if (((cfg.act | 0) > 1 || cfg.nightmare) && !SGACT.live(sgKey(cfg))) return cfg.nightmare ? 'nightmare' : 'act:' + cfg.act; if (cfg.wbBoss || cfg.arena || cfg.mdk || cfg.dgKind) return 'special'; { const K0 = sgKey(cfg); if (!SG.MAPS[K0] || (K0 <= 30 && K0 > liveMax())) return 'ch:' + cfg.chapter; } return ''; }
 function shouldSg(cfg) { const w = sgWhy(cfg); try { if (sgOn() && cfg && !cfg.__old) localStorage.setItem('sg_last', JSON.stringify({ t: Date.now(), ch: cfg.chapter | 0, act: cfg.act | 0, nm: !!cfg.nightmare, mode: cfg.mode || '', why: w || 'sg' })); } catch (e) {} return !w; }
 /* 시험용: 기기 값 sg_live 로 열린 장 늘리기 */
 const liveMax = () => { let v = 0; try { v = +(localStorage.getItem('sg_live') || 0); } catch (e) {} return Math.max(SG.LIVE || 3, v | 0); };
 let oldStart = null;
 function begin(cfg) { newGame(cfg); try { mkGL(); } catch (e) { ui.gl = null; } if (ui.music) ui.music('kz2_day'); mkProps(); fit(); preload(G.ch); active.on = true; ui.upd(); closeCtx(); lastT = 0; perf.big = []; if (!raf) raf = requestAnimationFrame(loop); bigLoad(); }
-function start(cfg, onEnd) { mkDom(); ui.pch = cfg.chapter | 0; ui.phs = (cfg.companions || []).slice(0, 5).map(compSpr); loadMan(); if (ui.manOk) preload(ui.pch, ui.phs); active.onEnd = onEnd || null; active.on = false; G = null; ui.root.classList.add('on'); ui.err = 0; ui.hint('', .1);
+function start(cfg, onEnd) { mkDom(); ui.pch = sgKey(cfg); ui.phs = (cfg.companions || []).slice(0, 5).map(compSpr); loadMan(); if (ui.manOk) preload(ui.pch, ui.phs); active.onEnd = onEnd || null; active.on = false; G = null; ui.root.classList.add('on'); ui.err = 0; ui.hint('', .1);
   try { const st = document.getElementById('stage'); if (st) st.style.display = 'none'; } catch (e) {}
-  if (window.__sgBot || cfg.noPrep) { begin(cfg); return; }
+  if (window.__sgBot || cfg.noPrep || (cfg.firstPlay && (cfg.chapter | 0) === 1 && !cfg.act && !cfg.nightmare)) { begin(cfg); return; } /* CV3-z 아주 첫 판은 준비 창 없이 바로 */
   const go = () => prep(cfg, o => begin(Object.assign({}, cfg, o)), () => { ui.hide(); try { (oldStart || window.JZB.start)(Object.assign({}, cfg, { __old: 1 })); } catch (e) { console.error(e); } });
   /* 장 이야기 창(#kzdlg)이 떠 있으면 닫힐 때까지 준비 창을 미룸(겹쳐 뜨던 것) */ if (document.getElementById('kzdlg')) { ui.root.classList.remove('on'); const iv = setInterval(() => { if (!document.getElementById('kzdlg')) { clearInterval(iv); ui.root.classList.add('on'); go(); } }, 200); } else go(); }
 function wrap() { const J = window.JZB; if (!J) return false; if (J.__sg) return true; J.__sg = 1; const o = J.start, oh = J.hide, op = J.pause; oldStart = cfg => o.call(J, cfg);

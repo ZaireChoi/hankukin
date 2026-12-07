@@ -382,6 +382,8 @@ h_ram: ['황소가 온다! 성벽을 들이받아요 — 다시 쌓을 엽전을
 shrMend: ['밤 중 회복 +{0}', 'Healed during night +{0}', '夜间回复 +{0}', '夜間回復 +{0}', '夜の回復 +{0}', 'Hồi trong đêm +{0}', 'Soins de nuit +{0}', 'Curado de noche +{0}', 'Curado à noite +{0}', 'Pulih malam +{0}', 'ฟื้นตอนกลางคืน +{0}', 'شفاء ليلي +{0}'],
 shrBlocked: ['결계가 막음 {0}', 'Ward blocked {0}', '结界挡下 {0}', '結界擋下 {0}', '結界が防いだ {0}', 'Kết giới chặn {0}', 'Garde a bloqué {0}', 'Barrera bloqueó {0}', 'Barreira bloqueou {0}', 'Segel menahan {0}', 'อาคมกัน {0}', 'الحاجز صد {0}']
 });
+window.SGTX = X; /* CV3-ACT: 막 파일이 글을 더함(SGACT.reg text) */
+Object.assign(X, { h_banTw: ['이 장 판결: 탑은 3개까지', 'Verdict: max 3 towers'], h_banUp: ['이 장 판결: 탑 강화 금지', 'Verdict: no tower upgrades'], h_banSk: ['이 장 판결: 처용 기술 금지', 'Verdict: no Cheoyong skills'] });
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
