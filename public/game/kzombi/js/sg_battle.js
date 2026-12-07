@@ -1062,7 +1062,8 @@ function begin(cfg) { newGame(cfg); try { mkGL(); } catch (e) { ui.gl = null; } 
 function start(cfg, onEnd) { mkDom(); ui.pch = cfg.chapter | 0; ui.phs = (cfg.companions || []).slice(0, 5).map(compSpr); loadMan(); if (ui.manOk) preload(ui.pch, ui.phs); active.onEnd = onEnd || null; active.on = false; G = null; ui.root.classList.add('on'); ui.err = 0; ui.hint('', .1);
   try { const st = document.getElementById('stage'); if (st) st.style.display = 'none'; } catch (e) {}
   if (window.__sgBot || cfg.noPrep) { begin(cfg); return; }
-  prep(cfg, o => begin(Object.assign({}, cfg, o)), () => { ui.hide(); try { (oldStart || window.JZB.start)(Object.assign({}, cfg, { __old: 1 })); } catch (e) { console.error(e); } }); }
+  const go = () => prep(cfg, o => begin(Object.assign({}, cfg, o)), () => { ui.hide(); try { (oldStart || window.JZB.start)(Object.assign({}, cfg, { __old: 1 })); } catch (e) { console.error(e); } });
+  /* 장 이야기 창(#kzdlg)이 떠 있으면 닫힐 때까지 준비 창을 미룸(겹쳐 뜨던 것) */ if (document.getElementById('kzdlg')) { ui.root.classList.remove('on'); const iv = setInterval(() => { if (!document.getElementById('kzdlg')) { clearInterval(iv); ui.root.classList.add('on'); go(); } }, 200); } else go(); }
 function wrap() { const J = window.JZB; if (!J) return false; if (J.__sg) return true; J.__sg = 1; const o = J.start, oh = J.hide, op = J.pause; oldStart = cfg => o.call(J, cfg);
   J.start = cfg => { if (shouldSg(cfg)) { try { start(cfg, J.onEnd); return; } catch (e) { console.error('SG start', e); ui.hide(); } } return o.call(J, cfg); };
   J.hide = () => { if (ui.root && ui.root.classList.contains('on')) ui.hide(); return oh.call(J); };
