@@ -78,7 +78,7 @@
       '#sgfEdge{position:fixed;pointer-events:none;z-index:4;right:4px;top:34%;font:900 17px/1.1 sans-serif;color:#ffe9a8;text-shadow:0 2px 3px #000,0 0 8px #c07010;text-align:right;opacity:0;transition:opacity .35s}' +
       '#sgfEdge small{display:block;font-size:10px;font-weight:700;color:#f3d79a}#sgfEdge .n{display:inline-block;animation:sgfPop .22s ease-out}' +
       '@keyframes sgfPop{0%{transform:scale(1.7)}100%{transform:scale(1)}}' +
-      '#sgfChal{position:fixed;pointer-events:none;z-index:4;left:3px;font:700 10px/1.25 sans-serif;color:#e9dfc6;text-shadow:0 1px 2px #000;opacity:.72}' +
+      '#sgfChal{position:fixed;pointer-events:none;z-index:4;left:3px;font:700 9px/1.2 sans-serif;color:#e9dfc6;text-shadow:0 1px 2px #000;opacity:.72}' +
       '#sgfChal p{margin:0 0 2px;padding:1px 5px;border-radius:7px;background:rgba(20,14,8,.45);white-space:nowrap}#sgfChal p.ok{color:#9dffb0}#sgfChal p.no{color:#c9a090;text-decoration:line-through;opacity:.7}' +
       '#sgfChal p.fl{animation:sgfFl 1s ease-out}@keyframes sgfFl{0%{transform:scale(1.5);background:rgba(255,220,120,.9);color:#3a2000}100%{transform:scale(1)}}' +
       '#sgfMk{position:fixed;pointer-events:none;z-index:4}#sgfMk i{position:absolute;top:-3px;width:4px;height:calc(100% + 6px);margin-left:-2px;background:#ff6a3a;border-radius:2px;box-shadow:0 0 4px #ff3a10}#sgfMk i.go{animation:sgfBeat .5s ease-in-out infinite}#sgfMk i.done{background:#8a7a6a;box-shadow:none}' +
@@ -179,7 +179,7 @@
     { id: 'ch', t: '연쇄 8', ok: () => R.chainBest >= 8 }
   ];
   function chalDraw(G) { if (!chal || !rect) return; if (!R.chal) { R.chal = {}; chal.innerHTML = CHAL.map(c => '<p data-c="' + c.id + '">☆ ' + c.t + '</p>').join(''); }
-    { const bot = document.getElementById('sgBot'), by = bot ? bot.getBoundingClientRect().top : rect.top + rect.height * .9; chal.style.top = 'auto'; chal.style.bottom = Math.max(0, innerHeight - by + 4) + 'px'; chal.style.left = (Math.max(0, rect.left) + 3) + 'px'; }
+    { /* FUN3: 아래 '놓기' 단추 줄(#sgCtx)을 가려서 위쪽 글자 줄(#sgHud) 바로 아래 왼쪽으로 */ const hud = document.getElementById('sgHud'), hb = hud ? hud.getBoundingClientRect().bottom : 0; chal.style.bottom = 'auto'; chal.style.top = Math.max(hb + 4, Math.max(0, rect.top) + 60) + 'px'; chal.style.left = (Math.max(0, rect.left) + 3) + 'px'; }
     for (const c of CHAL) { const st = R.chal[c.id]; if (st === 'ok') continue; const el = chal.querySelector('[data-c="' + c.id + '"]'); if (!el) continue;
       if (c.ok(G)) { R.chal[c.id] = 'ok'; el.className = 'ok fl'; el.textContent = '★ ' + c.t; play('star'); }
       else if (c.fail && c.fail(G) && st !== 'no') { R.chal[c.id] = 'no'; el.className = 'no'; } } }
