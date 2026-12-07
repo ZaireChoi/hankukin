@@ -88,7 +88,9 @@
       '.sgfCut canvas{width:84px;height:84px;filter:brightness(1.35) contrast(1.1);border-radius:50%;border:3px solid #e04050;background:#1a0004;box-shadow:0 0 18px #c00}.sgfCut b{font:900 20px sans-serif;color:#ffd0d0;text-shadow:0 2px 4px #000}' +
       /* 손맛: 탑 카드·아래 단추 누르면 살짝 들림 */
       '@keyframes sgfWin{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}' +
-      '.sgfHold{position:fixed;pointer-events:none;z-index:4;transform:translate(-50%,-100%);font:900 30px sans-serif;color:#fff0e0;text-shadow:0 3px 0 #8a1000,0 0 14px #ff3010;animation:sgfHoldA 3s ease-out forwards}@keyframes sgfHoldA{0%{transform:translate(-50%,-100%) scale(1.8);opacity:0}10%{transform:translate(-50%,-100%) scale(1);opacity:1}20%,40%,60%{transform:translate(-50%,-100%) scale(1.08)}30%,50%,70%{transform:translate(-50%,-100%) scale(1)}85%{opacity:1}100%{opacity:0}}' +
+      '.sgfHold{position:fixed;pointer-events:none;z-index:4;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;font:900 54px/1 sans-serif;color:#fff4d0;text-shadow:0 4px 0 #8a1000,0 0 22px #ff6010;animation:sgfHoldA 3.2s ease-out forwards}.sgfHold small{display:block;margin-top:6px;font:800 15px sans-serif;color:#ffe9a8;text-shadow:0 2px 3px #000}' +
+      '@keyframes sgfHoldA{0%{transform:translate(-50%,-50%) scale(2);opacity:0}8%{transform:translate(-50%,-50%) scale(1);opacity:1}18%,38%,58%{transform:translate(-50%,-50%) scale(1.1)}28%,48%,68%{transform:translate(-50%,-50%) scale(1)}75%{transform:translate(-50%,-50%) scale(1);opacity:1;top:38%}100%{transform:translate(-50%,-50%) scale(.5);opacity:0;top:72%}}' +
+      '.sgfHoldB{position:fixed;inset:0;pointer-events:none;z-index:3;animation:sgfHoldB 3.2s ease-in-out forwards}@keyframes sgfHoldB{0%{box-shadow:inset 0 0 0 0 rgba(255,200,60,0)}10%,35%,60%,85%{box-shadow:inset 0 0 60px 14px rgba(255,205,70,.95)}22%,47%,72%{box-shadow:inset 0 0 36px 8px rgba(255,190,50,.6)}100%{box-shadow:inset 0 0 0 0 rgba(255,200,60,0)}}' +
       '#sgTws [data-tw]{transition:transform .08s}#sgTws [data-tw]:active,#sgTals>*:active,#sgGo:active{transform:translateY(-6px) scale(1.06)!important;filter:brightness(1.15)}';
     document.head.appendChild(s); }
   /* 게임 좌표 → 덮개 좌표(픽셀) */
@@ -131,7 +133,7 @@
     ropeTied(d) { if (d.retie) R.retie++; const s = SG(); try { const A = s.stakeXY(d.a), B = s.stakeXY(d.b); add({ k: 'ropeFx', ax: A.x, ay: A.y - 34, bx: B.x, by: B.y - 34, life: .7 }); } catch (e) {} play('twang'); if (d.retie) vib(15); },
     nightStart(d) { R.nightN = d.night; R.shr0 = (GG() || {}).shr; R.rush = null; R.nShrMin = 1; },
     /* FUN3-4: 밤 끝 칭찬을 그 밤 모습에 따라 다르게(무피해 3밤 연속 '철벽!', 50% 아래까지 갔다 막으면 '간신히 막았다!') */
-    nightEnd(d) { const G = GG(); if (!d.shrineDmg) { R.noDmgN++; R.noDmgRun++; } else R.noDmgRun = 0;
+    nightEnd(d) { const G = GG(); if (G && !G.over) inGuard(1000); /* FUN4-3: 밤 끝 탭이 새벽 카드를 골라 버리지 않게 1초 */ if (!d.shrineDmg) { R.noDmgN++; R.noDmgRun++; } else R.noDmgRun = 0;
       if (G && G.over) return; if (R.noDmgRun === 3) { R.wallRun++; setTimeout(() => { toast('철벽! 사당 무피해 밤 3번 연속', 2.4, 96); play('rec'); }, 500); }
       else if (R.nShrMin < .5 && G && G.shr > 0) { R.closeN++; setTimeout(() => { toast('간신히 막았다! 사당 ' + Math.round(G.shr / G.shrMax * 100) + '%', 2.4, 96); play('star'); }, 500); } },
     shrineHold(d) { HOLDEVT = 1; const G = GG(); if (G && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } },   /* CV3-f4 사건(있으면 이것이 먼저, 없으면 50% 상태 읽기) */
@@ -150,7 +152,7 @@
   function barrierFx(d) { const G = GG(); if (!G || ((G.barN | 0) < d.cells.length && !window.__sgfTest)) return; const t = now(); if (t - lastBar < 800) return; lastBar = t; R.barMax = Math.max(R.barMax, d.cells.length);
     const s = SG(), cam = s.cam ? s.cam() : { CS: 60, GY: 106 }, CS = cam.CS, GY = cam.GY;
     const Ls = loops(d.cells).map(pts => { const w = pts.map(([c, r]) => [c * CS, GY + r * CS]); let len = 0; for (let i = 1; i < w.length; i++) len += Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]); return { w, len }; });
-    add({ k: 'bring', L: Ls, life: 1.3 }); for (const e of (d.enemiesInside || []).slice(0, 14)) add({ k: 'flinch', e, life: .35 });
+    add({ k: 'bring', L: Ls, life: 2.0 }); for (const e of (d.enemiesInside || []).slice(0, 14)) add({ k: 'flinch', e, life: .35 });
     play('jing'); vib(25); }
 
   /* 우두머리 컷인: 왼쪽 가장자리에서 짧게. 얼굴은 새 그림을 받지 않고 전투 화면에 지금 그려진 우두머리 머리 부분을 잘라 씀(풀기 비용 0) */
@@ -163,15 +165,19 @@
       requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = 'translateX(0)'; })); setTimeout(() => { d.style.opacity = '0'; d.style.transform = 'translateX(-30%)'; }, 1300); setTimeout(() => d.remove(), 1700); }, ph === 1 ? 1400 : 60);
     add({ k: 'edge', col: '150,20,190', life: .8, a: .7 }); }
 
+  function inGuard(ms) { try { const b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0;z-index:2147481000;pointer-events:auto;touch-action:none;background:transparent'; const eat = e => { e.stopPropagation(); e.preventDefault(); }; for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup']) b.addEventListener(k, eat, { capture: true, passive: false }); document.body.appendChild(b); setTimeout(() => b.remove(), ms); } catch (e) {} }
   /* FUN3-1: 승리·패배 순간 1.5초 동안 손 입력을 막고 큰 글자(마지막 기술 연타가 결과 창을 넘기지 않게) */
   function endGuard(won) { try { const b = document.createElement('div'); b.id = 'sgfGuard'; b.style.cssText = 'position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;background:radial-gradient(circle,' + (won ? 'rgba(255,200,90,.28)' : 'rgba(120,0,0,.3)') + ',rgba(0,0,0,0) 60%)';
       const w = document.createElement('b'); w.textContent = won ? '승리!' : '사당이 무너졌다'; w.style.cssText = 'font:900 ' + (won ? 64 : 40) + 'px sans-serif;color:' + (won ? '#ffe27a' : '#ffb0a0') + ';text-shadow:0 4px 0 #6a3a00,0 0 24px ' + (won ? '#ffb030' : '#a00000') + ';animation:sgfWin .5s cubic-bezier(.2,1.6,.4,1)';
       b.appendChild(w); const eat = e => { e.stopPropagation(); e.preventDefault(); }; for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup']) b.addEventListener(k, eat, { capture: true, passive: false });
       document.body.appendChild(b); if (won) { play('rec'); vib(40); } setTimeout(() => { b.style.transition = 'opacity .3s'; b.style.opacity = '0'; b.style.pointerEvents = 'none'; }, 1500); setTimeout(() => b.remove(), 1900); } catch (e) {} }
   /* FUN3-2: 그 밤 사당이 처음 50% 아래로 가면 3초 '버텨라!'(사당 옆, 가운데 띠 아님) */
-  function hold() { const s = SG(); play('drum', .45); setTimeout(() => play('drum', .4), 200); vib(60); add({ k: 'edge', col: '230,40,20', life: 1.2, a: .8 });
-    try { const P0 = s.scr(300, (s.cam ? s.cam().GY : 106) + 15 * 60 - 40); const d = document.createElement('div'); d.className = 'sgfHold'; d.textContent = '버텨라!'; d.style.left = P0.x + 'px'; d.style.top = P0.y + 'px'; (L && L.parentNode || document.body).appendChild(d); setTimeout(() => d.remove(), 3000); } catch (e) {} }
-  /* FUN3-3: 원귀가 금줄 없는 성벽을 넘는 순간 그 자리에 빨간 X + '여기로 넘어왔어요' 1초 */
+  function hold() { const s = SG(); play('drum', .45); setTimeout(() => play('drum', .4), 200); setTimeout(() => play('jing'), 420); vib(60);
+    /* FUN4-2: 3초 동안 화면 전체 금빛 테두리(결계) + 사당 띠 둘레 깜빡임 + '버텨라!' 가운데 2.4초 뒤 사당 쪽으로 */
+    try { const root = (L && L.parentNode) || document.body;
+      const bd = document.createElement('div'); bd.className = 'sgfHoldB'; root.appendChild(bd); setTimeout(() => bd.remove(), 3300);
+      const d = document.createElement('div'); d.className = 'sgfHold'; d.innerHTML = '버텨라!<small>' + (HOLDEVT ? '사당 결계 3초 · 피해 줄어듦' : '사당을 지켜라') + '</small>'; root.appendChild(d); setTimeout(() => d.remove(), 3200);
+      const GY = s.cam ? s.cam().GY : 106; add({ k: 'shrPulse', x: 300, y: GY + 15 * 60 + 90 - 166, life: 3 }); } catch (e) {} }  /* FUN3-3: 원귀가 금줄 없는 성벽을 넘는 순간 그 자리에 빨간 X + '여기로 넘어왔어요' 1초 */
   function ghostX(G, s) { const E = (window.SGD && SGD.EN) || {}, g = s.grid; if (!g) return; const t = now(); if (t - R.xT < 1500) return;
     for (const e of G.en) { if (e.dead || e.r < 0 || R.xSeen.has(e)) continue; const d = E[e.k]; if (!(d && d.ghost) && e.k !== 'boss2') continue; const i = e.r * s.COLS + e.c; if (g[i] !== 1) continue;
       R.xSeen.add(e); R.xT = t; add({ k: 'xmark', x: s.cx(e.c), y: s.cy(e.r), life: 1.2 }); if (!R.xTxt || t - R.xTxt > 6000) { R.xTxt = t; add({ k: 'xtxt', x: s.cx(e.c), y: s.cy(e.r) + 34, life: 1.2 }); } play('near'); break; } }  /* 오늘의 칭찬 — 판 기록에서 가장 돋보이는 한 줄 */
@@ -258,6 +264,7 @@
           X.strokeStyle = 'rgba(255,200,80,' + a * .45 + ')'; X.lineWidth = 9 * K; X.stroke(); X.strokeStyle = 'rgba(255,244,190,' + a + ')'; X.lineWidth = 3.5 * K; X.stroke();
           if (head && prog < 1) { X.fillStyle = 'rgba(255,255,230,' + a + ')'; X.beginPath(); X.arc(head.x, head.y, 6 * K, 0, 6.29); X.fill(); } }
         if (k > .55) { /* 다 돈 뒤 안쪽이 한 번 환하게 */ const g = Math.sin((k - .55) / .45 * Math.PI) * .22; X.fillStyle = 'rgba(255,220,120,' + g + ')'; for (const lp of f.L) { X.beginPath(); lp.w.forEach(([x, y], i) => { const p = P(x, y); i ? X.lineTo(p.x, p.y) : X.moveTo(p.x, p.y); }); X.fill(); } } }
+      else if (f.k === 'shrPulse') { const p = P(f.x, f.y), on = (Math.floor(f.t * 5) % 2) === 0, a = k < .9 ? 1 : (1 - k) * 10, w = 250 * K, h = 34 * K; X.strokeStyle = 'rgba(255,215,80,' + (on ? a : a * .35) + ')'; X.lineWidth = (on ? 5 : 3) * K; X.shadowColor = '#ffcc40'; X.shadowBlur = 16 * K; X.strokeRect(p.x - w / 2, p.y - h / 2, w, h); }
       else if (f.k === 'xmark') { const p = P(f.x, f.y), r = 16 * K * (k < .15 ? 1.6 - 4 * k : 1), a = k < .8 ? 1 : (1 - k) / .2; X.strokeStyle = 'rgba(255,40,30,' + a + ')'; X.lineWidth = 6 * K; X.lineCap = 'round'; X.beginPath(); X.moveTo(p.x - r, p.y - r); X.lineTo(p.x + r, p.y + r); X.moveTo(p.x + r, p.y - r); X.lineTo(p.x - r, p.y + r); X.stroke(); }
       else if (f.k === 'xtxt') { const p = P(f.x, f.y), a = k < .8 ? 1 : (1 - k) / .2; X.font = '800 ' + Math.round(13 * K) + 'px sans-serif'; X.textAlign = 'center'; X.lineWidth = 4 * K; X.strokeStyle = 'rgba(40,0,0,' + a + ')'; X.strokeText('여기로 넘어왔어요', p.x, p.y); X.fillStyle = 'rgba(255,210,200,' + a + ')'; X.fillText('여기로 넘어왔어요', p.x, p.y); }
       else if (f.k === 'flinch') { const e = f.e; if (!e.dead) { const p = P(e.x, e.y - 26); X.strokeStyle = 'rgba(255,236,160,' + (1 - k) + ')'; X.lineWidth = 2.5 * K; X.beginPath(); X.arc(p.x + Math.sin(f.t * 60) * 2 * K, p.y, (10 + 16 * k) * K, 0, 6.29); X.stroke(); } }
@@ -282,6 +289,6 @@
       else if (X && drawn) { X.clearRect(0, 0, L.width, L.height); drawn = false; fxs = []; L.style.display = 'none'; }
       if (edge && edgeT && t > edgeT) { edge.style.opacity = '0'; edgeT = 0; } } catch (e) { if (window.__sgfDbg) console.warn('sgf', e); }
     busy = false; }
-  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-4' };
+  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-5' };
   requestAnimationFrame(loop);
 })();
