@@ -337,6 +337,7 @@ tip_air2: ['하늘 적은 성벽을 무시해요. {0}을 사당 가까이에', '
 tip_rope2: ['원귀 점선을 끊는 금줄을 두 줄로 — 한 줄이 끊겨도 버텨요', 'Use two ropes across the spirit line — one can break', '在怨魂虚线上拉两道禁绳', '在怨魂虛線上拉兩道禁繩', '霊の線にしめ縄を二重に', 'Hai dây cắt đường hồn', 'Deux cordes sur la ligne', 'Dos cuerdas en la línea', 'Duas cordas na linha', 'Dua tali di jalur arwah', 'ขึงเชือกสองเส้น', 'حبلان عبر خط الأرواح']
 });
 Object.assign(X, { cardGo: ['이걸로 할래요', 'Choose this', '就选这个', '就選這個', 'これにする', 'Chọn cái này', 'Je prends celle-ci', 'Elijo esta', 'Escolho esta', 'Pilih ini', 'เอาอันนี้', 'اختر هذه'] });
+Object.assign(X, { leftKeep: ['남은 조각은 다음 낮에 그대로 쓸 수 있어요', 'Leftover pieces carry over to the next day', '剩下的墙块留到下一个白天', '剩下的牆塊留到下一個白天', '残りのピースは次の昼に使える', 'Mảnh còn lại dùng ở ngày sau', 'Les pièces restantes passent au jour suivant', 'Las piezas sobrantes pasan al día siguiente', 'As peças restantes passam para o próximo dia', 'Keping sisa dipakai besok siang', 'ชิ้นที่เหลือใช้ได้ในวันถัดไป', 'القطع المتبقية تنتقل لليوم التالي'] });
 
 const li = Math.max(0, LS.indexOf(window.JZL || 'ko'));
 window.SGT = function (k, a, b) { const r = X[k]; let s = r ? (r[li] || r[1] || r[0]) : k; if (a != null) s = s.split('{0}').join(a); if (b != null) s = s.split('{1}').join(b); return s; };
