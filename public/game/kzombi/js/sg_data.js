@@ -186,3 +186,132 @@ SG.ownedSkills = (pch, stars) => { const D = window.JZD; if (!D || !D.SKILLS) re
 /* 강화형 기술 → 자동 작은 보너스(별마다) */
 SG.PASSIVE = { rapid: ['twRate', .04], power: ['all', .03], crit: ['hero', .03], heal: ['shrReg', .05], repair: ['fix', .06], bless: ['stake', .05], multi: ['splash', .05], pierce: ['arrow', .03], swift: ['move', .04], magnet: ['coin', .03], bond: ['heroHp', .04] };
 })();
+/* CV3 1막 11~30장 자료(표지 CV3). 지도는 글자판(10칸x15줄)으로 적고 읽어서 바꿈.
+   글자: . 빈 땅 / # 성벽 / o 바위 / ~ 못 지나는 땅 / = 여울·다리(지나가지만 못 지음) / x 무너진 터 / G 닫힌 성문 / g 열린 성문 / b 대나무 / i 빙판 / s 늪 / p 독 칸 /
+   L 배 닿는 곳 / h 집 / B 봉화대 / l 등불 / P 두더지 굴 / E 입구(0줄) / H 작은 사당(22장) / 1~5 그 새벽에 물이 차오르는 칸 */
+(function () {
+'use strict';
+const SG = window.SGD; if (!SG) return;
+function mp(rows, pieces, o) { const M = { entr: [], rocks: [], walls: [], water: [], ford: [], broken: [], gate: [], gopen: [], bamboo: [], ice: [], swamp: [], poison: [], land: [], posts: [], pit: [], exit2: [], tide: {}, pieces: pieces || ['I4', 'T'] };
+  rows.forEach((s, r) => { for (let c = 0; c < 10; c++) { const ch = s[c] || '.', P = [c, r];
+    if (ch === 'E') M.entr.push(P); else if (ch === '#') M.walls.push(P); else if (ch === 'o') M.rocks.push(P); else if (ch === '~') M.water.push(P); else if (ch === '=') M.ford.push(P); else if (ch === 'x') M.broken.push(P);
+    else if (ch === 'G') M.gate.push(P); else if (ch === 'g') M.gopen.push(P); else if (ch === 'b') M.bamboo.push(P); else if (ch === 'i') M.ice.push(P); else if (ch === 's') M.swamp.push(P); else if (ch === 'p') M.poison.push(P); else if (ch === 'L') M.land.push(P);
+    else if (ch === 'h') M.posts.push([c, r, 'house']); else if (ch === 'B') M.posts.push([c, r, 'beacon']); else if (ch === 'l') M.posts.push([c, r, 'lamp']); else if (ch === 'P') M.pit.push(P); else if (ch === 'H') M.exit2.push(P);
+    else if (ch >= '1' && ch <= '5') (M.tide[+ch] = M.tide[+ch] || []).push(P); } });
+  M.rows = rows; return Object.assign(M, o || {}); }
+SG.mp = mp;
+const MP = {
+  11: mp(['.E...E..E.', '..........', '.o......o.', '..........', '..........', '##G##G##..', '..........', '....o.....', '..........', '.....##G##', '..........', '..........', '.o......o.', '..........', '..........'], ['I4', 'L']),
+  12: mp(['..E....E..', '..........', '...o..o...', '..........', '##......##', '..........', '~~~=~~~~=~', 'L........L', '..........', '...o..o...', '..........', '.##....##.', '..........', '.o......o.', '..........'], ['I4', 'T']),
+  13: mp(['E...E....E', '..........', '.~~....~~.', '..........', '...o..o...', '..........', '~~..~~..~~', '....P.....', '..P....P..', '..........', '.o......o.', '..........', '..........', '..........', '..........'], ['I4', 'L']),
+  14: mp(['.E..E..E..', '..........', 'bb..bb..bb', 'bb..bb..bb', '..........', '..o....o..', '.bbb..bbb.', '.bbb..bbb.', '..........', '~~......~~', '..........', '..bb..bb..', '..........', '.o......o.', '..........'], ['I4', 'T']),
+  15: mp(['...E..E...', '..........', '.~......~.', '.~.iiii.~.', '...iiii...', '..........', '~~~....~~~', '..........', '.iii..iii.', '.iii..iii.', '..........', '...o..o...', '..........', '..........', '..........'], ['I4', 'L']),
+  16: mp(['E....E...E', '..........', '..#x#.#x#.', '..........', '....o.....', '..........', '#x#....#x#', '..........', '...o..o...', '..........', '..##..##..', '..........', '.o......o.', '..........', '..........'], ['I4', 'T']),
+  17: mp(['..E..E..E.', '..........', '.o......o.', '..........', '...~..~...', '..........', '.##....##.', '..........', '....~~....', '..........', '.~......~.', '..........', '...#..#...', '..........', '..........'], ['I4', 'L']),
+  18: mp(['.E...E...E', '..........', '.o.o..o.o.', '..........', '..........', '~~~~..~~~~', '..........', '.o......o.', '..........', '...o..o...', '..........', '.==....==.', '..........', '..........', '..........'], ['I4', 'T']),
+  19: mp(['.E..E..E..', '..........', '..o....o..', '..........', '..h....h..', '..........', '.##....##.', '..........', '.....h....', '..........', '..##..##..', '..........', '.o......o.', '..........', '..........'], ['I4', 'L']),
+  20: mp(['.E..E..E..', '..........', '.o......o.', '##G###G#..', '..........', '..........', '..o....o..', '..........', '..#G####G#', '..........', '..........', '.##....##.', '..........', '..........', '..........'], ['I4', 'T']),
+  21: mp(['..E....E..', '..........', '.o......o.', '..........', '..........', '~~1....1~~', 'L........L', '..........', '1........1', '...o..o...', '..2....2..', '..........', '~2......2~', '..........', '..........'], ['I4', 'L']),
+  22: mp(['.E...E..E.', '..........', '..o....o..', '..........', '.ss....ss.', '.ss....ss.', '..........', '...#..#...', '..........', 'H.........', '..........', '..ss..ss..', '..........', '.o......o.', '..........'], ['I4', 'T']),
+  23: mp(['E...E...E.', '..........', '..~....~..', '..........', '.o..~~..o.', '..........', '..........', '###....###', '..........', '....o.....', '..........', '.~......~.', '..........', '..........', '..........'], ['I4', 'L']),
+  24: mp(['E.E.EE.E.E', '..........', '...o..o...', '..........', '.~~....~~.', '..........', '..........', '..##..##..', '..........', 'o........o', '..........', '..~~..~~..', '..........', '..........', '..........'], ['I4', 'T']),
+  25: mp(['..E..E..E.', '..........', '.o......o.', '..........', '###.##.###', '..........', '..........', '.#..##..#.', '..........', '..........', '###....###', '..........', '..........', '..........', '..........'], ['I4', 'L']),
+  26: mp(['.E....E...', '..........', '..ii..ii..', '..ii..ii..', 'o........o', '..........', '...~~~~...', '..........', '.ii....ii.', '.ii....ii.', '..........', '.o..o..o..', '..........', '..........', '..........'], ['I4', 'T']),
+  27: mp(['.E..E..E..', '..........', '.pp....pp.', '.pp....pp.', '..........', '..o....o..', '..........', '...pppp...', '...pppp...', '..........', '.#......#.', '..........', '..pp..pp..', '..........', '..........'], ['I4', 'L']),
+  28: mp(['..E....E..', '..........', 'o=o====o=o', '==========', '~~==oo==~~', '~~======~~', 'o==o==o==o', '==========', '~~==~~==~~', '==========', 'o========o', '..........', '..........', '..........', '..........'], ['I4', 'T']),
+  29: mp(['.E...E..E.', '..........', '..l....l..', '..........', '.o......o.', '..........', '...#..#...', '..........', '..l....l..', '..........', '.##....##.', '..........', '.o......o.', '..........', '..........'], ['I4', 'L']),
+  30: mp(['.E..EE..E.', '..........', '..o....o..', '..........', '#G##..##G#', '..........', '.B......B.', '..........', '...#..#...', '..........', '....B.....', '..........', '.##....##.', '..........', '..........'], ['I4', 'T'])
+};
+Object.assign(SG.MAPS, MP);
+/* 장마다 새 규칙(지도 칸으로 생기는 규칙 밖의 것) */
+Object.assign(SG.FEAT, { 11: { gate: 1 }, 12: { land: 1 }, 13: { dig: 1 }, 14: { bamboo: 1 }, 15: { ice: 1 }, 16: { hunt: 1 }, 17: { spread: 2 }, 18: { rise: 1 }, 19: { house: 1 }, 20: { gate: 1 }, 21: { tide: 1, land: 1 }, 22: { swamp: 1, shr2: 1 }, 23: { spread: 1, shade: 1 }, 24: { gates: 1 }, 25: { climb: 1 }, 26: { storm: 1, snow: 1 }, 27: { poison: 1, rise: 1, bossT: 100 }, 28: { bridge: 1 }, 29: { lamp: 1 }, 30: { beacon: 1, rise: 1, gate: 1 } });
+SG.GATE_CH = [22, 30];
+/* 새 적(옛 그림 다시 씀, tint = 그림에 덧칠할 색). arm 탑 피해 곱, hunt 탑 사냥, bomb 자폭(성벽 지름길), jump 성벽 한 칸 뛰어넘기, dig 땅속, climb 성벽 오르기(금줄에 막힘), shade 빛 안에서만 보임, heal 둘레 치유, plague 둘레 탑 느리게, aura 둘레 적 보호, nest 죽으면 쥐 */
+Object.assign(SG.EN, {
+  zsamurai: { hp: 150, sp: 72, sd: 9, g: 4, r: 14 },
+  znest: { hp: 220, sp: 38, sd: 8, g: 5, r: 15, nest: ['zrat', 3] },
+  munsin: { hp: 60, sp: 44, sd: 6, g: 3, r: 13, shoot: { rng: 150, dmg: 12, cd: 3 } },
+  zshield: { hp: 170, sp: 44, sd: 8, g: 3, r: 15, arm: .55 },
+  zwaegun: { hp: 60, sp: 46, sd: 7, g: 3, r: 12, shoot: { rng: 210, dmg: 22, cd: 4.5 } },
+  harcher: { hp: 70, sp: 104, sd: 6, g: 3, r: 14, spr: 'zrider', tint: '255,220,150', sc: .8, shoot: { rng: 160, dmg: 10, cd: 2.5 } },
+  zplague: { hp: 140, sp: 40, sd: 9, g: 4, r: 14, plague: 140 },
+  zbomb: { hp: 70, sp: 86, sd: 8, g: 2, r: 13, bomb: 1 },
+  mole: { hp: 80, sp: 50, sd: 4, g: 3, r: 12, dig: 1, spr: 'zrat', tint: '150,100,60', sc: 1.2, n: 'en_mole' },
+  iron_spear: { hp: 380, sp: 42, sd: 10, g: 5, r: 15, spr: 'spear', tint: '150,180,230', sc: 1.15, arm: .6, hunt: 1 },
+  red_sword: { hp: 300, sp: 88, sd: 10, g: 5, r: 15, spr: 'zsword', tint: '255,40,40', sc: 1.15, axe: 1, rd: 55 },
+  black_archer: { hp: 200, sp: 46, sd: 9, g: 5, r: 14, spr: 'archer', tint: '255,120,20', sc: 1.15, shoot: { rng: 220, dmg: 26, cd: 3.2 } },
+  blood_dog: { hp: 110, sp: 130, sd: 4, g: 2, r: 12, spr: 'zdog', tint: '255,30,60', sc: 1.15, jump: 1 },
+  skull_monk: { hp: 300, sp: 40, sd: 9, g: 6, r: 15, spr: 'zmonk', tint: '210,220,255', heal: 1 },
+  plague_rider: { hp: 520, sp: 100, sd: 14, g: 7, r: 18, spr: 'zrider', tint: '120,255,60', sc: .9, elite: 1, ram: 1 },
+  ghost_yangban: { hp: 300, sp: 44, sd: 12, g: 6, r: 15, spr: 'yangban', tint: '80,230,255', ghost: 1, rd: 20, aura: 1 },
+  shadow_samurai: { hp: 560, sp: 78, sd: 14, g: 8, r: 16, spr: 'zsamurai', tint: '170,80,255', shade: 1, elite: 1 },
+  war_ox: { hp: 1000, sp: 30, sd: 18, g: 12, r: 22, spr: 'zox', tint: '200,200,210', sc: 1.15, siege: 1, ram: 1, elite: 1, arm: .6 },
+  giant_bear: { hp: 1300, sp: 34, sd: 22, g: 14, r: 24, spr: 'zbear', tint: '255,200,60', sc: 1.25, siege: 1, elite: 1 },
+  climber: { hp: 140, sp: 40, sd: 9, g: 3, r: 13, spr: 'spear', tint: '235,235,235', climb: 1, rd: 16, n: 'en_climber' }
+});
+/* 우두머리: blink 순간이동(초), howl 장수 기절(초), hop 성벽 넘어 뛰기(초), eat 성벽 먹으며 회복, three 3단계(역병 구름) */
+Object.assign(SG.BOSS, { bdokryong: { sp: 28, h: 165, smash: 5, cut: 6 }, bulgasari: { sp: 22, h: 185, smash: 3, eat: 1 }, jangsanbeom: { sp: 34, h: 160, howl: 9 }, bheukryong: { sp: 32, h: 170, ram: 1, smash: 5 }, bdukkeobi: { sp: 22, h: 160, hop: 8, smash: 6 }, king: { sp: 20, h: 160, summon: ['zplague', 2, 9] }, byeomra: { sp: 24, h: 180, summon: ['yangban', 2, 7], cut: 5 } });
+Object.assign(SG.BOSSOF, { 11: 'zgrand', 12: 'bdokryong', 13: 'mudang', 14: 'zbear', 15: 'yeoksin', 16: 'bulgasari', 17: 'ztiger', 18: 'byeomra', 19: 'jangsanbeom', 20: 'yeoksin', 21: 'bheukryong', 22: 'bulgasari', 23: 'bdukkeobi', 24: 'bdokryong', 25: 'jangsanbeom', 26: 'bdukkeobi', 27: 'king', 28: 'mujang', 29: 'bheukryong', 30: 'yeoksin' });
+/* 장별 우두머리 덮기: 15장 역신 그림자(한 단계, 순간이동), 20·30장 역신 3단계 */
+SG.BOSSX = { 15: { two: 0, blink: 8, shadowB: 1 }, 14: { smash: 4 }, 17: { ram: 1 }, 20: { three: 1 }, 28: { smash: 4, ram: 1 }, 30: { three: 1, blink: 11 } };
+/* 밤 표(입구 번호 10·11 = 배 닿는 곳 0·1) */
+Object.assign(SG.NIGHTS, {
+  11: [[[0, 'spear', 12, 1.4], [1, 'peasant', 18, 1], [2, 'zsamurai', 4, 3]], [[0, 'zsamurai', 6, 2.4], [1, 'munsin', 6, 2.6], [2, 'spear', 12, 1.4], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'zboar', 5, 3], [0, 'zshield', 6, 2.4], [1, 'znest', 3, 6], [2, 'zsword', 4, 4], [0, 'peasant', 16, 1]], [[1, 'zshield', 8, 2], [0, 'zsamurai', 10, 1.6], [2, 'munsin', 8, 2.2], [1, 'zsiege', 3, 5], [0, 'mob_kkachi_a1', 10, 1.2]], [[1, 'boss', 1, 1], [0, 'zsamurai', 10, 1.6], [2, 'zshield', 8, 2], [1, 'znest', 3, 6], [0, 'spear', 14, 1.3], [2, 'yangban', 8, 2.2]]],
+  12: [[[0, 'spear', 12, 1.4], [1, 'harcher', 6, 2.2], [0, 'peasant', 14, 1]], [[10, 'zwaegun', 5, 2.5], [11, 'zwaegun', 5, 2.5], [0, 'zsamurai', 6, 2.4], [1, 'zbat', 14, .8]], [[1, 'zox', 2, 8], [11, 'spear', 10, 1.5], [0, 'harcher', 8, 2], [10, 'zsamurai', 6, 2.4], [1, 'mob_kkachi_a1', 10, 1.2]], [[0, 'zsiege', 3, 5], [10, 'zwaegun', 8, 2], [11, 'zsamurai', 8, 2], [1, 'harcher', 10, 1.8], [0, 'yangban', 8, 2.2]], [[0, 'boss', 1, 1], [11, 'zwaegun', 8, 2], [10, 'zox', 2, 8], [1, 'harcher', 10, 1.8], [0, 'spear', 14, 1.3], [1, 'zbat', 16, .8]]],
+  13: [[[0, 'peasant', 16, 1], [1, 'mole', 3, 5], [2, 'zsword', 3, 4]], [[0, 'mole', 3, 4], [2, 'mole', 3, 4], [1, 'zmonk', 2, 9], [1, 'yangban', 8, 2.4], [0, 'rider', 6, 2]], [[1, 'zox', 2, 8], [0, 'mole', 4, 3.5], [2, 'zplague', 3, 6], [1, 'zsamurai', 8, 2], [2, 'mob_kkachi_a1', 10, 1.2]], [[0, 'rider', 10, 1.6], [2, 'mole', 5, 3], [1, 'zmonk', 3, 8], [0, 'zsword', 4, 4], [2, 'zplague', 4, 5], [1, 'peasant', 18, .9]], [[1, 'boss', 1, 1], [0, 'mole', 5, 3], [2, 'zsamurai', 10, 1.6], [1, 'yangban', 10, 2], [0, 'zox', 2, 8], [2, 'zplague', 4, 5]]],
+  14: [[[0, 'spear', 12, 1.4], [1, 'yangban', 6, 2.6], [2, 'zbomb', 4, 3]], [[1, 'munsin', 8, 2.2], [0, 'zboar', 5, 3], [2, 'zbomb', 6, 2.4], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'zsamurai', 8, 2], [0, 'znest', 3, 6], [1, 'yangban', 10, 2], [2, 'zbomb', 6, 2.4], [0, 'zox', 2, 8]], [[0, 'zbomb', 8, 2], [1, 'zsamurai', 10, 1.6], [2, 'munsin', 8, 2.2], [1, 'znest', 3, 6], [0, 'spear', 14, 1.3]], [[1, 'boss', 1, 1], [0, 'zbomb', 8, 2], [2, 'zsamurai', 10, 1.6], [1, 'yangban', 10, 2], [0, 'zox', 2, 8], [2, 'znest', 3, 6]]],
+  15: [[[0, 'zsword', 4, 4], [1, 'spear', 12, 1.4], [0, 'zwaegun', 5, 2.6]], [[1, 'harcher', 8, 2], [0, 'zshield', 6, 2.4], [1, 'zsamurai', 6, 2.4], [0, 'mob_kkachi_a1', 8, 1.4]], [[0, 'rider', 10, 1.6], [1, 'zshield', 8, 2], [0, 'zox', 2, 8], [1, 'zwaegun', 8, 2.2]], [[1, 'zsamurai', 10, 1.6], [0, 'harcher', 10, 1.8], [1, 'zsword', 6, 6, 2], [0, 'zshield', 8, 2], [1, 'zbat', 14, .8]], [[0, 'boss', 1, 1], [1, 'zsamurai', 10, 1.6], [0, 'zwaegun', 8, 2], [1, 'zshield', 8, 2], [0, 'rider', 10, 1.6]]],
+  16: [[[0, 'spear', 12, 1.4], [1, 'iron_spear', 2, 6], [2, 'zsword', 4, 4]], [[1, 'iron_spear', 4, 4], [0, 'zwaegun', 6, 2.4], [2, 'zsamurai', 8, 2], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'iron_spear', 5, 3.5], [0, 'zsiege', 3, 5], [1, 'zox', 2, 8], [2, 'spear', 14, 1.3]], [[0, 'iron_spear', 6, 3], [1, 'zsamurai', 10, 1.6], [2, 'zwaegun', 8, 2.2], [1, 'zsiege', 3, 5], [0, 'zbat', 14, .8]], [[1, 'boss', 1, 1], [0, 'iron_spear', 6, 3], [2, 'zsamurai', 10, 1.6], [1, 'zwaegun', 8, 2], [0, 'zox', 2, 8]]],
+  17: [[[0, 'spear', 12, 1.4], [1, 'red_sword', 2, 6], [2, 'archer', 6, 2.6]], [[1, 'red_sword', 4, 4], [0, 'rider', 8, 2], [2, 'zplague', 2, 7], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'red_sword', 5, 3.5], [0, 'zsamurai', 8, 2], [1, 'archer', 10, 2], [2, 'zsword', 4, 6, 2]], [[0, 'red_sword', 6, 3], [1, 'rider', 10, 1.6], [2, 'zplague', 4, 5], [0, 'zsamurai', 10, 1.6], [1, 'zbat', 14, .8]], [[1, 'boss', 1, 1], [0, 'red_sword', 6, 3], [2, 'rider', 10, 1.6], [1, 'archer', 10, 2], [0, 'zplague', 3, 6]]],
+  18: [[[0, 'spear', 12, 1.4], [1, 'yangban', 8, 2.2], [2, 'zsword', 4, 4]], [[1, 'black_archer', 4, 4], [0, 'munsin', 8, 2.2], [2, 'iron_spear', 3, 5], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'black_archer', 5, 3.5], [0, 'znest', 3, 6], [1, 'yangban', 10, 2], [2, 'zsword', 4, 6, 2]], [[0, 'iron_spear', 4, 4], [1, 'black_archer', 6, 3], [2, 'munsin', 8, 2.2], [0, 'znest', 3, 6], [1, 'zbat', 14, .8]], [[1, 'boss', 1, 1], [0, 'black_archer', 6, 3], [2, 'iron_spear', 4, 4], [1, 'yangban', 10, 2], [0, 'spear', 14, 1.3]]],
+  19: [[[0, 'peasant', 16, 1], [1, 'blood_dog', 6, 2], [2, 'zdog', 12, .8]], [[1, 'blood_dog', 8, 1.6], [0, 'zsword', 4, 4], [2, 'rider', 8, 2], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'red_sword', 4, 4], [0, 'blood_dog', 10, 1.4], [1, 'rider', 10, 1.6], [2, 'peasant', 18, .9]], [[0, 'red_sword', 6, 3], [1, 'blood_dog', 12, 1.2], [2, 'zsword', 6, 6, 2], [0, 'rider', 10, 1.6], [1, 'zcrow', 12, 1]], [[1, 'boss', 1, 1], [0, 'blood_dog', 12, 1.2], [2, 'red_sword', 6, 3], [1, 'rider', 10, 1.6], [0, 'zdog', 16, .8]]],
+  20: [[[0, 'spear', 14, 1.3], [1, 'zmonk', 2, 9], [2, 'zsamurai', 6, 2.4]], [[1, 'skull_monk', 2, 8], [0, 'munsin', 8, 2.2], [2, 'black_archer', 4, 4], [1, 'zbat', 12, .9]], [[2, 'zsamurai', 10, 1.6], [0, 'skull_monk', 3, 7], [1, 'black_archer', 6, 3], [2, 'zsiege', 3, 5]], [[0, 'zsamurai', 10, 1.6], [1, 'munsin', 10, 2], [2, 'skull_monk', 3, 7], [0, 'zox', 2, 8], [1, 'mob_kkachi_a1', 12, 1.1]], [[1, 'boss', 1, 1], [0, 'zsamurai', 12, 1.4], [2, 'black_archer', 8, 2.4], [1, 'skull_monk', 3, 7], [0, 'spear', 16, 1.2]]],
+  21: [[[0, 'zsword', 4, 4], [1, 'rider', 8, 2], [10, 'harcher', 4, 3]], [[11, 'zsword', 3, 4], [0, 'harcher', 6, 2.4], [1, 'iron_spear', 2, 6], [10, 'spear', 5, 2]], [[10, 'zox', 2, 8], [11, 'harcher', 8, 2], [0, 'plague_rider', 2, 8], [1, 'zbomb', 6, 2.4]], [[1, 'iron_spear', 5, 3.5], [0, 'rider', 12, 1.4], [10, 'plague_rider', 2, 8], [11, 'zbomb', 8, 2], [0, 'mob_kkachi_a1', 12, 1.1]], [[0, 'boss', 1, 1], [1, 'plague_rider', 3, 6], [10, 'harcher', 10, 1.8], [11, 'iron_spear', 4, 4], [0, 'zbomb', 8, 2]]],
+  22: [[[0, 'spear', 14, 1.3], [1, 'yangban', 8, 2.2], [2, 'zsamurai', 4, 3]], [[1, 'red_sword', 3, 5], [0, 'skull_monk', 2, 8], [2, 'yangban', 10, 2], [0, 'mob_kkachi_a1', 8, 1.4]], [[2, 'ghost_yangban', 2, 8], [0, 'zsamurai', 10, 1.6], [1, 'red_sword', 4, 4], [2, 'spear', 14, 1.3]], [[0, 'ghost_yangban', 3, 6], [1, 'zsamurai', 12, 1.4], [2, 'skull_monk', 3, 7], [0, 'red_sword', 4, 4], [1, 'yangban', 12, 1.8]], [[1, 'boss', 1, 1], [0, 'ghost_yangban', 3, 6], [2, 'red_sword', 6, 3], [1, 'zsamurai', 12, 1.4], [0, 'skull_monk', 3, 7], [2, 'yangban', 12, 1.8]]],
+  23: [[[0, 'zsword', 4, 4], [1, 'zwaegun', 6, 2.4], [2, 'shadow_samurai', 1, 1]], [[1, 'shadow_samurai', 2, 7], [0, 'black_archer', 4, 4], [2, 'zsamurai', 8, 2], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'plague_rider', 2, 8], [0, 'shadow_samurai', 3, 6], [1, 'zwaegun', 8, 2.2], [2, 'zsword', 4, 6, 2]], [[0, 'shadow_samurai', 4, 5], [1, 'plague_rider', 2, 8], [2, 'black_archer', 6, 3], [0, 'zsamurai', 10, 1.6], [1, 'zbat', 14, .8]], [[1, 'boss', 1, 1], [0, 'shadow_samurai', 4, 5], [2, 'plague_rider', 3, 6], [1, 'black_archer', 6, 3], [0, 'zwaegun', 8, 2.2]]],
+  24: [[[0, 'spear', 14, 1.3], [3, 'iron_spear', 3, 5], [3, 'zox', 1, 1]], [[1, 'blood_dog', 10, 1.4], [4, 'ghost_yangban', 2, 8], [4, 'yangban', 10, 2], [1, 'zshield', 6, 2.4]], [[2, 'war_ox', 1, 1], [5, 'iron_spear', 4, 4], [2, 'blood_dog', 12, 1.2], [5, 'zshield', 8, 2]], [[0, 'ghost_yangban', 3, 6], [4, 'war_ox', 2, 10], [0, 'iron_spear', 5, 3.5], [4, 'blood_dog', 12, 1.2]], [[2, 'boss', 1, 1], [3, 'war_ox', 2, 10], [2, 'ghost_yangban', 3, 6], [3, 'zshield', 10, 1.8], [2, 'iron_spear', 5, 3.5]]],
+  25: [[[0, 'zsword', 4, 4], [1, 'climber', 8, 2], [2, 'zsamurai', 6, 2.4]], [[1, 'climber', 12, 1.4], [0, 'red_sword', 3, 5], [2, 'skull_monk', 2, 8], [1, 'mob_kkachi_a1', 8, 1.4]], [[2, 'giant_bear', 1, 1], [0, 'climber', 12, 1.4], [1, 'shadow_samurai', 2, 7], [2, 'zsamurai', 10, 1.6]], [[0, 'climber', 14, 1.2], [1, 'giant_bear', 1, 1], [2, 'red_sword', 5, 3.5], [0, 'skull_monk', 3, 7], [1, 'zbat', 14, .8]], [[1, 'boss', 1, 1], [0, 'climber', 14, 1.2], [2, 'giant_bear', 2, 10], [1, 'shadow_samurai', 3, 6], [0, 'red_sword', 5, 3.5]]],
+  26: [[[0, 'spear', 14, 1.3], [1, 'iron_spear', 3, 5], [0, 'black_archer', 3, 5]], [[1, 'blood_dog', 5, 2.2], [0, 'spear', 12, 1.4], [1, 'zsiege', 2, 6], [0, 'black_archer', 3, 5]], [[0, 'war_ox', 2, 10], [1, 'black_archer', 6, 3], [0, 'blood_dog', 12, 1.2], [1, 'iron_spear', 4, 4]], [[1, 'giant_bear', 1, 1], [0, 'plague_rider', 3, 6], [1, 'blood_dog', 12, 1.2], [0, 'black_archer', 6, 3], [1, 'mob_kkachi_a1', 12, 1.1]], [[0, 'boss', 1, 1], [1, 'war_ox', 2, 10], [0, 'giant_bear', 1, 1], [1, 'plague_rider', 3, 6], [0, 'iron_spear', 5, 3.5]]],
+  27: [[[0, 'zsword', 4, 4], [1, 'ghost_yangban', 1, 1], [2, 'zplague', 2, 7], [0, 'spear', 12, 1.4]], [[1, 'red_sword', 4, 4], [0, 'skull_monk', 2, 8], [2, 'shadow_samurai', 2, 7], [1, 'zplague', 3, 6]], [[2, 'war_ox', 1, 1], [0, 'ghost_yangban', 3, 6], [1, 'red_sword', 5, 3.5], [2, 'zplague', 3, 6]], [[0, 'plague_rider', 2, 8], [1, 'shadow_samurai', 3, 6], [2, 'skull_monk', 3, 7], [0, 'red_sword', 6, 3], [1, 'mob_kkachi_a1', 12, 1.1]], [[1, 'boss', 1, 1], [0, 'ghost_yangban', 3, 6], [2, 'war_ox', 2, 10], [1, 'red_sword', 6, 3], [0, 'zplague', 4, 5]]],
+  28: [[[0, 'spear', 14, 1.3], [1, 'iron_spear', 3, 5], [0, 'zbat', 10, .9]], [[1, 'blood_dog', 10, 1.4], [0, 'black_archer', 4, 4], [1, 'shadow_samurai', 1, 1], [0, 'iron_spear', 3, 5]], [[0, 'giant_bear', 1, 1], [1, 'iron_spear', 5, 3.5], [0, 'blood_dog', 12, 1.2], [1, 'mob_kkachi_a1', 10, 1.2]], [[1, 'war_ox', 2, 10], [0, 'shadow_samurai', 3, 6], [1, 'black_archer', 6, 3], [0, 'iron_spear', 5, 3.5]], [[0, 'boss', 1, 1], [1, 'giant_bear', 2, 10], [0, 'iron_spear', 6, 3], [1, 'shadow_samurai', 3, 6], [0, 'blood_dog', 12, 1.2]]],
+  29: [[[0, 'zsword', 4, 4], [1, 'yangban', 8, 2.2], [2, 'shadow_samurai', 1, 1]], [[1, 'ghost_yangban', 2, 8], [0, 'red_sword', 3, 5], [2, 'shadow_samurai', 2, 7], [1, 'yangban', 10, 2]], [[2, 'plague_rider', 2, 8], [0, 'ghost_yangban', 3, 6], [1, 'shadow_samurai', 3, 6], [2, 'skull_monk', 2, 8]], [[0, 'shadow_samurai', 4, 5], [1, 'ghost_yangban', 3, 6], [2, 'giant_bear', 1, 1], [0, 'red_sword', 5, 3.5], [1, 'yangban', 12, 1.8]], [[1, 'boss', 1, 1], [0, 'shadow_samurai', 4, 5], [2, 'ghost_yangban', 3, 6], [1, 'plague_rider', 3, 6], [0, 'giant_bear', 1, 1]]],
+  30: [[[0, 'spear', 14, 1.3], [1, 'iron_spear', 3, 5], [2, 'yangban', 8, 2.2], [3, 'zbomb', 4, 3]], [[1, 'red_sword', 4, 4], [2, 'shadow_samurai', 2, 7], [0, 'black_archer', 4, 4], [3, 'climber', 8, 1.6]], [[3, 'war_ox', 1, 1], [0, 'ghost_yangban', 3, 6], [1, 'blood_dog', 12, 1.2], [2, 'skull_monk', 2, 8]], [[0, 'plague_rider', 2, 8], [2, 'iron_spear', 5, 3.5], [1, 'shadow_samurai', 3, 6], [3, 'climber', 12, 1.4], [2, 'mob_kkachi_a1', 12, 1.1]], [[1, 'boss', 1, 1], [0, 'shadow_samurai', 4, 5], [3, 'plague_rider', 3, 6], [2, 'ghost_yangban', 3, 6], [1, 'iron_spear', 6, 3], [0, 'climber', 12, 1.4]]]
+});
+/* 난이도(봇으로 맞춤) */
+for (let c = 11; c <= 30; c++) { SG.K.hp[c] = 2.4 + (c - 11) * .05; SG.K.n[c] = 1; SG.K.boss[c] = 4600 + (c - 11) * 260; }
+Object.assign(SG.GOLD0, { 11: 220, 12: 220, 13: 220, 14: 230, 15: 230, 16: 240, 17: 240, 18: 240, 19: 250, 20: 250, 21: 260, 22: 260, 23: 260, 24: 270, 25: 270, 26: 280, 27: 280, 28: 300, 29: 280, 30: 300 });
+/* 장수 칸: 11~24장 5명, 25~30장 6명 */
+for (let c = 11; c <= 30; c++) SG.HN[c] = c >= 25 ? 6 : 5;
+/* 탑 4레벨 갈래(11장부터, TD1 그림). a/b 마다 곱: d 피해 r 사거리 t 쏘는 간격 s 터짐 n 화살 수 더하기 j 옮겨붙기 더하기 st 기절 m 동시 표적 strong 센 적 먼저 g 혼 곱 */
+SG.BR_CH = 11;
+SG.BR = {
+  arrow: { a: { n: 'br_ar_a', pic: 'td1_arrow_a', d: 2.3, r: 1.25, t: 1.25, strong: 1 }, b: { n: 'br_ar_b', pic: 'td1_arrow_b', d: .8, t: .42, m: 2 } },
+  cannon: { a: { n: 'br_ca_a', pic: 'td1_cannon_a', bar: 'td1_barrel_a', d: 1.5, s: 1.6, st: .8 }, b: { n: 'br_ca_b', pic: 'td1_cannon_b', bar: 'td1_barrel_b', d: 2.5, r: 1.35, s: .7 } },
+  hwacha: { a: { n: 'br_hw_a', pic: 'td1_hwacha3', bar: 'td1_rack_a', d: 3.2, n0: -3, s: 2 }, b: { n: 'br_hw_b', pic: 'td1_hwacha3', bar: 'td1_rack_b', n0: 6, t: .8 } },
+  talisman: { a: { n: 'br_ta_a', pic: 'td1_talisman_a', d: 1.3, j: 4 }, b: { n: 'br_ta_b', pic: 'td1_talisman_b', d: 1.1, g: 1.6, st: .7 } }
+};
+/* 별 3 조건(11~30장): 별1 승리 · 별2 사당 체력 80% 이상(작은 사당도) · 별3 장 도전 과제 [종류, 값] */
+SG.CH3 = { 11: ['gate', 0], 12: ['landLeak', 0], 13: ['digLeak', 2], 14: ['bamboo', 4], 15: ['bossT', 45], 16: ['twLost', 1], 17: ['spread', 6], 18: ['risen', 10], 19: ['house', 0], 20: ['bossShr', 0], 21: ['leak', 5], 22: ['down', 0], 23: ['down', 0], 24: ['leak', 5], 25: ['cut', 5], 26: ['towers', 8], 27: ['bossTime', 0], 28: ['leak', 3], 29: ['lampOut', 6], 30: ['beacon', 0] };
+/* 밤 사건(11장부터, SUR1 그림): 보부상(낮)·운명의 부적(낮)·보물 도깨비(밤) */
+SG.EVT = { from: 11, pics: { shop: 'img/sur/sur_merchant.webp', gob: 'img/sur/sur_gob.webp', horde: 'img/sur/sur_c_horde.webp', glass: 'img/sur/sur_c_glass.webp', swift: 'img/sur/sur_c_swift.webp', calm: 'img/sur/sur_c_calm.webp' } };
+/* 장별 적 체력 곱(tune.js 로 맞춤) */ SG.HP3 = {"11":2.4,"12":2.83,"13":3.98,"14":3.16,"15":4.21,"16":1.92,"17":2.7,"18":2.04,"19":1.49,"20":0.79,"21":1,"22":1.87,"23":3,"24":1.49,"25":2.39,"26":0.68,"27":2.57,"28":2.13,"29":1.43,"30":1.81}; for (const c in SG.HP3) SG.K.hp[c] = SG.HP3[c];
+/* 11장~ 자리 효과(장수 자리가 더 중요하게) */ SG.SYN3 = { tw: 3.5, held: 3.8, bar: 2.6, bond: 1.4, sup: .5 };
+SG.K.boss[20] = 4200; SG.K.boss[30] = 5400; /* 3단계 우두머리는 몸을 작게 */
+SG.LIVE = 10; /* 1~10장 고침 먼저(부모 결정). 11~30장은 사람 같은 봇·FUN 재검증 뒤 20 → 30 */
+})();
+
+
+/* CV3 장수 피해 곱(11장~): 탑이 주인공이 되게 */
+(function () { const SG = window.SGD; if (!SG) return; SG.K.hk = {}; for (let c = 11; c <= 30; c++) SG.K.hk[c] = .65; SG.K.hk[16] = SG.K.hk[20] = .5; })();
+(function () { const SG = window.SGD; if (!SG) return; SG.K.twk = {}; for (let c = 11; c <= 30; c++) SG.K.twk[c] = 1.35; SG.K.twk[16] = SG.K.twk[20] = 1.6; })();
+
+
+
+
+
+
+/* FUN2 고침(1~10장, 표지 CV3-f2): 7장 무당은 2밤부터(1밤 끝 맛보기 1), 궁궐 바위 그림을 말뚝과 다르게. 사람 같은 봇 기준 장별 적 체력 곱은 SG.HP1(맞춘 뒤 채움) */
+(function () { const SG = window.SGD; if (!SG) return; SG.NIGHTS[7][0] = SG.NIGHTS[7][0].filter(s => s[1] !== 'zmonk'); if (SG.THEME.palace) SG.THEME.palace.rock = 'rock_a';
+  SG.HP1 = {"1":1.19,"2":1.19,"3":1.3,"4":1.82,"5":1.97,"6":1.07,"7":1.79,"8":1.7,"9":2.66,"10":1.32}; if (SG.HP1) for (const c in SG.HP1) SG.K.hp[c] = SG.HP1[c]; })();
+
+
