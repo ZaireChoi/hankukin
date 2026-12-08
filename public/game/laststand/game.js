@@ -40,7 +40,7 @@ const MECHS = [
     pass: '치명타 +10% · 소총 2단계로 시작', auto: { k: 'overdrive', nm: '과충전', ic: '🔋', cd: 9 }, ult: { k: 'laserstorm', nm: '레이저 폭풍', ic: '✴️' },
     init(p) { p.w.rifle = 2; p.crit += .1; } },
   { id: 'mech3', nm: '세이버 「불사조」', ty: '균형형 · 빔 세이버', hp: 1, dmg: 1, spd: 1, cd: 1, arm: 'saber', prim: 'saber', cost: 500, rar: 'A',
-    pass: '가까이선 베고 멀면 손바닥 레이저 · 필살 게이지 +20%', auto: { k: 'palm', nm: '손바닥 레이저', ic: '✋', cd: 5 }, ult: { k: 'phoenix', nm: '불사조 일섬', ic: '🔥' },
+    pass: '가까이선 베고 멀면 세이버 빔 · 필살 게이지 +20%', auto: { k: 'palm', nm: '세이버 빔 연사', ic: '⚔️', cd: 5 }, ult: { k: 'phoenix', nm: '불사조 일섬', ic: '🔥' },
     init(p) { p.ultGain = 1.2; } },
   { id: 'm_guardian', nm: '가디언', ty: '방어형 · 산탄 캐논', hp: 1.35, dmg: .92, spd: .9, cd: 1, arm: 'cannon', off: 'shield', prim: 'shotgun', cost: 400, rar: 'A',
     pass: '받는 피해 -20% · 가까울수록 강함', auto: { k: 'bash', nm: '방패 돌진', ic: '🛡️', cd: 6 }, ult: { k: 'aegis', nm: '수호 결계', ic: '💠' },
@@ -126,7 +126,7 @@ const ARM_NAME = {
   pistol: { nm: '빔 권총', ic: '🔫', ds0: '가까운 적을 권총으로 자동 사격' },
   rifle: { nm: '레이저 소총', ic: '🔫', ds0: '가까운 적을 소총으로 자동 사격' },
   katana: { nm: '검기 베기', ic: '⚔️', ds0: '카타나로 앞을 베고 검기를 날린다' },
-  saber: { nm: '빔 세이버', ic: '⚔️', ds0: '가까우면 베고, 멀면 손바닥 레이저' },
+  saber: { nm: '빔 세이버', ic: '⚔️', ds0: '가까우면 베고, 멀면 세이버 빔을 쏜다' },
   shotgun: { nm: '산탄 캐논', ic: '💥', ds0: '부채꼴로 퍼지는 산탄, 가까울수록 강함' },
   gatling: { nm: '회전 기관포', ic: '🌀', ds0: '쏘수록 빨라지는 연사' },
   rail: { nm: '레일 저격총', ic: '🎯', ds0: '한 줄의 적을 모두 꾰뚫는 강한 한 발' },
@@ -2067,7 +2067,7 @@ function bitsFire(n, dmg, range = 150) {
 const cloakMul = () => { if (P.cloakHits > 0) { P.cloakHits--; return 3; } return 1; };
 // 총구에서 쏜기(권총·소총·캠논·기관포·산탄)
 function gunShot(tgt, n, spread, dmg, pierce, opt = {}) {
-  const mz = (opt.palm ? P.palm : P.mz) || { x: P.x, y: 12 + P.alt, z: P.z }, a0 = Math.atan2(tgt.x - mz.x, tgt.z - mz.z);
+  const mz = (opt.palm ? (P.mz || P.palm) : P.mz) ||   /* v87: 빔은 들고 있는 무기(총구, 없으면 무기 쥔 오른손)에서 나간다 */ { x: P.x, y: 12 + P.alt, z: P.z }, a0 = Math.atan2(tgt.x - mz.x, tgt.z - mz.z);
   const dist = Math.max(8, Math.hypot(tgt.x - mz.x, tgt.z - mz.z)), vy = (tgt.T.h * .5 - mz.y) / (dist / 300), k = cloakMul();
   for (let i = 0; i < n; i++) fire(mz.x, mz.z, a0 + (n > 1 ? (i - (n - 1) / 2) * spread : 0) + (opt.jit ? rand(-opt.jit, opt.jit) : 0), dmg * k, pierce, opt.kind || 'r', null, mz.y, vy, opt.life, opt.col);
   const fc = opt.col || (ARMS[ARM] && ARMS[ARM].col) || 0x9ff3ff;
@@ -2082,7 +2082,7 @@ function railShot(tgt, dmg, n) {
   P.recoil = 1; G.shake = Math.max(G.shake, 1.5); tone(2400, 300, .25, 'sawtooth', .06); noise(.2, .12, 5000); burst(mz.x, mz.y, mz.z, 10, 0xdff8ff, 60, .2, 10, .2);
   flare(mz.x, mz.y, mz.z, 0xbff8ff, 18, .12); lightFlash(mz.x, mz.y + 4, mz.z, 0x9ff6ff, 60, .18); ring(mz.x, mz.z, 2, 14, .25, 0x9ff6ff);
 }
-function palmPos() { return P.palm || { x: P.x, y: 14 + P.alt, z: P.z }; }
+function palmPos() { return P.mz || P.palm || { x: P.x, y: 14 + P.alt, z: P.z }; }
 function homingShot(n, dmg) {
   if (!MSW) { launchSalvo(n, dmg); return; }
   const b = P.mz || { x: P.x, y: 14 + P.alt, z: P.z }, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
@@ -2207,7 +2207,7 @@ function castUlt() {
 
 // 근접 무기별 동작 묶음(검도·창술·도끼질 참고 사진 기준)
 //  · 카타나: 대각 베기(袈裟)·가로 베기·찌르기(突き)·올려 베기, 마지막은 내려 베기. 두 손으로 자루를 잡는다
-//  · 빔 세이버: 한 손 연속 베기(다른 손은 손바닥 레이저)
+//  · 빔 세이버: 한 손 연속 베기(멀면 세이버 빔, v87부터 손바닥 레이저 없음)
 //  · 대검: 두 손, 느리고 무겁게. 대각 베기 → 내려찍기 → 회전 베기
 //  · 장창: 두 손. 찌르기 두 번 → 휘둘러 베기 → 머리 위로 돌리는 회전 공격
 //  · 해머(도끼와 같은 무거운 무기): 머리 위로 들어 내려찍기 → 비껴 치기 → 회전
@@ -4057,7 +4057,7 @@ function placeArms(dt) {
   //  · 위팔(어깨→팔꿈치)과 아래팔(팔꿈치→손)을 각각 같은 방향으로 맞춰 팔꿈치가 완전히 펴진다(예전엔 어깨→손 선만 맞춰 팔이 굽어 보였다)
   //  · 쏘기 직전에 팔이 먼저 올라가고, 마지막 발사 뒤 0.45초 동안 자세를 유지해 동작이 읽힌다
   P.palmHold = Math.max(0, (P.palmHold || 0) - dt); if (P.palmT > 0) P.palmHold = .45;
-  const lOn = (P.palmT > 0 || P.palmHold > 0) && !P.fly && G.state !== 'title';
+  const lOn = false && (P.palmT > 0 || P.palmHold > 0) && !P.fly && G.state !== 'title';   // v87(사용자: 한 손으로 레이저 쏘는 동작은 빼라): 왼팔 뻗는 자세를 쓰지 않는다
   P.lAimK = lerp(P.lAimK || 0, lOn ? 1 : 0, Math.min(1, dt * (lOn ? 24 : 7)));
   if (P.lAimK > .02 && B.LeftArm && B.LeftForeArm && B.LeftHand) {
     const tg = nearest(P.x, P.z, 160); B.LeftShoulder && B.LeftShoulder.getWorldPosition(_va); const sx = B.LeftShoulder ? _va.x : P.x, sz = B.LeftShoulder ? _va.z : P.z;
@@ -4071,7 +4071,7 @@ function placeArms(dt) {
   if (P.flT > 0 && G.state === 'play' && B.Spine && B.RightArm && B.LeftArm) { P.flT -= dt; const k = Math.sin(Math.PI * clamp(1 - P.flT / .32, 0, 1)) * (P.flA || .6);
     const sd = B.RightArm.getWorldPosition(new THREE.Vector3()).sub(B.LeftArm.getWorldPosition(new THREE.Vector3())); sd.y = 0;
     if (sd.lengthSq() > 1e-6) { sd.normalize(); rotW(B.Spine, new THREE.Quaternion().setFromAxisAngle(sd, .3 * k)); const hd = B.Head || B.head; if (hd) rotW(hd, new THREE.Quaternion().setFromAxisAngle(sd, .2 * k)); } }
-  if (B.LeftHand) { B.LeftHand.getWorldPosition(_va); const tg = nearest(P.x, P.z, 160), a = tg ? Math.atan2(tg.x - _va.x, tg.z - _va.z) : P.yaw, ex = P.lAimK > .5 ? 2.6 : 1.5; P.palm = { x: _va.x + Math.sin(a) * ex, y: _va.y, z: _va.z + Math.cos(a) * ex }; }
+  { const hb = B.RightHand || B.LeftHand; if (hb) { hb.getWorldPosition(_va); const tg = nearest(P.x, P.z, 160), a = tg ? Math.atan2(tg.x - _va.x, tg.z - _va.z) : P.yaw, ex = 1.5; P.palm = { x: _va.x + Math.sin(a) * ex, y: _va.y, z: _va.z + Math.cos(a) * ex }; } }
   // 아틸러리 어깨 곡사포: 왼쪽 어깨 위에 얹고 앞을 향한다(총구 -X)
   if (howW) {
     const on = ARM === 'hammer' && (G.state !== 'title' || lobby.on) && P.group.visible && !P.fly; howW.visible = on;
@@ -4565,7 +4565,7 @@ function wdropHtml(w) { const R0 = RAR[w.rar];
 
 // ───────── 무기고: 기체 숙련(기종별 성장)과 무기 장착·강화·분해
 // ───────── 대기 화면 정리: 오른쪽 정보창(작은 글씨·스킬 칸), 기체 목록 창, 정비(무기·숙련·공통 강화), 상점
-const AUTO_DS = { flash: '가까운 적에게 번개처럼 돌진해 주변을 벤다', iaido: '한순간에 앞으로 미끄러지며 일직선을 베어낸다', overdrive: '3.5초 동안 사격 속도가 크게 오른다', palm: '손바닥을 뻗어 레이저 7발을 퍼붓는다',
+const AUTO_DS = { flash: '가까운 적에게 번개처럼 돌진해 주변을 벤다', iaido: '한순간에 앞으로 미끄러지며 일직선을 베어낸다', overdrive: '3.5초 동안 사격 속도가 크게 오른다', palm: '세이버 끝에서 빔 7발을 퍼붓는다',
   backstep: '뒤로 뛰어 물러나며 있던 자리에 폭탄을 남긴다', mortar3: '적 무리 위로 포탄 세 발을 떨어뜨린다', bash: '방패로 돌진해 적을 밀치고 기절시킨다', quake: '땅을 내려찍어 주변을 흔들고 기절시킨다',
   dive: '하늘에서 급강하해 폭격한다', cloak: '3초 동안 모습을 감추고 다음 공격이 3배', bitstorm: '비트 8기가 한꺼번에 저격한다', blink: '순간이동하며 떠난 자리에 빛 폭발', featherstorm: '사방으로 빛 깃털 16개를 쏜다' };
 const ULT_DS = { bladefall: '하늘에서 빛의 검 22자루가 떨어진다', tenzan: '세 방향으로 거대한 참격을 날린다', laserstorm: '사방으로 레이저를 세 번 퍼붓는다', phoenix: '불사조처럼 돌진하며 길 위의 적을 모두 태운다',
