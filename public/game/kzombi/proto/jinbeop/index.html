@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>처용 · 장수 축성술 (시제품 D)</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#1B2238;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#F4E9D2}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#cv{display:block;touch-action:none;background:#5d8a3a}
+#hud{position:absolute;left:0;right:0;top:0;pointer-events:none;padding:8px 6px;display:flex;gap:4px;align-items:center;flex-wrap:nowrap}#hud .pill{font-size:13px;padding:4px 7px}
+.pill{background:rgba(27,34,56,.86);border:2px solid #F5B731;border-radius:14px;padding:4px 9px;font-weight:800;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.bar{width:84px;height:10px;border-radius:6px;background:#3A2418;overflow:hidden}.bar i{display:block;height:100%;background:#3FB89A}
+#bot{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+.btn{pointer-events:auto;border:0;border-radius:14px;font-weight:900;font-family:inherit;color:#fff;background:linear-gradient(#ef5a3d,#c8341f);box-shadow:0 4px 0 #7a1d10;padding:12px 18px;font-size:18px;transition:transform .06s}
+.btn:active{transform:scale(.94)}
+.btn.sub{background:#1B2238;border:2px solid #F5B731;box-shadow:0 4px 0 rgba(0,0,0,.4);font-size:15px;padding:9px 12px}
+.btn.dis{filter:grayscale(1);opacity:.55}
+#ctx{pointer-events:auto;display:none;gap:6px;flex-wrap:wrap;max-width:68%}
+#tals{display:flex;gap:6px;pointer-events:auto}
+.tal{width:42px;height:42px;border-radius:12px;border:2px solid #3A2418;box-shadow:0 3px 0 rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;text-shadow:0 1px 0 #000}
+.tal.sel{outline:3px solid #fff;transform:translateY(-4px)}
+#hint{position:absolute;left:10px;right:10px;bottom:84px;text-align:center;font-size:14px;font-weight:700;color:#fff;text-shadow:0 2px 3px #000;pointer-events:none;opacity:.95}
+#ov{position:absolute;inset:0;background:rgba(10,12,24,.62);display:none;align-items:flex-end;justify-content:center;padding-bottom:110px}
+#ov.on{display:flex}
+#ovbox{background:#1B2238;border:2px solid #F5B731;border-radius:16px;padding:14px;width:min(94vw,420px);box-shadow:0 6px 0 rgba(0,0,0,.4);animation:pop .25s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+#ovbox h2{margin:0 0 4px;font-size:20px;color:#F5B731}#ovbox p{margin:0 0 10px;font-size:14px;opacity:.9}
+.cards{display:flex;gap:8px}
+.card{flex:1;background:#F4E9D2;color:#3A2418;border-radius:14px;padding:10px 6px;text-align:center;border:3px solid #3A2418;box-shadow:0 4px 0 #3A2418;font-weight:800;pointer-events:auto;animation:up .3s backwards}
+.card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.card b{display:block;font-size:15px;margin:6px 0 4px}.card small{font-size:12px;font-weight:600;display:block;line-height:1.3}
+.card .sw{width:46px;height:46px;margin:0 auto;border-radius:12px;border:2px solid #3A2418}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#2c3760,#11152a);z-index:5;text-align:center;padding:20px}
+#title h1{font-size:34px;margin:0;color:#F5B731;text-shadow:0 3px 0 #3A2418}
+#title p{font-size:15px;line-height:1.5;max-width:330px;opacity:.92}
+#title img{width:150px;height:150px;object-fit:contain;margin:10px}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="hint"></div>
+<div id="bot"><div id="tals"></div><div id="ctx"></div><button class="btn" id="go">밤 맞이</button></div>
+<div id="ov"><div id="ovbox"></div></div>
+<div id="title"><img src="../../sprites/gate.png" alt=""><h1>장수 축성술</h1>
+<p>데려간 장수가 성벽 쌓는 법을 정한다.<br>이순신은 학익진 골목, 을지문덕은 살수 둑,<br>곽재우는 의병 매복 칸.</p>
+<p style="font-size:12px;opacity:.6">시제품 D · 본 게임과 저장이 따로입니다</p>
+<button class="btn" id="start" style="pointer-events:auto;margin-top:10px">시작</button></div>
+</div>
+<script src="game.js?v=1"></script>
+</body></html>
+
+
+
+
+
+
