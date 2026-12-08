@@ -92,6 +92,8 @@
       '@keyframes sgfHoldA{0%{transform:translate(-50%,-50%) scale(2);opacity:0}8%{transform:translate(-50%,-50%) scale(1);opacity:1}18%,38%,58%{transform:translate(-50%,-50%) scale(1.1)}28%,48%,68%{transform:translate(-50%,-50%) scale(1)}75%{transform:translate(-50%,-50%) scale(1);opacity:1;top:38%}100%{transform:translate(-50%,-50%) scale(.5);opacity:0;top:72%}}' +
       '.sgfHoldB{position:fixed;inset:0;pointer-events:none;z-index:3;animation:sgfHoldB 3.2s ease-in-out forwards}@keyframes sgfHoldB{0%{box-shadow:inset 0 0 0 0 rgba(255,200,60,0)}10%,35%,60%,85%{box-shadow:inset 0 0 60px 14px rgba(255,205,70,.95)}22%,47%,72%{box-shadow:inset 0 0 36px 8px rgba(255,190,50,.6)}100%{box-shadow:inset 0 0 0 0 rgba(255,200,60,0)}}' +
       '.sgfTip{position:fixed;pointer-events:none;z-index:4;transform:translate(-50%,-100%);padding:5px 12px;border-radius:12px;background:#c0202a;color:#fff;font:900 18px sans-serif;box-shadow:0 0 14px #ff4030;animation:sgfTipA .5s ease-in-out infinite alternate}.sgfTip:after{content:\'\';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#c0202a;border-bottom:0}@keyframes sgfTipA{from{transform:translate(-50%,-100%) scale(1)}to{transform:translate(-50%,-112%) scale(1.08)}}' +
+      '#sgfS2{position:fixed;pointer-events:none;z-index:4;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;background:rgba(20,14,8,.6);font:800 10px sans-serif;color:#ffe9c0}#sgfS2 i{display:block;width:64px;height:7px;background:#3a2418;border-radius:3px;overflow:hidden}#sgfS2 u{display:block;height:100%;background:#3FB89A}#sgfS2.r1 u{background:#F5B731}#sgfS2.r2 u{background:#E0482F}#sgfS2.r2{animation:sgfS2p .6s ease-in-out infinite alternate}@keyframes sgfS2p{to{box-shadow:0 0 10px 3px rgba(255,40,30,.8)}}' +
+      '#sgGo.sgfOn{animation:sgfOnA .45s ease-in-out 2}@keyframes sgfOnA{50%{box-shadow:0 0 18px 6px rgba(255,220,120,.9);transform:scale(1.06)}}' +
       '#sgTws [data-tw]{transition:transform .08s}#sgTws [data-tw]:active,#sgTals>*:active,#sgGo:active{transform:translateY(-6px) scale(1.06)!important;filter:brightness(1.15)}';
     document.head.appendChild(s); }
   /* 게임 좌표 → 덮개 좌표(픽셀) */
@@ -101,14 +103,14 @@
   /* 가장자리 빛: 화면(보이는 곳) 테두리 안쪽 그림자 한 겹(CSS) */
   let VG = null; function vign(col, a, life) { if (!L || !L.parentNode) return; if (!VG || !VG.isConnected) { VG = document.createElement('div'); VG.id = 'sgfVig'; VG.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .12s ease-out'; L.parentNode.appendChild(VG); }
     VG.style.boxShadow = 'inset 0 0 ' + Math.round(innerWidth * .12) + 'px ' + Math.round(innerWidth * .03) + 'px rgba(' + col + ',' + a + ')'; VG.style.transition = 'opacity .12s ease-out'; VG.style.opacity = '1'; clearTimeout(VG._t); VG._t = setTimeout(() => { VG.style.transition = 'opacity ' + Math.max(.2, life * .8).toFixed(2) + 's ease-in'; VG.style.opacity = '0'; }, Math.max(80, life * 200)); }
-  function toast(txt, sec, top) { const d = document.createElement('div'); d.className = 'sgfToast'; d.textContent = txt; d.style.top = ((rect ? rect.top : 0) + (top || 64)) + 'px'; document.body.appendChild(d); setTimeout(() => { d.style.opacity = '0'; }, (sec || 2.4) * 1000); setTimeout(() => d.remove(), (sec || 2.4) * 1000 + 600); }
+  const TOASTS = []; function toast(txt, sec, top) { const d = document.createElement('div'); d.className = 'sgfToast'; d.textContent = txt; const base = (rect ? rect.top : 0) + (top || 64); let y = base; for (const o of TOASTS) if (o.isConnected && Math.abs(parseFloat(o.style.top) - y) < 30) y += 36; /* 겹치면 아래로 한 줄씩 */ d.style.top = y + 'px'; document.body.appendChild(d); TOASTS.push(d); if (TOASTS.length > 8) TOASTS.shift(); setTimeout(() => { d.style.opacity = '0'; }, (sec || 2.4) * 1000); setTimeout(() => d.remove(), (sec || 2.4) * 1000 + 600); }
   let edgeT = 0; function edgeTxt(html, sec) { if (!edge) return; edge.innerHTML = html; edge.style.opacity = '1'; edgeT = now() + (sec || 1.6) * 1000; }
 
   /* 느린 화면: SGB.timeScale(엔진 dt 에 곱함). 1초에 1번 이하 */
   let slowT = -9e9; function slow(k, sec) { const s = SG(); const t = now(); if (t - slowT < 1000 || !s || !('timeScale' in s)) return false; slowT = t; try { s.timeScale = k; setTimeout(() => { try { s.timeScale = 1; } catch (e) {} }, sec * 1000); } catch (e) {} return true; }
 
   /* ---------- 판 기록(칭찬·새 기록) ---------- */
-  let R = null; const fresh = () => ({ chainT: [], chainBest: 0, towerKills: 0, danceN: -1, kills: 0, noDmgN: 0, barMax: 0, rebuild: 0, retie: 0, ups: 0, maxPath: 0, chainRec: 0, pathRec: 0, ch: 0, shrMin: 1, chal: null, noDmgRun: 0, wallRun: 0, closeN: 0, holdN: -1, nShrMin: 1, xSeen: new WeakSet(), xT: 0 });
+  let R = null; const fresh = () => ({ chainT: [], chainBest: 0, towerKills: 0, danceN: -1, kills: 0, noDmgN: 0, barMax: 0, rebuild: 0, retie: 0, ups: 0, maxPath: 0, chainRec: 0, pathRec: 0, ch: 0, shrMin: 1, chal: null, noDmgRun: 0, milSeen: new WeakSet(), milGone: new WeakSet(), milLive: [], bcn: {}, s2: { b50: 0, b25: 0, down: 0 }, wallRun: 0, closeN: 0, holdN: -1, nShrMin: 1, xSeen: new WeakSet(), xT: 0 });
   let rec = {}; try { rec = JSON.parse(localStorage.getItem('sg_feel_rec') || '{}'); } catch (e) { rec = {}; }
   const saveRec = () => { try { localStorage.setItem('sg_feel_rec', JSON.stringify(rec)); } catch (e) {} };
 
@@ -140,6 +142,8 @@
     /* FUN5-2: 사당 30% 아래면 지금 사당을 때린 적에 붉은 고리(누가 때리는지) */
     shrineHit(d) { const G = GG(); if (!G || G.phase !== 'night' || !G.shrMax || G.shr / G.shrMax >= .3 || !d.by) return; const t = now(); if (t - (R.redT || 0) < 350) return; R.redT = t; const s = SG(), SX = 300, SY = (s.cam ? s.cam().GY : 106) + 15 * 60 + 90;
       let best = null, bd = 1e9; for (const e of G.en) { if (e.dead || (e.k !== d.by && !(d.by === 'boss' && /^boss/.test(e.k)))) continue; const q = Math.hypot(e.x - SX, e.y - SY); if (q < bd && q < 320) { bd = q; best = e; } } /* 닿은 적은 사라지므로(CV3) 같은 종류로 다음에 닿을 적을 표시 */ if (best && !fxs.some(f => f.k === 'redRing' && f.e === best)) add({ k: 'redRing', e: best, life: 1.2 }); add({ k: 'shrPulse', red: 1, x: 300, y: SY - 166, life: .5 }); },
+    /* FUN7-3: 금줄 끊김 — 끊긴 자리 번쩍 + '금줄 끊김!' 글(2초에 1번) */
+    ropeCut(d) { const s = SG(); try { const A = s.stakeXY(d.a), B = s.stakeXY(d.b), x = (A.x + B.x) / 2, y = (A.y + B.y) / 2 - 34; add({ k: 'cutFx', x, y, life: .6 }); const t = now(); if (t - (R.cutT || 0) > 2000) { R.cutT = t; add({ k: 'ctxt', x, y: y - 26, life: 1.4 }); play('near'); vib(30); } } catch (e) {} },
     /* FUN6-1: 결계가 적을 막은 순간(엔진 'shrineBlocked' {x,y}) 튕김 + '결계가 막았다!' */
     shrineBlocked(d) { const s = SG(), GY = s.cam ? s.cam().GY : 106, x = d.x != null ? d.x : 300, y = d.y != null ? d.y : GY + 15 * 60 + 20; add({ k: 'block', x, y, life: .5 }); play('click'); const t = now(); if (t - (R.blkT || 0) > 1500) { R.blkT = t; add({ k: 'btxt', x: 300, y: GY + 15 * 60 - 30, life: 1.2 }); } },
     shrineHold(d) { HOLDEVT = 1; const G = GG(); if (G && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); } },   /* CV3-f4 사건(있으면 이것이 먼저, 없으면 50% 상태 읽기) */
@@ -172,9 +176,14 @@
     add({ k: 'edge', col: '150,20,190', life: .8, a: .7 }); }
 
   function inGuard(ms) { try { const b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0;z-index:2147481000;pointer-events:auto;touch-action:none;background:transparent'; const eat = e => { e.stopPropagation(); e.preventDefault(); }; for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup']) b.addEventListener(k, eat, { capture: true, passive: false }); document.body.appendChild(b); setTimeout(() => b.remove(), ms); } catch (e) {} }
-  /* FUN3-1: 승리·패배 순간 1.5초 동안 손 입력을 막고 큰 글자(마지막 기술 연타가 결과 창을 넘기지 않게) */
+  let S2 = null; function shr2Bar(G) { const k = Math.max(0, G.shr2) / G.shr2Max; if (!S2 || !S2.isConnected) { S2 = document.createElement('div'); S2.id = 'sgfS2'; S2.innerHTML = '<b>작은 사당</b><i><u></u></i><em></em>'; (L && L.parentNode || document.body).appendChild(S2); }
+    if (chal && rect) { const r = chal.getBoundingClientRect(); S2.style.left = (Math.max(0, rect.left) + 3) + 'px'; S2.style.top = (r.bottom + 4) + 'px'; }
+    S2.querySelector('u').style.width = Math.round(k * 100) + '%'; S2.querySelector('em').textContent = Math.round(k * 100) + '%'; S2.className = k < .25 ? 'r2' : k < .5 ? 'r1' : '';
+    const st = R.s2; if (G.phase === 'night' && !G.over) { if (!st.b50 && k < .5) { st.b50 = 1; toast('작은 사당이 위험해요! ' + Math.round(k * 100) + '%', 2.2, 150); add({ k: 'edge', col: '230,40,20', life: .9, a: .7 }); play('drum', .4); }
+      if (!st.b25 && k < .25) { st.b25 = 1; toast('작은 사당 25% 아래!', 2.2, 150); add({ k: 'edge', col: '230,20,20', life: 1.2, a: .85 }); play('heart'); vib(50); } }
+    if (!st.down && G.shr2 <= 0) { st.down = 1; R.s2down = 1; } }  /* FUN3-1: 승리·패배 순간 1.5초 동안 손 입력을 막고 큰 글자(마지막 기술 연타가 결과 창을 넘기지 않게) */
   function endGuard(won) { try { const b = document.createElement('div'); b.id = 'sgfGuard'; b.style.cssText = 'position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;background:radial-gradient(circle,' + (won ? 'rgba(255,200,90,.28)' : 'rgba(120,0,0,.3)') + ',rgba(0,0,0,0) 60%)';
-      const w = document.createElement('b'); w.textContent = won ? '승리!' : '사당이 무너졌다'; w.style.cssText = 'font:900 ' + (won ? 64 : 40) + 'px sans-serif;color:' + (won ? '#ffe27a' : '#ffb0a0') + ';text-shadow:0 4px 0 #6a3a00,0 0 24px ' + (won ? '#ffb030' : '#a00000') + ';animation:sgfWin .5s cubic-bezier(.2,1.6,.4,1)';
+      const w = document.createElement('b'); w.textContent = won ? '승리!' : (R && (R.s2down || (GG() && GG().shr2Max && GG().shr2 <= 0)) ? '작은 사당이 무너졌다' : '사당이 무너졌다'); w.style.cssText = 'font:900 ' + (won ? 64 : 40) + 'px sans-serif;color:' + (won ? '#ffe27a' : '#ffb0a0') + ';text-shadow:0 4px 0 #6a3a00,0 0 24px ' + (won ? '#ffb030' : '#a00000') + ';animation:sgfWin .5s cubic-bezier(.2,1.6,.4,1)';
       b.appendChild(w); const eat = e => { e.stopPropagation(); e.preventDefault(); }; for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup']) b.addEventListener(k, eat, { capture: true, passive: false });
       document.body.appendChild(b); if (won) { play('rec'); vib(40); } setTimeout(() => { b.style.transition = 'opacity .3s'; b.style.opacity = '0'; b.style.pointerEvents = 'none'; }, 1500); setTimeout(() => b.remove(), 1900); } catch (e) {} }
   /* FUN3-2: 그 밤 사당이 처음 50% 아래로 가면 3초 '버텨라!'(사당 옆, 가운데 띠 아님) */
@@ -246,16 +255,26 @@
   /* ---------- 상태 읽기(훅에 없는 것) ---------- */
   let P0 = null, hookedOn = null;
   function hook() { const s = SG(); if (!s || typeof s.on !== 'function' || hookedOn === s) return; hookedOn = s;
-    ['kill', 'lastKill', 'barrierClosed', 'bossPhase', 'towerLv', 'towerBuilt', 'wallBuilt', 'ropeTied', 'nightStart', 'nightEnd', 'win', 'lose', 'shrineHold', 'shrineHit', 'shrineBlocked'].forEach(k => s.on(k, d => on(k, d))); }
+    ['kill', 'lastKill', 'barrierClosed', 'bossPhase', 'towerLv', 'towerBuilt', 'wallBuilt', 'ropeTied', 'nightStart', 'nightEnd', 'win', 'lose', 'shrineHold', 'shrineHit', 'shrineBlocked', 'ropeCut'].forEach(k => s.on(k, d => on(k, d))); }
   function poll(G) { const s = SG();
     if (!P0 || P0.G !== G) { R = fresh(); R.ch = G.ch; P0 = { G, dance: G.st.dance | 0, ruins: ruins(s), phase: G.phase, over: G.over }; if (chal) chal.innerHTML = ''; if (mk) mk.innerHTML = ''; return; }
     if ((G.st.dance | 0) > P0.dance) dance(); P0.dance = G.st.dance | 0;
     if ((G.st.fixes | 0) !== P0.fixes) { const now2 = ruins(s); for (const i of P0.ruins) if (!now2.has(i) && s.grid[i] === 1) { R.rebuild++; add({ k: 'dust', x: s.cx(i % s.COLS), y: s.cy((i / s.COLS) | 0), life: .7 }); play('thud'); } P0.ruins = now2; P0.fixes = G.st.fixes | 0; }
     else if (G.phase !== P0.phase) P0.ruins = ruins(s);
     if (!hookedOn && G.over && !P0.over) praise(G.over === 'win');
-    /* FUN5-3: 새벽 카드 — 고른 카드 이름을 기억해 낮 시작에 2초 보여 주고, 낮 시작 0.8초 손 입력 막기 */
+    /* FUN7-2 의병: 밤 시작에 나타나면 깃발 + '의병 N명 합류!', 쓰러지면 그 자리 '의병 쓰러짐!' */
+    if (G.allies) { const mil = G.allies.filter(a => a.mil); for (const a of mil) if (!R.milSeen.has(a)) { R.milSeen.add(a); R.milNew = (R.milNew || 0) + 1; add({ k: 'flag', x: a.x, y: a.y, life: 2.5 }); }
+      if (R.milNew) { const n = R.milNew; R.milNew = 0; add({ k: 'gtxt', txt: '의병 ' + n + '명 합류!', col: 'rgba(255,236,170,', x: 300, y: (s.cam ? s.cam().GY : 106) + 15 * 60 - 70, life: 2 }); play('drum', .3); }
+      for (const a of R.milLive) if ((a.dead || a.hp <= 0 || !G.allies.includes(a)) && !R.milGone.has(a)) { R.milGone.add(a); add({ k: 'gtxt', txt: '의병 쓰러짐!', x: a.x, y: a.y - 40, life: 1.4 }); }
+      R.milLive = mil.filter(a => !a.dead && a.hp > 0); }
+    /* FUN7-5 봉화대: 50% 아래 첫 번 '봉화대가 꺼져 간다!(왼쪽/오른쪽)', 꺼지면 연기 + '봉화대가 꺼졌다!' */
+    if (G.posts && G.phase === 'night') for (const i in G.posts) { const o = G.posts[i]; if (!o || o.k !== 'beacon') continue; const st = R.bcn[i] || (R.bcn[i] = { half: 0, out: 0 }); const P2 = s.cellXY(+i), side = P2.x < 200 ? '왼쪽' : P2.x > 400 ? '오른쪽' : '가운데';
+      if (!st.half && o.hp > 0 && o.hp < o.max * .5) { st.half = 1; toast('봉화대가 꺼져 간다! (' + side + ')', 2.2, 150); play('heart'); add({ k: 'edge', col: '230,120,20', life: .8, a: .6 }); }
+      if (!st.out && (!o.lit || o.hp <= 0)) { st.out = 1; add({ k: 'smoke', x: P2.x, y: P2.y, life: 2.5 }); toast('봉화대가 꺼졌다! (' + side + ')', 2.4, 150); play('boss'); vib(50); } }
+    /* FUN7-1 작은 사당: 띠 + 50%/25% 경고 + 무너지면 큰 글자 */
+    if (G.shr2Max) shr2Bar(G); else if (S2) { S2.remove(); S2 = null; }    /* FUN5-3: 새벽 카드 — 고른 카드 이름을 기억해 낮 시작에 2초 보여 주고, 낮 시작 0.8초 손 입력 막기 */
     if (G.phase === 'card' && G.offer) for (const o of G.offer) { const b = o && o.b; if (b && typeof b.f === 'function' && !b.__sgf) { const f0 = b.f; b.f = function () { R.picked = b.n; return f0.apply(this, arguments); }; b.__sgf = 1; } }
-    if (P0.phase === 'card' && G.phase === 'day' && !G.over) { inGuard(800); if (R.picked) { const n = R.picked; R.picked = null; setTimeout(() => toast('고른 카드 · ' + n, 2, 150), 60); } }
+    if (P0.phase === 'card' && G.phase === 'day' && !G.over) { inGuard(800); { /* FUN7-4: 낮 '밤 맞이' 단추(밤 처용무 자리)는 2초 뒤 켜지고 켜질 때 빛남 */ const go = document.getElementById('sgGo'); if (go) { go.style.pointerEvents = 'none'; go.style.opacity = '.5'; setTimeout(() => { go.style.pointerEvents = ''; go.style.opacity = ''; go.classList.add('sgfOn'); setTimeout(() => go.classList.remove('sgfOn'), 900); }, 2000); } } if (R.picked) { const n = R.picked; R.picked = null; setTimeout(() => toast('고른 카드 · ' + n, 2, 150), 60); } }
     P0.phase = G.phase; P0.over = G.over;
     if (G.shrMax) { const k = Math.max(0, G.shr) / G.shrMax; R.shrMin = Math.min(R.shrMin, k); if (G.phase === 'night') { R.nShrMin = Math.min(R.nShrMin, k); if (!HOLDEVT && k < .5 && k > 0 && R.holdN !== G.night && !G.over) { R.holdN = G.night; hold(); }   /* 엔진이 shrineHold(피해 x0.3)를 보내면 그것만 따름(연출과 규칙을 같은 때에) */ } }
     if (G.phase === 'night') ghostX(G, s);
@@ -276,6 +295,10 @@
           if (head && prog < 1) { X.fillStyle = 'rgba(255,255,230,' + a + ')'; X.beginPath(); X.arc(head.x, head.y, 6 * K, 0, 6.29); X.fill(); } }
         if (k > .55) { /* 다 돈 뒤 안쪽이 한 번 환하게 */ const g = Math.sin((k - .55) / .45 * Math.PI) * .22; X.fillStyle = 'rgba(255,220,120,' + g + ')'; for (const lp of f.L) { X.beginPath(); lp.w.forEach(([x, y], i) => { const p = P(x, y); i ? X.lineTo(p.x, p.y) : X.moveTo(p.x, p.y); }); X.fill(); } } }
       else if (f.k === 'shrPulse') { const p = P(f.x, f.y), on = (Math.floor(f.t * 5) % 2) === 0, a = k < .9 ? 1 : (1 - k) * 10, w = 250 * K, h = 34 * K; X.strokeStyle = (f.red ? 'rgba(255,50,40,' : 'rgba(255,215,80,') + (on ? a : a * .35) + ')'; X.lineWidth = (on ? 5 : 3) * K; X.shadowColor = f.red ? '#ff2010' : '#ffcc40'; X.shadowBlur = 16 * K; X.strokeRect(p.x - w / 2, p.y - h / 2, w, h); }
+      else if (f.k === 'cutFx') { const p = P(f.x, f.y), a = 1 - k; X.fillStyle = 'rgba(255,120,60,' + a * .55 + ')'; X.beginPath(); X.arc(p.x, p.y, (10 + 40 * k) * K, 0, 6.29); X.fill(); X.strokeStyle = 'rgba(255,230,160,' + a + ')'; X.lineWidth = 3 * K; for (let i = 0; i < 6; i++) { const an = i * 1.047 + .3, r0 = 8 * K, r1 = (16 + 34 * k) * K; X.beginPath(); X.moveTo(p.x + Math.cos(an) * r0, p.y + Math.sin(an) * r0); X.lineTo(p.x + Math.cos(an) * r1, p.y + Math.sin(an) * r1); X.stroke(); } }
+      else if (f.k === 'ctxt' || f.k === 'gtxt') { const p = P(f.x, f.y - 16 * k), a = k < .8 ? 1 : (1 - k) / .2, tx = f.k === 'ctxt' ? '금줄 끊김! 다시 이어요' : f.txt; X.font = '900 ' + Math.round(16 * K) + 'px sans-serif'; X.textAlign = 'center'; X.lineWidth = 4 * K; X.strokeStyle = 'rgba(50,0,0,' + a + ')'; X.strokeText(tx, p.x, p.y); X.fillStyle = (f.col || 'rgba(255,200,170,') + a + ')'; X.fillText(tx, p.x, p.y); }
+      else if (f.k === 'smoke') { const p = P(f.x, f.y); for (let i = 0; i < 6; i++) { const r = (10 + 16 * k + i * 3) * K; X.fillStyle = 'rgba(70,70,70,' + (.45 * (1 - k)) + ')'; X.beginPath(); X.arc(p.x + Math.sin(i * 2 + f.t * 2) * 10 * K, p.y - (20 + 60 * k + i * 8) * K, r, 0, 6.29); X.fill(); } }
+      else if (f.k === 'flag') { const p = P(f.x, f.y), a = k < .85 ? 1 : (1 - k) / .15, up = Math.min(1, k * 4); X.strokeStyle = 'rgba(80,50,20,' + a + ')'; X.lineWidth = 3 * K; X.beginPath(); X.moveTo(p.x, p.y); X.lineTo(p.x, p.y - 56 * K * up); X.stroke(); X.fillStyle = 'rgba(220,40,40,' + a + ')'; X.beginPath(); X.moveTo(p.x, p.y - 56 * K * up); X.lineTo(p.x + (26 + 4 * Math.sin(f.t * 8)) * K, p.y - 48 * K * up); X.lineTo(p.x, p.y - 38 * K * up); X.fill(); }
       else if (f.k === 'dome') { const p = P(f.x, f.y), a = (k < .1 ? k / .1 : k > .85 ? (1 - k) / .15 : 1) * (.75 + .25 * Math.sin(f.t * 9)), rx = 170 * K, ry = 120 * K; const g = X.createRadialGradient(p.x, p.y, rx * .2, p.x, p.y, rx); g.addColorStop(0, 'rgba(255,230,140,0)'); g.addColorStop(.7, 'rgba(255,215,90,' + .26 * a + ')'); g.addColorStop(1, 'rgba(255,215,90,' + .6 * a + ')'); X.fillStyle = g; X.beginPath(); X.ellipse(p.x, p.y, rx, ry, 0, Math.PI, 0); X.closePath(); X.fill(); X.strokeStyle = 'rgba(255,240,160,' + a + ')'; X.lineWidth = 4.5 * K; X.shadowColor = '#ffd040'; X.shadowBlur = 14 * K; X.beginPath(); X.ellipse(p.x, p.y, rx, ry, 0, Math.PI, 0); X.stroke(); }
       else if (f.k === 'block') { const p = P(f.x, f.y), r = (14 + 30 * k) * K, a = 1 - k; X.strokeStyle = 'rgba(255,240,170,' + a + ')'; X.lineWidth = 5 * K * (1 - k * .6); X.beginPath(); X.arc(p.x, p.y, r, Math.PI * 1.1, Math.PI * 1.9); X.stroke(); X.fillStyle = 'rgba(255,250,210,' + a + ')'; for (let i = 0; i < 5; i++) { const an = Math.PI * (1.15 + i * .17); X.beginPath(); X.arc(p.x + Math.cos(an) * r * 1.2, p.y + Math.sin(an) * r * 1.2, 2.2 * K, 0, 6.29); X.fill(); } }
       else if (f.k === 'btxt') { const p = P(f.x, f.y - 20 * k), a = k < .8 ? 1 : (1 - k) / .2; X.font = '900 ' + Math.round(17 * K) + 'px sans-serif'; X.textAlign = 'center'; X.lineWidth = 4 * K; X.strokeStyle = 'rgba(60,30,0,' + a + ')'; X.strokeText('결계가 막았다!', p.x, p.y); X.fillStyle = 'rgba(255,236,150,' + a + ')'; X.fillText('결계가 막았다!', p.x, p.y); }
@@ -298,8 +321,9 @@
       if (drag.snap) { X.strokeStyle = 'rgba(255,250,210,' + (.6 + .4 * Math.sin(t / 60)) + ')'; X.lineWidth = 3 * K; X.beginPath(); X.arc(B.x, B.y, 16 * K, 0, 6.29); X.stroke(); } X.restore(); } }
 
   /* FUN6-3: '이걸로 할래요'(#sgCardGo)는 나타난 뒤 0.6초 못 누름, 결과 화면(#s-result)은 뜬 뒤 1.2초 손 입력 막기 */
-  let cgVis = false, resOn = false, lastOver = 0;
+  let cgVis = false, resOn = false, lastOver = 0, cardOv = false;
   function uiGuards() { const cg = document.getElementById('sgCardGo'); const v = !!(cg && cg.style.display !== 'none' && cg.offsetParent); if (v && !cgVis) { cg.style.pointerEvents = 'none'; cg.style.opacity = '.45'; setTimeout(() => { cg.style.pointerEvents = ''; cg.style.opacity = ''; }, 600); } cgVis = v;
+    /* FUN7-4: 새벽 카드 창이 '보이는 순간'부터 1.5초 카드·단추 모두 반투명·무시 */ const G0 = GG(), ov = document.getElementById('sgOv'), cv0 = !!(G0 && G0.phase === 'card' && ov && ov.offsetParent); if (cv0 && !cardOv) { inGuard(1500); const bx = document.getElementById('sgBox'); if (bx) { bx.style.transition = 'opacity .2s'; bx.style.opacity = '.5'; setTimeout(() => { bx.style.opacity = ''; }, 1500); } } cardOv = cv0;
     const rs = document.getElementById('s-result'), on = !!(rs && rs.classList.contains('on')); if (on && !resOn && now() - lastOver < 20000) inGuard(1200); resOn = on; }
   let busy = false, fr = 0, vis = false;
   function loop() { requestAnimationFrame(loop); if (busy) return; busy = true; const t = now(); fr++;
@@ -309,6 +333,6 @@
       else if (X && drawn) { X.clearRect(0, 0, L.width, L.height); drawn = false; fxs = []; L.style.display = 'none'; }
       if (edge && edgeT && t > edgeT) { edge.style.opacity = '0'; edgeT = 0; } } catch (e) { if (window.__sgfDbg) console.warn('sgf', e); }
     busy = false; }
-  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-8' };
+  window.SGF = { on, renderLog, R: () => R, rec: () => rec, play, toast, slow, ver: 'FEEL2-9' };
   requestAnimationFrame(loop);
 })();
