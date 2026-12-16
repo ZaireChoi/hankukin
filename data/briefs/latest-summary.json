@@ -1,39 +1,39 @@
 {
-  "generatedAt": "2026-12-12T10:22:42.189Z",
-  "radarCollectedAt": "2026-12-12T10:22:20.936Z",
+  "generatedAt": "2026-12-16T09:03:40.084Z",
+  "radarCollectedAt": "2026-12-16T09:03:26.790Z",
   "counts": {
     "total": 6,
     "ready": 0,
-    "needsLocation": 3,
-    "needsSignal": 3,
+    "needsLocation": 2,
+    "needsSignal": 4,
     "skip": 0
   },
   "briefs": [
     {
-      "title": "Good Partner",
-      "slug": "good-partner",
-      "gate": "needs_location",
-      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.506,
-      "independentSources": 2,
-      "locationPotential": 0.6
-    },
-    {
-      "title": "100 Days of Deception",
-      "slug": "100-days-of-deception",
+      "title": "Gift",
+      "slug": "gift",
       "gate": "needs_signal",
       "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.473,
+      "radarScore": 0.8,
       "independentSources": 1,
       "locationPotential": 0.6
     },
     {
-      "title": "The Day",
-      "slug": "the-day",
-      "gate": "needs_location",
-      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.468,
-      "independentSources": 2,
+      "title": "Tantara",
+      "slug": "tantara",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.71,
+      "independentSources": 1,
+      "locationPotential": 0.6
+    },
+    {
+      "title": "Special Ops: Lioness",
+      "slug": "special-ops-lioness",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.55,
+      "independentSources": 1,
       "locationPotential": 0.6
     },
     {
@@ -41,7 +41,7 @@
       "slug": "sword-silence",
       "gate": "needs_signal",
       "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.45,
+      "radarScore": 0.43,
       "independentSources": 1,
       "locationPotential": 1
     },
@@ -50,17 +50,17 @@
       "slug": "nine-to-six",
       "gate": "needs_location",
       "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.392,
+      "radarScore": 0.375,
       "independentSources": 2,
       "locationPotential": 0.6
     },
     {
-      "title": "The Blue Road",
-      "slug": "the-blue-road",
-      "gate": "needs_signal",
-      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.37,
-      "independentSources": 1,
+      "title": "Good Partner",
+      "slug": "good-partner",
+      "gate": "needs_location",
+      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
+      "radarScore": 0.324,
+      "independentSources": 2,
       "locationPotential": 0.6
     }
   ]
