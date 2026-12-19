@@ -184,20 +184,37 @@ function ruleStale(file, checkedAt, today) {
 /* ── 온라인 점검 ──────────────────────────────────────────────── */
 
 async function probe(url) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 15000);
-  const opts = {
-    redirect: 'follow',
-    signal: ctl.signal,
-    headers: { 'user-agent': 'HANKUKIN-link-check/1.0 (+https://www.hankuk-in.com/en/about/)' },
+  const headers = { 'user-agent': 'HANKUKIN-link-check/1.0 (+https://www.hankuk-in.com/en/about/)' };
+  const once = async (method) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const res = await fetch(url, { redirect: 'follow', signal: ctl.signal, headers, method });
+      const out = { status: res.status, finalUrl: res.url };
+      // 본문은 쓰지 않는다. 다만 읽지도 않고 두면 서버가 본문을 늦게 흘릴 때
+      // 연결이 열린 채로 남아 프로세스가 끝나지 않는다 — 2026-12-13 CI 가 「통과」를 찍고 10분 멈춰 있었다.
+      // 헤더만 받고 본문은 닫는다. 타임아웃은 헤더까지만 덮기 때문이다.
+      try { await res.body?.cancel(); } catch { /* 이미 닫힌 본문 */ }
+      return out;
+    } catch (e) {
+      return { status: 0, error: String(e.message || e) };
+    } finally { clearTimeout(t); }
   };
-  try {
-    let res = await fetch(url, { ...opts, method: 'HEAD' });
-    if (res.status === 405 || res.status === 501) res = await fetch(url, { ...opts, method: 'GET' });
-    return { status: res.status, finalUrl: res.url };
-  } catch (e) {
-    return { status: 0, error: String(e.message || e) };
-  } finally { clearTimeout(t); }
+
+  /**
+   * HEAD 로 묻고, 404·410 이면 GET 으로 한 번 더 묻는다 (2026-12-13).
+   *
+   * 그날 이슈 #1 의 실패 29건이 전부 dead-link 였는데 26건이 오탐이었다.
+   * law.go.kr · ksponco.or.kr · data.seoul.go.kr · english.visitseoul.net 은
+   * HEAD 에 404, GET 에 200 을 준다 — 브라우저 UA 로 HEAD 해도 404 이고 GET 하면 200 이다.
+   * 접속 지역 문제가 아니라 메서드 문제다. 죽은 주소와 'HEAD 를 싫어하는 서버'는 다르므로,
+   * 404·410 만은 GET 결과로 판정하고, HEAD 가 준 상태는 headStatus 로 남긴다.
+   * 405·501 은 원래부터 GET 으로 다시 물었다.
+   */
+  const head = await once('HEAD');
+  if (![404, 410, 405, 501].includes(head.status)) return head;
+  const got = await once('GET');
+  return { ...got, via: 'GET', headStatus: head.status };
 }
 
 const AID = '131289';
