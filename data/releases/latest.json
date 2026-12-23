@@ -1,156 +1,156 @@
 {
-  "collectedAt": "2026-12-18T23:15:21.773Z",
+  "collectedAt": "2026-12-23T00:05:10.258Z",
   "charts": {
     "korea": [
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
         "rank": 1,
         "title": "Tantara",
         "season": "Tantara: Limited Series",
-        "weeksInTop10": 1
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 2,
-        "title": "Good Partner",
-        "season": "Good Partner: Season 2",
-        "weeksInTop10": 4
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 3,
-        "title": "Gift",
-        "season": "Gift: Limited Series",
         "weeksInTop10": 2
       },
       {
-        "week": "2026-12-13",
-        "rank": 4,
-        "title": "100 Days of Deception",
-        "season": "100 Days of Deception: Limited Series",
-        "weeksInTop10": 10
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 5,
-        "title": "Nine to Six",
-        "season": "Nine to Six: Season1",
-        "weeksInTop10": 3
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 6,
-        "title": "The Blue Road",
-        "season": "The Blue Road: Limited Series",
-        "weeksInTop10": 4
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 7,
-        "title": "Sword & Silence",
-        "season": "Sword & Silence: Season 1",
+        "week": "2026-12-20",
+        "rank": 2,
+        "title": "Good Partner",
+        "season": "Good Partner: Season 2",
         "weeksInTop10": 5
       },
       {
-        "week": "2026-12-13",
-        "rank": 8,
-        "title": "I am Solo",
-        "season": "I am Solo: Part 34",
-        "weeksInTop10": 10
+        "week": "2026-12-20",
+        "rank": 3,
+        "title": "Gift",
+        "season": "Gift: Limited Series",
+        "weeksInTop10": 3
       },
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
+        "rank": 4,
+        "title": "100 Days of Deception",
+        "season": "100 Days of Deception: Limited Series",
+        "weeksInTop10": 11
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 5,
+        "title": "Nine to Six",
+        "season": "Nine to Six: Season1",
+        "weeksInTop10": 4
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 6,
+        "title": "Sword & Silence",
+        "season": "Sword & Silence: Season 1",
+        "weeksInTop10": 6
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 7,
+        "title": "I am Solo",
+        "season": "I am Solo: Part 34 - 35",
+        "weeksInTop10": 11
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 8,
+        "title": "The Blue Road",
+        "season": "The Blue Road: Limited Series",
+        "weeksInTop10": 5
+      },
+      {
+        "week": "2026-12-20",
         "rank": 9,
-        "title": "Special Ops: Lioness",
-        "season": "Special Ops: Lioness: Season 1",
+        "title": "Signal",
+        "season": "Signal: Limited Series",
         "weeksInTop10": 1
       },
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
         "rank": 10,
-        "title": "Good Partner",
-        "season": "Good Partner: Season 1",
-        "weeksInTop10": 13
+        "title": "Special Ops: Lioness",
+        "season": "Special Ops: Lioness: Season 1",
+        "weeksInTop10": 2
       }
     ],
     "global": [
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
         "rank": 1,
-        "title": "Trinity",
-        "season": "Trinity: Season 1",
+        "title": "The Murder of JonBenét Ramsey",
+        "season": "The Murder of JonBenét Ramsey: Limited Series",
         "weeksInTop10": 2,
         "category": "TV (English)"
       },
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
         "rank": 1,
         "title": "Grifters",
         "season": "Grifters: Season 1",
-        "weeksInTop10": 1,
-        "category": "TV (Non-English)"
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 2,
-        "title": "Pride and Prejudice",
-        "season": "Pride and Prejudice: Limited Series",
         "weeksInTop10": 2,
-        "category": "TV (English)"
+        "category": "TV (Non-English)"
       },
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
         "rank": 2,
-        "title": "The December Breeze",
-        "season": "The December Breeze: Season 1",
-        "weeksInTop10": 1,
-        "category": "TV (Non-English)"
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 3,
-        "title": "The Murder of JonBenét Ramsey",
-        "season": "The Murder of JonBenét Ramsey: Limited Series",
-        "weeksInTop10": 1,
-        "category": "TV (English)"
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 3,
-        "title": "The Riot",
-        "season": "The Riot: Season 1",
-        "weeksInTop10": 1,
-        "category": "TV (Non-English)"
-      },
-      {
-        "week": "2026-12-13",
-        "rank": 4,
-        "title": "The Hunting Wives",
-        "season": "The Hunting Wives: Season 2",
+        "title": "Trinity",
+        "season": "Trinity: Season 1",
         "weeksInTop10": 3,
         "category": "TV (English)"
       },
       {
-        "week": "2026-12-13",
-        "rank": 4,
-        "title": "Gift",
-        "season": "Gift: Limited Series",
+        "week": "2026-12-20",
+        "rank": 2,
+        "title": "Tantara",
+        "season": "Tantara: Limited Series",
+        "weeksInTop10": 2,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 3,
+        "title": "From",
+        "season": "From: Season 1",
+        "weeksInTop10": 6,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 3,
+        "title": "Hide and See!",
+        "season": "Hide and See!: Limited Series",
         "weeksInTop10": 1,
         "category": "TV (Non-English)"
       },
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
+        "rank": 4,
+        "title": "Pride and Prejudice",
+        "season": "Pride and Prejudice: Limited Series",
+        "weeksInTop10": 3,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-20",
+        "rank": 4,
+        "title": "Million Dollar Secret: Mexico",
+        "season": "Million Dollar Secret: Mexico: Season 1",
+        "weeksInTop10": 1,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-12-20",
         "rank": 5,
-        "title": "Selling Sunset",
-        "season": "Selling Sunset: Season 10",
+        "title": "Raising The Cannons",
+        "season": "Raising The Cannons: Season 1",
         "weeksInTop10": 1,
         "category": "TV (English)"
       },
       {
-        "week": "2026-12-13",
+        "week": "2026-12-20",
         "rank": 5,
-        "title": "O Saathi Re: The Shape of Desire",
-        "season": "O Saathi Re: The Shape of Desire: Season 1",
+        "title": "The Cage",
+        "season": "The Cage: Season 2",
         "weeksInTop10": 1,
         "category": "TV (Non-English)"
       }
@@ -158,83 +158,19 @@
   },
   "candidates": [
     {
-      "title": "Gift",
-      "season": "Gift: Limited Series",
-      "charts": [
-        "korea",
-        "global"
-      ],
-      "alsoGlobal": true,
-      "rank": 3,
-      "weeksInTop10": 2,
-      "novelty": "holding",
-      "noveltyScore": 0.32,
-      "locationPotential": 0.6,
-      "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.52,
-      "youtube": {
-        "matched": false,
-        "reason": "below_buzz_threshold",
-        "hits": [],
-        "via": null,
-        "triedAliases": 0,
-        "method": "search",
-        "query": "Gift",
-        "videos": 10,
-        "relevant": 0,
-        "rejected": 10,
-        "topViews": 0,
-        "samples": [],
-        "strength": null
-      },
-      "independentSources": 1
-    },
-    {
-      "title": "Nine to Six",
-      "season": "Nine to Six: Season1",
-      "charts": [
-        "korea"
-      ],
-      "alsoGlobal": false,
-      "rank": 5,
-      "weeksInTop10": 3,
-      "novelty": "holding",
-      "noveltyScore": 0.24,
-      "locationPotential": 0.6,
-      "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.432,
-      "youtube": {
-        "matched": true,
-        "reason": "title_in_trending",
-        "hits": [
-          {
-            "rank": 19,
-            "title": "Maybe It′s Love (Nine to Six : Original Television Soundtrack)",
-            "channel": "YOOK SUNGJAE - Topic",
-            "views": 48533
-          }
-        ],
-        "via": "Nine to Six",
-        "triedAliases": 0,
-        "strength": 0.512,
-        "method": "trending"
-      },
-      "independentSources": 2
-    },
-    {
       "title": "Sword & Silence",
       "season": "Sword & Silence: Season 1",
       "charts": [
         "korea"
       ],
       "alsoGlobal": false,
-      "rank": 7,
-      "weeksInTop10": 5,
-      "novelty": "holding",
-      "noveltyScore": 0.16,
+      "rank": 6,
+      "weeksInTop10": 6,
+      "novelty": "climbing",
+      "noveltyScore": 0.61,
       "locationPotential": 1,
       "locationNote": "사극·궁궐 — 고궁/한옥 촬영지, 문화·역사 축과 중첩",
-      "score": 0.43,
+      "score": 0.655,
       "youtube": {
         "matched": false,
         "reason": "below_buzz_threshold",
@@ -256,16 +192,17 @@
       "title": "Tantara",
       "season": "Tantara: Limited Series",
       "charts": [
-        "korea"
+        "korea",
+        "global"
       ],
-      "alsoGlobal": false,
+      "alsoGlobal": true,
       "rank": 1,
-      "weeksInTop10": 1,
+      "weeksInTop10": 2,
       "novelty": "holding",
       "noveltyScore": 0.4,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.41,
+      "score": 0.56,
       "youtube": {
         "matched": false,
         "reason": "below_buzz_threshold",
@@ -284,69 +221,50 @@
       "independentSources": 1
     },
     {
-      "title": "100 Days of Deception",
-      "season": "100 Days of Deception: Limited Series",
+      "title": "Signal",
+      "season": "Signal: Limited Series",
       "charts": [
         "korea"
       ],
       "alsoGlobal": false,
-      "rank": 4,
-      "weeksInTop10": 10,
-      "novelty": "saturated",
-      "noveltyScore": 0.175,
+      "rank": 9,
+      "weeksInTop10": 1,
+      "novelty": "new_entry",
+      "noveltyScore": 0.68,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.393,
+      "score": 0.55,
       "youtube": {
-        "matched": true,
-        "reason": "search_buzz",
+        "matched": false,
+        "reason": "below_buzz_threshold",
         "hits": [],
         "via": null,
         "triedAliases": 0,
         "method": "search",
-        "query": "100 Days of Deception",
+        "query": "Signal",
         "videos": 10,
-        "relevant": 3,
-        "rejected": 7,
-        "topViews": 2722946,
-        "samples": [
-          {
-            "title": "The saddest scene in 100 Days of Deception episode 16",
-            "channel": "K-kraze",
-            "publishedAt": "2026-11-30T16:11:42Z",
-            "views": 2722946
-          },
-          {
-            "title": "She Kept The Promise 💗 100 Days of Deception ✨ #Kdrama #KimYooJung #ParkJinYoung #100DaysOfDeception",
-            "channel": "ThrillVille",
-            "publishedAt": "2026-11-29T17:02:38Z",
-            "views": 1271219
-          },
-          {
-            "title": "Suzuki Is Her Father 🔥 100 Days of Deception ✨ #Kdrama #KimYooJung #ParkJinYoung #100DaysOfDeception",
-            "channel": "ThrillVille",
-            "publishedAt": "2026-11-28T16:18:25Z",
-            "views": 1152594
-          }
-        ],
-        "strength": 0.479
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
       },
-      "independentSources": 2
+      "independentSources": 1
     },
     {
       "title": "Good Partner",
-      "season": "Good Partner: Season 1",
+      "season": "Good Partner: Season 2",
       "charts": [
         "korea"
       ],
       "alsoGlobal": false,
-      "rank": 10,
-      "weeksInTop10": 13,
-      "novelty": "saturated",
-      "noveltyScore": 0.025,
+      "rank": 2,
+      "weeksInTop10": 5,
+      "novelty": "holding",
+      "noveltyScore": 0.36,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.326,
+      "score": 0.476,
       "youtube": {
         "matched": true,
         "reason": "search_buzz",
@@ -358,83 +276,89 @@
         "videos": 10,
         "relevant": 2,
         "rejected": 8,
-        "topViews": 3200015,
+        "topViews": 2182071,
         "samples": [
           {
-            "title": "Lost The Battle But Won The War 🔥 Good Partners S2 ⚖️ #Kdrama #JangNaRa #KimHyeYoon #GoodPartnersS2",
-            "channel": "ThrillVille",
-            "publishedAt": "2026-11-29T13:10:08Z",
-            "views": 3200015
+            "title": "She was cheating on 2 men | Good partners season 2 #kdrama #kdramaedit #shorts",
+            "channel": "Dramaditzz",
+            "publishedAt": "2026-12-20T10:34:36Z",
+            "views": 2182071
           },
           {
             "title": "She Stood By Hye-Seong's Side 🔥 Good Partners S2 ⚖️ #Kdrama #JangNaRa #KimHyeYoon #GoodPartnersS2",
             "channel": "ThrillVille",
             "publishedAt": "2026-12-05T06:31:26Z",
-            "views": 1393416
+            "views": 1436793
           }
         ],
-        "strength": 0.514
+        "strength": 0.431
       },
       "independentSources": 2
     },
     {
-      "title": "The Blue Road",
-      "season": "The Blue Road: Limited Series",
+      "title": "Nine to Six",
+      "season": "Nine to Six: Season1",
       "charts": [
         "korea"
       ],
       "alsoGlobal": false,
-      "rank": 6,
+      "rank": 5,
       "weeksInTop10": 4,
       "novelty": "holding",
-      "noveltyScore": 0.2,
+      "noveltyScore": 0.24,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.31,
+      "score": 0.378,
       "youtube": {
-        "matched": false,
-        "reason": "below_buzz_threshold",
+        "matched": true,
+        "reason": "search_buzz",
         "hits": [],
         "via": null,
         "triedAliases": 0,
         "method": "search",
-        "query": "The Blue Road",
+        "query": "Nine to Six",
         "videos": 10,
-        "relevant": 2,
-        "rejected": 8,
-        "topViews": 38633,
+        "relevant": 6,
+        "rejected": 4,
+        "topViews": 901889,
         "samples": [
           {
-            "title": "مره حزنتني..😕طريق الدموع||the blue road #اكسبلور_فولو#كيدراما#kdrama#viral#fyp#kpop#sad#كيبوب#حزن",
-            "channel": "Hiba |히바 ",
-            "publishedAt": "2026-12-06T18:21:10Z",
-            "views": 38633
+            "title": "They Make Such A Cutesy Couple 🎀 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-12-02T13:05:10Z",
+            "views": 901889
           },
           {
-            "title": "🔥 هيبة المحقق📺: The Blue Road#TheBlueRoad",
-            "channel": "Netflix MENA",
-            "publishedAt": "2026-12-03T14:53:35Z",
-            "views": 16221
+            "title": "His Smile Whenever He's Around Her 💗 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-12-04T11:06:07Z",
+            "views": 571581
+          },
+          {
+            "title": "He Fell First and Fell Harder 💗 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-12-03T16:17:17Z",
+            "views": 441560
           }
         ],
-        "strength": null
+        "strength": 0.239
       },
-      "independentSources": 1
+      "independentSources": 2
     },
     {
-      "title": "Special Ops: Lioness",
-      "season": "Special Ops: Lioness: Season 1",
+      "title": "Gift",
+      "season": "Gift: Limited Series",
       "charts": [
         "korea"
       ],
       "alsoGlobal": false,
-      "rank": 9,
-      "weeksInTop10": 1,
+      "rank": 3,
+      "weeksInTop10": 3,
       "novelty": "holding",
-      "noveltyScore": 0.08,
+      "noveltyScore": 0.32,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.25,
+      "score": 0.37,
       "youtube": {
         "matched": false,
         "reason": "below_buzz_threshold",
@@ -442,37 +366,30 @@
         "via": null,
         "triedAliases": 0,
         "method": "search",
-        "query": "Special Ops: Lioness",
+        "query": "Gift",
         "videos": 10,
-        "relevant": 1,
-        "rejected": 9,
-        "topViews": 43934,
-        "samples": [
-          {
-            "title": "\"One Chance Can Change An Entire Life\"☠️🔥 | Special Ops Lioness |  #Trending #Shorts",
-            "channel": "Phòng Đào Thị",
-            "publishedAt": "2026-12-11T10:10:15Z",
-            "views": 43934
-          }
-        ],
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
         "strength": null
       },
       "independentSources": 1
     },
     {
       "title": "I am Solo",
-      "season": "I am Solo: Part 34",
+      "season": "I am Solo: Part 34 - 35",
       "charts": [
         "korea"
       ],
       "alsoGlobal": false,
-      "rank": 8,
-      "weeksInTop10": 10,
-      "novelty": "saturated",
-      "noveltyScore": 0.075,
+      "rank": 7,
+      "weeksInTop10": 11,
+      "novelty": "climbing",
+      "noveltyScore": 0.58,
       "locationPotential": 0.2,
       "locationNote": "스튜디오 중심 — 방문 가능한 촬영지가 적을 가능성",
-      "score": 0.107,
+      "score": 0.36,
       "youtube": {
         "matched": false,
         "reason": "below_buzz_threshold",
@@ -487,6 +404,90 @@
         "topViews": 0,
         "samples": [],
         "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "100 Days of Deception",
+      "season": "100 Days of Deception: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 4,
+      "weeksInTop10": 11,
+      "novelty": "saturated",
+      "noveltyScore": 0.175,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.297,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "100 Days of Deception",
+        "videos": 10,
+        "relevant": 1,
+        "rejected": 9,
+        "topViews": 1579241,
+        "samples": [
+          {
+            "title": "100 Days of Deception The Villain Died So Dramatically the Whole Cast Lost It #Shorts",
+            "channel": "Seoul Unscripted",
+            "publishedAt": "2026-12-14T00:55:36Z",
+            "views": 1579241
+          }
+        ],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "The Blue Road",
+      "season": "The Blue Road: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 8,
+      "weeksInTop10": 5,
+      "novelty": "holding",
+      "noveltyScore": 0.12,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.27,
+      "youtube": {
+        "matched": false,
+        "reason": "no_match",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Special Ops: Lioness",
+      "season": "Special Ops: Lioness: Season 1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 10,
+      "weeksInTop10": 2,
+      "novelty": "holding",
+      "noveltyScore": 0.04,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.23,
+      "youtube": {
+        "matched": false,
+        "reason": "no_match",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0
       },
       "independentSources": 1
     }
