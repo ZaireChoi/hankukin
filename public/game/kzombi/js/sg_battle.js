@@ -408,7 +408,7 @@ function enemyTick(e, dt) { if (SGACT.hasRules) { rulesCall('enemyTick', e, dt);
   if (d.shoot && e.r >= 0) { e.shT -= dt; if (e.shT <= 0) { e.shT = d.shoot.cd; let b = -1, bs = 1e9; for (let i = 0; i < grid.length; i++) { if (grid[i] !== 1) continue; const P = cellXY(i), q = Math.hypot(P.x - e.x, P.y - e.y); if (q > d.shoot.rng) continue; const s = q - (G.tw[i] ? 80 : 0); if (s < bs) { bs = s; b = i; } }
     if (b >= 0) { const P = cellXY(b); fx({ k: 'farrow', x: e.x, y: e.y - 40, x2: P.x, y2: P.y - 20, t: 0, life: .35 }); G.q.push({ t: .3, fn: () => { if (grid[b] === 1) { wallHit(b, d.shoot.dmg); fx({ k: 'flame', x: P.x, y: P.y - 10, t: 0, life: .4 }); } } }); e.at = 0; if (!G.shootHint) { G.shootHint = 1; hint(T('h_shoot'), 4, 2); } } } }
   if (e.stun > 0) { e.stun -= dt; return; } if (e.dHold > 0) { e.dHold -= dt; return; }
-  const sp = e.sp * (e.slow > 0 ? .55 : 1) * terrSp(e) * rubK(e) * (d.climb && cellV(e) === 1 ? .5 : 1);
+  const sp = e.sp * (e.slow > 0 ? .55 : 1) * (e.horde && e.t < 2 && SG.RUSH ? 1.3 : 1) * terrSp(e) * rubK(e) * (d.climb && cellV(e) === 1 ? .5 : 1);
   if (d.fly || d.ghost || d.climb) {
     if (e.blk) { const r = e.blk; if (r.broken) { e.blk = null; e.at = null; } else { e.at = ((e.at || 0) + dt * 1.2) % 1; r.hp -= d.rd * dt; r.glow = .2; hurt(e, (r.high ? 22 : 12) * dt, '#ffe27a'); if (r.hp <= 0) breakRope(r); return; } }
     if (d.boss && e.sumT != null && d.summon) {}
@@ -1101,7 +1101,7 @@ function jinScoreQ(cells, c, r, L) { if (G) G.st.jq0 = (G.st.jq0 || 0) + 1; if (
 function hordePrep() { G.hordeN = 0; if (!G || SG.NOHORDE || G.night < (SG.HORDE0 != null ? SG.HORDE0 : Math.max(1, (NIGHTS.length || 5) - 1)) || !G.spawns) return; let best = null;
   for (const s of G.spawns) { const d = EN(s.k); if (s.k === 'boss' || d.boss || d.fly || d.ghost || d.siege || d.summon || d.shoot || s.n < 6) continue; if (!best || d.hp < EN(best.k).hp || (d.hp === EN(best.k).hp && s.n > best.n)) best = s; }
   if (!best) return; const n0 = best.n, N = Math.max(40, Math.min(80, Math.round(n0 / .3))), m = Math.max(.25, Math.min(.35, n0 / N));
-  best.n = N; best.horde = m; best.b = Math.max(best.b || 1, 5); best.gap = .55; best.t = (best.t || 0) + 2.5; G.hordeN = N; }
+  best.n = N; best.horde = m; best.b = Math.max(best.b || 1, SG.HRDB || 8); best.gap = SG.HRDG || .35; best.t = (best.t || 0) + 2.5; G.hordeN = N; }
 function hordeEmit(s) { const E0 = ENTR[s.ei] || ENTR[0] || [0, 0]; const x = cx(E0[0]), y = GY; emit('horde', { n: G.hordeN, ei: s.ei, x, y, k: s.k }); hint(T('feelHorde', G.hordeN), 2.5); G.shake = Math.max(G.shake, .25); snd('boss'); G.st.horde = (G.st.horde || 0) + 1; }
 function skA(s) { const A0 = SG.ARCH[s.arch]; if (SG.NOSKR) return A0; const A = Object.assign({}, A0); if (A.r) A.r *= (SG.SKR || 1.15); const dk = SG.SKD || 1; if (A.dmg) A.dmg *= dk; if (A.dps) A.dps *= dk; return A; }
 function boltChain(e0, dmg, n, gm) { if (!e0) return; let cur = e0, v = dmg * (SG.CHK || .1); const hit = new Set([e0]);
@@ -1115,7 +1115,7 @@ function twTierTop(x, y, h, lv, s) { if (SG.NOTIER || lv < 3) return; gimg(glowI
 /* 부모 지시: 시원함을 성벽 전략과 묶기 — 축성술 모양 칸(학익진 골목·매복 입구·둑에 막힌 적) 안 적에게 기술 피해 x1.5(SG.JSK) */
 function jinSkK(e) { const J = G && G.jinOn && G.jin; if (!J) return 1; if (e.dHold > 0) return SG.JSK || 1.5; const i = idx(e.c, e.r); if (J.cor[i]) return SG.JSK || 1.5; if (!J.os) J.os = new Set(Object.values(J.open)); return J.os.has(i) ? (SG.JSK || 1.5) : 1; }
 /* 지표: 0.6초 안에 10마리 이상 쓰러짐(한꺼번에) 횟수 — st.mk10, 마지막 밤 st.mk10L */
-function mkTick() { if (!G) return; const t = G.t; (G.kbL = G.kbL || []).push(t); while (G.kbL.length && t - G.kbL[0] > .6) G.kbL.shift(); if (G.kbL.length >= 10 && !G.kbOn) { G.kbOn = 1; G.st.mk10 = (G.st.mk10 || 0) + 1; if (G.night >= (NIGHTS.length || 5) - 1) G.st.mk10L = (G.st.mk10L || 0) + 1; emit('multiKill', { n: G.kbL.length }); } if (G.kbL.length < 5) G.kbOn = 0; }
+function mkTick() { if (!G) return; const t = G.t; (G.kbL = G.kbL || []).push(t); while (G.kbL.length && t - G.kbL[0] > .6) G.kbL.shift(); if (G.night >= (NIGHTS.length || 5) - 1 && G.kbL.length > (G.st.mkMax || 0)) G.st.mkMax = G.kbL.length; if (G.kbL.length >= 10 && !G.kbOn) { G.kbOn = 1; G.st.mk10 = (G.st.mk10 || 0) + 1; if (G.night >= (NIGHTS.length || 5) - 1) G.st.mk10L = (G.st.mk10L || 0) + 1; emit('multiKill', { n: G.kbL.length }); } if (G.kbL.length < 5) G.kbOn = 0; }
 
 
 /* ---------- 그림(기존 그림만 다시 씀). 바닥·성벽 층 캐시, 자동 품질(q 0~2), 작은 그림판(_s) 먼저 → 판 시작 뒤 큰 그림(원본)으로 바꿔 끼움(SHARP1 방식) ---------- */
