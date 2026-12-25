@@ -175,10 +175,11 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
     const pz = $('polPz'); if (!pz) return; POL.wasPaused = !!G.paused; G.paused = true; snd('click');
     const s = S(), vib = (() => { try { return localStorage.getItem('kz_vib') !== '0'; } catch (e) { return true; } })();
     let sub = ''; try { const st = B.state(); sub = (window.SGT ? '' : '') + (st ? (st.ch + (li() === 0 ? '장' : '') + ' · ' + (st.phase === 'night' ? st.night : Math.max(1, st.night)) + '/' + st.nights) : ''); } catch (e) {}
-    pz.innerHTML = '<div class="pb"><h3>' + tx('pause') + '</h3><div class="sub">' + esc(sub) + '</div><button class="bt p" id="polRes">' + tx('resume') + '</button><div class="tg">' + tgl('music', s.music !== false) + tgl('sfx', !(s.sfx === 0 || s.sfx === false)) + tgl('vib', vib) + '</div>' + (B.quit ? '<button class="bt s" id="polQuit">' + tx('quit') + '</button>' : '') + '</div>';
+    pz.innerHTML = '<div class="pb"><h3>' + tx('pause') + '</h3><div class="sub">' + esc(sub) + '</div><button class="bt p" id="polRes">' + tx('resume') + '</button><div class="tg">' + tgl('music', s.music !== false) + tgl('sfx', !(s.sfx === 0 || s.sfx === false)) + tgl('vib', vib) + '</div>' + '<button class="bt s" id="polCdx">' + tx('dex') + '</button>' + (B.quit ? '<button class="bt s" id="polQuit">' + tx('quit') + '</button>' : '') + '</div>';
     pz.classList.add('on');
     $('polRes').onclick = closePause;
     pz.querySelectorAll('.tg div').forEach(d => d.onclick = () => { const k = d.dataset.k, s2 = S(); if (k === 'music') { s2.music = s2.music === false; try { if (s2.music) { if (B.ui.music && musKey) { const m = musKey; B.ui.music(''); B.ui.music(m); } } else if (B.ui.music) { const m = musKey; B.ui.music(''); musKey = m; } } catch (e) {} } else if (k === 'sfx') { s2.sfx = (s2.sfx === 0 || s2.sfx === false) ? true : false; } else if (k === 'vib') { try { const off = localStorage.getItem('kz_vib') === '0'; localStorage.setItem('kz_vib', off ? '1' : '0'); } catch (e) {} } snd('click'); openPause(); });
+    const cdx = $('polCdx'); if (cdx) cdx.onclick = () => { snd('click'); if (POL.openCodex) POL.openCodex(B.ui.root); };
     const q = $('polQuit'); if (q) q.onclick = () => { pz.querySelector('.pb').innerHTML = '<h3>' + tx('quit') + '</h3><div class="q">' + tx('quitQ') + '</div><button class="bt p" id="polQy">' + tx('yes') + '</button><button class="bt s" id="polQn">' + tx('no') + '</button>'; $('polQn').onclick = () => openPause(); $('polQy').onclick = () => { pz.classList.remove('on'); const G2 = B.G; if (G2) G2.paused = false; try { B.quit(); } catch (e) {} POL.log.push(['quit']); }; };
     POL.log.push(['pause']);
   }
@@ -257,10 +258,328 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
 `;
   const st5 = document.createElement('style'); st5.textContent = css5; (document.head || document.documentElement).appendChild(st5);
   setInterval(() => { try { const G = window.SGB && SGB.G; const b = document.querySelector('#sgHud .sgBarO'); if (!G || !b || !G.shrMax) return; b.classList.toggle('polLow', G.shr / G.shrMax < .3); } catch (x) {} }, 400);
+
+  /* ---------- 6) 장 시작 카드(③) + '새로운 적!'·적 도감(⑦): 그림은 이미 있는 적 걸음 그림판의 첫 칸(앞모습)을 잘라 씀(새 그림 없음) ---------- */
+  Object.assign(TX, {
+    chN: ['{n}장', 'Chapter {n}', '第{n}章', '第{n}章', '第{n}章', 'Chương {n}', 'Chapitre {n}', 'Capítulo {n}', 'Capítulo {n}', 'Bab {n}', 'บทที่ {n}', 'الفصل {n}'],
+    foes: ['이번 장에 나오는 적', 'Enemies in this chapter', '本章敌人', '本章敵人', 'この章の敵', 'Kẻ địch chương này', 'Ennemis du chapitre', 'Enemigos del capítulo', 'Inimigos do capítulo', 'Musuh bab ini', 'ศัตรูในบทนี้', 'أعداء هذا الفصل'],
+    newE: ['새로운 적!', 'New enemy!', '新敌人！', '新敵人！', '新しい敵！', 'Địch mới!', 'Nouvel ennemi !', '¡Nuevo enemigo!', 'Novo inimigo!', 'Musuh baru!', 'ศัตรูใหม่!', 'عدو جديد!'],
+    boss: ['우두머리', 'Boss', '首领', '首領', 'ボス', 'Trùm', 'Boss', 'Jefe', 'Chefe', 'Bos', 'บอส', 'الزعيم'],
+    ok: ['확인', 'OK', '确定', '確定', 'OK', 'OK', 'OK', 'OK', 'OK', 'OK', 'ตกลง', 'حسناً'],
+    stars3: ['별 3개 조건', '3-star goals', '三星条件', '三星條件', '星3つの条件', 'Điều kiện 3 sao', 'Objectifs 3 étoiles', 'Metas de 3 estrellas', 'Metas de 3 estrelas', 'Syarat 3 bintang', 'เงื่อนไข 3 ดาว', 'شروط 3 نجوم'],
+    codex: ['적 도감', 'Bestiary', '敌人图鉴', '敵人圖鑑', '敵図鑑', 'Sổ tay kẻ địch', 'Bestiaire', 'Bestiario', 'Bestiário', 'Ensiklopedia musuh', 'สมุดศัตรู', 'موسوعة الأعداء'],
+    hp: ['체력', 'HP', '生命', '生命', '体力', 'Máu', 'PV', 'Vida', 'Vida', 'HP', 'พลังชีวิต', 'الصحة'],
+    sp: ['빠르기', 'Speed', '速度', '速度', '速さ', 'Tốc độ', 'Vitesse', 'Velocidad', 'Velocidade', 'Kecepatan', 'ความเร็ว', 'السرعة'],
+    fly: ['날아옴', 'Flies', '飞行', '飛行', '飛ぶ', 'Bay', 'Vole', 'Vuela', 'Voa', 'Terbang', 'บินได้', 'يطير'],
+    ghost: ['유령', 'Ghost', '幽灵', '幽靈', '幽霊', 'Ma', 'Fantôme', 'Fantasma', 'Fantasma', 'Hantu', 'ผี', 'شبح'],
+    siege: ['성벽 부숨', 'Breaks walls', '破墙', '破牆', '壁を壊す', 'Phá tường', 'Brise les murs', 'Rompe muros', 'Quebra muros', 'Hancurkan tembok', 'ทำลายกำแพง', 'يهدم الأسوار'],
+    unk: ['아직 못 만남', 'Not met yet', '尚未遇见', '尚未遇見', '未遭遇', 'Chưa gặp', 'Pas encore vu', 'Aún no visto', 'Ainda não visto', 'Belum ditemui', 'ยังไม่เคยพบ', 'لم يُصادف بعد'],
+    close: ['닫기', 'Close', '关闭', '關閉', '閉じる', 'Đóng', 'Fermer', 'Cerrar', 'Fechar', 'Tutup', 'ปิด', 'إغلاق']
+  });
+  const css6 = `
+#polSc{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);animation:polFade .2s}
+#polSc .cd,#polCx .cd{width:min(330px,88vw);max-height:84%;overflow:auto;background:#1B2238;border:2px solid #F5B731;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.35);padding:16px 16px 14px;text-align:center;color:#F4E9D2;font-family:KZBody,var(--kz-font,sans-serif);animation:polIn .28s cubic-bezier(.2,1.4,.4,1)}
+#polSc .ch{font-size:13px;color:#9AA3AD;font-weight:700}
+#polSc h3{margin:2px 0 6px;font:800 22px/1.2 KZTitle,KZBody,var(--kz-font,sans-serif);color:#F5B731}
+#polSc .rule{font-size:13px;line-height:1.4;color:#F4E9D2;background:#26304d;border-radius:10px;padding:7px 10px;margin:0 0 10px;text-align:left}
+#polSc .lb,#polCx .lb{font-size:11px;font-weight:700;color:#9AA3AD;margin:4px 0 6px;text-align:left}
+#polSc .fs{display:flex;flex-wrap:wrap;gap:8px 6px;justify-content:center;margin-bottom:10px}
+.polF{width:58px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+.polF .fc{width:46px;height:46px;border-radius:50%;background:#26304d;border:2px solid #9AA3AD;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.polF .fc canvas{width:46px;height:46px;display:block}
+.polF.nw .fc{border-color:#E0482F;box-shadow:0 0 0 2px rgba(224,72,47,.35)}
+.polF.bs .fc{border-color:#F5B731;box-shadow:0 0 0 2px rgba(245,183,49,.35)}
+.polF .nm{font-size:11px;line-height:1.15;color:#F4E9D2;word-break:keep-all}
+.polF .tg{position:absolute;top:-6px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 11px/1 KZBody,var(--kz-font,sans-serif);color:#fff;background:#E0482F;border-radius:8px;padding:2px 5px;animation:polNew .9s ease-in-out infinite alternate}
+.polF.bs .tg{background:#F5B731;color:#3A2418;animation:none}
+@keyframes polNew{to{transform:translateX(-50%) scale(1.08)}}
+#polSc .cn{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;text-align:left}
+#polSc .cn span{font-size:13px;color:#F4E9D2}
+#polSc .bt,#polCx .bt{display:block;width:100%;height:48px;border-radius:14px;border:0;font:800 18px/1 KZBody,var(--kz-font,sans-serif);cursor:pointer;background:linear-gradient(#E0482F,#c23a24);color:#fff;box-shadow:0 4px 0 #7a2416}
+#polCx{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.62);animation:polFade .15s}
+#polCx h3{margin:0 0 4px;font:800 22px/1.2 KZTitle,KZBody,var(--kz-font,sans-serif);color:#F5B731}
+#polCx .ct{font-size:13px;color:#9AA3AD;margin-bottom:10px}
+#polCx .cd{display:flex;flex-direction:column;overflow:hidden}
+#polCx .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px;margin-bottom:12px;padding-top:6px;overflow:auto;min-height:0;flex:1}
+#polCx .inf,#polCx .bt{flex:none}
+#polCx .polF{width:auto;cursor:pointer}
+#polCx .polF.un .fc{color:#9AA3AD;font:800 20px/1 KZBody,var(--kz-font,sans-serif)}
+#polCx .polF.un .nm{color:#9AA3AD}
+#polCx .polF.sel .fc{border-color:#F5B731}
+#polCx .inf{min-height:40px;font-size:13px;line-height:1.4;background:#26304d;border-radius:10px;padding:7px 10px;margin-bottom:12px;text-align:left}
+#polCx .inf b{color:#F5B731}
+#polCx .inf i{font-style:normal;display:inline-block;font-size:11px;font-weight:700;color:#1B2238;background:#3FB89A;border-radius:8px;padding:2px 6px;margin:2px 4px 0 0}
+`;
+  const st6 = document.createElement('style'); st6.textContent = css6; (document.head || document.documentElement).appendChild(st6);
+  let MANP = null; const man = () => MANP || (MANP = Promise.resolve(window.__kzManP || null).then(m => m || fetch('sprites/manifest.json').then(r => r.json())).catch(() => null));
+  const imgC = {}; /* new Image() 는 그림 받기 줄(LD1-gate·LD2)에 걸려 늦게 오므로 fetch 로 바로 */
+  const loadIm = s => imgC[s] || (imgC[s] = fetch(s).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b)));
+  /* 적 종류 → 그림 이름(같은 그림 변형은 하나로) */
+  const sprK = k => { try { if (k === 'boarR') return 'zboar'; const D = SGD.EN[k]; return (D && D.spr) || k; } catch (e) { return k; } };
+  /* 엔진과 같은 순서: SG.BOSSOF[ch] → JZD.CHAPTERS[ch-1].boss → mujang (판 중이면 G.bossKey) */
+  const bossK = ch => { try { const G = window.SGB && SGB.G; if (G && G.ch === ch && G.bossKey) return G.bossKey; const C = (window.JZD && JZD.CHAPTERS && JZD.CHAPTERS[ch - 1]) || {}; return (SGD.BOSSOF && SGD.BOSSOF[ch]) || C.boss || 'mujang'; } catch (e) { return 'mujang'; } };
+  function enNm(k, sk) { try { const D = SGD.EN[k]; if (D && D.n && window.SGT) return SGT(D.n); const B = SGD.BOSS && SGD.BOSS[sk]; if (B && B.n && window.SGT) return SGT(B.n); const J = window.JZD && JZD.EN && (JZD.EN[sk] || JZD.EN[k]); return (J && J.n) || sk; } catch (e) { return sk; } }
+  /* 얼굴 그리기: 걸음 그림판 첫 칸(앞모습) 윗부분을 둥근 틀에 */
+  function face(sk, px) {
+    const c = document.createElement('canvas'), d = Math.round(px * Math.min(2, window.devicePixelRatio || 1)); c.width = c.height = d;
+    man().then(M => { const m = (M && M[sk]) || (window.MANIFEST && MANIFEST[sk]); if (!m) throw 0; const src = m.s || m.src; return loadIm('sprites/' + src).then(im => ({ im, m })); }).then(({ im, m }) => {
+      const fr = m.frames || 1, cw = im.width / fr, k = cw / (m.cell || cw);
+      const H = (m.ch || .8) * (m.cell || cw) * k, top = ((m.anchorY || .9) * (m.cell || cw)) * k - H, ax = (m.anchorX || .5) * cw, side = H * .72;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, ax - side / 2, Math.max(0, top - side * .06), side, side, 0, 0, d, d);
+    }).catch(() => { const g = c.getContext('2d'); g.fillStyle = '#9AA3AD'; g.font = '800 ' + (d * .5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', d / 2, d / 2); });
+    return c;
+  }
+  POL.face = face;
+  /* 장마다 나오는 적(그림 기준), 처음 나오는 장 */
+  let FIRST = null;
+  function chFoes(ch) { const L = []; try { (SGD.NIGHTS[ch] || []).forEach(n => (n || []).forEach(w => { const k = w && w[1]; if (!k || k === 'boss' || /^(house|beacon)$/.test(k)) return; const sk = sprK(k); if (!L.some(x => x.sk === sk)) L.push({ k, sk }); })); } catch (e) {} return L; }
+  function first() { if (FIRST) return FIRST; FIRST = {}; for (let c = 1; c <= 30; c++) { chFoes(c).forEach(f => { if (!FIRST[f.sk]) FIRST[f.sk] = { ch: c, k: f.k }; }); const b = bossK(c); if (!FIRST[b]) FIRST[b] = { ch: c, k: 'boss', boss: 1 }; } return FIRST; }
+  const seen = () => { try { return JSON.parse(localStorage.getItem('pol_seen') || '{}') || {}; } catch (e) { return {}; } };
+  function markSeen(ch) { try { const s = seen(); chFoes(ch).forEach(f => s[f.sk] = 1); s[bossK(ch)] = 1; localStorage.setItem('pol_seen', JSON.stringify(s)); } catch (e) {} }
+  POL.markSeen = markSeen;
+  function fEl(sk, nm, cls, tag) { const w = document.createElement('div'); w.className = 'polF ' + (cls || ''); w.dataset.sk = sk; const fc = document.createElement('div'); fc.className = 'fc'; if (/\bun\b/.test(cls || '')) fc.textContent = '?'; else fc.appendChild(face(sk, 52)); /* 못 만난 적은 그림을 받지 않음(받기 줄임) */ w.appendChild(fc); const n = document.createElement('div'); n.className = 'nm'; n.textContent = nm; w.appendChild(n); if (tag) { const t = document.createElement('div'); t.className = 'tg'; t.textContent = tag; w.appendChild(t); } return w; }
+  let scG = null, scLast = 0;
+  function showStartCard(force) {
+    const B = window.SGB, G = B && B.G; if (!G || !B.ui || !B.ui.root || (!force && (window.__sgBot || window.__QA48 || G.tut || G.over))) return; /* 자동 시험(run_all __QA48)은 판 위를 바로 누르므로 자동 카드 안 띄움(시험은 showStartCard(true)로 따로) */
+    if ($('polSc')) $('polSc').remove();
+    const ch = G.ch | 0, F = first(), foes = chFoes(ch), bk = bossK(ch);
+    const ttl = window.SGT ? SGT('ttl_' + ch) : ''; const rule = window.SGT ? SGT('new_' + ch) : '';
+    const sc = document.createElement('div'); sc.id = 'polSc';
+    sc.innerHTML = '<div class="cd"><div class="ch"></div><h3></h3>' + (rule && rule !== 'new_' + ch ? '<div class="rule"></div>' : '') + '<div class="lb">' + tx('foes') + '</div><div class="fs"></div><div class="cnw"></div><button class="bt">' + tx('ok') + '</button></div>';
+    sc.querySelector('.ch').textContent = tx('chN').replace('{n}', ch);
+    if (ttl && ttl !== 'ttl_' + ch) sc.querySelector('h3').textContent = ttl; else { sc.querySelector('h3').textContent = tx('chN').replace('{n}', ch); sc.querySelector('.ch').remove(); }
+    if (sc.querySelector('.rule')) sc.querySelector('.rule').textContent = rule.replace(/^[^:：]{1,14}[:：]\s*/, '');
+    const fs = sc.querySelector('.fs'); let nNew = 0;
+    foes.sort((a, b) => ((F[b.sk] && F[b.sk].ch === ch) - (F[a.sk] && F[a.sk].ch === ch)));
+    foes.forEach(f => { const nw = F[f.sk] && F[f.sk].ch === ch && ch > 1; if (nw) nNew++; fs.appendChild(fEl(f.sk, enNm(f.k, f.sk), nw ? 'nw' : '', nw ? tx('newE') : '')); });
+    fs.appendChild(fEl(bk, enNm('boss', bk), 'bs', tx('boss')));
+    /* 11장~: 별 3개 조건 미리 */
+    if (ch >= 11) { let c3 = ''; try { const q = SGD.CH3[ch]; if (q && window.SGT) c3 = SGT('c3_' + q[0], q[1]); } catch (e) {} const st = ['cWin', 'cShr'].map(tx).concat(c3 ? [c3] : []); const cn = sc.querySelector('.cnw'); cn.className = 'cn'; cn.innerHTML = '<div class="lb">' + tx('stars3') + '</div>' + st.map(s => '<span><svg viewBox="0 0 24 24" style="width:12px;height:12px;vertical-align:-1px;margin-right:4px"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 5 1.5 7.1L12 17.7l-6.4 3.6 1.5-7.1-5.4-5 7.2-.8z" fill="none" stroke="#F5B731" stroke-width="2"/></svg>' + esc(s) + '</span>').join(''); }
+    const close = () => { sc.remove(); snd('click'); POL.log.push(['scClose', ch]); };
+    sc.querySelector('.bt').onclick = e => { e.stopPropagation(); close(); };
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => sc.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    B.ui.root.appendChild(sc); if (nNew) snd('drum'); POL.log.push(['sc', ch, foes.length, nNew]);
+  }
+  POL.showStartCard = showStartCard;
+  /* 준비 창 안 적 줄 */
+  function prepFoes(bx, ch) {
+    const F = first(), foes = chFoes(ch), bk = bossK(ch); foes.sort((a, b) => ((F[b.sk] && F[b.sk].ch === ch) - (F[a.sk] && F[a.sk].ch === ch)));
+    const w = document.createElement('div'); w.className = 'polPrep'; w.style.cssText = 'margin:6px 0 10px;padding:8px 6px;background:rgba(38,48,77,.6);border-radius:12px;font-family:KZBody,var(--kz-font,sans-serif)';
+    w.innerHTML = '<div class="lb" style="font-size:12px;font-weight:700;color:#9AA3AD;margin-bottom:8px">' + tx('foes') + '</div><div class="fs" style="display:flex;flex-wrap:wrap;gap:10px 4px;justify-content:center"></div>';
+    const fs = w.querySelector('.fs'); let nNew = 0;
+    foes.forEach(f => { const nw = F[f.sk] && F[f.sk].ch === ch && ch > 1; if (nw) nNew++; fs.appendChild(fEl(f.sk, enNm(f.k, f.sk), nw ? 'nw' : '', nw ? tx('newE') : '')); });
+    fs.appendChild(fEl(bk, enNm('boss', bk), 'bs', tx('boss')));
+    
+    /* 장 소개 글 바로 뒤(장수 칸 제목 앞) — 창을 열자마자 보이게 */
+    const sl = bx.querySelector(':scope > .sgSlots'); let at = sl ? (sl.previousElementSibling || sl) : null;
+    if (at && at.parentElement === bx) bx.insertBefore(w, at); else bx.appendChild(w);
+    POL.log.push(['prep', ch, foes.length, nNew]);
+  }
+  POL.prepFoes = prepFoes;
+  /* 판이 새로 시작될 때마다(같은 장 다시 하기는 2분 안이면 건너뜀). 봇·자동 시험이 켜지면 바로 닫음 */
+  setInterval(() => { try {
+    const B = window.SGB, G = B && B.G, on = B && B.ui && B.ui.root && B.ui.root.classList.contains('on');
+    const sc = $('polSc'); if (sc && (window.__sgBot || !on || !G || G.over || (() => { try { return B.state().phase === 'night'; } catch (e) { return false; } })())) sc.remove();
+    /* 로비 출전 준비 창(#sgOv.prep)이 떠 있으면 그 안에 '이번 장 적' 줄을 넣고 따로 카드는 안 띄움(창 하나로) */
+    { const ov = $('sgOv'), bx = $('sgBox'); if (ov && bx && ov.classList.contains('on') && ov.classList.contains('prep')) { let pc = G ? G.ch | 0 : 0; if (!pc) { const m0 = /(\d{1,2})\s*(장|章)|(?:Ch(?:apter)?\.?|Chương|Chapitre|Capítulo|Bab|บทที่)\s*(\d{1,2})/i.exec(bx.textContent || ''); pc = m0 ? +(m0[1] || m0[3]) : (S().sel | 0); } if (pc > 0 && pc <= 30) { if (!bx.querySelector('.polPrep')) prepFoes(bx, pc); POL.prepAt = Date.now(); POL.prepCh = pc; } if (G) scG = G; return; } }
+    if (!on || !G || G === scG) return; if (/[?&]nopol=1/.test(location.search)) return;
+    if (POL.prepCh === G.ch && Date.now() - (POL.prepAt || 0) < 300000) { scG = G; return; }
+    if (G.tut) return; /* 길잡이 판은 그대로 */
+    scG = G; const now = Date.now(), same = POL.scCh === G.ch && now - scLast < 120000; scLast = now; POL.scCh = G.ch;
+    if (!same) setTimeout(() => { if (window.SGB && SGB.G === G) showStartCard(); }, 350);
+  } catch (e) {} }, 300);
+  /* 판이 끝나면(이기든 지든) 그 장 적을 도감에 '만남'으로 */
+  let seenRes = null; setInterval(() => { const R = window.SG_RESULT, el = $('s-result'); if (R && R !== seenRes && el && el.classList.contains('on')) { seenRes = R; if (R.ch) markSeen(R.ch | 0); } }, 600);
+  /* 적 도감: 멈춤 창에서 열기 */
+  function openCodex(host) {
+    host = host || (window.SGB && SGB.ui && SGB.ui.root) || document.body; if ($('polCx')) $('polCx').remove();
+    /* 이미 깬 장(1막 진행)의 적은 만난 것으로(도감 생기기 전부터 하던 사람) */ try { const pc = Math.min(31, S().chap | 0); for (let c = 1; c < pc; c++) markSeen(c); } catch (e) {}
+    const F = first(), s = seen(), keys = Object.keys(F).sort((a, b) => F[a].ch - F[b].ch || (F[a].boss | 0) - (F[b].boss | 0)), nS = keys.filter(k => s[k]).length;
+    const cx = document.createElement('div'); cx.id = 'polCx';
+    cx.innerHTML = '<div class="cd"><h3>' + tx('codex') + '</h3><div class="ct">' + nS + ' / ' + keys.length + '</div><div class="gr"></div><div class="inf"></div><button class="bt">' + tx('close') + '</button></div>';
+    const gr = cx.querySelector('.gr'), inf = cx.querySelector('.inf');
+    const info = sk => { const f = F[sk]; if (!s[sk]) { inf.innerHTML = '<b>?</b> · ' + esc(tx('chN').replace('{n}', f.ch)) + ' · ' + tx('unk'); return; } let D = {}; try { D = f.boss ? Object.assign({}, (window.JZD && JZD.EN[sk]) || {}, SGD.BOSS[sk] || {}) : (SGD.EN[f.k] || {}); } catch (e) {} const tg = []; if (D.fly) tg.push(tx('fly')); if (D.ghost) tg.push(tx('ghost')); if (D.siege) tg.push(tx('siege')); if (f.boss) tg.push(tx('boss')); inf.innerHTML = '<b>' + esc(enNm(f.boss ? 'boss' : f.k, sk)) + '</b> · ' + esc(tx('chN').replace('{n}', f.ch)) + '<br>' + (D.hp ? tx('hp') + ' ' + D.hp + ' · ' : '') + (D.sp ? tx('sp') + ' ' + D.sp : '') + '<br>' + tg.map(t => '<i>' + esc(t) + '</i>').join(''); };
+    keys.forEach(sk => { const f = F[sk], el = fEl(sk, s[sk] ? enNm(f.boss ? 'boss' : f.k, sk) : tx('chN').replace('{n}', f.ch), (s[sk] ? '' : 'un') + (f.boss ? ' bs' : '')); el.onclick = e => { e.stopPropagation(); gr.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); info(sk); snd('click'); }; gr.appendChild(el); });
+    const fst = keys.find(k => s[k]) || keys[0]; if (fst) { info(fst); const e0 = gr.querySelector('[data-sk="' + fst + '"]'); if (e0) e0.classList.add('sel'); }
+    cx.querySelector('.bt').onclick = e => { e.stopPropagation(); cx.remove(); snd('click'); };
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => cx.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    host.appendChild(cx); POL.log.push(['codex', nS]);
+  }
+  POL.openCodex = openCodex;
+
+
+  /* ---------- 7) 물결 미리 부르기(④): 밤에 화면이 한가하고(살아 있는 적 4 이하) 다음 무리까지 3초 넘게 남으면, 오른쪽 위에 '앞당기기 +엽전' 단추.
+     누르면 남은 무리 시간표를 통째로 앞당기고(우두머리 무리는 그대로) 아낀 시간만큼 엽전(초당 1.5, 최대 30). 봇·길잡이 판엔 안 뜸 ---------- */
+  Object.assign(TX, {
+    early: ['앞당기기', 'Call early', '提前召唤', '提前召喚', '早く呼ぶ', 'Gọi sớm', 'Appel anticipé', 'Llamar antes', 'Chamar cedo', 'Panggil awal', 'เรียกก่อน', 'استدعاء مبكر'],
+    earlyT: ['다음 무리를 앞당겨 엽전 +{n}', 'Next group comes now: +{n} coins', '下一波提前：铜钱 +{n}', '下一波提前：銅錢 +{n}', '次の群れを前倒し：銭 +{n}', 'Gọi nhóm tiếp: +{n} xu', 'Groupe suivant maintenant : +{n} pièces', 'Siguiente grupo ya: +{n} monedas', 'Próximo grupo já: +{n} moedas', 'Kelompok berikut sekarang: +{n} koin', 'เรียกกลุ่มถัดไป: +{n} เหรียญ', 'المجموعة التالية الآن: +{n} عملة']
+  });
+  const css7 = `
+#polTop .polRb.ec{width:auto;min-width:40px;height:40px;border-radius:20px;padding:0 10px 0 6px;gap:4px;background:#1B2238;border-color:#E0482F;font-size:13px;animation:polEc 1s ease-in-out infinite alternate}
+#polTop .polRb.ec b{color:#F5B731;font-weight:800}
+@keyframes polEc{to{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 4px rgba(224,72,47,.35)}}
+`;
+  const st7 = document.createElement('style'); st7.textContent = css7; (document.head || document.documentElement).appendChild(st7);
+  const EC_SVG = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" fill="#E0482F" stroke="#3A2418" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  function earlyInfo() {
+    const B = window.SGB, G = B && B.G; if (!G || G.over || G.paused || G.tut || window.__sgBot || G.phase !== 'night' || !G.spawns) return null;
+    const alive = (G.en || []).filter(e => !e.dead).length; if (alive > 4) return null;
+    let nx = Infinity; for (const s of G.spawns) if (s.n > 0 && s.k !== 'boss') nx = Math.min(nx, s.t); if (!(nx > 3) || nx === Infinity) return null;
+    return { nx, gold: Math.min(30, Math.round(nx * 1.5)) };
+  }
+  function callEarly() {
+    const inf = earlyInfo(), G = window.SGB && SGB.G; if (!inf || !G) return false;
+    for (const s of G.spawns) if (s.n > 0 && s.k !== 'boss') s.t = Math.max(0, s.t - inf.nx + .2);
+    G.gold += inf.gold; snd('drum');
+    try { if (window.SGF && SGF.toast) SGF.toast(tx('earlyT').replace('{n}', inf.gold)); } catch (e) {}
+    POL.log.push(['early', Math.round(inf.nx * 10) / 10, inf.gold]); upEarly(); return true;
+  }
+  POL.callEarly = callEarly; POL.earlyInfo = earlyInfo;
+  function upEarly() {
+    const top = $('polTop'); if (!top) return; let b = $('polEc'); const inf = earlyInfo();
+    if (!inf) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'polEc'; b.className = 'polRb ec'; b.onclick = e => { e.stopPropagation(); callEarly(); }; top.appendChild(b); }
+    const h = EC_SVG + '<b>+' + inf.gold + '</b>'; if (b.__h !== h) { b.innerHTML = h; b.__h = h; b.setAttribute('aria-label', tx('early') + ' +' + inf.gold); }
+  }
+  setInterval(upEarly, 400);
+
+
+  /* ---------- 8) 진행 길 지도(②): META 의 모험 지도(#s-map)는 그대로 두고 겉에만 — 지나온 길은 금빛 실선, 지금 장 옆에 처용 얼굴 표시(통통),
+     새 장이 열린 뒤 처음 지도를 열면 처용이 앞 장에서 새 장으로 걸어가듯 옮겨 감 ---------- */
+  const css8 = `
+#s-map .polMk{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#1B2238;border:3px solid #F5B731;box-shadow:0 4px 0 rgba(0,0,0,.4);overflow:hidden;z-index:3;pointer-events:none;transition:left .9s cubic-bezier(.4,0,.2,1),top .9s cubic-bezier(.4,0,.2,1)}
+#s-map .polMk canvas{width:100%;height:100%;display:block}
+#s-map .polMk.bob{animation:polMkB 1s ease-in-out infinite alternate}
+@keyframes polMkB{to{transform:translateY(-6px)}}
+#s-map .polMkT{position:absolute;z-index:3;pointer-events:none;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid #F5B731;margin:0 0 0 -9px;transition:left .9s cubic-bezier(.4,0,.2,1),top .9s cubic-bezier(.4,0,.2,1)}
+`;
+  const st8 = document.createElement('style'); st8.textContent = css8; (document.head || document.documentElement).appendChild(st8);
+  function decoMap() {
+    const m = $('s-map'); if (!m) return; const body = m.querySelector('.mapbody'), svg = m.querySelector('svg.mpath'); if (!body || !svg || body.__pol) return; body.__pol = 1;
+    const ns = [...body.querySelectorAll('.node')].map(e => ({ e, v: +e.dataset.v, x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).filter(o => isFinite(o.x) && isFinite(o.y)).sort((a, b) => a.v - b.v);
+    const ci = ns.findIndex(o => o.e.classList.contains('cur')); if (ci < 0) return;
+    /* 지나온 길(1장 → 지금 장) 금빛 실선: META 와 같은 곡선 공식 */
+    if (ci > 0) { let d = 'M' + ns[0].x + ' ' + (ns[0].y + 60); for (let i = 1; i <= ci; i++) { const a = ns[i - 1], b = ns[i]; d += ' C' + a.x + ' ' + (a.y - 90) + ' ' + b.x + ' ' + (b.y + 150) + ' ' + b.x + ' ' + (b.y + 60); }
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#F5B731'); p.setAttribute('stroke-width', '12'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('opacity', '.85'); p.classList.add('polDone');
+      const ps = svg.querySelectorAll('path'); if (ps[1]) svg.insertBefore(p, ps[1]); else svg.appendChild(p); }
+    /* 처용 표시: 공(118px) 왼쪽 */
+    const at = o => ({ x: o.x - 84, y: o.y + 70 });
+    const mk = document.createElement('div'); mk.className = 'polMk'; mk.appendChild(face('player', 58));
+    const cur = ns[ci], key = 'pol_map_' + ((m.querySelector('.mapbar .t') || {}).textContent || '').trim().slice(0, 12);
+    let last = 0; try { last = +localStorage.getItem(key) || 0; } catch (e) {}
+    const from = last && last < cur.v ? ns.find(o => o.v === last) : null, p0 = at(from || cur), p1 = at(cur);
+    mk.style.left = p0.x + 'px'; mk.style.top = p0.y + 'px'; body.appendChild(mk);
+    try { localStorage.setItem(key, String(cur.v)); } catch (e) {}
+    if (from) { mk.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { mk.style.transition = ''; setTimeout(() => { mk.style.left = p1.x + 'px'; mk.style.top = p1.y + 'px'; }, 450); setTimeout(() => { mk.classList.add('bob'); snd('star'); }, 1400); })); POL.log.push(['mapWalk', from.v, cur.v]); }
+    else mk.classList.add('bob');
+    POL.log.push(['map', cur.v]);
+  }
+  POL.decoMap = decoMap;
+  setInterval(() => { const m = $('s-map'); if (m && m.classList.contains('on')) decoMap(); }, 300);
+
+
+  /* ---------- 9) 도감 하나로(부모 결정): 로비 META '도감' 창 칸 줄(.xtabs)에 '적' 칸을 겉에서 붙임(meta.js 안 고침) → 누르면 이 적 도감을 화면 위에 띄움.
+     META 칸 단추와 같은 모양(.btn b), data-act 없음(META 클릭 처리와 안 겹침) ---------- */
+  Object.assign(TX, {
+    dex: ['도감', 'Collection', '图鉴', '圖鑑', '図鑑', 'Bộ sưu tập', 'Collection', 'Colección', 'Coleção', 'Koleksi', 'สมุดภาพ', 'المجموعة'],
+    foe: ['적', 'Enemies', '敌人', '敵人', '敵', 'Kẻ địch', 'Ennemis', 'Enemigos', 'Inimigos', 'Musuh', 'ศัตรู', 'الأعداء']
+  });
+  const css9 = `body>#polCx{position:fixed;z-index:9500}`;
+  const st9 = document.createElement('style'); st9.textContent = css9; (document.head || document.documentElement).appendChild(st9);
+  function dexTab() {
+    const tabs = [...document.querySelectorAll('.xtabs')].find(x => x.querySelector('[data-act="cdTab"]')); if (!tabs || tabs.querySelector('[data-pol="foe"]')) return;
+    const b = document.createElement('div'); b.className = 'btn b'; b.dataset.pol = 'foe'; b.textContent = tx('foe');
+    b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); snd('click'); openCodex(document.body); POL.log.push(['dexTab']); });
+    const sb = tabs.querySelector('[data-act="storyBook"]'); tabs.insertBefore(b, sb || null);
+  }
+  setInterval(dexTab, 400);
+
+
+  /* ---------- 10) UI 소리 세트(⑨): 녹음 파일 없이 코드로 만든 짧은 소리 — 딸깍(누름)·열림(창 뜸)·닫힘·짤랑(보상). 효과음 끔(설정 sfx)이면 조용.
+     로비(META 단추·창)와 POL 창에 씀. 전투 단추 딸깍은 그대로 SGF ---------- */
+  let AC = null;
+  const sfxOn = () => { try { const s = S(); return !(s.sfx === 0 || s.sfx === false); } catch (e) { return true; } };
+  function tone(seq, vol) {
+    if (!sfxOn() || window.__QA48) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return; }
+    POL.sndN = (POL.sndN || 0) + 1;
+    const t0 = AC.currentTime + .005, g0 = AC.createGain(); g0.gain.value = vol || .12; g0.connect(AC.destination);
+    seq.forEach(([f, at, d, type, f2]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + d); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(1, t0 + at + .006); g.gain.exponentialRampToValueAtTime(.001, t0 + at + d); o.connect(g); g.connect(g0); o.start(t0 + at); o.stop(t0 + at + d + .02); });
+  }
+  const UIS = {
+    tap: () => tone([[1400, 0, .045, 'square', 900]], .05),
+    open: () => tone([[520, 0, .09, 'triangle', 700], [780, .06, .12, 'triangle', 1040]], .09),
+    close: () => tone([[700, 0, .08, 'triangle', 520], [460, .05, .1, 'triangle', 360]], .07),
+    coin: () => tone([[1900, 0, .07, 'sine'], [2530, .05, .16, 'sine']], .08)
+  };
+  POL.ui = UIS;
+  let lastTap = 0;
+  document.addEventListener('pointerdown', e => { try { const m = document.getElementById('mroot'); if (!m || !e.target || !e.target.closest) return; const el = e.target.closest('.btn,.sb,.tab,.mini,.arrowbtn,.rpill,.xcell,.gd-btn,.xs-b,.md-go,.patrol,.prof,[data-act]'); if (!el || !m.contains(el)) return; const t = performance.now(); if (t - lastTap < 60) return; lastTap = t; UIS.tap(); } catch (x) {} }, true);
+  /* META 창(#mdl) 생김/없어짐 */
+  let mdlOn = false; setInterval(() => { const on = !!document.getElementById('mdl'); if (on !== mdlOn) { mdlOn = on; (on ? UIS.open : UIS.close)(); } }, 120);
+  /* POL 창 */
+  let polOn = ''; setInterval(() => { const k = ['polPz', 'polSc', 'polCx'].map(i => { const e = document.getElementById(i); return e && (i !== 'polPz' || e.classList.contains('on')) ? 1 : 0; }).join(''); if (k !== polOn) { const opened = (k.match(/1/g) || []).length > (polOn.match(/1/g) || []).length; if (polOn) (opened ? UIS.open : UIS.close)(); polOn = k; } }, 120);
+
+
+  /* ---------- 11) 결과 보상 쏟아짐: 보상 칸(#rewl .rw)이 한꺼번에 튀던 것을 하나씩(0.12초 간격) + 숫자 0→값 올라감 + 칸마다 짤랑·반짝.
+     META 결과 구조·단추·2배 받기는 그대로(숫자 글자만 잠깐 바꿨다 원래 글자로 되돌림, 창이 다시 그려지면 손대지 않음) ---------- */
+  const css11 = `
+#s-result #rewl .rw.polRw{animation-delay:var(--pd,0s)}
+#s-result #rewl .rw.polRw::after{content:'';position:absolute;inset:-6px;border-radius:22px;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(245,183,49,.55),rgba(245,183,49,0) 65%);animation:polRwS .5s ease-out var(--pd,0s) both}
+@keyframes polRwS{0%{opacity:0;transform:scale(.6)}40%{opacity:1}100%{opacity:0;transform:scale(1.35)}}
+`;
+  const st11 = document.createElement('style'); st11.textContent = css11; (document.head || document.documentElement).appendChild(st11);
+  function rewSpill() {
+    const el = $('s-result'); if (!el || !el.classList.contains('on')) return; const L = el.querySelector('#rewl'); if (!L || L.__pol) return; L.__pol = 1;
+    const ws = [...L.querySelectorAll(':scope > .rw')]; if (!ws.length) return; const reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ws.forEach((w, i) => {
+      const d = (window.SGF && !SGF.off ? 1.7 : .25) + i * .15; /* FEEL2 '승리!' 큰 글자(1.5초)가 덮는 동안 말고 그 뒤에 */ w.classList.add('polRw'); w.style.setProperty('--pd', d + 's');
+      setTimeout(() => { if (w.isConnected) UIS.coin(); }, d * 1000 + 60);
+      const b = w.querySelector('b'); if (!b || reduce || window.__QA48) return; const txt = b.textContent, m = /^(\D*)([\d,]+)(\D*)$/.exec(txt.trim()); if (!m) return;
+      const v = +m[2].replace(/,/g, ''); if (!(v > 0) || v > 1e9) return; const tk = {}; b.__polT = tk; const T0 = performance.now() + d * 1000, D = 550;
+      const step = () => { if (!b.isConnected || b.__polT !== tk) return; const p = Math.max(0, Math.min(1, (performance.now() - T0) / D)); if (p >= 1) { b.textContent = txt; return; } const c = Math.round(v * (1 - Math.pow(1 - p, 3))); b.textContent = m[1] + (m[2].indexOf(',') >= 0 ? c.toLocaleString('en-US') : c) + m[3]; requestAnimationFrame(step); };
+      b.textContent = m[1] + '0' + m[3]; requestAnimationFrame(step);
+    });
+    POL.log.push(['rew', ws.length]);
+  }
+  POL.rewSpill = rewSpill;
+  setInterval(rewSpill, 200);
+
+
+  /* ---------- 12) 로비 첫 화면 정리(겉에만): '모험 시작' 숨쉬는 빛(눈이 먼저 가게), 처용 말풍선은 5초 뒤 스르르 사라짐(얼굴 덜 가림) ---------- */
+  const css12 = `
+#s-lobby .startbtn{animation:polGo 1.6s ease-in-out infinite}
+#s-lobby .startbtn:active{animation:none}
+@keyframes polGo{0%,100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(245,183,49,0)}50%{filter:brightness(1.08);box-shadow:0 0 0 10px rgba(245,183,49,.28)}}
+#s-lobby .polBub{animation:bob 3s infinite,polBubO .6s ease-in 5s forwards!important}
+@keyframes polBubO{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#s-lobby .startbtn{animation:none}}
+`;
+  const st12 = document.createElement('style'); st12.textContent = css12; (document.head || document.documentElement).appendChild(st12);
+  setInterval(() => { const L = $('s-lobby'); if (!L || !L.classList.contains('on')) return; const hs = L.querySelector('.herostage'); if (!hs) return; [...hs.children].forEach(e => { if (!e.classList.contains('polBub') && e.style && /pointer-events:\s*none/.test(e.getAttribute('style') || '') && /border-radius/.test(e.getAttribute('style') || '') && e.textContent.trim().length > 4) e.classList.add('polBub'); }); }, 500);
   const iv = setInterval(() => { if (hookCtx()) clearInterval(iv); }, 400);
   /* 화면 크기가 바뀌면 다시 배치 */
   addEventListener('resize', () => { const c = $('sgCtx'); if (c && ringOn) { c.__polDone = null; c.classList.remove('polRing'); [...c.querySelectorAll('.polRim')].forEach(e => e.remove()); [...c.children].forEach(k => { if (k.dataset.t != null) k.textContent = k.dataset.t; k.className = k.className.replace(/\bpol\w+/g, '').trim(); }); onCtx(c); } });
 })();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
