@@ -175,7 +175,8 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
     const pz = $('polPz'); if (!pz) return; POL.wasPaused = !!G.paused; G.paused = true; snd('click');
     const s = S(), vib = (() => { try { return localStorage.getItem('kz_vib') !== '0'; } catch (e) { return true; } })();
     let sub = ''; try { const st = B.state(); sub = (window.SGT ? '' : '') + (st ? (st.ch + (li() === 0 ? '장' : '') + ' · ' + (st.phase === 'night' ? st.night : Math.max(1, st.night)) + '/' + st.nights) : ''); } catch (e) {}
-    pz.innerHTML = '<div class="pb"><h3>' + tx('pause') + '</h3><div class="sub">' + esc(sub) + '</div><button class="bt p" id="polRes">' + tx('resume') + '</button><div class="tg">' + tgl('music', s.music !== false) + tgl('sfx', !(s.sfx === 0 || s.sfx === false)) + tgl('vib', vib) + '</div>' + '<button class="bt s" id="polCdx">' + tx('dex') + '</button>' + (B.quit ? '<button class="bt s" id="polQuit">' + tx('quit') + '</button>' : '') + '</div>';
+    const stc = (() => { const c = $('sgfChal'); const ps = c ? [...c.querySelectorAll('p')] : []; return ps.length ? '<div class="stc">' + ps.map(q => '<p class="' + (/^\s*★/.test(q.textContent) ? 'ok' : '') + '">' + '<b>' + (/^\s*★/.test(q.textContent) ? '★' : '☆') + '</b>' + esc(q.textContent.trim().replace(/^[★☆]\s*/, '')) + '</p>').join('') + '</div>' : ''; })();
+    pz.innerHTML = '<div class="pb"><h3>' + tx('pause') + '</h3><div class="sub">' + esc(sub) + '</div>' + stc + '<button class="bt p" id="polRes">' + tx('resume') + '</button><div class="tg">' + tgl('music', s.music !== false) + tgl('sfx', !(s.sfx === 0 || s.sfx === false)) + tgl('vib', vib) + '</div>' + '<button class="bt s" id="polCdx">' + tx('dex') + '</button>' + (B.quit ? '<button class="bt s" id="polQuit">' + tx('quit') + '</button>' : '') + '</div>';
     pz.classList.add('on');
     $('polRes').onclick = closePause;
     pz.querySelectorAll('.tg div').forEach(d => d.onclick = () => { const k = d.dataset.k, s2 = S(); if (k === 'music') { s2.music = s2.music === false; try { if (s2.music) { if (B.ui.music && musKey) { const m = musKey; B.ui.music(''); B.ui.music(m); } } else if (B.ui.music) { const m = musKey; B.ui.music(''); musKey = m; } } catch (e) {} } else if (k === 'sfx') { s2.sfx = (s2.sfx === 0 || s2.sfx === false) ? true : false; } else if (k === 'vib') { try { const off = localStorage.getItem('kz_vib') === '0'; localStorage.setItem('kz_vib', off ? '1' : '0'); } catch (e) {} } snd('click'); openPause(); });
@@ -576,15 +577,25 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
 #sgfChal.polHid{display:none!important}
 #polSt3{position:absolute;z-index:4;font:800 15px/1 KZBody,var(--kz-font,sans-serif);color:#9AA3AD;letter-spacing:2px;padding:4px 6px;border-radius:10px;background:rgba(14,17,22,.45);cursor:pointer;pointer-events:auto}
 #polSt3 b{color:#F5B731;font-weight:800}
+#sgHint.polNx{display:none!important}
+#polTip{position:absolute;z-index:6;left:50%;transform:translateX(-50%);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 14px/1.5 KZBody,var(--kz-font,sans-serif);color:#FFE3D6;background:rgba(120,24,14,.88);border:2px solid #E0482F;border-radius:12px;padding:3px 12px;pointer-events:none;display:none}
+#polTip.on{display:block;animation:polTipIn .25s ease-out}
+@keyframes polTipIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+#polPz .stc{margin:6px 0 10px;text-align:left;display:inline-block}
+#polPz .stc p{margin:3px 0;font:700 14px/1.4 KZBody,var(--kz-font,sans-serif);color:#9AA3AD}
+#polPz .stc p b{display:inline-block;width:18px;color:#9AA3AD;font-weight:400}
+#polPz .stc p.ok b{color:#F5B731;font-weight:800}
+#polPz .stc p.ok{color:#7CFF9A}
 `;
   const st13 = document.createElement('style'); st13.textContent = css13; (document.head || document.documentElement).appendChild(st13);
-  let chalT = 0;
+  let chalT = 0, tipT = 0;
   function trim13() {
     /* 준비 창 */
     const ov = $('sgOv'), bx = $('sgBox');
     if (ov && bx && ov.classList.contains('on') && ov.classList.contains('prep') && bx.querySelector('.polPrep')) {
       const kids = [...bx.children], sl = bx.querySelector(':scope > .sgSlots'), go = kids[kids.length - 1], pp = bx.querySelector('.polPrep');
       pp.classList.add('one'); if (!pp.dataset.ord) { pp.dataset.ord = 1; const fs = pp.querySelector('.fs'), bs = fs && fs.querySelector('.polF.bs'); if (bs) { const nws = fs.querySelectorAll('.polF.nw'); const after = nws.length ? nws[nws.length - 1] : null; if (after) after.after(bs); else fs.prepend(bs); } }
+      pp.querySelectorAll('.polF').forEach(f => { if (!f.classList.contains('nw') && !f.classList.contains('bs')) f.classList.add('polHid'); });
       const keep = new Set([bx.querySelector(':scope > h2'), pp, sl, sl && sl.previousElementSibling, go]);
       kids.forEach(e => { if (!keep.has(e) && !e.classList.contains('polMore')) e.classList.add('polHid'); });
       let mb = bx.querySelector(':scope > .polMore');
@@ -594,22 +605,28 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
     const G = window.SGB && SGB.G, inB = !!(G && !G.over && $('sgRoot') && $('sgRoot').classList.contains('on'));
     /* 낮 위 안내: 한 줄(눌러서 펼침), 길잡이 판은 그대로 */
     const h = $('sgHint'); if (h) { const tut = !G || G.tut || (G.planTut | 0) > 0 || (G.ch <= 1 && G.firstCh) || /^\s*[①-⑨]/.test(h.textContent || ''); if (!tut && !h.dataset.polX) h.classList.add('polH1'); else h.classList.remove('polH1'); if (!h.dataset.polB) { h.dataset.polB = 1; h.addEventListener('click', () => { h.dataset.polX = 1; h.classList.remove('polH1'); setTimeout(() => { delete h.dataset.polX; }, 4000); }); } }
-    /* 별 조건: 전투 중엔 작은 별 3개(누르면 3초 보기) */
+    if (h) { let nx = ''; try { nx = window.SGT ? SGT('nextN') : ''; } catch (e) {} h.classList.toggle('polNx', !!(inB && ((nx && (h.textContent || '').indexOf(nx + ' —') >= 0) || Date.now() < tipT))); }
+    if (G && inB && G.bigT && G.bigT.s && !window.__QA48 && !G.firstCh) { let rt = ''; try { rt = SGT('h_ropeTip'); } catch (e) {} if (rt && G.bigT.s === rt) G.bigT = null; }
+    if (G && inB && G.bigT && G.bigT.s && !window.__QA48) { let tp = $('polTip'); if (!tp) { tp = document.createElement('div'); tp.id = 'polTip'; $('sgRoot').appendChild(tp); } const hr = h && h.getBoundingClientRect(), rr = $('sgRoot').getBoundingClientRect(); tp.style.top = Math.max(30, Math.round((hr && hr.top > 0 ? hr.top : 36) - rr.top)) + 'px'; tp.textContent = G.bigT.s; tp.classList.remove('on'); void tp.offsetWidth; tp.classList.add('on'); tipT = Date.now() + Math.max(1500, (G.bigT.t || 2) * 1000 + 600); POL.log.push(['tip', String(G.bigT.s).slice(0, 30)]); G.bigT = null; }
+    { const tp = $('polTip'); if (tp && (Date.now() > tipT || !inB)) tp.classList.remove('on'); }
+    /* 별 조건: 전투 중엔 작은 별 3개(누르면 멈춤 창에서 자세히) */
     const ch = $('sgfChal'); let s3 = $('polSt3');
     if (ch && inB) {
       const ps = [...ch.querySelectorAll('p')]; if (ps.length) {
-        if (!s3) { s3 = document.createElement('div'); s3.id = 'polSt3'; s3.onclick = ev => { ev.stopPropagation(); chalT = Date.now() + 3000; tone && tone('tap'); }; ch.parentElement.appendChild(s3); }
+        if (!s3) { s3 = document.createElement('div'); s3.id = 'polSt3'; s3.onclick = ev => { ev.stopPropagation(); try { openPause(); } catch (e) {} }; ch.parentElement.appendChild(s3); }
         const html = ps.map(p => /^\s*★/.test(p.textContent) ? '<b>★</b>' : '☆').join('');
         if (s3.innerHTML !== html) s3.innerHTML = html;
         s3.style.top = ch.style.top || '60px'; s3.style.left = '6px'; s3.style.display = '';
-        if (Date.now() < chalT) { ch.classList.remove('polHid'); s3.style.display = 'none'; } else ch.classList.add('polHid');
+        ch.classList.add('polHid');
       }
     } else if (s3) s3.style.display = 'none';
     /* 추천 원(영웅 자리·금줄 자리): 처음 본 한 판에서만 */
     if (G && inB && G.phase === 'day' && !window.__QA48) {
       const id = String(G.startT | 0), seen = k => { try { if ((S().plays | 0) > 3) return true; const v = localStorage.getItem(k); if (!v) { localStorage.setItem(k, id); return false; } return v !== id; } catch (e) { return false; } };
       if (G.rec && G.rec.some(x => x != null) && seen('pol_recSeen')) G.rec = null;
-      if (G.ropeSug && G.ropeSug.L && G.ropeSug.L.length && seen('pol_ropeSeen')) G.ropeSug = { k: G.night + ':' + (G.ropes || []).length + ':' + Object.keys(G.sk || {}).length, L: [] };
+      const rk = G.night + ':' + (G.ropes || []).length + ':' + Object.keys(G.sk || {}).length, dayId = id + '/' + G.night;
+      if (G.ropeSug && String(G.ropeSug.k || '').split(':')[0] === String(G.night) && POL.rsD !== dayId) { POL.rsD = dayId; POL.rsL = (G.ropeSug.L || []).slice(); if (!G.firstCh) POL.rsL = []; /* 그 장 첫 도전에서만 */ }
+      if (POL.rsD === dayId && G.ropeSug) { const tw = G.tw || {}, L = POL.rsL.filter(([i, j]) => !tw[i] && !tw[j]); if (G.ropeSug.k !== rk || G.ropeSug.L.length !== L.length) G.ropeSug = { k: rk, L }; }
     }
   }
   setInterval(() => { try { trim13(); } catch (e) { POL.log.push(['trim13', String(e).slice(0, 80)]); } }, 250);
