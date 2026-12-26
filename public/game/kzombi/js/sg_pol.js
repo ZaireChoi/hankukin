@@ -363,7 +363,7 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
   POL.showStartCard = showStartCard;
   /* 준비 창 안 적 줄 */
   function prepFoes(bx, ch) {
-    const F = first(), foes = chFoes(ch), bk = bossK(ch); foes.sort((a, b) => ((F[b.sk] && F[b.sk].ch === ch) - (F[a.sk] && F[a.sk].ch === ch)));
+    const F = first(), bk = bossK(ch), foes = chFoes(ch).filter(f => f.sk !== bk); foes.sort((a, b) => ((F[b.sk] && F[b.sk].ch === ch) - (F[a.sk] && F[a.sk].ch === ch)));
     const w = document.createElement('div'); w.className = 'polPrep'; w.style.cssText = 'margin:6px 0 10px;padding:8px 6px;background:rgba(38,48,77,.6);border-radius:12px;font-family:KZBody,var(--kz-font,sans-serif)';
     w.innerHTML = '<div class="lb" style="font-size:12px;font-weight:700;color:#9AA3AD;margin-bottom:8px">' + tx('foes') + '</div><div class="fs" style="display:flex;flex-wrap:wrap;gap:10px 4px;justify-content:center"></div>';
     const fs = w.querySelector('.fs'); let nNew = 0;
@@ -556,10 +556,76 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
 `;
   const st12 = document.createElement('style'); st12.textContent = css12; (document.head || document.documentElement).appendChild(st12);
   setInterval(() => { const L = $('s-lobby'); if (!L || !L.classList.contains('on')) return; const hs = L.querySelector('.herostage'); if (!hs) return; [...hs.children].forEach(e => { if (!e.classList.contains('polBub') && e.style && /pointer-events:\s*none/.test(e.getAttribute('style') || '') && /border-radius/.test(e.getAttribute('style') || '') && e.textContent.trim().length > 4) e.classList.add('polBub'); }); }, 500);
+
+  /* ---------- 13) 화면 덜어내기(FUN8): 준비 창은 적 얼굴 줄+장수 칸+출전만(나머지 '자세히' 접기) · 낮 위 안내 한 줄 · 전투 중 별 조건은 작은 별 3개 · 추천 원은 첫 판만 ---------- */
+  TX.more = ['자세히', 'More', '详细', '詳細', '詳しく', 'Chi tiết', 'Détails', 'Detalles', 'Detalhes', 'Detail', 'รายละเอียด', 'التفاصيل'];
+  TX.less = ['접기', 'Less', '收起', '收起', '閉じる', 'Thu gọn', 'Moins', 'Menos', 'Menos', 'Tutup', 'ย่อ', 'إخفاء'];
+  const css13 = `
+#sgBox:not(.polOpen) .polHid{display:none!important}
+#sgBox .polMore{display:block;margin:4px auto 8px;padding:4px 14px;border:0;background:none;color:#9AA3AD;font:700 12px/1.4 KZBody,var(--kz-font,sans-serif);cursor:pointer}
+#sgBox .polPrep.one{padding:2px 6px!important}
+#sgBox .polPrep.one .fs{flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none;padding:14px 2px 4px;gap:2px!important}
+#sgBox .polPrep.one .fs::-webkit-scrollbar{display:none}
+#sgBox .polPrep.one .polF{flex:0 0 auto;width:46px}
+#sgBox .polPrep.one .polF .fc,#sgBox .polPrep.one .polF .fc canvas{width:40px;height:40px}
+#sgBox .polPrep.one .polF .nm{display:none}
+#sgBox .polPrep.one .polF.nw,#sgBox .polPrep.one .polF.bs{width:66px}
+#sgBox .polPrep.one .polF .tg{font-size:10px;padding:2px 4px}
+#sgBox .polPrep.one .lb{display:none}
+#sgHint.polH1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px!important;font-size:14px!important;line-height:1.5!important;padding-top:4px!important;padding-bottom:4px!important;pointer-events:auto;cursor:pointer}
+#sgfChal.polHid{display:none!important}
+#polSt3{position:absolute;z-index:4;font:800 15px/1 KZBody,var(--kz-font,sans-serif);color:#9AA3AD;letter-spacing:2px;padding:4px 6px;border-radius:10px;background:rgba(14,17,22,.45);cursor:pointer;pointer-events:auto}
+#polSt3 b{color:#F5B731;font-weight:800}
+`;
+  const st13 = document.createElement('style'); st13.textContent = css13; (document.head || document.documentElement).appendChild(st13);
+  let chalT = 0;
+  function trim13() {
+    /* 준비 창 */
+    const ov = $('sgOv'), bx = $('sgBox');
+    if (ov && bx && ov.classList.contains('on') && ov.classList.contains('prep') && bx.querySelector('.polPrep')) {
+      const kids = [...bx.children], sl = bx.querySelector(':scope > .sgSlots'), go = kids[kids.length - 1], pp = bx.querySelector('.polPrep');
+      pp.classList.add('one'); if (!pp.dataset.ord) { pp.dataset.ord = 1; const fs = pp.querySelector('.fs'), bs = fs && fs.querySelector('.polF.bs'); if (bs) { const nws = fs.querySelectorAll('.polF.nw'); const after = nws.length ? nws[nws.length - 1] : null; if (after) after.after(bs); else fs.prepend(bs); } }
+      const keep = new Set([bx.querySelector(':scope > h2'), pp, sl, sl && sl.previousElementSibling, go]);
+      kids.forEach(e => { if (!keep.has(e) && !e.classList.contains('polMore')) e.classList.add('polHid'); });
+      let mb = bx.querySelector(':scope > .polMore');
+      if (!mb && sl) { mb = document.createElement('button'); mb.className = 'polMore'; mb.onclick = ev => { ev.stopPropagation(); bx.classList.toggle('polOpen'); mb.textContent = bx.classList.contains('polOpen') ? tx('less') + ' ▴' : tx('more') + ' ▾'; }; sl.after(mb); }
+      if (mb) mb.textContent = bx.classList.contains('polOpen') ? tx('less') + ' ▴' : tx('more') + ' ▾';
+    } else if (bx && !(ov && ov.classList.contains('prep'))) { bx.classList.remove('polOpen'); }
+    const G = window.SGB && SGB.G, inB = !!(G && !G.over && $('sgRoot') && $('sgRoot').classList.contains('on'));
+    /* 낮 위 안내: 한 줄(눌러서 펼침), 길잡이 판은 그대로 */
+    const h = $('sgHint'); if (h) { const tut = !G || G.tut || (G.planTut | 0) > 0 || (G.ch <= 1 && G.firstCh) || /^\s*[①-⑨]/.test(h.textContent || ''); if (!tut && !h.dataset.polX) h.classList.add('polH1'); else h.classList.remove('polH1'); if (!h.dataset.polB) { h.dataset.polB = 1; h.addEventListener('click', () => { h.dataset.polX = 1; h.classList.remove('polH1'); setTimeout(() => { delete h.dataset.polX; }, 4000); }); } }
+    /* 별 조건: 전투 중엔 작은 별 3개(누르면 3초 보기) */
+    const ch = $('sgfChal'); let s3 = $('polSt3');
+    if (ch && inB) {
+      const ps = [...ch.querySelectorAll('p')]; if (ps.length) {
+        if (!s3) { s3 = document.createElement('div'); s3.id = 'polSt3'; s3.onclick = ev => { ev.stopPropagation(); chalT = Date.now() + 3000; tone && tone('tap'); }; ch.parentElement.appendChild(s3); }
+        const html = ps.map(p => /^\s*★/.test(p.textContent) ? '<b>★</b>' : '☆').join('');
+        if (s3.innerHTML !== html) s3.innerHTML = html;
+        s3.style.top = ch.style.top || '60px'; s3.style.left = '6px'; s3.style.display = '';
+        if (Date.now() < chalT) { ch.classList.remove('polHid'); s3.style.display = 'none'; } else ch.classList.add('polHid');
+      }
+    } else if (s3) s3.style.display = 'none';
+    /* 추천 원(영웅 자리·금줄 자리): 처음 본 한 판에서만 */
+    if (G && inB && G.phase === 'day' && !window.__QA48) {
+      const id = String(G.startT | 0), seen = k => { try { if ((S().plays | 0) > 3) return true; const v = localStorage.getItem(k); if (!v) { localStorage.setItem(k, id); return false; } return v !== id; } catch (e) { return false; } };
+      if (G.rec && G.rec.some(x => x != null) && seen('pol_recSeen')) G.rec = null;
+      if (G.ropeSug && G.ropeSug.L && G.ropeSug.L.length && seen('pol_ropeSeen')) G.ropeSug = { k: G.night + ':' + (G.ropes || []).length + ':' + Object.keys(G.sk || {}).length, L: [] };
+    }
+  }
+  setInterval(() => { try { trim13(); } catch (e) { POL.log.push(['trim13', String(e).slice(0, 80)]); } }, 250);
+  POL.trim13 = trim13;
   const iv = setInterval(() => { if (hookCtx()) clearInterval(iv); }, 400);
   /* 화면 크기가 바뀌면 다시 배치 */
   addEventListener('resize', () => { const c = $('sgCtx'); if (c && ringOn) { c.__polDone = null; c.classList.remove('polRing'); [...c.querySelectorAll('.polRim')].forEach(e => e.remove()); [...c.children].forEach(k => { if (k.dataset.t != null) k.textContent = k.dataset.t; k.className = k.className.replace(/\bpol\w+/g, '').trim(); }); onCtx(c); } });
 })();
+
+
+
+
+
+
+
+
 
 
 
