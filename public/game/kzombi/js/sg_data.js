@@ -27,7 +27,7 @@ SG.EN = {
   zcrow: { hp: 26, sp: 80, sd: 4, g: 1, r: 10, fly: 1 },
   zbat: { hp: 18, sp: 105, sd: 3, g: 1, r: 9, fly: 1 },
   mob_kkachi_a1: { hp: 26, sp: 80, sd: 4, g: 1, r: 10, fly: 1, spr: 'zcrow' },
-  yangban: { hp: 95, sp: 36, sd: 10, g: 3, r: 13, ghost: 1, rd: 12 },
+  yangban: { hp: 95, sp: 36, sd: 8, g: 3, r: 13, ghost: 1, rd: 12 },
   zmonk: { hp: 280, sp: 30, sd: 10, g: 6, r: 13, summon: ['yangban', 2, 7, 3] },
   zsword: { hp: 150, sp: 48, sd: 8, g: 4, r: 13, axe: 1, rd: 45 },
   rider: { hp: 130, sp: 92, sd: 9, g: 4, r: 16, spr: 'zrider' },
