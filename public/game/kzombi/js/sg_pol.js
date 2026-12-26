@@ -631,6 +631,29 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
   }
   setInterval(() => { try { trim13(); } catch (e) { POL.log.push(['trim13', String(e).slice(0, 80)]); } }, 250);
   POL.trim13 = trim13;
+
+  /* ---------- 15) 결과 창 실수 누름 막기(FUN8b): 결과 화면이 '보인 뒤' 1.2초 동안 모든 단추 잠금(승리 연출 덮개 sgfGuard 가 있으면 사라진 뒤부터 1.2초), 창 뜨기 전에 눌린 손은 무시, 풀릴 때 단추가 살짝 커짐 ---------- */
+  const css15 = `
+#s-result.polRL .rbtns .btn,#s-result.polRL .rx2w .btn,#s-result.polRL [data-act]{pointer-events:none!important}
+#s-result.polRL .rbtns .btn,#s-result.polRL .rx2w .btn{opacity:.45;filter:grayscale(.7)}
+#s-result .polPop{animation:polPop .38s cubic-bezier(.2,1.5,.4,1)}
+@keyframes polPop{0%{transform:scale(1)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+`;
+  const st15 = document.createElement('style'); st15.textContent = css15; (document.head || document.documentElement).appendChild(st15);
+  let rsOn = false, rsUnlock = 0, rsDown = 0;
+  const inRes = e => { const r = $('s-result'); return !!(r && e && e.target && r.contains(e.target)); };
+  const resVis = () => { const r = $('s-result'); if (!r || !r.classList.contains('on')) return false; const B = window.SGB, G = B && B.G, sr = $('sgRoot'); if (sr && sr.classList.contains('on') && G && !G.over) return false; return true; };
+  const lock15 = () => { const r = $('s-result'); if (resVis() && !rsOn) { rsOn = true; rsUnlock = Date.now() + 1200; r.classList.add('polRL'); POL.log.push(['rsLock']); } };
+  const eat15 = e => { if (!inRes(e)) return; lock15(); const now = Date.now(); if (e.type === 'pointerdown' || e.type === 'touchstart' || e.type === 'mousedown') rsDown = now;
+    if (now < rsUnlock || (e.type !== 'pointerdown' && e.type !== 'touchstart' && e.type !== 'mousedown' && rsDown && rsDown < rsUnlock)) { e.stopImmediatePropagation(); e.stopPropagation(); if (e.cancelable) e.preventDefault(); POL.log.push(['rsEat', e.type, rsUnlock - now]); } };
+  for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup']) document.addEventListener(k, eat15, { capture: true, passive: false });
+  { const r0 = $('s-result'); if (r0 && window.MutationObserver) new MutationObserver(lock15).observe(r0, { attributes: true, attributeFilter: ['class'] }); }
+  setInterval(() => { const r = $('s-result'); const on = resVis();
+    if (on && !rsOn) lock15();
+    if (!on && rsOn) { rsOn = false; rsUnlock = 0; if (r) r.classList.remove('polRL'); }
+    if (on) { const g = $('sgfGuard'); if (g && getComputedStyle(g).opacity !== '0') rsUnlock = Math.max(rsUnlock, Date.now() + 1200);
+      if (r.classList.contains('polRL') && Date.now() >= rsUnlock) { r.classList.remove('polRL'); r.querySelectorAll('.rbtns .btn,.rx2w .btn').forEach(b => { b.classList.remove('polPop'); void b.offsetWidth; b.classList.add('polPop'); }); POL.log.push(['rsOpen']); } } }, 50);
+  POL.rsState = () => ({ on: rsOn, left: Math.max(0, rsUnlock - Date.now()) });
   const iv = setInterval(() => { if (hookCtx()) clearInterval(iv); }, 400);
   /* 화면 크기가 바뀌면 다시 배치 */
   addEventListener('resize', () => { const c = $('sgCtx'); if (c && ringOn) { c.__polDone = null; c.classList.remove('polRing'); [...c.querySelectorAll('.polRim')].forEach(e => e.remove()); [...c.children].forEach(k => { if (k.dataset.t != null) k.textContent = k.dataset.t; k.className = k.className.replace(/\bpol\w+/g, '').trim(); }); onCtx(c); } });
