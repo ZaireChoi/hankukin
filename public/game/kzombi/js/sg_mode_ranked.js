@@ -20,10 +20,13 @@
   function putScore(G, res) { const d = M.defScore(G, res); res.mdScore = d.sc; res.mdSv = d.sv; res.mdTb = d.tb; res.mdSt = { shr: d.shrP, leak: d.leak, sc: d.sc }; return d; }
 
   /* ---------- 오늘의 도전: 한국 날짜 씨앗 → 같은 지도·밤·규칙·대여 장수·기술·판 안 무작위 ---------- */
+  /* MODE-hp 축성술(엔진 i) 뒤 모드 적 체력 곱. 시험만 window.KZ_MDHP 로 덮어씀 */
+  const HPK = { dc: 0.75, ar: 0.9, en: 0.72 }; /* 12-25 23:20 봇 골목 고친 엔진, 사람 봇: 오늘의 도전 0.75=7/8승(0.8·0.78=5/8, 1=4/8) · 아레나 0.9=8/8승 12.1K~23.1K · 무한 0.72=7·3·10밤 평균 약 5.7만(0.85·1=3밤 끝 2/3) */
+  function hpK(k) { const o = window.KZ_MDHP; return o && o[k] != null ? +o[k] : HPK[k]; }
   M.reg({ id: 'daily', match: cfg => cfg && cfg.mode === 'daily' && /^dc:/.test(cfg.mdk || ''),
     prep(cfg) { const day = String(cfg.mdk).slice(3), R = M.rng(M.hash('kzdc2|' + day)), ch = clamp(cfg.chapter, 1, 30), rule = cfg.dcRule || '';
       const hn = Math.min(6, ((D().HN || {})[ch] || 3) + (rule === 'heroes' ? 1 : 0)), hs = pickHeroes(R, cfg.companions, hn);
-      const P = { key: ch, seed: M.hash('kzdcB|' + day), fixed: true, heroes: hs.map(id => [id, 20, 3]), skills: (cfg.dcSk || []).slice(0, 2), skStar: 3, heroN: hn, hp: 1, heroLv: 20, rules: rule ? [rule] : [] };
+      const P = { key: ch, seed: M.hash('kzdcB|' + day), fixed: true, heroes: hs.map(id => [id, 20, 3]), skills: (cfg.dcSk || []).slice(0, 2), skStar: 3, heroN: hn, hp: hpK('dc'), heroLv: 20, rules: rule ? [rule] : [] };
       if (rule === 'longnight') P.mul = { enemyHp: 1.3 };
       if (rule === 'nogold') P.gold0 = Math.round(((D().GOLD0 || {})[ch] || 260) * 0.5);
       if (rule === 'heroes') P.noTowers = true;
@@ -46,7 +49,7 @@
       if ((n + 1) % 5 === 0) { const bi = Math.floor((n + 1) / 5) - 1, bk = bi === 0 && (D().BOSSOF || {})[k] ? D().BOSSOF[k] : BOSSES[bi % BOSSES.length]; out.unshift([Math.floor(nE / 2), 'boss', 1, 1]); G.enBoss = bk; }
       return out; },
     bossOf(G) { return G.enBoss || 'mujang'; },
-    mul(G, name) { if (name === 'enemyHp') return Math.pow(1.12, G.night | 0); return 1; },
+    mul(G, name) { if (name === 'enemyHp') return hpK('en') * Math.pow(1.12, G.night | 0); return 1; },
     dayStart(G, n) { if (!n) return; const api = A();
       if (n % 10 === 0 && api.openEntr) { for (const c of GATE_TRY) { try { if (api.openEntr(c, 0)) { api.hint && api.hint(M.T('m_gateNew'), 3); break; } } catch (e) {} } }
       if (n % 3 === 0 && api.addCard) try { api.addCard(1); } catch (e) {} },
@@ -58,7 +61,7 @@
   M.reg({ id: 'arena', match: cfg => cfg && cfg.mode === 'arena',
     prep(cfg) { const ar = cfg.arena || {}, wk = ar.wk || 'w', R = M.rng(M.hash('kzar2|' + wk)), ch = 4 + Math.floor(R() * 9), B = nightsOf(ch);
       const nights = B.length >= 3 ? [B[0], B[Math.min(2, B.length - 2)], B[B.length - 1]] : B;
-      return { key: ch, nights: cp(nights), seed: M.hash('kzarB|' + wk), fixed: true, heroLv: 20, skStar: 3, hp: 0.9, bossWin: false }; },
+      return { key: ch, nights: cp(nights), seed: M.hash('kzarB|' + wk), fixed: true, heroLv: 20, skStar: 3, hp: hpK('ar'), bossWin: false }; },
     hud(G) { const t = G.cfg && G.cfg.arena && G.cfg.arena.tgt; return M.T('m_night', (G.night | 0) + 1) + (t != null ? ' · ' + M.T('m_tgt', fmt(t)) : ''); },
     score(G, res) { putScore(G, res); }
   });
