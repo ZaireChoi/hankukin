@@ -767,6 +767,16 @@ function ropeSugTap(p) { try { if (G.phase !== 'day' || !G.ropeSug || !G.ropeSug
     const need = [i, j].filter(k => !(G.sk[k] && !G.sk[k].down)); if (need.length) { const k = need.sort((x, y) => Math.hypot(stakeXY(x).x - p.x, stakeXY(x).y - p.y) - Math.hypot(stakeXY(y).x - p.x, stakeXY(y).y - p.y))[0]; openWall(k); hint(T('h_ropeSugTap'), 3.5); return true; }
     hint(T('h_ropeSugDrag'), 3.5); return true; }
   return false; } catch (e) { return false; } }
+/* CV3-n FUN8 m: 탑 그림은 칸보다 위로 솟아 지붕을 누르면 윗칸(길)으로 판정돼 처용이 걸어갔음 → 낮엔 탑 그림 안 누름 = 그 탑 메뉴. 끄기 SG.TWTAP=0 */
+function twRoofTap(p) { try { if (G.phase !== 'day' || BOT()) return false; const ci = cellAt(p.x, p.y + 10); if (ci != null && (grid[ci] === 1 || grid[ci] === 2 || G.tw[ci] || G.sk[ci] || grid[ci] === 3 || grid[ci] === 12)) return false;
+  let b = null, bd = 1e9; for (const k in G.tw) { const i = +k, P = cellXY(i), dx = Math.abs(P.x - p.x), dy = P.y - p.y; if (dx < 30 && dy > -30 && dy < 95) { const d = dx + Math.abs(dy - 30); if (d < bd) { bd = d; b = i; } } }
+  if (b == null) return false; openWall(b); return true; } catch (e) { return false; } }
+/* CV3-n: 낮에 엽전이 남는데 탑 놓을 빈 칸이 없고 강화할 탑이 있으면 엽전 옆 ⬆ 깜빡(창 없이). 끄기 SG.UPHINT=0 */
+{ const st = document.createElement('style'); st.textContent = '#sgHud .sgP.cvUp::after{content:" \\2B06";color:#7CFC9A;font-weight:800;animation:cvUpB .8s ease-in-out infinite alternate}@keyframes cvUpB{from{opacity:.25}to{opacity:1}}'; (document.head || document.documentElement).appendChild(st);
+  setInterval(() => { try { const hud = document.getElementById('sgHud'); if (!hud) return; const gEl = hud.querySelectorAll('.sgP')[1]; if (!gEl) return; let on = false;
+    if (SG.UPHINT !== 0 && G && G.phase === 'day' && !BOT()) { let free = 0; for (let i = 0; i < grid.length; i++) if (grid[i] === 1 && !G.tw[i] && !G.sk[i] && !isGate(i) && !G.heroes.some(h => h.cell === i)) { free++; break; }
+      if (!free) on = Object.keys(G.tw).some(k => { const T0 = G.tw[k]; return T0 && T0.lv < 3 && !(T0.plan && T0.plan.over) && G.gold >= upCost(T0); }); }
+    gEl.classList.toggle('cvUp', on); } catch (e) {} }, 500); }
 function ropeHint() { if (BOT() || !stakesOn()) return; const nx = NIGHTS[G.night] || [], lanes = [...new Set(nx.filter(s => s[0] < 10 && EN(s[1]).ghost).map(s => s[0]))]; if (!lanes.length) return;
   if (G.night === 0 && G.ch >= 7 && G.ch <= 10 && !G.ropeTip) { G.ropeTip = 1; G.ropeTipT = 4; G.bigT = { s: T('h_ropeTip'), t: 4 }; } if (G.ropeTipT > 0) { G.ropeTipT -= 1 / 60; const allCut = lanes.every(ei => { const S0 = shrTgtOf(ei), A = { x: cx(ENTR[ei][0]), y: GY - 10 }, B = { x: S0.x, y: S0.y - 60 }; return G.ropes.some(r => !r.broken && segX(A, B, stakeXY(r.a), stakeXY(r.b))); }); if ((G.ropeTipT <= 0 || allCut) && G.bigT && G.bigT.s === T('h_ropeTip')) { G.bigT = null; G.ropeTipT = 0; } }
   if (!G.ropeSug || G.ropeSug.k !== G.night + ':' + G.ropes.length + ':' + Object.keys(G.sk).length + ':' + Object.keys(G.tw).length) { const sug = []; const free = i => !(G.rec || []).includes(i) && ((G.sk[i] && !G.sk[i].down) || (!isGate(i) && !G.tw[i] && !G.sk[i] && grid[i] !== 3 && (grid[i] === 1 || grid[i] === 2) && !G.heroes.some(h => h.cell === i)));
@@ -1739,7 +1749,7 @@ function tap(p, d, moved) { if (ui.inBlock && (performance.now() < ui.inBlock ||
     if (G.ghost && G.ghost.ok && cells.some(([x, y]) => { const c = G.ghost.c + x, r = G.ghost.r + y; return Math.abs(cx(c) - p.x) < 64 && (Math.abs(cy(r) - p.y) < 64 || Math.abs(cy(r) - p.y - 10) < 64); })) { confirmPlace(); return; }
     const sp = snapPlace(cells, p.x, p.y); if (sp && G.ghost && G.ghost.ok && sp.c === G.ghost.c && sp.r === G.ghost.r) { confirmPlace(); return; } if (sp) { G.ghost = { c: sp.c, r: sp.r, ok: true }; if (SG.TAP1 !== 0 && (performance.now() - (G.dayAt || 0) > 2000 || (G.curPickAt || 0) > (G.dayAt || 0))) { place1(); return; } pieceBtns(); } else { G.ghost = null; hint(T('h_noPlace'), 1.5); } return; }
   const r = ropeNear(p.x, p.y); if (r && r.broken) { if (G.phase === 'night') quickRetie(r); else sendRetie(r); closeCtx(); return; }
-  if (SG.ROPESUGTAP !== 0 && ropeSugTap(p)) return; /* CV3-k: 금줄 추천(동그라미·점선·'금줄 여기') 눌러도 메뉴 안 뜨던 것 */
+  if (SG.TWTAP !== 0 && twRoofTap(p)) return; /* CV3-n: 낮에 탑 그림(지붕) 누르면 처용 이동 대신 탑 메뉴 */ if (SG.ROPESUGTAP !== 0 && ropeSugTap(p)) return; /* CV3-k: 금줄 추천(동그라미·점선·'금줄 여기') 눌러도 메뉴 안 뜨던 것 */
   const i = cellAt(p.x, p.y + 10); if (i == null) { movP(p); return; }
   if (tap3(i)) return;
   if (grid[i] === 1 || (grid[i] === 2 && stakesOn())) { if (G.phase === 'day') { openWall(i); return; } }
