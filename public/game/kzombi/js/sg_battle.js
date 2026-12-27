@@ -1750,7 +1750,7 @@ function prep(cfg, go, old) { try { $('sgOv').classList.add('prep'); } catch (e)
   const newSlot = N > (sv.hn | 0) && (sv.plays | 0) > 0;
   const draw = () => { const so = id => owned.find(o => o.id === id) || { id, n: skName(id), star: 1, arch: SG.archOf(id) }; const isOwn = id => OH.some(o => o.id === id);
     const bp = team.length >= 2 ? SG.BONDS.find(p => team.includes(p[0]) && team.includes(p[1])) || (() => { for (const a of team) for (const b of team) if (a < b && SG.bonded(a, b)) return [a, b]; return null; })() : null;
-    openOv('<h2>' + T('title') + ' · ' + T('chN', cfg.chapter | 0 || ch) + '</h2><p>' + T('sub') + '</p>' + starLine(ch) +
+    openOv('<h2>' + (() => { const an = (cfg.act | 0) >= 2 ? (cfg.act | 0) : cfg.nightmare ? 2 : 0, k = an ? 'act' + an + '_t' : ''; return k && window.SGTX && SGTX[k] ? T(k) : T('title'); })() + ' · ' + T('chN', cfg.chapter | 0 || ch) + '</h2><p>' + T('sub') + '</p>' + starLine(ch) +
       '<p style="color:#ffe27a;font-weight:900;margin:6px 0 2px">' + T('heroSlots', N) + (newSlot ? ' <span style="color:#E0482F">' + T('slotUp') + '</span>' : '') + '</p>' +
       '<div class="sgSlots">' + team.map((id, i) => '<div class="sgSlot' + (hsel === i ? ' sel' : '') + (newSlot && i === N - 1 ? ' newS' : '') + '" data-hs="' + i + '"><img src="' + heroIcon(id) + '" onerror="this.style.visibility=\'hidden\'"><b>' + compN(id) + '</b><br><small>' + T('r_' + SG.roleOf(id)) + (isOwn(id) ? '' : ' · ' + T('trial')) + '</small></div>').join('') + '</div>' +
       (bp ? '<p style="color:#ff8ab0;font-size:13px">♥ ' + T('bondInfo', compN(bp[0]), compN(bp[1])) + '</p>' : '') +

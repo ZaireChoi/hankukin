@@ -322,12 +322,12 @@ body:has(#sgRoot.on) #kzLangBtn{display:none!important}
   function enNm(k, sk) { try { const D = SGD.EN[k]; if (D && D.n && window.SGT) return SGT(D.n); const B = SGD.BOSS && SGD.BOSS[sk]; if (B && B.n && window.SGT) return SGT(B.n); const J = window.JZD && JZD.EN && (JZD.EN[sk] || JZD.EN[k]); return (J && J.n) || sk; } catch (e) { return sk; } }
   /* 얼굴 그리기: 걸음 그림판 첫 칸(앞모습) 윗부분을 둥근 틀에 */
   function face(sk, px) {
-    const c = document.createElement('canvas'), d = Math.round(px * Math.min(2, window.devicePixelRatio || 1)); c.width = c.height = d;
+    const c = document.createElement('canvas'), d = Math.round(px * Math.min(2, window.devicePixelRatio || 1)); c.width = c.height = d; { const g0 = c.getContext('2d'); g0.fillStyle = '#3a4466'; g0.beginPath(); g0.arc(d / 2, d * .4, d * .2, 0, 7); g0.fill(); g0.beginPath(); g0.ellipse(d / 2, d * .98, d * .34, d * .3, 0, 0, 7); g0.fill(); } /* CV3-h: 그림 받는 동안 실루엣(빈 원 대신) — 받으면 지우고 그림 */
     man().then(M => { const m = (M && M[sk]) || (window.MANIFEST && MANIFEST[sk]); if (!m) throw 0; const src = m.s || m.src; return loadIm('sprites/' + src).then(im => ({ im, m })); }).then(({ im, m }) => {
       const fr = m.frames || 1, cw = im.width / fr, k = cw / (m.cell || cw);
       const H = (m.ch || .8) * (m.cell || cw) * k, top = ((m.anchorY || .9) * (m.cell || cw)) * k - H, ax = (m.anchorX || .5) * cw, side = H * .72;
-      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, ax - side / 2, Math.max(0, top - side * .06), side, side, 0, 0, d, d);
-    }).catch(() => { const g = c.getContext('2d'); g.fillStyle = '#9AA3AD'; g.font = '800 ' + (d * .5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', d / 2, d / 2); });
+      const g = c.getContext('2d'); g.clearRect(0, 0, d, d); g.imageSmoothingQuality = 'high'; g.drawImage(im, ax - side / 2, Math.max(0, top - side * .06), side, side, 0, 0, d, d);
+    }).catch(() => { const g = c.getContext('2d'); g.clearRect(0, 0, d, d); g.fillStyle = '#9AA3AD'; g.font = '800 ' + (d * .5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', d / 2, d / 2); });
     return c;
   }
   POL.face = face;
