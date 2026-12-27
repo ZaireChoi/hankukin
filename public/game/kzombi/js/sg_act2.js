@@ -109,7 +109,7 @@ const BOSSES = { nm_cwolf: { sp: 34, h: 150, howl: 9, summon: ['nm_wolf', 3, 8],
 /* rift: {밤: [[틈 번호, 적, 수, 간격]]}, mut: 변이, fake: {every 초, n 마리}, add: {밤: [밤 표 한 줄 더]} */
 const R2 = ['a2_dream', 'a2_rift', 'a2_mut'], R3 = R2.concat(['a2_fake']), R4 = R3.concat(['a2_gawi']);
 const C = {
-  1: { base: 1, edit: [[0, 12, 'R']], mut: ['split'], rift: { 3: [[0, 'peasant', 5, 1.6]], 4: [[0, 'zdog', 6, 1.2]] }, boss: 'mujang', rules: R2, star3: ['leak', 4] },
+  1: { base: 1, edit: [[0, 12, 'R'], [4, 7, '#'], [5, 7, '#'], [1, 7, '.'], [2, 7, '.'], [7, 7, '.'], [8, 7, '.']], mut: ['split'], rift: { 3: [[0, 'peasant', 5, 1.6]], 4: [[0, 'zdog', 6, 1.2]] }, boss: 'mujang', rules: R2, star3: ['leak', 4] },
   2: { base: 2, edit: [[2, 3, '.'], [3, 4, 'o']], mut: ['dash'], add: { 2: [[0, 'nm_wolf', 6, 1]], 3: [[1, 'nm_wolf', 8, .9]], 4: [[2, 'nm_wolf', 10, .8]] }, boss: 'zbear', rules: R2, star3: ['towers', 6] },
   3: { base: 3, edit: [[3, 5, 'x'], [4, 5, 'x']], mut: ['split'], fake: { every: 9, n: 2 }, boss: 'ztiger', rules: R3, star3: ['leak', 4] },
   4: { base: 4, edit: [[9, 11, 'R']], mut: ['regen'], fake: { every: 9, n: 2 }, add: { 2: [[0, 'gawi', 2, 4]], 3: [[1, 'gawi', 3, 3]], 4: [[2, 'gawi', 4, 3]] }, rift: { 4: [[0, 'peasant', 6, 1.4]], 5: [[0, 'zrat', 8, 1]] }, boss: 'zgrand', rules: R4, star3: ['leak', 5] },
@@ -138,7 +138,7 @@ const C = {
   27: { base: 27, edit: [[4, 5, 'p'], [5, 5, 'p']], mut: ['leech', 'rage', 'split'], fake: { every: 7, n: 3 }, add: { 2: [[0, 'gawi', 3, 3]], 4: [[1, 'gawi', 4, 2.5]] }, boss: 'king', rules: R4, star3: ['leak', 5] },
   28: { base: 28, edit: [[4, 9, '~'], [5, 9, '~']], mut: ['soul', 'dash', 'regen'], fake: { every: 6, n: 4 }, boss: 'mujang', rules: R3, star3: ['leak', 4] },
   29: { base: 29, edit: [[2, 2, '.'], [3, 2, 'l'], [7, 8, '.'], [6, 8, 'l']], mut: ['cloud', 'leech', 'rage'], fake: { every: 7, n: 3 }, add: { 3: [[1, 'gawi', 4, 2.5]] }, boss: 'bheukryong', rules: R4, star3: ['lampOut', 6] },
-  30: { base: 30, edit: [[0, 9, 'R'], [9, 9, 'R']], mut: ['split', 'dash', 'regen', 'cloud', 'soul', 'rage', 'leech'], fake: { every: 6, n: 3 }, add: { 3: [[0, 'gawi', 3, 3]], 5: [[1, 'gawi', 4, 2.5]] }, rift: { 3: [[0, 'red_sword', 2, 3], [1, 'red_sword', 2, 3]], 5: [[0, 'nm_wolf', 6, 1], [1, 'nm_wolf', 6, 1]] }, boss: MONGMA, bossX: { three: 1, blink: 11 }, bossHp: 5800, rules: R4.concat(['a2_mongma']), star3: ['beacon', 0] }
+  30: { base: 30, edit: [[0, 5, 'R'], [9, 5, 'R'], [5, 10, '.'], [4, 7, 'B']], mut: ['split', 'dash', 'regen', 'cloud', 'soul', 'rage', 'leech'], fake: { every: 6, n: 3 }, add: { 3: [[0, 'gawi', 3, 3]], 5: [[1, 'gawi', 4, 2.5]] }, rift: { 3: [[0, 'red_sword', 2, 3], [1, 'red_sword', 2, 3]], 5: [[0, 'nm_wolf', 6, 1], [1, 'nm_wolf', 6, 1]] }, boss: MONGMA, bossX: { three: 1, blink: 11 }, bossHp: 5800, rules: R4.concat(['a2_mongma']), star3: ['beacon', 0] }
 };
 /* 30장: 변이 7개 중 밤마다 3개만(무작위) */
 RU.a2_mut.__n30 = 3;
@@ -247,7 +247,7 @@ for (let n = 1; n <= 30; n++) { const c = C[n]; const o = { base: c.base, mirror
   Object.defineProperty(o, 'nights', { get() { return nightsOf(n, c); }, set(v) {}, enumerable: true, configurable: true }); CH[n] = o; }
 
 /* 튜닝 값(sg_tune 결과를 여기 옮김) */
-const TUNE = {1:{hp:3.5,n:1.782},2:{hp:3.5,n:1.895},3:{hp:3.5,n:1.908},4:{hp:3.5,n:1.61},5:{hp:3.5,n:1.352},6:{hp:3.5,n:1.526},7:{hp:3.5,n:1.231},8:{hp:3.5,n:1.376},9:{hp:3.5,n:1.483},10:{hp:3.5,n:1.243},11:{hp:3.5,n:1},12:{hp:3.5,n:1.567},13:{hp:3.5,n:1.73},14:{hp:3.5,n:1.425},15:{hp:3.5,n:2.62},16:{hp:3.5,n:1.533},17:{hp:3.5,n:2.039},18:{hp:2.92,n:1},19:{hp:3.5,n:1.367},20:{hp:3.5,n:1},21:{hp:3.5,n:1.207},22:{hp:3.5,n:1.317},23:{hp:3.5,n:1.681},24:{hp:3.5,n:1.166},25:{hp:3.5,n:2.144},26:{hp:3.5,n:1.424},27:{hp:2.75,n:1},28:{hp:3.5,n:1.59},29:{hp:3.5,n:1.584},30:{hp:1.63,n:1}};
+const TUNE = {1:{hp:3.5,n:1.699},2:{hp:3.5,n:1.895},3:{hp:3.5,n:1.908},4:{hp:3.5,n:1.61},5:{hp:3.5,n:1.352},6:{hp:3.5,n:1.526},7:{hp:3.5,n:1.231},8:{hp:3.5,n:1.376},9:{hp:3.5,n:1.483},10:{hp:3.5,n:1.243},11:{hp:3.5,n:1},12:{hp:3.5,n:1.567},13:{hp:3.5,n:1.73},14:{hp:3.5,n:1.425},15:{hp:3.5,n:2.62},16:{hp:3.5,n:1.533},17:{hp:3.5,n:2.039},18:{hp:2.92,n:1},19:{hp:3.5,n:1.367},20:{hp:3.5,n:1},21:{hp:3.5,n:1.207},22:{hp:3.5,n:1.317},23:{hp:3.5,n:1.681},24:{hp:3.5,n:1.166},25:{hp:3.5,n:2.144},26:{hp:3.5,n:1.424},27:{hp:2.75,n:1},28:{hp:3.5,n:1.59},29:{hp:3.5,n:1.584},30:{hp:1.63,n:1}};
 for (const n in TUNE) if (CH[n]) Object.assign(CH[n], TUNE[n]);
 
 function boot() { if (!glyphs() || !abilReg()) return false;
