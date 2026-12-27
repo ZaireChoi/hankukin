@@ -761,21 +761,21 @@ function ghostCap(v) { const cap = G.shrMax * .3, u = G.ghostDmg || 0; const v2 
 function nKof() { return (G && !G.md && (!G.cfg || !G.cfg.mode || G.cfg.mode === 'adventure') && SG.NSTORY && SG.NSTORY[G.ch]) || SG.K.n[G.ch] || 1; }
 function ropeSugTap(p) { try { if (G.phase !== 'day' || !G.ropeSug || !G.ropeSug.L || !G.ropeSug.L.length || BOT()) return false;
   const ci = cellAt(p.x, p.y + 10); const onWall = ci != null && (grid[ci] === 1 || grid[ci] === 2 || G.tw[ci] || G.sk[ci]);
-  for (const [i, j] of G.ropeSug.L) { for (const k of [i, j]) { const P = stakeXY(k); if (Math.hypot(P.x - p.x, P.y - p.y) < 30 && ci !== k) { openWall(k); return true; } } }
+  for (const [i, j] of G.ropeSug.L) { for (const k of [i, j]) { const P = stakeXY(k); if (Math.hypot(P.x - p.x, P.y - p.y) < 34) { openWall(k); return true; } /* CV3-o: 가운데도 바로(처용이 서 있어도) */ } }
   if (onWall) return false;
   for (const [i, j] of G.ropeSug.L) { const P = stakeXY(i), Q = stakeXY(j), dx = Q.x - P.x, dy = Q.y - P.y, L2 = dx * dx + dy * dy || 1; let u = ((p.x - P.x) * dx + (p.y - P.y) * dy) / L2; u = Math.max(0, Math.min(1, u)); const d = Math.hypot(P.x + u * dx - p.x, P.y + u * dy - p.y); if (d > 34) continue;
     const need = [i, j].filter(k => !(G.sk[k] && !G.sk[k].down)); if (need.length) { const k = need.sort((x, y) => Math.hypot(stakeXY(x).x - p.x, stakeXY(x).y - p.y) - Math.hypot(stakeXY(y).x - p.x, stakeXY(y).y - p.y))[0]; openWall(k); hint(T('h_ropeSugTap'), 3.5); return true; }
     hint(T('h_ropeSugDrag'), 3.5); return true; }
   return false; } catch (e) { return false; } }
 /* CV3-n FUN8 m: 탑 그림은 칸보다 위로 솟아 지붕을 누르면 윗칸(길)으로 판정돼 처용이 걸어갔음 → 낮엔 탑 그림 안 누름 = 그 탑 메뉴. 끄기 SG.TWTAP=0 */
-function twRoofTap(p) { try { if (G.phase !== 'day' || BOT()) return false; const ci = cellAt(p.x, p.y + 10); if (ci != null && (grid[ci] === 1 || grid[ci] === 2 || G.tw[ci] || G.sk[ci] || grid[ci] === 3 || grid[ci] === 12)) return false;
-  let b = null, bd = 1e9; for (const k in G.tw) { const i = +k, P = cellXY(i), dx = Math.abs(P.x - p.x), dy = P.y - p.y; if (dx < 30 && dy > -30 && dy < 95) { const d = dx + Math.abs(dy - 30); if (d < bd) { bd = d; b = i; } } }
+function twRoofTap(p) { try { if (G.phase !== 'day' || BOT()) return false; const ci = cellAt(p.x, p.y + 10); const heroOn = ci != null && G.heroes.some(h => h.cell === ci); /* CV3-o: 장수가 선 칸이면 탑 지붕 우선 */ if (ci != null && !heroOn && (grid[ci] === 1 || grid[ci] === 2 || G.tw[ci] || G.sk[ci] || grid[ci] === 3 || grid[ci] === 12)) return false; if (ci != null && G.tw[ci]) return false;
+  let b = null, bd = 1e9; for (const k in G.tw) { const i = +k, P = cellXY(i), dx = Math.abs(P.x - p.x), dy = P.y - p.y; if (dx < 36 && dy > -30 && dy < 95) { const d = dx + Math.abs(dy - 30); if (d < bd) { bd = d; b = i; } } }
   if (b == null) return false; openWall(b); return true; } catch (e) { return false; } }
 /* CV3-n: 낮에 엽전이 남는데 탑 놓을 빈 칸이 없고 강화할 탑이 있으면 엽전 옆 ⬆ 깜빡(창 없이). 끄기 SG.UPHINT=0 */
 { const st = document.createElement('style'); st.textContent = '#sgHud .sgP.cvUp::after{content:" \\2B06";color:#7CFC9A;font-weight:800;animation:cvUpB .8s ease-in-out infinite alternate}@keyframes cvUpB{from{opacity:.25}to{opacity:1}}'; (document.head || document.documentElement).appendChild(st);
   setInterval(() => { try { const hud = document.getElementById('sgHud'); if (!hud) return; const gEl = hud.querySelectorAll('.sgP')[1]; if (!gEl) return; let on = false;
-    if (SG.UPHINT !== 0 && G && G.phase === 'day' && !BOT()) { let free = 0; for (let i = 0; i < grid.length; i++) if (grid[i] === 1 && !G.tw[i] && !G.sk[i] && !isGate(i) && !G.heroes.some(h => h.cell === i)) { free++; break; }
-      if (!free) on = Object.keys(G.tw).some(k => { const T0 = G.tw[k]; return T0 && T0.lv < 3 && !(T0.plan && T0.plan.over) && G.gold >= upCost(T0); }); }
+    if (SG.UPHINT !== 0 && G && G.phase === 'day' && !BOT()) { let minUp = 1e9; for (const k in G.tw) { const T0 = G.tw[k]; if (T0 && T0.lv < 3 && !(T0.plan && T0.plan.over)) minUp = Math.min(minUp, upCost(T0)); }
+      if (G.gold >= minUp) { const rec = G.rec || []; let free = 0; for (let i = 0; i < grid.length; i++) if (grid[i] === 1 && !G.tw[i] && !G.sk[i] && !isGate(i) && !rec.includes(i) && !G.heroes.some(h => h.cell === i)) { free++; break; } let minTw = 1e9; for (const k of SG.TWO) if (twOpen(k)) minTw = Math.min(minTw, SG.TW[k].cost); on = !free || G.gold < minTw; } } /* CV3-o: 엽전 ≥ 가장 싼 강화 && (새 탑 칸 없음 || 새 탑 엽전 없음), 장수 추천 칸은 빈 칸 아님 */
     gEl.classList.toggle('cvUp', on); } catch (e) {} }, 500); }
 function ropeHint() { if (BOT() || !stakesOn()) return; const nx = NIGHTS[G.night] || [], lanes = [...new Set(nx.filter(s => s[0] < 10 && EN(s[1]).ghost).map(s => s[0]))]; if (!lanes.length) return;
   if (G.night === 0 && G.ch >= 7 && G.ch <= 10 && !G.ropeTip) { G.ropeTip = 1; G.ropeTipT = 4; G.bigT = { s: T('h_ropeTip'), t: 4 }; } if (G.ropeTipT > 0) { G.ropeTipT -= 1 / 60; const allCut = lanes.every(ei => { const S0 = shrTgtOf(ei), A = { x: cx(ENTR[ei][0]), y: GY - 10 }, B = { x: S0.x, y: S0.y - 60 }; return G.ropes.some(r => !r.broken && segX(A, B, stakeXY(r.a), stakeXY(r.b))); }); if ((G.ropeTipT <= 0 || allCut) && G.bigT && G.bigT.s === T('h_ropeTip')) { G.bigT = null; G.ropeTipT = 0; } }
@@ -919,7 +919,7 @@ function planDrop(t, ev) { const o = t.obj; if (!G) return; if (!t.moved) { G.tw
 function planRemove(i) { const t = G.tw[i]; if (!t || !t.plan) return; const back = planRefund(t); delete G.tw[i]; G.gold += back; planFund(); hint(T('h_planOut', back), 2); snd('fix'); ui.layerDirty = 1; ui.nightDirty = 1; closeCtx(); if (G.rec) calcRec(); }
 /* 계획 탑 누름: 바꾸기·빼기·닫기 */
 function planMenu(i) { const t = G.tw[i]; if (!t || !t.plan) return; G.sel = i; const back = planRefund(t);
-  const L = [[T('planSwap'), () => planSwapMenu(i), !!t.plan.old], [T('planOutB', back), () => planRemove(i)], [T('close'), closeCtx]];
+  const L = [[T('planSwap'), () => planSwapMenu(i), !!t.plan.old], [T('planOutB', back), () => planRemove(i)], [T('close'), closeCtx]]; if (t.plan.old && SG.PLANUP !== 0) { const c = upCost(t); L[0] = t.lv >= 3 ? [T('maxed'), () => {}, true] : [T('upg', c), () => { upTw(i); closeCtx(); }, G.gold < c || !!t.plan.over || banOf('upg')]; } /* CV3-o: 옮기는 탑은 바꾸기 대신 강화(잠겨서 강화 못 하던 것) */
   ctxBtns(L); hint(T('h_planTap'), 2); }
 function planSwapMenu(i) { const t = G.tw[i]; if (!t) return; const L = []; if (!t.plan.over && t.lv < 3 && !banOf('upg')) { const c = upCost(t); L.push([T('upg', c), () => { upTw(i); closeCtx(); }, G.gold < c]); }
   for (const k of SG.TWO.filter(twOpen)) if (k !== t.k) L.push([twName(k), () => planSwap(i, k)]);
