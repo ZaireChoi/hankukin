@@ -46,6 +46,8 @@
       const src = cp(B[n % B.length]), nE = Math.max(1, (G.entr && G.entr.length) || 1), grow = 1 + 0.05 * n;
       let out = src.map(g => { const h = g.slice(); h[2] = Math.max(1, Math.round(h[2] * grow)); h[0] = h[0] % nE; return h; });
       for (let e = 0; e < nE; e++) if (!out.some(g => g[0] === e)) { const g = out[Math.floor(out.length / 2)].slice(); g[0] = e; out.push(g); }   /* 새 입구에도 적 */
+      { const yAt = hpK('ybAt') != null && !isNaN(hpK('ybAt')) ? hpK('ybAt') : 6, yMax = hpK('ybMax') != null && !isNaN(hpK('ybMax')) ? hpK('ybMax') : 12; if (n < yAt && n % B.length === 2 && out.some(g => g[1] !== 'yangban')) out = out.filter(g => g[1] !== 'yangban');   /* 12-26 무한만: 10장 3번째 밤 양반 무리는 6밤부터 */
+        let yb = 0; out = out.filter(g => { if (g[1] !== 'yangban') return true; const left = yMax - yb; if (left <= 0) return false; g[2] = Math.min(g[2], left); yb += g[2]; g[3] = Math.max(+g[3] || 0, 2.6); return true; }); }   /* 한 밤 양반 최대 12, 간격 2.6 이상(CV3 10장 e 와 같은 방식) */
       if ((n + 1) % 5 === 0) { const bi = Math.floor((n + 1) / 5) - 1, bk = bi === 0 && (D().BOSSOF || {})[k] ? D().BOSSOF[k] : BOSSES[bi % BOSSES.length]; out.unshift([Math.floor(nE / 2), 'boss', 1, 1]); G.enBoss = bk; }
       return out; },
     bossOf(G) { return G.enBoss || 'mujang'; },
