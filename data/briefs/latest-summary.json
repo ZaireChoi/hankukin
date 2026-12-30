@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T23:39:09.731Z",
-  "radarCollectedAt": "2026-12-25T23:38:45.271Z",
+  "generatedAt": "2026-12-30T01:02:48.481Z",
+  "radarCollectedAt": "2026-12-30T01:02:34.410Z",
   "counts": {
     "total": 6,
     "ready": 0,
@@ -10,12 +10,30 @@
   },
   "briefs": [
     {
-      "title": "Good Partner",
-      "slug": "good-partner",
-      "gate": "needs_location",
-      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.49,
-      "independentSources": 2,
+      "title": "Campfire Cooking in Another World with My Absurd Skill",
+      "slug": "campfire-cooking-in-another-world-with-my-absurd-skill",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.69,
+      "independentSources": 1,
+      "locationPotential": 1
+    },
+    {
+      "title": "Unknown",
+      "slug": "unknown",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.65,
+      "independentSources": 1,
+      "locationPotential": 0.6
+    },
+    {
+      "title": "Tantara",
+      "slug": "tantara",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.56,
+      "independentSources": 1,
       "locationPotential": 0.6
     },
     {
@@ -23,7 +41,16 @@
       "slug": "nine-to-six",
       "gate": "needs_location",
       "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.433,
+      "radarScore": 0.453,
+      "independentSources": 2,
+      "locationPotential": 0.6
+    },
+    {
+      "title": "Good Partner",
+      "slug": "good-partner",
+      "gate": "needs_location",
+      "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
+      "radarScore": 0.429,
       "independentSources": 2,
       "locationPotential": 0.6
     },
@@ -32,36 +59,9 @@
       "slug": "sword-silence",
       "gate": "needs_signal",
       "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.412,
+      "radarScore": 0.387,
       "independentSources": 1,
       "locationPotential": 1
-    },
-    {
-      "title": "Tantara",
-      "slug": "tantara",
-      "gate": "needs_signal",
-      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.41,
-      "independentSources": 1,
-      "locationPotential": 0.6
-    },
-    {
-      "title": "Gift",
-      "slug": "gift",
-      "gate": "needs_signal",
-      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.37,
-      "independentSources": 1,
-      "locationPotential": 0.6
-    },
-    {
-      "title": "100 Days of Deception",
-      "slug": "100-days-of-deception",
-      "gate": "needs_signal",
-      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.297,
-      "independentSources": 1,
-      "locationPotential": 0.6
     }
   ]
 }
