@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T01:02:48.481Z",
-  "radarCollectedAt": "2026-12-30T01:02:34.410Z",
+  "generatedAt": "2027-01-02T01:01:01.541Z",
+  "radarCollectedAt": "2027-01-02T01:00:36.764Z",
   "counts": {
     "total": 6,
     "ready": 0,
@@ -9,24 +9,6 @@
     "skip": 0
   },
   "briefs": [
-    {
-      "title": "Campfire Cooking in Another World with My Absurd Skill",
-      "slug": "campfire-cooking-in-another-world-with-my-absurd-skill",
-      "gate": "needs_signal",
-      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.69,
-      "independentSources": 1,
-      "locationPotential": 1
-    },
-    {
-      "title": "Unknown",
-      "slug": "unknown",
-      "gate": "needs_signal",
-      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
-      "radarScore": 0.65,
-      "independentSources": 1,
-      "locationPotential": 0.6
-    },
     {
       "title": "Tantara",
       "slug": "tantara",
@@ -41,7 +23,7 @@
       "slug": "nine-to-six",
       "gate": "needs_location",
       "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.453,
+      "radarScore": 0.456,
       "independentSources": 2,
       "locationPotential": 0.6
     },
@@ -50,9 +32,18 @@
       "slug": "good-partner",
       "gate": "needs_location",
       "reason": "촬영지 출처가 없습니다. 이 상태로 초안을 만들면 장소를 지어내게 됩니다.",
-      "radarScore": 0.429,
+      "radarScore": 0.432,
       "independentSources": 2,
       "locationPotential": 0.6
+    },
+    {
+      "title": "Campfire Cooking in Another World with My Absurd Skill",
+      "slug": "campfire-cooking-in-another-world-with-my-absurd-skill",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.39,
+      "independentSources": 1,
+      "locationPotential": 1
     },
     {
       "title": "Sword & Silence",
@@ -62,6 +53,15 @@
       "radarScore": 0.387,
       "independentSources": 1,
       "locationPotential": 1
+    },
+    {
+      "title": "Gift",
+      "slug": "gift",
+      "gate": "needs_signal",
+      "reason": "독립 신호가 1개입니다. 2개 미만이면 \"Emerging\" 이상으로 표기할 수 없어 기사 가치가 낮습니다.",
+      "radarScore": 0.37,
+      "independentSources": 1,
+      "locationPotential": 0.6
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-30T01:02:34.410Z",
+  "collectedAt": "2027-01-02T01:00:36.764Z",
   "charts": {
     "korea": [
       {
@@ -158,68 +158,6 @@
   },
   "candidates": [
     {
-      "title": "Campfire Cooking in Another World with My Absurd Skill",
-      "season": "Campfire Cooking in Another World with My Absurd Skill: Season 2",
-      "charts": [
-        "korea"
-      ],
-      "alsoGlobal": false,
-      "rank": 9,
-      "weeksInTop10": 1,
-      "novelty": "new_entry",
-      "noveltyScore": 0.68,
-      "locationPotential": 1,
-      "locationNote": "사극·궁궐 — 고궁/한옥 촬영지, 문화·역사 축과 중첩",
-      "score": 0.69,
-      "youtube": {
-        "matched": false,
-        "reason": "below_buzz_threshold",
-        "hits": [],
-        "via": null,
-        "triedAliases": 0,
-        "method": "search",
-        "query": "Campfire Cooking in Another World with My Absurd Skill",
-        "videos": 10,
-        "relevant": 0,
-        "rejected": 10,
-        "topViews": 0,
-        "samples": [],
-        "strength": null
-      },
-      "independentSources": 1
-    },
-    {
-      "title": "Unknown",
-      "season": "Unknown: Season 1",
-      "charts": [
-        "korea"
-      ],
-      "alsoGlobal": false,
-      "rank": 4,
-      "weeksInTop10": 1,
-      "novelty": "new_entry",
-      "noveltyScore": 0.88,
-      "locationPotential": 0.6,
-      "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.65,
-      "youtube": {
-        "matched": false,
-        "reason": "below_buzz_threshold",
-        "hits": [],
-        "via": null,
-        "triedAliases": 0,
-        "method": "search",
-        "query": "Unknown",
-        "videos": 10,
-        "relevant": 0,
-        "rejected": 10,
-        "topViews": 0,
-        "samples": [],
-        "strength": null
-      },
-      "independentSources": 1
-    },
-    {
       "title": "Tantara",
       "season": "Tantara: Limited Series",
       "charts": [
@@ -264,7 +202,7 @@
       "noveltyScore": 0.24,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.453,
+      "score": 0.456,
       "youtube": {
         "matched": true,
         "reason": "search_buzz",
@@ -274,30 +212,30 @@
         "method": "search",
         "query": "Nine to Six",
         "videos": 10,
-        "relevant": 7,
-        "rejected": 3,
-        "topViews": 5092340,
+        "relevant": 5,
+        "rejected": 5,
+        "topViews": 5401083,
         "samples": [
           {
             "title": "When The Icey Queen Gets Jealous 💗 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
             "channel": "ThrillVille",
             "publishedAt": "2026-12-24T10:45:22Z",
-            "views": 5092340
+            "views": 5401083
           },
           {
             "title": "He Is Always There For Her 💗 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix #나인투식스",
             "channel": "ThrillVille",
             "publishedAt": "2026-12-22T16:50:36Z",
-            "views": 1388335
+            "views": 1496288
           },
           {
             "title": "This Scene Was Just Too Funny 😂 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix #나인투식스",
             "channel": "ThrillVille",
             "publishedAt": "2026-12-25T13:34:24Z",
-            "views": 977949
+            "views": 1078200
           }
         ],
-        "strength": 0.615
+        "strength": 0.628
       },
       "independentSources": 2
     },
@@ -314,7 +252,7 @@
       "noveltyScore": 0.225,
       "locationPotential": 0.6,
       "locationNote": "일반 드라마 — 촬영지 확인 필요",
-      "score": 0.429,
+      "score": 0.432,
       "youtube": {
         "matched": true,
         "reason": "search_buzz",
@@ -326,24 +264,55 @@
         "videos": 10,
         "relevant": 2,
         "rejected": 8,
-        "topViews": 3438515,
+        "topViews": 3726791,
         "samples": [
           {
             "title": "She was cheating on 2 men | Good partners season 2 #kdrama #kdramaedit #shorts",
             "channel": "Dramaditzz",
             "publishedAt": "2026-12-20T10:34:36Z",
-            "views": 3438515
+            "views": 3726791
           },
           {
             "title": "He thought his wife was cheating 😂 | Good partners season 2 #kdrama  #comedy #shorts",
             "channel": "Dramaditzz",
             "publishedAt": "2026-12-26T07:51:44Z",
-            "views": 911086
+            "views": 976086
           }
         ],
-        "strength": 0.53
+        "strength": 0.547
       },
       "independentSources": 2
+    },
+    {
+      "title": "Campfire Cooking in Another World with My Absurd Skill",
+      "season": "Campfire Cooking in Another World with My Absurd Skill: Season 2",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 9,
+      "weeksInTop10": 1,
+      "novelty": "holding",
+      "noveltyScore": 0.08,
+      "locationPotential": 1,
+      "locationNote": "사극·궁궐 — 고궁/한옥 촬영지, 문화·역사 축과 중첩",
+      "score": 0.39,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Campfire Cooking in Another World with My Absurd Skill",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
     },
     {
       "title": "Sword & Silence",
@@ -408,6 +377,37 @@
       "independentSources": 1
     },
     {
+      "title": "Unknown",
+      "season": "Unknown: Season 1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 4,
+      "weeksInTop10": 1,
+      "novelty": "holding",
+      "noveltyScore": 0.28,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.35,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Unknown",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
       "title": "100 Days of Deception",
       "season": "100 Days of Deception: Limited Series",
       "charts": [
@@ -432,13 +432,13 @@
         "videos": 10,
         "relevant": 1,
         "rejected": 9,
-        "topViews": 1614874,
+        "topViews": 1624035,
         "samples": [
           {
             "title": "100 Days of Deception The Villain Died So Dramatically the Whole Cast Lost It #Shorts",
             "channel": "Seoul Unscripted",
             "publishedAt": "2026-12-14T00:55:36Z",
-            "views": 1614874
+            "views": 1624035
           }
         ],
         "strength": null

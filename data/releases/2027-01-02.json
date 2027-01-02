@@ -1,0 +1,501 @@
+{
+  "collectedAt": "2027-01-02T01:00:36.764Z",
+  "charts": {
+    "korea": [
+      {
+        "week": "2026-12-27",
+        "rank": 1,
+        "title": "Tantara",
+        "season": "Tantara: Limited Series",
+        "weeksInTop10": 3
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 2,
+        "title": "Good Partner",
+        "season": "Good Partner: Season 2",
+        "weeksInTop10": 6
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 3,
+        "title": "Gift",
+        "season": "Gift: Limited Series",
+        "weeksInTop10": 4
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 4,
+        "title": "Unknown",
+        "season": "Unknown: Season 1",
+        "weeksInTop10": 1
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 5,
+        "title": "Nine to Six",
+        "season": "Nine to Six: Season1",
+        "weeksInTop10": 5
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 6,
+        "title": "100 Days of Deception",
+        "season": "100 Days of Deception: Limited Series",
+        "weeksInTop10": 12
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 7,
+        "title": "I am Solo",
+        "season": "I am Solo: Part 34 - 35",
+        "weeksInTop10": 12
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 8,
+        "title": "Sword & Silence",
+        "season": "Sword & Silence: Season 1",
+        "weeksInTop10": 7
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 9,
+        "title": "Campfire Cooking in Another World with My Absurd Skill",
+        "season": "Campfire Cooking in Another World with My Absurd Skill: Season 2",
+        "weeksInTop10": 1
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 10,
+        "title": "The Blue Road",
+        "season": "The Blue Road: Limited Series",
+        "weeksInTop10": 6
+      }
+    ],
+    "global": [
+      {
+        "week": "2026-12-27",
+        "rank": 1,
+        "title": "Emily in Paris",
+        "season": "Emily in Paris: Season 6",
+        "weeksInTop10": 1,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 1,
+        "title": "Grifters",
+        "season": "Grifters: Season 1",
+        "weeksInTop10": 3,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 2,
+        "title": "Raising The Cannons",
+        "season": "Raising The Cannons: Season 1",
+        "weeksInTop10": 2,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 2,
+        "title": "Million Dollar Secret: Mexico",
+        "season": "Million Dollar Secret: Mexico: Season 1",
+        "weeksInTop10": 2,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 3,
+        "title": "The Murder of JonBenét Ramsey",
+        "season": "The Murder of JonBenét Ramsey: Limited Series",
+        "weeksInTop10": 3,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 3,
+        "title": "Hide and See!",
+        "season": "Hide and See!: Limited Series",
+        "weeksInTop10": 2,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 4,
+        "title": "From",
+        "season": "From: Season 1",
+        "weeksInTop10": 7,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 4,
+        "title": "Tantara",
+        "season": "Tantara: Limited Series",
+        "weeksInTop10": 3,
+        "category": "TV (Non-English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 5,
+        "title": "Goliath",
+        "season": "Goliath: Season 1",
+        "weeksInTop10": 1,
+        "category": "TV (English)"
+      },
+      {
+        "week": "2026-12-27",
+        "rank": 5,
+        "title": "The Cage",
+        "season": "The Cage: Season 2",
+        "weeksInTop10": 2,
+        "category": "TV (Non-English)"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "title": "Tantara",
+      "season": "Tantara: Limited Series",
+      "charts": [
+        "korea",
+        "global"
+      ],
+      "alsoGlobal": true,
+      "rank": 1,
+      "weeksInTop10": 3,
+      "novelty": "holding",
+      "noveltyScore": 0.4,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.56,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Tantara",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Nine to Six",
+      "season": "Nine to Six: Season1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 5,
+      "weeksInTop10": 5,
+      "novelty": "holding",
+      "noveltyScore": 0.24,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.456,
+      "youtube": {
+        "matched": true,
+        "reason": "search_buzz",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Nine to Six",
+        "videos": 10,
+        "relevant": 5,
+        "rejected": 5,
+        "topViews": 5401083,
+        "samples": [
+          {
+            "title": "When The Icey Queen Gets Jealous 💗 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-12-24T10:45:22Z",
+            "views": 5401083
+          },
+          {
+            "title": "He Is Always There For Her 💗 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix #나인투식스",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-12-22T16:50:36Z",
+            "views": 1496288
+          },
+          {
+            "title": "This Scene Was Just Too Funny 😂 Nine To Six ✨ #Kdrama #ParkMinYoung #YookSungJae #NineToSix #나인투식스",
+            "channel": "ThrillVille",
+            "publishedAt": "2026-12-25T13:34:24Z",
+            "views": 1078200
+          }
+        ],
+        "strength": 0.628
+      },
+      "independentSources": 2
+    },
+    {
+      "title": "Good Partner",
+      "season": "Good Partner: Season 2",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 2,
+      "weeksInTop10": 6,
+      "novelty": "saturated",
+      "noveltyScore": 0.225,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.432,
+      "youtube": {
+        "matched": true,
+        "reason": "search_buzz",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Good Partner",
+        "videos": 10,
+        "relevant": 2,
+        "rejected": 8,
+        "topViews": 3726791,
+        "samples": [
+          {
+            "title": "She was cheating on 2 men | Good partners season 2 #kdrama #kdramaedit #shorts",
+            "channel": "Dramaditzz",
+            "publishedAt": "2026-12-20T10:34:36Z",
+            "views": 3726791
+          },
+          {
+            "title": "He thought his wife was cheating 😂 | Good partners season 2 #kdrama  #comedy #shorts",
+            "channel": "Dramaditzz",
+            "publishedAt": "2026-12-26T07:51:44Z",
+            "views": 976086
+          }
+        ],
+        "strength": 0.547
+      },
+      "independentSources": 2
+    },
+    {
+      "title": "Campfire Cooking in Another World with My Absurd Skill",
+      "season": "Campfire Cooking in Another World with My Absurd Skill: Season 2",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 9,
+      "weeksInTop10": 1,
+      "novelty": "holding",
+      "noveltyScore": 0.08,
+      "locationPotential": 1,
+      "locationNote": "사극·궁궐 — 고궁/한옥 촬영지, 문화·역사 축과 중첩",
+      "score": 0.39,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Campfire Cooking in Another World with My Absurd Skill",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Sword & Silence",
+      "season": "Sword & Silence: Season 1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 8,
+      "weeksInTop10": 7,
+      "novelty": "saturated",
+      "noveltyScore": 0.075,
+      "locationPotential": 1,
+      "locationNote": "사극·궁궐 — 고궁/한옥 촬영지, 문화·역사 축과 중첩",
+      "score": 0.387,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Sword & Silence",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Gift",
+      "season": "Gift: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 3,
+      "weeksInTop10": 4,
+      "novelty": "holding",
+      "noveltyScore": 0.32,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.37,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Gift",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "Unknown",
+      "season": "Unknown: Season 1",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 4,
+      "weeksInTop10": 1,
+      "novelty": "holding",
+      "noveltyScore": 0.28,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.35,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "Unknown",
+        "videos": 10,
+        "relevant": 0,
+        "rejected": 10,
+        "topViews": 0,
+        "samples": [],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "100 Days of Deception",
+      "season": "100 Days of Deception: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 6,
+      "weeksInTop10": 12,
+      "novelty": "saturated",
+      "noveltyScore": 0.125,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.272,
+      "youtube": {
+        "matched": false,
+        "reason": "below_buzz_threshold",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0,
+        "method": "search",
+        "query": "100 Days of Deception",
+        "videos": 10,
+        "relevant": 1,
+        "rejected": 9,
+        "topViews": 1624035,
+        "samples": [
+          {
+            "title": "100 Days of Deception The Villain Died So Dramatically the Whole Cast Lost It #Shorts",
+            "channel": "Seoul Unscripted",
+            "publishedAt": "2026-12-14T00:55:36Z",
+            "views": 1624035
+          }
+        ],
+        "strength": null
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "The Blue Road",
+      "season": "The Blue Road: Limited Series",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 10,
+      "weeksInTop10": 6,
+      "novelty": "saturated",
+      "noveltyScore": 0.025,
+      "locationPotential": 0.6,
+      "locationNote": "일반 드라마 — 촬영지 확인 필요",
+      "score": 0.223,
+      "youtube": {
+        "matched": false,
+        "reason": "no_match",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0
+      },
+      "independentSources": 1
+    },
+    {
+      "title": "I am Solo",
+      "season": "I am Solo: Part 34 - 35",
+      "charts": [
+        "korea"
+      ],
+      "alsoGlobal": false,
+      "rank": 7,
+      "weeksInTop10": 12,
+      "novelty": "saturated",
+      "noveltyScore": 0.1,
+      "locationPotential": 0.2,
+      "locationNote": "스튜디오 중심 — 방문 가능한 촬영지가 적을 가능성",
+      "score": 0.12,
+      "youtube": {
+        "matched": false,
+        "reason": "no_match",
+        "hits": [],
+        "via": null,
+        "triedAliases": 0
+      },
+      "independentSources": 1
+    }
+  ],
+  "errors": [],
+  "sourceMode": "tsv",
+  "youtubeVideosScanned": 130,
+  "aliasesUsed": 1,
+  "aliasesUnverified": 3,
+  "youtubeQuotaUnits": 811
+}
